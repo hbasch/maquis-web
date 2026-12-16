@@ -248,7 +248,7 @@ export function createAtmosphere({ renderer, scene, textures }) {
     u.glowStrength.value = p.glow;
     u.fogSun.value.copy(p.fogSun);
     u.fogAway.value.copy(p.fogAway);
-    u.fogDensity.value = p.fogDensity;
+    u.fogDensity.value = p.fogDensity * 6;   // Maquis : brume de sous-bois, la forêt se ferme vite
     u.valleyDensity.value = p.valleyDensity;
     u.cloudLit.value.copy(p.cloudLit);
     u.cloudShade.value.copy(p.cloudShade);

@@ -3,10 +3,11 @@
 import ChunkWorker from './chunk-worker.js?worker&inline';
 import { CHUNK_LEN } from './config.js';
 
-const BEHIND = 1100;
-const AHEAD = 2500;
-const SEG_BEHIND = 1300;
-const SEG_AHEAD = 2700;
+// Maquis : la combe est petite et fermée, on ne charge que les alentours.
+const BEHIND = 600;
+const AHEAD = 600;
+const SEG_BEHIND = 700;
+const SEG_AHEAD = 700;
 const KEEP_MARGIN = 220;
 
 export function createStreamer(world, { workers = Math.max(2, Math.min(5, (navigator.hardwareConcurrency || 4) - 2)) } = {}) {

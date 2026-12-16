@@ -5,6 +5,7 @@ import { lerp, smoothstep, saturate, lin, mix3 } from '../core/math.js';
 import { hashFloat } from '../core/rng.js';
 import { FORMATION, TUNNEL_COVER, PORTAL_HALF_W, OPENING_STRETCH } from './config.js';
 import { planTown } from './town.js';
+import { SITES, CAMP } from '../maquis/sites.js';
 
 const SEGMENT_REACH = 720;
 
@@ -259,8 +260,37 @@ export function createTerrain(layout, track, noise) {
   }
 
   /** Final ground height including cuttings and embankments. */
+  // ---- clairières du Maquis ----
+  const siteCache = [];
+  function sites() {
+    if (!siteCache.length) for (const s of SITES) {
+      const cx = track.X(s.z) + s.d;
+      siteCache.push({ ...s, cx, cz: s.z, level: naturalRaw(cx, s.z, false) });
+    }
+    return siteCache;
+  }
+  /** 1 au cœur d'une clairière, 0 en forêt. Le bord est déchiqueté par un bruit. */
+  function clearingAt(x, z) {
+    let k = 0;
+    for (const s of sites()) {
+      const dist = Math.hypot(x - s.cx, z - s.cz);
+      if (dist > s.r + 14) continue;
+      const ragged = s.r + 5 * noise.noise2(x / 9 + s.z, z / 9);
+      k = Math.max(k, smoothstep(ragged + 4, ragged - 2, dist));
+    }
+    return k;
+  }
+  function flattenSites(x, z, h) {
+    for (const s of sites()) {
+      const dist = Math.hypot(x - s.cx, z - s.cz);
+      const w = smoothstep(s.r + 22, s.r * 0.6, dist);
+      if (w > 0) h = lerp(h, s.level + (h - s.level) * 0.12, w);
+    }
+    return h;
+  }
+
   function height(x, z, detail = true) {
-    const h = natural(x, z, detail);
+    const h = flattenSites(x, z, natural(x, z, detail));
     const rough = Math.abs(x - track.X(z));
     if (rough > 130) return h;
     const state = lineStateAt(z);
@@ -402,6 +432,7 @@ export function createTerrain(layout, track, noise) {
     // The top of a tunnel hill is not foreground: no swathe is cut through the trees up there.
     const open = lerp(lerp(0.12, 1, smoothstep(25, 120, ad)), 1, Math.max(biome.pine, biome.tunnel * 0.8));
     if (open < 0.999 && !lineStateAt(z).tunnel) f *= open;
+    f *= 1 - clearingAt(x, z);
     return saturate(f);
   }
 
@@ -541,12 +572,23 @@ export function createTerrain(layout, track, noise) {
       }
     }
 
-    // Cinders and spilled ballast right beside the track.
+    // Maquis : l'ancienne voie est une route forestière en terre battue.
     const cinder = smoothstep(4.7, 3.25, lineD + n2 * 0.75);
     if (cinder > 0) {
-      mix3(c, c, COL.cinder, cinder);
-      e[0] = cinder; w[0] *= 1 - cinder; w[1] *= 1 - cinder;
+      mix3(tmp, COL.road, COL.mud, saturate(0.45 + n2));
+      mix3(c, c, tmp, cinder);
+      e[2] = Math.max(e[2], cinder); w[0] *= 1 - cinder; w[1] *= 1 - cinder; w[2] *= 1 - cinder;
       rows *= 1 - cinder;
+    }
+    // Les clairières : pelouse rase d'alpage, piétinée au camp.
+    const glade = clearingAt(x, z);
+    if (glade > 0) {
+      mix3(tmp, COL.pasture, COL.meadow, saturate(0.5 + n1 * 1.2));
+      mix3(c, c, tmp, glade);
+      w[0] = lerp(w[0], 0.6, glade); w[1] *= 1 - glade; w[2] *= 1 - glade * 0.9;
+      // Le camp est piétiné : terre battue autour du feu et de la baraque, herbe rase et rare au bord.
+      const trodden = smoothstep(CAMP.r * 1.0, CAMP.r * 0.45, Math.hypot(x - sites()[0].cx, z - sites()[0].cz) + 3 * n2);
+      if (trodden > 0) { mix3(tmp, COL.mud, COL.soil, saturate(0.5 + n2)); mix3(c, c, tmp, trodden * 0.75); w[0] *= 1 - trodden * 0.93; }
     }
     // The headland: round the edge of a field the drill has turned and run the other way.
     if (out.f) { out.f[0] = rows; out.f[1] = fld.id > 0 || fld.id < -3 ? (fld.edge < 10 ? 1 - fld.row : fld.row) : fld.row; }
@@ -558,7 +600,7 @@ export function createTerrain(layout, track, noise) {
   }
 
   return {
-    features, near, height, natural, naturalRaw, perpendicularD,
+    features, near, height, clearingAt, sites, natural, naturalRaw, perpendicularD,
     tunnelSpan, bridgeSpan, lineStateAt, waterLevelAt, fieldAt, forestAt, biomeAt, materialAt, townInfluence,
     valleyCentre, valleyRiverZ, riverZ, riverSlope, riverWidth, lakeQ,
   };

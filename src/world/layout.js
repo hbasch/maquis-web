@@ -3,6 +3,8 @@
 import { Rng, hash32 } from '../core/rng.js';
 import { LAYOUT_BEGIN_Z } from './config.js';
 
+const MAQUIS = true;
+
 export const SEG = {
   FIELDS: 'fields', LAKE: 'lake', PINE: 'pine', TUNNEL: 'tunnel',
   VIADUCT: 'viaduct', TOWN: 'town', RIVER: 'river',
@@ -89,6 +91,8 @@ export function createLayout(seed) {
   }
 
   function generateNext() {
+    // Maquis : une seule forêt de résineux, sans fin, autour de la combe.
+    if (MAQUIS) { push('pine', 9000); return; }
     if (segments.length < OPENING.length) {
       const [type, len] = OPENING[segments.length];
       push(type, len);

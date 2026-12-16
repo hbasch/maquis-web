@@ -307,8 +307,7 @@ function buildTrees(world, z0, z1) {
   // Woodland and scattered trees on jittered grids that get coarser with distance from the line.
   const bands = [
     { min: 0, max: 330, step: 6.4, boost: 1 },
-    { min: 330, max: 1000, step: 11, boost: 1.28 },
-    { min: 1000, max: 2150, step: 19, boost: 1.75 },
+    { min: 330, max: 1000, step: 11, boost: 1.28 },  // Maquis : forêt fermée, pas de troisième bande
   ];
   bands.forEach((band, bi) => {
     for (const sign of [-1, 1]) {
