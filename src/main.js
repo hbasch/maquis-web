@@ -33,9 +33,13 @@ window.__game = { ready };
 
 function showFailure(error) {
   console.error(error);
+  document.getElementById('loading')?.remove();
   const box = document.getElementById('failure');
   box.hidden = false;
-  box.querySelector('p').textContent = `${error.message} Il faut Chrome ou Edge récent sur PC, accélération matérielle activée.`;
+  const insecure = !window.isSecureContext;
+  box.querySelector('p').textContent = insecure
+    ? "La page n'est pas en https : le navigateur coupe WebGPU. Ouvre l'adresse en https://."
+    : `Ce navigateur n'a pas WebGPU (${error.message}). Il faut Chrome ou Edge récent sur PC, accélération matérielle activée.`;
 }
 
 async function boot() {

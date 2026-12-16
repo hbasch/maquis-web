@@ -6,6 +6,10 @@
   <title>Maquis, Vercors 1943</title>
   <meta name="claude:search" content="Prototype de jeu coopératif en 3D dans une forêt du Vercors en 1943. On marche dans un camp de maquisards, on écoute la radio, on balise un terrain de parachutage avec quatre feux et on rapporte un conteneur. Interface en papier et carnet, rendu WebGPU." />
   <link rel="icon" href="data:," />
+  <script>
+    // WebGPU n'existe que sur une page sécurisée : on passe en https si on arrive en http.
+    if (location.protocol === 'http:' && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) location.replace('https://' + location.host + location.pathname + location.search + location.hash);
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Caveat:wght@500&display=swap" rel="stylesheet" />
   <style>
