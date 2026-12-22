@@ -33,11 +33,11 @@ export class Corps {
   dir(x, y, z) { return V(x, y, z).applyAxisAngle(V(0, 1, 0), this.ry); }
   epaule() { const j = this.h.j, o = this.h.os; return V(j[12][0] + .04, j[12][1] + .165, .06).sub(V(...j[2])).applyMatrix4(o[2].matrixWorld); }
   /** Le geste demande un corps de face, dos droit, tête vers l'ouvrage : on efface ce que l'attente capturée a de trop. */
-  redresse(dt, joueur) {
-    const o = this.h.os, g = this.geste, fait = g === 'cloue' || g === 'tient' || (this.v < .3 && (this.port > .3 || this.brasse > .3)) ? 1 : !g && this.v < .15 && joueur ? .75 : 0; this.dr = (this.dr || 0) + (fait - (this.dr || 0)) * (1 - Math.exp(-dt * 7)); const w = this.dr; if (w < .02) return;
+  redresse(dt, joueur, veille) {
+    const o = this.h.os, g = this.geste, fait = g === 'cloue' || g === 'tient' || (this.v < .3 && (this.port > .3 || this.brasse > .3)) ? 1 : !g && this.v < .15 && (joueur || veille) ? .75 : 0; this.dr = (this.dr || 0) + (fait - (this.dr || 0)) * (1 - Math.exp(-dt * 7)); const w = this.dr; if (w < .02) return;
     const q = o[0].quaternion, y = 2 * Math.atan2(q.y, q.w); q.premultiply(q1.setFromAxisAngle(V(0, 1, 0), -Math.atan2(Math.sin(y), Math.cos(y)) * w)); const p = g === 'cloue' || g === 'tient' ? .05 : .02; for (const i of [1, 2, 3]) o[i].quaternion.slerp(q1.setFromAxisAngle(X, p), w * .85); o[0].updateMatrixWorld(true);
-    q1.setFromEuler(new THREE.Euler(g === 'cloue' ? -.02 : this.brasse > .3 ? .18 : .04, this.ry + (g === 'cloue' ? -.10 : 0), 0, 'YXZ')); o[3].getWorldQuaternion(q2); o[4].quaternion.slerp(q2.invert().multiply(q1), w * .85); o[4].updateMatrixWorld(true);
-    if (!g && this.v < .3) for (const c of 'LR') { const s = c === 'L' ? 1 : -1, l = w * (1 - this.brasse) * (c === 'R' ? 1 - this.port : 1); if (l > .05) main(this.h, c, this.loc(s * .27, this.h.j[0][1] - .06, .07), this.dir(s * .5, 0, -1), null, l); }
+    if (joueur || g) q1.setFromEuler(new THREE.Euler(g === 'cloue' ? -.02 : this.brasse > .3 ? .18 : .04, this.ry + (g === 'cloue' ? -.10 : 0), 0, 'YXZ')); if (joueur || g) o[3].getWorldQuaternion(q2), o[4].quaternion.slerp(q2.invert().multiply(q1), w * .85); o[4].updateMatrixWorld(true);
+    if (!g && this.v < .3) for (const c of 'LR') { const s = c === 'L' ? 1 : -1, l = w * (1 - this.brasse) * (c === 'R' ? 1 - this.port : 1); if (l > .05) main(this.h, c, this.loc(s * .235, this.h.j[0][1] - .13, .06), this.dir(s * .35, 0, -1), null, Math.min(1, l * 1.25)); }
   }
   /** Après le mélangeur : mains et outil en main. */
   mains(o) {

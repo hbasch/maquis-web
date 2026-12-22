@@ -46,7 +46,7 @@ class Tete:
             u=i/(m-1); w=larg*(.42+.58*math.sin(math.pi*min(1,u*.75+.15)))*(1 if u<.72 else max(.06,(1-u)/.28)**.75); tg=nrm(P[min(i+1,m-1)]-P[max(i-1,0)]); s=nrm(np.cross(tg,Q[i])); e=larg*.42*(w/larg)
             for x,y in((-1,-.9),(-.55,.55),(0,1.),(.55,.55),(1,-.9)): VV.append(P[i]+s*x*w+Q[i]*y*e); AA.append((1,a[1],u))
         FF=[(i*5+j,(i+1)*5+j,(i+1)*5+j+1,i*5+j+1) for i in range(m-1) for j in range(4)]+[(0,1,2,3,4),tuple((m-1)*5+j for j in(4,3,2,1,0))]
-        t.h.add('cheveux',VV,FF,AA,'head')
+        t.h.add('cheveux',VV,[f[::-1] for f in FF],AA,'head')   # dehors vers le crâne : normales vers l'extérieur
     def coiffer(t,genre,cote,sd,plafond=None,dens=1.,garde=None):
         al=np.random.default_rng(sd*17+3); e=t.oeil[1]; N=int(210*dens); D_=[]
         for i in range(N):   # points répartis sur la sphère
