@@ -1,0 +1,53 @@
+// Morceaux GLSL partagés. Les deux styles utilisent les mêmes matériaux three (ombres, lumières), puis on change la réponse à la lumière et la brume.
+import * as THREE from 'three';
+export const G = { uT:{value:0}, uSun:{value:new THREE.Vector3(0,1,0)} };
+export const FW = { f1:{value:new THREE.Color()}, f2:{value:new THREE.Color()}, f3:{value:new THREE.Color()}, f4:{value:new THREE.Color()}, fSun:{value:new THREE.Color()}, fd:{value:new THREE.Vector4(6,14,26,44)} };
+export const RE = { rFog:{value:new THREE.Color()}, rSun:{value:new THREE.Color()}, rD:{value:new THREE.Vector2(.02,.12)} };
+export const FOGFW = `uniform vec3 f1,f2,f3,f4,fSun,uSun; uniform vec4 fd;
+vec3 brume(vec3 c, vec3 wp){ vec3 v=wp-cameraPosition; float d=length(v); float s=pow(max(dot(normalize(v),uSun)*.5+.5,0.),5.);
+ vec3 k1=mix(f1,f2,s*.35),k2=mix(f2,f3,s*.45),k3=mix(f3,f4,s*.6);
+ float a=smoothstep(fd.x*.35,fd.x,d)*.20; vec3 r=k1; float t=smoothstep(fd.x,fd.y,d); r=mix(r,k1,t); a=mix(a,.52,t); t=smoothstep(fd.y,fd.z,d); r=mix(r,k2,t); a=mix(a,.86,t); t=smoothstep(fd.z,fd.w,d); r=mix(r,k3,t); a=mix(a,1.,t);
+ return mix(c,r+fSun*s*s*.22*t,a); }`;
+export const FOGRE = `uniform vec3 rFog,rSun,uSun; uniform vec2 rD;
+vec3 brume(vec3 c, vec3 wp){ vec3 v=wp-cameraPosition; float d=length(v); vec3 r=v/d; float h=max(.0,(1.-exp(-rD.y*max(wp.y+1.,.0)))/max(rD.y*max(wp.y+1.,.01),.01)); float T=exp(-pow(d*rD.x*mix(.55,1.,h),1.25));
+ float m=pow(max(dot(r,uSun),0.),6.); return c*T+(rFog+rSun*m)*(1.-T); }`;
+const VP = `attribute vec3 aux; varying vec3 vAux; varying vec3 vWp; varying vec3 vWn; uniform float uT;\n`;
+const vent = `#ifdef VENT
+ { vec4 w0=vec4(transformed,1.);
+ #ifdef USE_INSTANCING
+ w0=instanceMatrix*w0;
+ #endif
+ w0=modelMatrix*w0; float a=aux.z*VENT; float g=sin(uT*.7+w0.x*.12+w0.z*.09)*.5+.5; transformed+=a*(.35+g)*vec3(sin(uT*1.9+w0.x*1.3+w0.y),.35*sin(uT*2.6+w0.z*1.7),cos(uT*1.6+w0.z*1.1+w0.y*.7)); }
+#endif\n`;
+const VW = `{ vec4 w=vec4(transformed,1.); vec3 n0=objectNormal;
+#ifdef USE_INSTANCING
+ w=instanceMatrix*w; n0=mat3(instanceMatrix)*n0;
+#endif
+ vWp=(modelMatrix*w).xyz; vWn=normalize(mat3(modelMatrix)*n0); vAux=aux; }`;
+export function patch(mat, {fw, head='', color='', normal='', rough='', direct='', end='', vent:vt=0, uniforms={}}){
+  mat.defines = {...(mat.defines||{}), ...(vt?{VENT:vt.toFixed(4)}:{})};
+  mat.onBeforeCompile = s => {
+    Object.assign(s.uniforms, G, fw?FW:RE, uniforms);
+    s.vertexShader = VP + s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+vent).replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n'+VW);
+    let f = s.fragmentShader;
+    f = f.replace('#include <common>', '#include <common>\nvarying vec3 vAux; varying vec3 vWp; varying vec3 vWn; uniform float uT;\n'+(fw?FOGFW:FOGRE)+`
+float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);} float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+1.),f.x),f.y);} float fb(vec2 p){return vn(p)*.55+vn(p*2.1+7.)*.3+vn(p*4.3+3.)*.15;}\n`+head);
+    f = f.replace('#include <map_fragment>','#include <map_fragment>\n'+color);
+    f = f.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+normal);
+    f = f.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n'+rough);
+    f = f.replace('#include <aomap_fragment>','#include <aomap_fragment>\n'+(fw?'reflectedLight.indirectDiffuse*=mix(.45,1.,vAux.x);':'{float ao=clamp(vAux.x*1.05,0.,1.);reflectedLight.indirectDiffuse*=ao;reflectedLight.indirectSpecular*=ao*ao;reflectedLight.directDiffuse*=mix(.6,1.,ao);}')+end);
+    if (direct) f = f.replace('#include <shadowmap_pars_fragment>', direct+'\n#include <shadowmap_pars_fragment>');
+    f = f.replace('#include <fog_fragment>','gl_FragColor.rgb=brume(gl_FragColor.rgb,vWp);');
+    s.fragmentShader = f;
+  };
+  mat.customProgramCacheKey = () => [fw,head,color,normal,rough,direct,end].join('|');
+  return mat;
+}
+// Firewatch : la lumière tombe en deux aplats, bord net
+export const DIRFW = `void RE_FW(const in IncidentLight l,const in vec3 p,const in vec3 n,const in vec3 v,const in vec3 cn,const in LambertMaterial m,inout ReflectedLight r){ float k=dot(n,l.direction); k=smoothstep(.02,.14,k)*.62+smoothstep(.42,.56,k)*.38; r.directDiffuse+=k*l.color*BRDF_Lambert(m.diffuseColor); }
+#undef RE_Direct
+#define RE_Direct RE_FW`;
+// Réaliste : les feuilles laissent passer la lumière
+export const DIRFEU = `void RE_FEU(const in IncidentLight l,const in vec3 p,const in vec3 n,const in vec3 v,const in vec3 cn,const in PhysicalMaterial m,inout ReflectedLight r){ RE_Direct_Physical(l,p,n,v,cn,m,r); float b=saturate(-dot(n,l.direction)*.6+.4); float s=pow(saturate(dot(v,-l.direction)),5.); r.directDiffuse+=(b*.45+s*.6)*l.color*BRDF_Lambert(m.diffuseColor*vec3(1.15,1.2,.55)); }
+#undef RE_Direct
+#define RE_Direct RE_FEU`;
