@@ -64,12 +64,12 @@ def normals(X):
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 
 class Homme:
-    def __init__(s,nom,cib,taille,haut,bas,coiffe,sd,manches='longues',col='pull',extra=(),coupe_=('arriere',1,1.),ligne=(.062,.012),sourcil=(.0042,-.001,0),expr={}):
+    def __init__(s,nom,cib,taille,haut,bas,coiffe,sd,manches='longues',col='pull',extra=(),coupe_=('arriere',1,1.),ligne=(.062,.012),sourcil=(.0042,-.001,0),expr={},photo=False):
         s.nom,s.sd=nom,sd; age=cib.pop('age',0); X=V0+cible('caucasian-male-young')*(1-age)+cible('caucasian-male-old')*age+cible('universal-male-young-averagemuscle-averageweight')*(1-age)+cible('universal-male-old-averagemuscle-averageweight')*age
         for k,v in cib.items(): X=X+cible(k)*v
-        al=np.random.default_rng(sd*31+5)   # personne n'est symétrique : un œil plus bas, une pommette plus forte, une oreille plus décollée
-        for k,a in(('eye-trans-down',.22),('eye-height2-incr',.35),('eye-corner2-down',.35),('cheek-volume-incr',.35),('cheek-bones-incr',.4),('ear-wing-incr',.6),('cheek-trans-down',.35)): X=X+cible('lr'[al.integers(2)]+'-'+k)*a*al.uniform(.35,1)
-        nz_=np.linalg.norm(cible('nose-volume-incr'),axis=1); X[:,0]+=nz_/nz_.max()*al.choice([-1,1])*al.uniform(.010,.026)
+        s.photo=photo; al=np.random.default_rng(sd*31+5)   # personne n'est symétrique : un œil plus bas, une pommette plus forte, une oreille plus décollée
+        for k,a in(('eye-trans-down',.22),('eye-height2-incr',.35),('eye-corner2-down',.35),('cheek-volume-incr',.35),('cheek-bones-incr',.4),('ear-wing-incr',.6),('cheek-trans-down',.35)): X=X+cible('lr'[al.integers(2)]+'-'+k)*a*al.uniform(.35,1)*(not photo)
+        nz_=np.linalg.norm(cible('nose-volume-incr'),axis=1); X[:,0]+=nz_/nz_.max()*al.choice([-1,1])*al.uniform(.010,.026)*(not photo)
         X=X*.1; J=np.array([X[SK['joints'][BO[q[2]]['head']]].mean(0) for q in S])
         # proportions : tête et mains un peu grandes, épaules carrées, lisibles de loin
         for j,k,m in((ID['head'],1.09,w_('head')),(ID['handL'],1.16,w_('handL','fingL','tipL')),(ID['handR'],1.16,w_('handR','fingR','tipR')),(ID['footL'],1.08,w_('footL','toeL')),(ID['footR'],1.08,w_('footR','toeR'))): X=X+(X-J[j])*(k-1)*m[:,None]
@@ -77,7 +77,10 @@ class Homme:
         cl_=sorted({i for f,g in zip(F,FT) if 'lashes' in g for i in f}); pe=np.where((np.linalg.norm(cible('eye-left-closure')+cible('eye-right-closure'),axis=1)>1e-3)&(np.arange(len(X))<13380))[0]; b_=X[pe][((X[cl_][:,None]-X[None,pe])**2).sum(-1).argmin(1)]; X[cl_]=b_+(X[cl_]-b_)*np.where(np.abs(X[cl_][:,:1])>np.percentile(np.abs(X[cl_][:,0]),72),.05,.15)+[0,0,.0005]; bas_cil=min(('-1','-2'),key=lambda q:np.mean([X[i,1] for f,g in zip(F,FT) if 'lashes'+q in g for i in f]))
         for g_ in('upper','lower'):   # dents raccourcies vers la gencive, pour laisser un jour quand la bouche s'ouvre
             q=sorted({i for f,g in zip(F,FT) if g_+'-teeth' in g for i in f}); y=X[q,1]; o_=y.max() if g_=='upper' else y.min(); X[q,1]=o_+(y-o_)*.80
-        s.M={e:sum(cible(c)*v for c,v in q.items())*.1*k*1.09 for e,q in EXPR.items()}; J=(J-[0,y0,0])*k; s.X0=X.copy(); s.J=J; H=taille
+        s.M={e:sum(cible(c)*v for c,v in q.items())*.1*k*1.09 for e,q in EXPR.items()}
+        s.clos=s.M['clin']*(.92 if photo else 0)
+        if photo: X=X+s.clos; s.M['clin']=s.M['clin']*0   # paupières closes : les yeux de la photo sont peints dessus
+        J=(J-[0,y0,0])*k; s.X0=X.copy(); s.J=J; H=taille
         s.parts={}; o=sd*7.3
         torse=w_('spine','chest','clavL','clavR','armL','armR','forL','forR')>.5; bras=w_('forL','forR'); jambe=w_('hips','legL','legR','shinL','shinR')>.5; pied=w_('footL','footR','toeL','toeR')>.5; tete=w_('head')>.5
         yg=X[:,1]; ceint=J[ID['spine'],1]+.055; torse&=yg>ceint; jambe|=(w_('spine','chest','hips')>.5)&(yg<=ceint)
@@ -109,7 +112,7 @@ class Homme:
         noms={0:'peau',1:'haut',2:'bas',3:'cuir',4:'cheveux',5:'oeil',6:'chaussette',7:'visage',8:'dents',9:'cils'}; B={c:[] for c in noms}
         for f,g in zip(F,FT): ([] if 'lashes'+bas_cil in g else B[5 if g.endswith('-eye') else 9 if 'lashes' in g else 8 if g!='body' else int(np.bincount([cls[i] for i in f]).argmax())]).append(f)
         for c,fs in B.items():
-            if not fs: continue
+            if not fs or (photo and c in(5,8,9)): continue
             ids=sorted({i for f in fs for i in f}); mp={i:k for k,i in enumerate(ids)}; s.__dict__.update(idv=ids) if c==7 else None; s.add(noms[c],X[ids],[[mp[i] for i in f] for f in fs],aux[ids],W[ids],{e:m[ids] for e,m in s.M.items()} if c in(7,8,9) else None)
         s.parts.pop('cuir',None)
         for q in(-1,1):
@@ -138,7 +141,8 @@ class Homme:
         s.parts.pop('dents',None); s.add('dents',VV,FF,(1,.5,1),'head',{e:np.zeros((27,3)) for e in EXPR}); VV=[]
         for i in range(9): u=i/4-1; VV+=[[u*t.bl*.80,t.b[1]+v,t.b[2]-.0165-.018*u*u] for v in(.0045,.018)]   # rangée du haut, en un seul aplat
         s.add('dents',VV,[(i*2,(i+1)*2,(i+1)*2+1,i*2+1) for i in range(8)],(1,.5,0),'head',{e:np.tile([0,-.020 if e=='ouvre' else 0,0],(18,1)) for e in EXPR})   # le rang de dents ne descend qu'avec la bouche ouverte
-        t.sourcils(*sourcil)
+        if photo: s.parts.pop('dents',None)
+        else: t.sourcils(*sourcil)
         if 'moustache' in extra: t.moustache()
         arr=coiffe=='arriere'; t.coiffer(coupe_[0] if coiffe is None or arr else 'bas',coupe_[1],sd,None if coiffe is None or arr else ymax-.050,coupe_[2],(lambda q:q[2]>t.c[2]+.030-(q[1]-t.c[1])*.25 or q[1]<t.oeil[1]+.02) if arr else None)
         {'beret':s.beret,'casquette':s.casquette,'feutre':s.feutre,'arriere':s.chapeau_arriere}.get(coiffe,lambda *a:None)(np.array([0,0,0.]) ,ymax,h0,tt)
@@ -391,7 +395,7 @@ def fabriquer():
      # l'ancien : visage lourd, nez en patate, poches sous les yeux, bajoues, grosse moustache
      Homme('Leon',{'age':.9,'head-square':.4,'head-fat-incr':.9,'head-age-incr':.7,'nose-volume-incr':.7,'nose-point-width-incr':1.,'nose-flaring-incr':.6,'nose-base-down':.4,'eye-bag-incr':1.,'eye-height2-incr':.5,'eye-eyefold-down':.35,'eye-corner2-down':.5,'cheek-trans-down':.6,'neck-double-incr':.7,'chin-jaw-drop-incr':.5,'mouth-angles-down':.3,'ear-scale-incr':.6,'ear-lobe-incr':1.},1.70,'','long','feutre',6,'longues','chemise',('ceinture','moustache'),('bas',1,1.),(.075,.016),(.0062,-.003,-.0005)),
      # essai d'après photo : traits mesurés sur l'homme au chapeau de la Baraque des Feuilles (photo.py), un peu appuyés
-     Homme('Inconnu',{**{k:min(1.4,v*1.45) for k,v in json.load(open(D+'/homme_photo.json'))['cibles'].items()},'mouth-angles-up':.7,'mouth-laugh-lines-in':.4,'nose-scale-vert-incr':.4,'eye-height2-incr':.25,'head-scale-horiz-decr':.55,'head-fat-decr':.6,'cheek-bones-incr':.5,'chin-width-decr':.5,'mouth-scale-horiz-incr':.6},1.77,'','long','arriere',7,'longues','chemise',('ceinture','poches'),('raie',-1,1.),(.064,.010),(.0036,.000,-.0025))]
+     Homme('Inconnu',dict(json.load(open(D+'/homme_photo.json'))['cibles']),1.77,'','long','arriere',7,'longues','chemise',('ceinture','poches'),('raie',-1,1.),(.064,.010),(.0036,.000,-.0025),photo=True)]
 def mouvements(H):
     A={}; R,Ma,B,Su,We,Le,In=H
     def base(h,n,a,b,**k): 
