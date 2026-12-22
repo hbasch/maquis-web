@@ -105,3 +105,36 @@ def rock(m,c,size,sub=3,A=None,cuts=9,uvs=1.0,sd=None):
     o=g.random()*90; V*=np.array([1+.10*nz(v*2,1,o)+.05*nz(v*5,1,o) for v in V])[:,None]
     V=V*np.asarray(size)@rot((0,0,1),g.uniform(0,360)).T@rot(g.normal(0,1,3),g.uniform(0,14)).T
     m.add(V+np.asarray(c),F,np.zeros((len(V),2)),(1,g.random(),0) if A is None else A,smooth=sub>2)   # texture triplanaire dans le shader
+
+def loft(m,secs,k=12,A=(1,.5,0),axe=2,smooth=True,cap=None,T=None):
+    """Solide tendu entre des coupes (t, cx, cy, demi-largeur, demi-épaisseur, exposant) ; exposant 2 = ovale, 6 et plus = carré arrondi. axe : 0 = le long de X, 2 = le long de Z."""
+    V=[]
+    for t,cx,cy,a,b,n in secs:
+        for j in range(k):
+            an=2*math.pi*(j+.5)/k; c,s=math.cos(an),math.sin(an); q=(abs(c)**n+abs(s)**n)**(-1/n); x,y=cx+a*c*q,cy+b*s*q; V.append((t,x,y) if axe==0 else (x,y,t))
+    V=np.array(V); ret=False   # ret : les faces regardent dehors, même si le repère d'arrivée est retourné ou les coupes données à l'envers
+    if T is not None: o=np.array(T(np.zeros(3))); ret=np.linalg.det(np.stack([np.array(T(e))-o for e in np.eye(3)],1))<0; V=np.array([T(v) for v in V])
+    ret^=secs[-1][0]<secs[0][0]; n=len(secs); w=(lambda f:tuple(f)[::-1]) if ret else tuple
+    m.add(V,[w((i*k+j,i*k+(j+1)%k,(i+1)*k+(j+1)%k,(i+1)*k+j)) for i in range(n-1) for j in range(k)],[(j/k,s[0]) for s in secs for j in range(k)],A,smooth=smooth)
+    for f,i in((tuple(range(k))[::-1],0),(tuple(range(k)),n-1)): (cap or m).add(V[i*k:i*k+k],[w(f)],[(.5+.45*math.cos(2*math.pi*j/k),.5+.45*math.sin(2*math.pi*j/k)) for j in range(k)],(A[0],A[1],1 if cap else A[2]),smooth=False)
+
+def _objet(P,a,b,f):
+    V=[f(x,y,z) for z in(a,b) for x,y in P]; k=len(P); me=bpy.data.meshes.new('t'); me.from_pydata(V,[],[tuple(range(k))[::-1],tuple(range(k,2*k))]+[(i,(i+1)%k,(i+1)%k+k,i+k) for i in range(k)]); o=bpy.data.objects.new('t',me); bpy.context.collection.objects.link(o)
+    bpy.context.view_layer.objects.active=o; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.object.mode_set(mode='OBJECT'); return o
+_fer=[]
+def hache(ac,ma,T=None):
+    """Hache de bûcheron de 0,75 m, manche le long de Z, tranchant vers X : profil découpé dans un coin, arêtes cassées, manche ovale à crosse."""
+    T=T or (lambda v:v)
+    if not _fer:
+        c=_objet([(-.047,.660),(-.049,.690),(-.047,.722),(-.02,.728),(.02,.728),(.055,.731),(.085,.738),(.115,.749),(.150,.768),(.158,.748),(.164,.724),(.167,.698),(.166,.670),(.162,.642),(.156,.618),(.148,.598),(.125,.614),(.100,.630),(.070,.644),(.045,.651),(.02,.654),(-.02,.654)],-.05,.05,lambda x,y,z:(x,z,y))
+        w=_objet([(-.06,-.017),(-.02,-.019),(.02,-.0185),(.045,-.0125),(.075,-.009),(.132,-.0056),(.172,-.0005),(.172,.0005),(.132,.0056),(.075,.009),(.045,.0125),(.02,.0185),(-.02,.019),(-.06,.017)],.5,.9,lambda x,y,z:(x,y,z))
+        m=c.modifiers.new('b','BOOLEAN'); m.operation='INTERSECT'; m.object=w; m.solver='EXACT'; m=c.modifiers.new('v','BEVEL'); m.width=.0014; m.limit_method='ANGLE'; m.angle_limit=math.radians(45)
+        me=bpy.data.meshes.new_from_object(c.evaluated_get(bpy.context.evaluated_depsgraph_get())); me.shade_smooth_by_angle(angle=math.radians(32)) if hasattr(me,'shade_smooth_by_angle') else (me.shade_smooth(),me.set_sharp_from_angle(angle=math.radians(32)))
+        N=np.array([q.vector[:] for q in me.corner_normals]); V=[];F=[];A=[]
+        for p in me.polygons: F.append(tuple(range(len(V),len(V)+len(p.vertices)))); x=p.center.x; V+=[me.vertices[i].co[:] for i in p.vertices]; A+=[(1,1.0 if x>.134 else .22,0)]*len(p.vertices)
+        _fer.append((V,F,A,N)); bpy.data.objects.remove(c); bpy.data.objects.remove(w)
+    V,F,A,N=_fer[0]; o=np.array(T(np.zeros(3))); ac.add([T(np.array(v)) for v in V],F,[(0,0)]*len(V),A,N=[np.array(T(np.array(n)))-o for n in N])
+    B=np.array([(-.030,-.012),(.034,.16),(-.020,.42),(.0,.745)]); S_=[]
+    for t in np.linspace(0,1,15):
+        p=sum(math.comb(3,j)*t**j*(1-t)**(3-j)*B[j] for j in range(4)); g=1.32*math.exp(-(t/.07)**2)*.35; S_.append((p[1],p[0]-.006*math.exp(-(t/.05)**2),0,.0185*(1-.12*t+g),.0125*(1-.08*t+g*.6),2.3))
+    loft(ma,S_,14,(1,.45,0),T=T)

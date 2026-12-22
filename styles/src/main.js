@@ -23,15 +23,15 @@ const atlas = RE_ON && tex(uAtlas, true, false), atlasN = RE_ON && tex(uAtlasN, 
 // Firewatch : un aplat par matière, deux teintes mélangées par la variation, l'ombre portée fait le reste
 const PAL = { feuilles:['#1f4a43','#3c6f4c','#7f9a4e'], feuilles_hetre:['#c8472a','#f09a35','#ffc552'], ecorce:['#5b3a34','#7d5040'], ecorce_hetre:['#8c7a70','#a89488'], herbe:['#8a7a35','#c99a3f','#f0c763'], fougere:['#7d6a2c','#b8772f','#e0a043'],
   planche:['#9b7657','#c39a70'], rondin:['#6f4a3a','#946a4c'], bout:['#d2a672','#e3bd88'], bois_tonneau:['#8a5a3c','#a8714a'], pierre:['#a99a90','#d3c5b2'], fer:['#38383f','#46454c'], rouille:['#8b5a48','#9c6450'], manche:['#b98d5c','#caa06c'], tole:['#8797a0','#a9b4b3'],
-  braise:['#33231f','#4a2f26'], brun:['#8f5a30','#b2773e'], verre:['#2f4f3c','#3d6249'], papier:['#fff','#fff'], couverture:['#6d5a4e','#94775c'], terre_cuite:['#c9b397','#ddc9ac'], lampe:['#fff','#fff'],
-  toile:['#a89a72','#c2b287'], acier:['#8f9aa0','#c3cbca'], ardoise:['#3b4654','#4a5664'], rondin_m:['#3d2a25','#503830'], bout_m:['#7d5b42','#8f6a4c'],
+  braise:['#33231f','#4a2f26'], brun:['#8f5a30','#b2773e'], verre:['#2f4f3c','#3d6249'], papier:['#fff','#fff'], couverture:['#6d5a4e','#c09b6c'], terre_cuite:['#c9b397','#ddc9ac'], lampe:['#fff','#fff'],
+  toile:['#a89a72','#c2b287'], acier:['#8f9aa0','#c3cbca'], ardoise:['#3b4654','#4a5664'], linge:['#8d8464','#e8dcc0'], patate:['#b98a55','#d2a970'], paille:['#c79a48','#e8c676'], rondin_m:['#3d2a25','#503830'], bout_m:['#7d5b42','#8f6a4c'],
   peau:['#d99a78','#d99a78'], cuir:['#4a2f26','#4a2f26'], cheveux:['#33221c','#33221c'], oeil:['#e8dccb','#e8dccb'],
   tricot1:['#e6d8bd','#e6d8bd'], pantalon1:['#4c4a5e','#4c4a5e'], beret1:['#2a2a38','#2a2a38'], tricot2:['#a8392f','#a8392f'], pantalon2:['#7a5f48','#7a5f48'], beret2:['#2a2a38','#2a2a38'], tricot3:['#3f6670','#3f6670'], pantalon3:['#57483f','#57483f'], beret3:['#5b3a30','#5b3a30'], tricot4:['#c68a3a','#c68a3a'], pantalon4:['#3d4750','#3d4750'], beret4:['#2a2a38','#2a2a38'] };
-const VENT = { feuilles:.035, feuilles_hetre:.05, herbe:.05, fougere:.03 };
+const VENT = { linge:.045, feuilles:.035, feuilles_hetre:.05, herbe:.05, fougere:.03 };
 function matFW(n) {
   if (n === 'ombre') return new THREE.MeshBasicMaterial({ colorWrite:false, depthWrite:false, side:2 });
   const p = (PAL[n] || ['#f0f', '#f0f']).map(C), u = { a0:{value:p[0]}, a1:{value:p[1]}, a2:{value:p[2] || p[1]} };
-  const m = new THREE.MeshLambertMaterial({ side: ['feuilles','feuilles_hetre','herbe','fougere','couverture','tole','papier','toile','acier'].includes(n) ? THREE.DoubleSide : THREE.FrontSide });
+  const m = new THREE.MeshLambertMaterial({ side: ['feuilles','feuilles_hetre','herbe','fougere','couverture','tole','papier','toile','acier','linge','paille'].includes(n) ? THREE.DoubleSide : THREE.FrontSide });
   let color = 'diffuseColor.rgb=mix(a0,a1,clamp(vAux.y,0.,1.));', head = 'uniform vec3 a0,a1,a2;', normal = '';
   if (p[2]) { color += 'diffuseColor.rgb=mix(diffuseColor.rgb,a2,vAux.z*vAux.z*.45)*mix(.62,1.,vAux.x);'; normal = 'normal=normalize((viewMatrix*vec4(normalize(vWn),0.)).xyz);'; }
   if (n === 'sol') { Object.assign(u, { a0:{value:C('#a4553a')}, a1:{value:C('#c98f5c')}, a2:{value:C('#6f6b38')} });
@@ -100,7 +100,7 @@ async function charger() {
   // l'herbe et les fougères poussent en touffes
   if (!RE_ON) for (const [k, n, lo, hi] of [['herbe1', 2, 0, 14], ['fougere1', 2, 5, 20], ['fougere2', 1, 5, 18]]) { const L = plan.inst[k]; for (const i of [...L]) { const R = Math.hypot(i[0], i[2]); if (R > lo && R < hi) for (let j = 1; j <= n; j++) { const a = i[3] * 5 + j * 2.4, d = (k[0] === 'h' ? .16 : .38) * j, x = i[0] + Math.cos(a) * d, z = i[2] + Math.sin(a) * d; L.push([x, haut(x, z), z, i[3] + j * 2, i[4] * (.9 - .22 * j), i[5]]); } } }
   for (const [k, list] of Object.entries(plan.inst)) {
-    const petit = /herbe|brindille|bloc|fougere/.test(k), loin = k.startsWith('loin'), ns = 6, sect = Array.from({ length:ns }, () => []); for (const i of list) sect[Math.floor((Math.atan2(i[2], i[0]) / 6.2832 + .5) * ns) % ns].push(i);
+    const petit = /herbe|brindille|bloc|fougere/.test(k), loin = /^(loin|fond)/.test(k), ns = 6, sect = Array.from({ length:ns }, () => []); for (const i of list) sect[Math.floor((Math.atan2(i[2], i[0]) / 6.2832 + .5) * ns) % ns].push(i);
     for (const s of Object.values(S)) { const suf = s.fw ? '_fw' : '_re'; for (const nm of [k + suf + '_tronc', k + suf + '_feuilles', k + suf, k]) { const a = al[nm]; if (!a) continue;
       for (const l of sect) { if (!l.length) continue; const im = new THREE.InstancedMesh(a[0], s.get(k === 'brindille' ? 'ecorce' : a[1]), l.length); l.forEach((i, j) => { e.set(i[5], i[3], i[5] * .7); q.setFromEuler(e); M.compose(new THREE.Vector3(i[0], i[1], i[2]), q, new THREE.Vector3(i[4], i[4] * (k.startsWith('bloc') ? .8 : 1), i[4])); im.setMatrixAt(j, M); }); im.computeBoundingSphere(); im.castShadow = !OMB.has(k.replace(/\d/, '')) ; im.receiveShadow = !loin || s.fw; im.name = nm; s.sc.add(im); } } }
   }
@@ -163,7 +163,7 @@ function taille() { const r = Math.min(devicePixelRatio, fin) * (+Q.get('q') || 
 const tri = {};
 function dessine(t) {
   G.uT.value = t; if (jeu) jeu.camera(cam); else { if (suivi) cadre(t - (suivi.t ?? t)), suivi.t = t; else cam.position.set(pos.x, haut(pos.x, pos.z) + oeil, pos.z); cam.rotation.set(pit, yaw, 0, 'YXZ'); } cam.updateMatrixWorld();
-  if (hommes) hommes.maj(rd, t, jeu ? jeu.moi : suivi ? CP : pos, G.uSun.value); const l = style === 'comp' ? [['fw', 0, cut], ['re', cut, 1]] : [[style, 0, 1]];
+  if (hommes) hommes.maj(rd, t, jeu ? jeu.moi : suivi ? CP : pos, G.uSun.value, cam); const l = style === 'comp' ? [['fw', 0, cut], ['re', cut, 1]] : [[style, 0, 1]];
   for (const [k, a, b] of l) { const s = S[k], fl = .86 + .1 * Math.sin(t * 9.1) + .06 * Math.sin(t * 23.7); s.feu.intensity = FEU[k][0] * fl * (s.feuK ?? 1); s.lampe.intensity = FEU[k][1]; if (s.etincelles) s.etincelles.material.uniforms.k.value = s.feuK ?? 1; rd.shadowMap.needsUpdate = !!sale[k]; sale[k] = 0; rd.info.reset(); post.rendre(s, cam, a, b, { ray:ray[k], exp, nuit:heure === 'nuit' ? 1 : 0, sun:G.uSun.value }); tri[k] = [rd.info.render.triangles, rd.info.render.calls]; }
 }
 let lent = 0, moy = [];

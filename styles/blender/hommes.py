@@ -34,13 +34,15 @@ for s,c in(('L','Left'),('R','Right')):
     k=len(S); S+=[('clav'+s,2,'clavicle.'+s,c+'Shoulder'),('arm'+s,k,'upperarm01.'+s,c+'Arm'),('for'+s,k+1,'lowerarm01.'+s,c+'ForeArm'),('hand'+s,k+2,'wrist.'+s,c+'Hand'),('fing'+s,k+3,'finger3-1.'+s,None),('tip'+s,k+4,'finger3-2.'+s,None)]
 for s,c in(('L','Left'),('R','Right')):
     k=len(S); S+=[('leg'+s,0,'upperleg01.'+s,c+'UpLeg'),('shin'+s,k,'lowerleg01.'+s,c+'Leg'),('foot'+s,k+1,'foot.'+s,c+'Foot'),('toe'+s,k+2,'toe2-1.'+s,c+'ToeBase')]
+for s in'LR': S+=[('pou'+s,[q[0] for q in S].index('hand'+s),'finger1-1.'+s,None),('pob'+s,len(S),'finger1-2.'+s,None)]   # pouces, ajoutés en fin de liste pour garder les numéros
 NJ=len(S); ID={s[0]:i for i,s in enumerate(S)}; PA=[s[1] for s in S]
 def os_vers(b):
     n,_,s=b.partition('.')
     for a,z in((('root','pelvis','spine05'),'hips'),(('spine04','spine03'),'spine'),(('spine02','spine01','breast'),'chest'),(('neck',),'neck')):
         if n.startswith(a): return z
-    for a,z in((('clavicle','shoulder'),'clav'),(('upperarm',),'arm'),(('lowerarm',),'for'),(('wrist','metacarpal','finger1'),'hand'),(('upperleg',),'leg'),(('lowerleg',),'shin'),(('foot',),'foot'),(('toe',),'toe')):
+    for a,z in((('clavicle','shoulder'),'clav'),(('upperarm',),'arm'),(('lowerarm',),'for'),(('wrist','metacarpal'),'hand'),(('upperleg',),'leg'),(('lowerleg',),'shin'),(('foot',),'foot'),(('toe',),'toe')):
         if n.startswith(a): return z+s
+    if n.startswith('finger1'): return('pou' if '-1' in n else 'pob')+s
     if n.startswith('finger'): return('fing' if '-1' in n else 'tip')+s
     return 'head'
 W=np.zeros((len(V0),NJ))
@@ -63,6 +65,18 @@ def normals(X):
     return N/(np.linalg.norm(N,axis=1,keepdims=True)+1e-9)
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 
+jt=lambda X,b:X[SK['joints'][BO[b]['head']]].mean(0)
+def paume(X,q):
+    """Repère de la main au repos : axe index vers auriculaire (sens qui plie les doigts), direction des doigts, normale de la paume."""
+    i,l,m,c=[jt(X,b+q) for b in('finger2-1.','finger5-1.','finger3-1.','wrist.')]; sg=1 if q=='L' else -1; ax=nrm(l-i); d0=nrm(m-c); n0=nrm(np.cross(d0,ax))*-sg; return ax*(1 if np.cross(ax,d0)@n0>0 else -1),d0,n0
+RAWW={(f,q):sum((lambda a:(a.__setitem__([i for i,_ in WT[b]],[w for _,w in WT[b]]),a)[1])(np.zeros(len(V0))) for b in(f'finger{f}-{k}.{q}' for k in(1,2,3)) if b in WT) for f in(2,3,4,5) for q in'LR'}
+def detendre(X):
+    X=X.copy()
+    for q in'LR':
+        ax,d0,n0=paume(X,q); d3=jt(X,'finger3-3.'+q)-jt(X,'finger3-1.'+q); d3=nrm(d3-n0*(d3@n0))
+        for f,pli in((2,-.04),(3,.03),(4,.12),(5,.24)):
+            b=jt(X,f'finger{f}-1.{q}'); d=jt(X,f'finger{f}-3.{q}')-b; d=nrm(d-n0*(d@n0)); e=math.atan2(np.cross(d,d3)@n0,d@d3)*.72; w=RAWW[f,q][:,None]; X=X+w*((X-b)@(rot(ax,pli)@rot(n0,e)).T+b-X)
+    return X
 class Homme:
     def __init__(s,nom,cib,taille,haut,bas,coiffe,sd,manches='longues',col='pull',extra=(),coupe_=('arriere',1,1.),ligne=(.062,.012),sourcil=(.0042,-.001,0),expr={},photo=False):
         s.nom,s.sd=nom,sd; age=cib.pop('age',0); X=V0+cible('caucasian-male-young')*(1-age)+cible('caucasian-male-old')*age+cible('universal-male-young-averagemuscle-averageweight')*(1-age)+cible('universal-male-old-averagemuscle-averageweight')*age
@@ -72,8 +86,8 @@ class Homme:
         nz_=np.linalg.norm(cible('nose-volume-incr'),axis=1); X[:,0]+=nz_/nz_.max()*al.choice([-1,1])*al.uniform(.010,.026)*(not photo)
         X=X*.1; J=np.array([X[SK['joints'][BO[q[2]]['head']]].mean(0) for q in S])
         # proportions : tête et mains un peu grandes, épaules carrées, lisibles de loin
-        for j,k,m in((ID['head'],1.09,w_('head')),(ID['handL'],1.16,w_('handL','fingL','tipL')),(ID['handR'],1.16,w_('handR','fingR','tipR')),(ID['footL'],1.08,w_('footL','toeL')),(ID['footR'],1.08,w_('footR','toeR'))): X=X+(X-J[j])*(k-1)*m[:,None]
-        J=np.array([X[SK['joints'][BO[q[2]]['head']]].mean(0) for q in S]); y0=X[:13380,1].min(); k=taille/(X[:13380,1].max()-y0); dt=np.array([i for i in{i for f,g in zip(F,FT) if 'teeth' in g for i in f}]); X=(X-[0,y0,0])*k; X[dt]-=[0,0,.004]
+        for j,k,m in((ID['head'],1.09,w_('head')),(ID['handL'],1.16,w_('handL','fingL','tipL','pouL','pobL')),(ID['handR'],1.16,w_('handR','fingR','tipR','pouR','pobR')),(ID['footL'],1.08,w_('footL','toeL')),(ID['footR'],1.08,w_('footR','toeR'))): X=X+(X-J[j])*(k-1)*m[:,None]
+        X=detendre(X); J=np.array([X[SK['joints'][BO[q[2]]['head']]].mean(0) for q in S]); y0=X[:13380,1].min(); k=taille/(X[:13380,1].max()-y0); dt=np.array([i for i in{i for f,g in zip(F,FT) if 'teeth' in g for i in f}]); X=(X-[0,y0,0])*k; X[dt]-=[0,0,.004]
         cl_=sorted({i for f,g in zip(F,FT) if 'lashes' in g for i in f}); pe=np.where((np.linalg.norm(cible('eye-left-closure')+cible('eye-right-closure'),axis=1)>1e-3)&(np.arange(len(X))<13380))[0]; b_=X[pe][((X[cl_][:,None]-X[None,pe])**2).sum(-1).argmin(1)]; X[cl_]=b_+(X[cl_]-b_)*np.where(np.abs(X[cl_][:,:1])>np.percentile(np.abs(X[cl_][:,0]),72),.05,.15)+[0,0,.0005]; bas_cil=min(('-1','-2'),key=lambda q:np.mean([X[i,1] for f,g in zip(F,FT) if 'lashes'+q in g for i in f]))
         for g_ in('upper','lower'):   # dents raccourcies vers la gencive, pour laisser un jour quand la bouche s'ouvre
             q=sorted({i for f,g in zip(F,FT) if g_+'-teeth' in g for i in f}); y=X[q,1]; o_=y.max() if g_=='upper' else y.min(); X[q,1]=o_+(y-o_)*.80
@@ -108,7 +122,7 @@ class Homme:
         for sg in(-1,1):   # centre et face avant de chaque œil
             e=sorted({i for f,g in zip(F,FT) if g.endswith('-eye') for i in f if np.sign(s.X0[i,0])==sg}); c=X[e].mean(0); s.__dict__['oeil'+('L' if sg>0 else 'R')]=np.array([c[0],c[1],X[e][:,2].max()])
         s.tree=BVHTree.FromPolygons([tuple(q) for q in X],[f for f,g in zip(F,FT) if g=='body']); t=s.t=Tete(s,X,F,tete,cible,.1*k,ligne); aux[:,3],aux[:,4],aux[:,5],aux[:,6]=t.levre,t.rouge,t.barbe,t.chev
-        face=(w_('head','neck')>.02)&(w_('armL','armR','forL','forR','handL','handR')<.05); cls[(cls==0)&face]=7
+        face=(w_('head','neck')>.02)&(w_('armL','armR','forL','forR','handL','handR','pouL','pouR','pobL','pobR')<.05); cls[(cls==0)&face]=7
         noms={0:'peau',1:'haut',2:'bas',3:'cuir',4:'cheveux',5:'oeil',6:'chaussette',7:'visage',8:'dents',9:'cils'}; B={c:[] for c in noms}
         for f,g in zip(F,FT): ([] if 'lashes'+bas_cil in g else B[5 if g.endswith('-eye') else 9 if 'lashes' in g else 8 if g!='body' else int(np.bincount([cls[i] for i in f]).argmax())]).append(f)
         for c,fs in B.items():
@@ -295,6 +309,11 @@ class Homme:
             out.append(ob)
         return out
 # ---------- mouvements
+def axang(R): t=math.acos(max(-1,min(1,(np.trace(R)-1)/2))); return nrm(np.array([R[2,1]-R[1,2],R[0,2]-R[2,0],R[1,0]-R[0,1]])),t
+def prise(h,q):
+    """Axes de fermeture de la main : doigts, puis les deux os du pouce (axe, angle pour une main fermée)."""
+    X=h.X0; ax,d0,n0=paume(X,q); tr=nrm(jt(X,'finger5-1.'+q)-jt(X,'finger2-1.'+q)); a,b,c=[jt(X,f'finger1-{k}.{q}') for k in(1,2,3)]
+    R1=between(b-a,d0*.62+n0*.72+tr*.16); R2=between(R1@(c-b),d0*.42+n0*.38+tr*.80)@R1; return (ax,*axang(R1),*axang(R1.T@R2))
 class Pose:
     """Rotations monde R[f,j] et position des hanches T[f], sur le squelette d'un homme."""
     def __init__(p,h,R,T): p.h,p.R,p.T=h,R,T
@@ -312,7 +331,7 @@ class Pose:
             t=P[f,c]*(1-w[f])+cible[f]*w[f]-P[f,a]; d=min(np.linalg.norm(t),(l1+l2)*.985); t=nrm(t); po=np.asarray(pole,float); po=nrm(po-t*(po@t)); ca=(l1*l1+d*d-l2*l2)/(2*l1*d); e=P[f,a]+t*l1*ca+po*l1*math.sqrt(max(0,1-ca*ca)); h=P[f,a]+t*d
             D1=between(P[f,b]-P[f,a],e-P[f,a]); D2=between(P[f,c]-P[f,b],h-e)
             p.R[f,a]=D1@p.R[f,a]; p.R[f,b]=D2@p.R[f,b]
-            for k in(c,c+1,c+2): p.R[f,k]=D2@p.R[f,k]
+            for k in(c,c+1,c+2,ID['pou'+q],ID['pob'+q]): p.R[f,k]=D2@p.R[f,k]
         if main is not None: p.main(q,*main)
     def jambe(p,q,cible,pole=(0,0,1.)):
         """Pose la cheville sur une cible et garde le pied à plat."""
@@ -330,6 +349,7 @@ class Pose:
         J=p.h.J; c=ID['hand'+q]; sg=1 if q=='L' else -1; X=p.h.X0; i,l=X[SK['joints'][BO['finger2-1.'+q]['head']]].mean(0),X[SK['joints'][BO['finger5-1.'+q]['head']]].mean(0); ax=nrm(l-i); d0=nrm(J[c+1]-J[c]); 
         n0=nrm(np.cross(d0,ax))*-sg; s_=1 if np.cross(ax,d0)@n0>0 else -1
         p.R[:,c+1]=p.R[:,c]@rot(ax,s_*curl[0]); p.R[:,c+2]=p.R[:,c+1]@rot(ax,s_*curl[1])
+        _,a1,t1,a2,t2=prise(p.h,q); u=min(1,.12+curl[0]/1.25); k=ID['pou'+q]; p.R[:,k]=p.R[:,c]@rot(a1,t1*u); p.R[:,k+1]=p.R[:,k]@rot(a2,t2*u)
 def _desc(k,j):
     while k>=0:
         if k==j: return True
@@ -455,7 +475,7 @@ def mouvements(H):
 if __name__=='__main__':
     bpy.ops.wm.read_factory_settings(use_empty=True); H=fabriquer(); A=mouvements(H); obs=[]; js={'expr':list(EXPR),'os':[s[0] for s in S],'pa':PA,'h':[]}
     for i,h in enumerate(H):
-        C=bpy.data.collections.new(h.nom); bpy.context.scene.collection.children.link(C); o=h.blender(C); obs+=o; print(h.nom,sum(len(x.data.polygons) for x in o),{x.name.split('_')[1]:len(x.data.polygons) for x in o}); js['h'].append(dict(nom=h.nom,oeil=[[round(float(v),4) for v in q] for q in(h.oeilL,h.oeilR)],j=[[round(float(v),4) for v in q] for q in h.J],clips=A[h.nom]))
+        C=bpy.data.collections.new(h.nom); bpy.context.scene.collection.children.link(C); o=h.blender(C); obs+=o; print(h.nom,sum(len(x.data.polygons) for x in o),{x.name.split('_')[1]:len(x.data.polygons) for x in o}); js['h'].append(dict(nom=h.nom,oeil=[[round(float(v),4) for v in q] for q in(h.oeilL,h.oeilR)],j=[[round(float(v),4) for v in q] for q in h.J],main={q:[round(float(v),4) for k in prise(h,q) for v in np.atleast_1d(k)] for q in'LR'},clips=A[h.nom]))
     # AO de chaque homme seul, au repos ; poids écrits en attributs _SI/_SW pour three
     SC=bpy.context.scene; SC.render.engine='CYCLES'; SC.cycles.device='CPU'; SC.cycles.samples=32; SC.world=bpy.data.worlds.new('w'); SC.world.light_settings.distance=.22; SC.render.bake.target='VERTEX_COLORS'
     for i,h in enumerate(H):
