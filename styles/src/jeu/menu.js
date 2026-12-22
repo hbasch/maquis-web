@@ -16,7 +16,7 @@ export class Menu {
     // le nom des touches suit le clavier (ZQSD ou WASD)
     navigator.keyboard?.getLayoutMap?.().then(m => { const z = m.get('KeyW'), q = m.get('KeyA'); if (z && q) { $('kz').textContent = z.toUpperCase(); $('kq').textContent = q.toUpperCase(); } }).catch(() => {});
   }
-  va(n) { for (const s of ['racine', 'deux', 'commandes', 'reglages']) $('m-' + s).hidden = s !== n; $('m-' + n).querySelector('input,select,button')?.focus({ preventScroll:true }); }
+  va(n) { for (const s of ['racine', 'deux', 'commandes', 'reglages', 'credits']) $('m-' + s).hidden = s !== n; $('m-' + n).querySelector('input,select,button')?.focus({ preventScroll:true }); }
   /** Dans la pause, on emprunte la page de l'accueil. */
   page(n) { $('p-racine').hidden = !!n; const h = $('p-hote'); if (h.firstChild) { const s = h.firstChild; s.hidden = true; $('accueil').firstElementChild.append(s); } if (n) { const s = $('m-' + n); s.hidden = false; h.append(s); } }
   pause(o) { if (this.enPause === o) return; this.enPause = o; this.page(null); $('pause').hidden = !o; if (o) $('reprendre').focus({ preventScroll:true }); else this.jeu.reprendre(); }

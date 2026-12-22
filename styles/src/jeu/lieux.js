@@ -6,14 +6,16 @@ export const N_BILLETS = 5, COUPES = N_BILLETS - 1, LONG = .42;
 export const SCIE = { x:.2, z:3.5, haut:.72, r:.112, recul:1.05 };
 export const coupeX = n => SCIE.x + (n + 1 - N_BILLETS / 2) * LONG; // où passe la lame pour la coupe n
 export const BILLOT = { x:1.75, z:1.35, haut:.46, px:2.93, pz:1.55 };
+export const HACHE = [BILLOT.x + .40, BILLOT.z + .16]; // la hache attend debout contre le billot
+export const POSTE = [BILLOT.x + .74, BILLOT.z + .10]; // où l'on se tient pour poser un billet dessus
 export const PILE = { p:abri(.42, .62), porte:abri(.35, -.45) };
 export const casePile = n => { const l = n < 5 ? 0 : 1, [x, z] = abri(.42 + ((n % 5) - 2 + l * .12) * .225, .62); return { x, z, y:.03 + l * .16 }; };
-export const ROULEAU = abri(1.95, -1.15), TOILE = { x0:1.0, x1:2.9, haut:2.12, bas:.42, y:-.10 };
+export const ROULEAU = abri(1.95, -.72), DEROULE = [abri(1.95, -1.14), abri(1.95, -.70)], TOILE = { x0:1.0, x1:2.9, haut:2.12, bas:.42, y:-.10 };
 // quatre clous : deux par poteau ; on se tient à côté du poteau, pas dans les pierres
-export const CLOUS = [[1.0, 1.66, .50, -.62], [2.9, 1.66, 3.25, -.66], [1.0, 1.05, .50, -.62], [2.9, 1.05, 3.25, -.66]].map(([x, y, a, b]) => ({ p:abri(x, -.115), y, pied:abri(a, b), lx:x }));
+export const CLOUS = [[1.0, 1.60, .52, -.74], [2.9, 1.60, 3.22, -.76], [1.0, 1.12, .52, -.74], [2.9, 1.12, 3.22, -.76]].map(([x, y, a, b]) => ({ p:abri(x, -.115), y, pied:abri(a, b), lx:x }));
 export const FEU = { x:3.3, z:-1, buche:[3.85, .38], seau:[1.72, -.30] };
 export const NOYAU = [abri(-.6, 1.0), abri(1.6, 1.2), abri(-1.9, .9)]; // au sec sous le toit
-export const VEILLE = { Robert:[2.55, -.35], Marcel:[4.75, -.45], Inconnu:[4.2, -2.35], Leon:[2.35, -2.2], Susz:[1.55, -1.45], Boby:[4.5, .15] };
+export const VEILLE = { Robert:[2.64, -.46], Marcel:[4.75, -.45], Inconnu:[4.2, -2.35], Leon:[2.35, -2.2], Susz:[1.55, -1.45], Boby:[4.5, .15] };
 export const ABRITE = { Leon:abri(-1.35, 1.35), Susz:abri(-.6, 1.55), Inconnu:abri(-2.0, .8), Boby:abri(1.75, 1.0), Marcel:abri(.45, 1.35), Robert:abri(2.45, .75) }; // à couvert quand l'avion passe
 const seg = (a, b, r) => ({ ax:a[0], az:a[1], bx:b[0], bz:b[1], r });
 export function obstacles(plan) {

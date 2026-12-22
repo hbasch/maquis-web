@@ -375,6 +375,33 @@ def sol(p):   # pieds au sol
         a,b=ID['foot'+q],ID['toe'+q]
         for j,pt in((a,np.array([J[a][0],0,J[a][2]-.05])),(b,np.array([J[b][0],0,J[b][2]])),(b,np.array([J[b][0],0,J[b][2]+.06]))): mn=np.minimum(mn,(P[:,j]+p.R[:,j]@(pt-J[j]))[:,1])
     k=np.ones(5)/5; mn=np.convolve(np.pad(mn,2,'edge'),k,'valid'); p.T[:,1]-=mn
+def droit(p,mx=6.):
+    """Borne l'inclinaison du buste (degrés) : au repos, un homme tient debout."""
+    P=p.fk(); u=nrm(P[:,ID['neck']]-P[:,0]); mx=math.radians(mx)
+    for f in range(len(P)):
+        a=math.acos(min(1,u[f,1]))
+        if a>mx:
+            ax=nrm(np.cross(u[f],[0,1,0])); D_=rot(ax,(a-mx))
+            for k in p.enfants(ID['spine']): p.R[f,k]=D_@p.R[f,k]
+            p.R[f,ID['head']]=rot(ax,-(a-mx)*.45)@p.R[f,ID['head']]
+    return p
+def calme(p):
+    """Attente : dos droit, et jamais une main derrière les fesses."""
+    p=droit(p,6); P=p.fk(); J=p.h.J
+    for q,s in(('L',1),('R',-1)):
+        c=P[:,ID['hand'+q]].copy(); F=np.array([R@[0,0,1.] for R in p.R[:,0]]); L=np.array([R@[1.,0,0] for R in p.R[:,0]]); d=c-P[:,0]; z=(d*F).sum(1); x=(d*L).sum(1)*s
+        c+=F*np.maximum(0,.03-z)[:,None]+L*(s*np.maximum(0,.21-x)*np.clip((.02-d[:,1])/.10,0,1))[:,None]; w=np.clip(np.maximum((.05-z)/.05,(.23-x)/.04*(d[:,1]<0)),0,1); w=np.convolve(np.pad(w,6,'edge'),np.ones(13)/13,'valid'); p.ik(q,c,(s*.55,-.2,-1),w)
+    return p
+def retenu(p,k):
+    """Réduit l'ampleur des bras autour de leur pose moyenne : des hommes qui parlent bas."""
+    for q in'LR':
+        a=ID['arm'+q]; b=ID['clav'+q]; Q=M.quat(np.swapaxes(p.R[:,b],-1,-2)@p.R[:,a]); Q*=np.sign((Q*Q[:1]).sum(-1,keepdims=True)); m=nrm(Q.mean(0)); N=p.R[:,b]@M.mat(nrm(m*(1-k)+Q*k)); D_=N@np.swapaxes(p.R[:,a],-1,-2)
+        for j in p.enfants(a): p.R[:,j]=D_@p.R[:,j]
+        a,b=ID['for'+q],ID['arm'+q]; Q=M.quat(np.swapaxes(p.R[:,b],-1,-2)@p.R[:,a]); Q*=np.sign((Q*Q[:1]).sum(-1,keepdims=True)); m=nrm(Q.mean(0)); N=p.R[:,b]@M.mat(nrm(m*(1-k)+Q*k)); D_=N@np.swapaxes(p.R[:,a],-1,-2)
+        for j in p.enfants(a): p.R[:,j]=D_@p.R[:,j]
+    return p
+CALME={'Weygand':('18_08',2,8),'Boby':('40_10',45.5,51.5),'Leon':('40_10',10,26),'Robert':('18_08',3,14),'Marcel':('40_10',24,34),'Inconnu':('40_10',17,26),'Susz':('40_10',30,50)}
+PAS={'Marcel':'07_02','Susz':'08_01','Leon':'07_02','Robert':'08_01'}
 def boucle(p,mini=40,maxi=400,K=10):
     """Choisit le meilleur raccord puis fond la fin sur le début."""
     n=len(p.R); f=np.concatenate([(p.R[:,:,:,k]*w).reshape(n,-1) for k,w in((0,1),(2,1))],1); best=(9e9,0,0)
@@ -425,32 +452,38 @@ def mouvements(H):
         for q in'LR': c.doigts(q,(.35,.45))
         return c
     # le cuisinier remue : bras droit en rond au-dessus de la bassine, l'autre main posée sur la hanche
-    p=base(R,'40_10',2,16,mini=100,maxi=260); n=len(p.R); p.tourner(ID['spine'],np.tile(rot((1,0,0),.13),(n,1,1))); t=np.arange(n)/n*2*math.pi*max(2,round(n/30/2.3)); ct=np.stack([-.03+.10*np.cos(t),1.05+.012*np.sin(2*t),.50+.09*np.sin(t)],1)
+    p=droit(base(R,'18_08',2,12,mini=100,maxi=240),5); n=len(p.R); c=R.J[ID['footL']]; p.T[:]=p.T*[.6,1,.6]; p.T[:,1]-=.012; p.tourner(ID['spine'],np.tile(rot((1,0,0),.13),(n,1,1))); p.jambe('L',np.array([.19,c[1],.05])); p.jambe('R',np.array([-.19,c[1],-.05])); t=np.arange(n)/n*2*math.pi*max(2,round(n/30/2.3)); ct=np.stack([-.03+.10*np.cos(t),1.05+.012*np.sin(2*t),.50+.09*np.sin(t)],1)
     p.ik('R',ct,(-.75,-.6,-.3),1,((.25,-.35,.9),(.8,-.35,-.25),(1.15,1.2))); tw=np.sin(t)*.05
     p.tourner(ID['chest'],np.array([rot((0,1,0),a) for a in tw])); p.ik('L',np.array([.245,1.0,.045]),(.9,-.1,-.5),1,((-.75,-.45,.35),(-.5,.1,-.6),(.5,.6))); 
     p.tourner(ID['head'],np.tile(rot((1,0,0),.16),(n,1,1))); A[R.nom]={'remuer':clip(p)}
     siege,tab=.475,.80
     # à table : l'un explique avec les mains, l'autre écoute, coudes sur la table
-    p=assis(Ma,base(Ma,'18_08',2,16,mini=90,maxi=240),siege,.10); n=len(p.R); P=p.fk(); c=P[:,ID['handR']].copy(); c=(c-c.mean(0))*[1.0,.9,.8]+[-.13,tab+.17,.44]; c[:,1]=np.maximum(c[:,1],tab+.06); p.ik('R',c,(-.8,-.7,-.2)); p.doigts('R',(.25,.3)); p.ik('L',np.array([.17,tab+.035,.40]),(.8,-.7,-.1),1,((-.75,-.02,.65),(0,-1,0),(.12,.15))); A[Ma.nom]={'parler_assis':clip(p)}
+    p=assis(Ma,base(Ma,'18_08',2,16,mini=90,maxi=240),siege,.17); n=len(p.R); P=p.fk(); c=P[:,ID['handR']].copy(); c=(c-c.mean(0))*[.9,.6,.8]+[-.17,tab+.12,.47]; c[:,1]=np.maximum(c[:,1],tab+.06); p.ik('R',c,(-.8,-.7,-.2)); p.doigts('R',(.25,.3)); p.ik('L',np.array([.17,tab+.035,.40]),(.8,-.7,-.1),1,((-.75,-.02,.65),(0,-1,0),(.12,.15))); A[Ma.nom]={'parler_assis':clip(p)}
     p=assis(B,base(B,'40_10',18,34,mini=100,maxi=260),siege,.16); n=len(p.R); p.ik('L',np.array([.16,tab+.035,.40]),(.8,-.7,-.1),1,((-.95,.0,.3),(0,-1,0),(.2,.3))); p.ik('R',np.array([-.09,tab+.045,.42]),(-.8,-.7,-.1),1,((.95,.0,.25),(0,-1,0),(.2,.3))); p.tourner(ID['head'],np.tile(rot((0,1,0),.12)@rot((1,0,0),.05),(n,1,1))); A[B.nom]={'ecouter_assis':clip(p)}
     p=assis(In,base(In,'40_10',34,50,mini=100,maxi=260),siege,.20); n=len(p.R); p.ik('L',np.array([.12,tab+.040,.43]),(.8,-.7,-.1),1,((-.95,.05,.3),(0,-1,0),(.45,.5))); p.ik('R',np.array([-.12,tab+.050,.40]),(-.8,-.7,-.1),1,((.80,.0,.55),(0,-1,0),(.35,.45))); A[In.nom]={'ecouter_assis':clip(p)}
     # debout : attendre, écouter, parler
-    A[Su.nom]={'attendre':clip(base(Su,'40_10',30,50,mini=120,maxi=300))}
+    A[Su.nom]={'attendre':clip(calme(base(Su,'40_10',30,50,mini=120,maxi=300)))}
     A[Le.nom]={'parler':clip(base(Le,'18_08',4,17.3,mini=100,maxi=260))}
     # le porteur : marcher, porter une bûche à l'épaule, ramasser, attendre
     w=capture(We,'07_01',0,9,avance=True); w=boucle(w,mini=26,maxi=44,K=6); 
     for q in'LR': w.doigts(q,(.45,.55))
     dv=np.linalg.norm(w.derive[[0,2]])/(len(w.R)/30); n=len(w.R); w.T[:,2]-=np.linspace(0,1,n,endpoint=False)*w.derive[2]; w.T[:,0]-=np.linspace(0,1,n,endpoint=False)*w.derive[0]; w.T-=w.T.mean(0)*[1,0,1]
     c=w.copy(); P=c.fk(); c.ik('R',P[:,ID['chest']]*[1,0,1]+[-.225,0,.30]+np.stack([0*P[:,0,0],P[:,ID['armR'],1]+.045,0*P[:,0,0]],1),(-.5,-1,.25),1,((.35,.85,.2),(.75,-.3,-.4),(.9,1.0)))
-    a=base(We,'40_10',8,22,mini=90,maxi=240); r=capture(We,'26_10',0,5.8); 
+    a=calme(base(We,*CALME['Weygand'],mini=105,maxi=170)); r=capture(We,'26_10',0,5.8); 
     for q in'LR': r.doigts(q,(.5,.5))
-    A[We.nom]={'marcher':{**clip(w,1),'v':round(float(dv),3)},'porter':{**clip(c,1),'v':round(float(dv),3)},'attendre':clip(a),'ramasser':clip(r)}; 
+    A[We.nom]={'porter':{**clip(c,1),'v':round(float(dv),3)},'attendre':clip(a),'ramasser':clip(r)}; 
     # la journée jouable : chacun sait marcher et attendre ; les joueurs portent, scient et fendent. Les mains sont recalées sur l'outil par le jeu.
-    def marche(h):
-        w=boucle(capture(h,'07_01',0,9,avance=True),mini=26,maxi=44,K=6); n=len(w.R); dv=np.linalg.norm(w.derive[[0,2]])/(n/30)
-        for q in'LR': w.doigts(q,(.45,.55))
+    def allure(h,n,a,b,mini,maxi,K,bras):
+        """Boucle de marche ou de course sur place : pied gauche devant à l'image 0, vitesse lue sur le pied posé."""
+        w=boucle(capture(h,n,a,b,avance=True),mini=mini,maxi=maxi,K=K); n=len(w.R)
+        for q,s in(('L',1),('R',-1)):
+            w.doigts(q,(.75,.85))
+            for k in w.enfants(ID['arm'+q]): w.R[:,k]=rot((0,0,1),s*bras)@w.R[:,k]
+        dv=np.linalg.norm(w.derive[[0,2]])/(n/30)
         for i in(0,2): w.T[:,i]-=np.linspace(0,1,n,endpoint=False)*w.derive[i]
-        w.T-=w.T.mean(0)*[1,0,1]; return w,round(float(dv),3)
+        w.T-=w.T.mean(0)*[1,0,1]; k=int((w.fk()[:,ID['footL'],2]-w.fk()[:,ID['footR'],2]).argmax()); w.R=np.roll(w.R,-k,0); w.T=np.roll(w.T,-k,0)
+        return w,round(float(dv),3)
+    def marche(h): return allure(h,PAS.get(h.nom,'07_01'),0,9,26,44,6,.13)
     def tendre(h,cles,n=24):   # posture tenue entre des clés (temps, penché, vrille, bassin y, bassin z), pieds plantés
         p=Pose(h,np.tile(np.eye(3),(n,NJ,1,1)),np.zeros((n,3))); u=np.linspace(0,1,n); k=np.array(cles,float); I_=lambda c:np.interp(u,k[:,0],k[:,c]); J=h.J; p.T[:]=J[0]; p.T[:,1]+=I_(3); p.T[:,2]=J[0,2]+I_(4)
         for j,w in((ID['spine'],.45),(ID['chest'],.55)): p.tourner(j,np.array([rot((0,1,0),b*w)@rot((1,0,0),a*w) for a,b in zip(I_(1),I_(2))]))
@@ -458,18 +491,21 @@ def mouvements(H):
     for h in H:
         a=A[h.nom]
         if 'marcher' not in a: w,dv=marche(h); a['marcher']={**clip(w,1),'v':dv}
-        if 'attendre' not in a: a['attendre']=clip(base(h,'40_10',8+2*h.sd%7,24+2*h.sd%7,mini=90,maxi=240))
+        w,dv=allure(h,'16_35',0,2,20,27,4,.05); a['courir']={**clip(w,1),'v':dv}; print('COURSE',h.nom,len(w.R),dv)
+        if 'attendre' not in a: a['attendre']=clip(calme(base(h,*CALME[h.nom],mini=105,maxi=240)))
+        if h in(Su,Ma): a['parler']=clip(retenu(calme(base(h,'18_08',*((8,17.3) if h is Su else (5,14)),mini=90,maxi=240)),.20 if h is Su else .65))
         if h in(We,B,Su):
             p=tendre(h,[(0,.62,-.10,-.10,.10),(1,.20,.16,-.07,-.12)]); c=h.J[ID['footL']]; p.jambe('L',np.array([.13,c[1],.30])); p.jambe('R',np.array([-.17,c[1]+.02,-.30]))
             for q,s in(('L',1),('R',-1)): p.ik(q,np.stack([np.full(24,s*.03),np.full(24,.86),np.linspace(.74,.30,24)],1),(s,-.8,-.2)); p.doigts(q,(1.15,1.2))
             a['scier']=clip(p,1)
         if h in(We,B):
-            p=tendre(h,[(0,.12,0,-.02,0),(.30,-.02,.05,-.02,-.02),(.50,-.24,.08,.0,-.03),(.64,.62,-.02,-.12,-.04),(.72,.66,0,-.13,-.04),(1,.12,0,-.02,0)],40); c=h.J[ID['footL']]; p.jambe('L',np.array([.19,c[1],.06])); p.jambe('R',np.array([-.19,c[1],-.06]))
+            p=tendre(h,[(0,.12,0,-.02,0),(.30,-.02,.05,-.02,-.02),(.50,-.24,.08,.0,-.03),(.64,.64,-.02,-.15,-.05),(.72,.68,0,-.16,-.05),(1,.12,0,-.02,0)],40); c=h.J[ID['footL']]; p.jambe('L',np.array([.17,c[1],.15])); p.jambe('R',np.array([-.17,c[1],-.13]))
             for q in'LR': p.doigts(q,(1.15,1.2))
             a['fendre']=clip(p,1)
-        if h is B:
-            w,dv=marche(h); P=w.fk(); w.ik('R',P[:,ID['chest']]*[1,0,1]+[-.225,0,.30]+np.stack([0*P[:,0,0],P[:,ID['armR'],1]+.045,0*P[:,0,0]],1),(-.5,-1,.25),1,((.35,.85,.2),(.75,-.3,-.4),(.9,1.0))); a['porter']={**clip(w,1),'v':dv}
-            q_=capture(h,'26_10',0,5.8); [q_.doigts(q,(.5,.5)) for q in'LR']; a['ramasser']=clip(q_)
+        if h in(We,B): # se baisser : 26_10, le plus bas au milieu
+            p=capture(h,'26_10',.6,4.4); m=int(p.T[:,1].argmin()); k=np.round(np.r_[np.linspace(0,m,16),np.linspace(m,len(p.R)-1,17)[1:]]).astype(int); p=Pose(h,p.R[k],p.T[k]); p.T-=p.fk()[:1,[ID['footL'],ID['footR']]].mean(1)*[1,0,1]; [p.doigts(q,(.5,.5)) for q in'LR']; a['baisser']=clip(p,1)
+        if h in(Ma,B,In): # se lever du banc : l'acteur qui s'assoit, à l'envers
+            p=capture(h,'13_05',28.,29.9); k=np.arange(len(p.R)-1,-1,-2); p=Pose(h,p.R[k],p.T[k]); p.T-=p.fk()[-1:,[ID['footL'],ID['footR']]].mean(1)*[1,0,1]; [p.doigts(q,(.35,.4)) for q in'LR']; p.T[:,[0,2]]=0; a['lever']=clip(p,1)
     print('MARCHE',n,round(dv,2),'m/s','ramasser hanche',r.T[:,1].min().round(2),r.T[:,1].argmin()/30)
     return A
 if __name__=='__main__':

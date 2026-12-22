@@ -1,25 +1,59 @@
-// Sons fabriqués dans le navigateur : bois, lame, marteau, pas, feu, pluie, moteur de l'avion. Aucun fichier.
+// Le son du camp : de vrais enregistrements et les voix, placés dans l'espace. Rien ne sonne sans cause visible, aucune musique.
+import banque from '../../assets/son.json';
+const { voix, sons, boucles } = banque;
+const octets = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer;
 export function creerSon() {
-  let ac, sortie, bruit; const L = {};
-  const pret = () => { if (!ac) { ac = new AudioContext(); sortie = ac.createGain(); sortie.gain.value = .75; const c = ac.createDynamicsCompressor(); sortie.connect(c).connect(ac.destination); bruit = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = bruit.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } if (ac.state === 'suspended') ac.resume(); return ac; };
-  const env = (t, a, p, r) => { const g = ac.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(.0002, p), t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + r); g.connect(sortie); return g; };
-  const souffle = (f, q, p, a, r, type = 'bandpass', dt = 0) => { if (!ac || p < .002) return; const t = ac.currentTime + dt, s = ac.createBufferSource(), b = ac.createBiquadFilter(); s.buffer = bruit; b.type = type; b.frequency.value = f; b.Q.value = q; s.connect(b).connect(env(t, a, p, r)); s.start(t, Math.random()); s.stop(t + a + r + .05); };
-  const note = (f, f2, p, r, type = 'sine', dt = 0) => { if (!ac || p < .002) return; const t = ac.currentTime + dt, o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f2, t + r); o.connect(env(t, .002, p, r)); o.start(t); o.stop(t + r + .05); };
-  const boucle = (n, f, q, type) => { if (L[n]) return L[n]; const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = bruit; s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.value = 0; s.connect(b).connect(g).connect(sortie); s.start(0, Math.random()); return L[n] = { g:g.gain, b }; };
-  const va = (l, v, k = .08) => l.g.setTargetAtTime(v, ac.currentTime, k);
-  let cr = 0;
-  let vol = .75;
-  return { pret:() => { const c = pret(); sortie.gain.value = vol; return c; }, volume(v) { vol = v; if (ac) sortie.gain.setTargetAtTime(v, ac.currentTime, .05); },
-    note() { note(392, 390, .05, .5); note(588, 586, .035, .7, 'sine', .11); },
-    pas(v, mouille) { souffle(mouille ? 420 : 900, .8, .10 * v, .004, .09); souffle(2600, .6, (mouille ? .06 : .035) * v, .002, .06, 'highpass'); note(85, 55, .10 * v, .07); },
-    coup(v, net) { note(net ? 190 : 120, 60, .55 * v, .14, 'triangle'); souffle(net ? 1500 : 700, 1.2, .5 * v, .001, net ? .12 : .07); if (net) { souffle(2600, 3, .3 * v, .001, .05, 'bandpass', .02); note(420, 300, .12 * v, .08, 'triangle', .03); } },
-    clou(v, droit) { note(droit ? 1450 : 980, droit ? 1380 : 700, .16 * v, droit ? .16 : .08, 'triangle'); note(210, 110, .30 * v, .06); souffle(3200, 2, .16 * v, .001, .04); },
-    coince(v) { note(310, 170, .16 * v, .3, 'sawtooth'); },
-    bois(v) { for (let i = 0; i < 3; i++) { note(230 + 60 * Math.random(), 120, .20 * v, .08, 'triangle', i * .07); souffle(800, 1.5, .14 * v, .001, .05, 'bandpass', i * .07); } },
-    toile(v) { souffle(520, .5, .30 * v, .08, .5); },
-    vapeur() { souffle(3800, .5, .5, .05, 2.2, 'highpass'); souffle(900, .5, .3, .05, 1.2); },
-    page() { souffle(2600, .7, .10, .02, .16); },
-    /** À chaque image : lame (vitesse), feu et pluie (0 à 1), avion (0 à 1). */
-    fond(dt, { lame = 0, feu = 0, pluie = 0, avion = 0, vent = .3 }) { if (!ac) return; const l = boucle('lame', 1900, 1.6, 'bandpass'); va(l, Math.min(.34, lame), .03); l.b.frequency.setTargetAtTime(1300 + lame * 2600, ac.currentTime, .03); va(boucle('pluie', 2400, .3, 'highpass'), pluie * .11, .5); va(boucle('goutte', 700, .5, 'bandpass'), pluie * .10, .5); va(boucle('vent', 260, .5, 'lowpass'), vent * .16, .8); va(boucle('feu', 240, .7, 'lowpass'), feu * .20, .2); cr -= dt; if (cr < 0) { cr = .04 + Math.random() * .3; souffle(1800 + Math.random() * 2500, 2, feu * .16 * Math.random(), .001, .03); }
-      if (avion > 0 || L.avion) { if (!L.avion) { const g = ac.createGain(), f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 480; g.gain.value = 0; for (const h of [58, 61, 117]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = h; o.connect(f); o.start(); } f.connect(g).connect(sortie); L.avion = { g:g.gain }; } va(L.avion, avion * .26, .25); } } };
+  let ac, sortie, vol = .75, fige = false, der = {}; const bus = {}, tampon = {}, lit = {};
+  const charge = (cle, s) => tampon[cle] ||= ac.decodeAudioData(octets(s)).then(b => (tampon[cle].b = b), () => null);
+  const gain = (v, vers) => { const g = ac.createGain(); g.gain.value = v; g.connect(vers); return g; };
+  const pret = () => {
+    if (!ac) {
+      ac = new AudioContext(); sortie = gain(vol, ac.destination); const c = ac.createDynamicsCompressor(); c.threshold.value = -16; c.ratio.value = 3; c.connect(sortie);
+      for (const k of ['fond', 'geste', 'voix', 'avion']) bus[k] = gain(1, c); for (const k in sons) charge(k, sons[k]);
+    }
+    if (ac.state === 'suspended' && !fige) ac.resume(); return ac;
+  };
+  const place = (p, x, y, z) => { if (p.positionX) { p.positionX.value = x; p.positionY.value = y; p.positionZ.value = z; } else p.setPosition(x, y, z); };
+  /** Joue un son : p = lieu [x, y, z], v = force, r = hauteur, pres/loin = distance de référence et perte, coupe = passe-bas. */
+  const joue = (cle, { p, v = 1, r = 1, b = 'geste', pres = 2, perte = 1, coupe, tampon:T, dt = 0, tour, saut = 0 } = {}) => {
+    const B = T || tampon[cle]?.b; if (!ac || !B) return null; const s = ac.createBufferSource(), g = ac.createGain(); let n = s; s.buffer = B; s.playbackRate.value = r; g.gain.value = v;
+    if (coupe) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = coupe; n.connect(f); n = f; s.coupe = f.frequency; } n.connect(g); n = g;
+    if (p) { const a = ac.createPanner(); a.panningModel = 'equalpower'; a.distanceModel = 'inverse'; a.refDistance = pres; a.rolloffFactor = perte; place(a, ...p); n.connect(a); n = a; s.lieu = a; }
+    n.connect(bus[b]); s.g = g.gain; s.onended = () => { try { n.disconnect(); } catch {} s.fini = true; }; if (tour) { s.loop = true; s.loopStart = .15; s.loopEnd = .15 + tour; } s.start(ac.currentTime + dt, saut); return s;
+  };
+  const un = (n, k) => { let i; do i = 1 + Math.random() * k | 0; while (k > 1 && i === der[n]); der[n] = i; return n + i; }; // jamais deux fois la même prise de suite
+  const va = (g, v, k = .1) => g.setTargetAtTime(v, ac.currentTime, k), alea = (a, b) => a + Math.random() * (b - a);
+  let sens = 0, trait = null, oiseau = 6, goutte = 0, parle = null;
+  // qui chante, selon l'heure
+  const CHANT = { matin:[['grive', 2], ['rouge_gorge', 2, 'gorge'], ['pinson', 3]], jour:[['pinson', 3], ['pic', 2], ['geai', 2]], soir:[['chouette', 2, 'hulotte']], aube:[['rouge_gorge', 2, 'gorge'], ['corbeau', 1]] };
+  return {
+    pret, volume(v) { vol = v; if (ac) va(sortie.gain, v, .05); }, etat:() => ({ ac:ac?.state, prets:Object.values(tampon).filter(t => t.b).length, lit:Object.keys(lit) }),
+    /** Le jeu en pause se tait. */
+    pause(o) { if (fige === o) return; fige = o; if (ac) o ? ac.suspend() : ac.resume(); },
+    ecoute(p, d) { if (!ac || !Number.isFinite(p.x + p.y + p.z + d.x + d.z)) return; const l = ac.listener; if (l.positionX) { l.positionX.value = p.x; l.positionY.value = p.y; l.positionZ.value = p.z; l.forwardX.value = d.x; l.forwardY.value = 0; l.forwardZ.value = d.z; } else { l.setPosition(p.x, p.y, p.z); l.setOrientation(d.x, 0, d.z, 0, 1, 0); } },
+    /** Une réplique : rend sa durée en secondes et sa bouche (niveau de 0 à 1 selon le temps), ou null si le texte n'a pas de voix. */
+    dit(texte, p) { const q = voix[texte]; if (!q) return null; const [duree, niv, s] = q, moi = parle = { duree, niveau:t => +(niv[t * 25 | 0] || 0) / 9, bouge(x) { this.s?.lieu && place(this.s.lieu, ...x); } }; if (ac) charge('v:' + texte, s).then(b => { if (b && parle === moi) moi.s = joue(null, { tampon:b, p, b:'voix', v:1.7, pres:3.5, perte:.5 }); }); return moi; },
+    chut() { if (parle?.s && !parle.s.fini) { va(parle.s.g, 0, .05); parle.s.stop(ac.currentTime + .3); } parle = null; },
+    page() { joue('toile', { v:.10, r:1.9 }); },
+    pas(p, v, moi, mouille) { joue(un('pas', 8), { p:moi ? null : p, v:(moi ? .13 : .16) * v * alea(.75, 1), r:alea(.92, 1.06) * (mouille ? .92 : 1), pres:1.4, perte:1.8, coupe:mouille ? 2400 : 3800 }); },
+    coup(p, net, vide) { if (net) { joue(un('hache', 3), { p, v:.85, r:alea(.96, 1.04), pres:3 }); joue(un('bois', 2), { p, v:.28, dt:.22, r:1.1 }); } else joue(vide ? 'bois1' : 'hache2', { p, v:vide ? .35 : .55, r:.8, coupe:1500, pres:3 }); },
+    clou(p, droit) { joue(un('clou', 6), { p, v:droit ? .8 : .5, r:droit ? alea(.97, 1.03) : alea(.78, .84), coupe:droit ? 12000 : 1800, pres:2.5 }); },
+    coince(p) { joue('scie1', { p, v:.55, r:.55, coupe:1800 }); joue('clou2', { p, v:.12, r:.55, dt:.12 }); },
+    bois(p, n = 1) { for (let i = 0; i < n; i++) joue('bois' + [1, 2, 4][Math.random() * 3 | 0], { p, v:alea(.30, .42), r:alea(.92, 1.12), dt:i * alea(.11, .17) }); },
+    toile(p) { joue('toile', { p, v:.8, pres:3 }); }, vapeur(p) { joue('seau', { p, v:.8, pres:3 }); },
+    /** L'avion : le sommet du passage tombe quinze secondes après l'appel. */
+    avion(p, saut = 0) { lit.avion?.stop?.(); lit.avion = joue('avion', { p, b:'avion', v:1, pres:40, perte:.6, saut }); },
+    /** À chaque image. lame = vitesse signée, feu et pluie de 0 à 1, abrite = sous le toit, avion = force du passage, heure = qui chante. */
+    fond(dt, { lame = 0, scie, feu = 0, pfeu, pluie = 0, abrite = 0, toile, avion = 0, pavion, heure, moi }) {
+      if (!ac || fige) return; const V = parle?.s && !parle.s.fini ? 1 : 0, A = Math.min(1, avion * 1.3); va(bus.fond.gain, (1 - .35 * V) * (1 - .65 * A), .25); va(bus.geste.gain, (1 - .25 * V) * (1 - .4 * A), .2); va(bus.avion.gain, 1 - .35 * V, .2);
+      // la scie : un trait par tirée, qui s'arrête avec la lame
+      const a = Math.abs(lame), s = a > .5 ? Math.sign(lame) : 0; if (s && s !== sens) { if (trait) va(trait.g, 0, .03); trait = joue(un('scie', 6), { p:scie, v:0, r:alea(.94, 1.04) * (s > 0 ? 1 : .94), pres:3 }); sens = s; } if (!s) sens = a < .2 ? 0 : sens; if (trait) va(trait.g, Math.min(.5, a * .18), .03);
+      // les boucles naissent avec leur cause
+      for (const [k, v, p, coupe] of [['feu', feu * .8, pfeu], ['pluie', pluie * (abrite ? .19 : .33), null, abrite ? 1500 : 9000]]) { if (!lit[k] && v > .01 && tampon[k]?.b) lit[k] = joue(k, { p, v:0, b:'fond', tour:boucles[k], pres:1.6, perte:1.5, coupe:coupe || 12000 }); if (lit[k]) { va(lit[k].g, v, .4); if (coupe) va(lit[k].coupe, coupe, .15); } }
+      if (pluie > .02 && !lit.debut) { lit.debut = true; joue('pluie0', { v:.6, b:'fond' }); } if (abrite && toile && pluie > .3 && (goutte -= dt) < 0) { goutte = alea(.25, .9); joue('goutte' + [1, 3, 4][Math.random() * 3 | 0], { p:toile, v:alea(.10, .22), r:alea(.85, 1.15), b:'fond' }); }
+      if (lit.avion?.lieu && pavion) place(lit.avion.lieu, ...pavion);
+      // un oiseau de temps en temps, quelque part dans les arbres ; tous se taisent sous la pluie et sous l'avion
+      const C = CHANT[heure]; if (!C || pluie > .02 || avion > .02) oiseau = Math.max(oiseau, 7); else if ((oiseau -= dt) < 0) { oiseau = heure === 'soir' ? alea(14, 26) : alea(9, 20); const [n, k, f] = C[Math.random() * C.length | 0], g = Math.random() * 6.28; joue(un(f || n, k), { p:[moi.x + Math.cos(g) * 9, 5, moi.z + Math.sin(g) * 9], v:alea(.35, .7), b:'fond', pres:3, perte:1, coupe:7000 }); }
+    }
+  };
 }
