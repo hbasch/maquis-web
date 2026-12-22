@@ -116,6 +116,8 @@ export function createNet({ params }) {
         broadcast({ t: 'poses', list: [...players.values()].filter((p) => p.pos).map((p) => [p.id, p.pos, p.carrying]) });
       } else if (hostConn?.open) hostConn.send({ t: 'pos', p: pos, c: carrying });
     },
+    /** Quitter proprement : l'autre joueur est prévenu tout de suite. */
+    leave() { for (const c of conns.values()) c.close(); hostConn?.close(); peer?.destroy(); },
     get connected() { return self.host ? conns.size : hostConn?.open ? 1 : 0; },
   };
   return api;

@@ -24,3 +24,7 @@ Sources : textures Poly Haven (CC0), corps MakeHuman (CC0), carte d'état-major 
 
 ## Le vrai visage de la photo (abandonné le 22/12)
 Essai de la photo projetée telle quelle sur la tête : voir le commit 24d792f. Les outils restent dans `blender/photo/` ; seules les mesures de la photo (`homme_photo.json`) servent encore au visage modelé.
+
+## La journée jouable à deux
+`PAGE=jour OUT_DIR=/tmp/dj npx vite build -c styles/vite.config.js` fabrique une page unique. Code dans `src/jeu/` : `partie.js` (règles, l'hôte fait foi), `corps.js` (mains posées sur les outils), `lieux.js` (où l'on se tient, obstacles, chemins), `son.js`, `jeu.js` (caméra, réseau, écran). Outils modelés par `blender/outils.py`. `src/ambiance.js` : litière, éclats, flammèches, feuilles, ronds de pluie.
+Le réseau passe par `src/maquis/net.js` (PeerJS, code de quatre lettres). Pour tester sans Internet : un serveur `peer` local et `--host-resolver-rules`.
