@@ -149,7 +149,7 @@ const add = (g, v, t, f) => { const b = document.createElement('button'); b.text
 let style = RE_ON ? 'comp' : 'fw', cut = .5;
 function mode(s) { style = s; if (RE_ON) btn('gs', s); const c = s === 'comp'; $('coupe').style.display = $('etg').style.display = $('etd').style.display = c ? 'block' : 'none'; $('info').style.top = c ? '56px' : '16px'; }
 if (RE_ON) [['fw','Façon Firewatch'],['comp','Comparer'],['re','Réaliste']].forEach(([v, t]) => add('gs', v, t, () => mode(v)));
-else [['teinte','Photo teintée'],['nb','Photo en noir et blanc']].forEach(([v, t]) => add('gs', v, t, () => tirage(v)));
+else [['teinte','Teintée'],['nb','Noir et blanc']].forEach(([v, t]) => add('gs', v, t, () => tirage(v)));
 function tirage(v) { PHOTO.nb.value = v === 'nb' ? 1 : 0; expoPhoto(); btn('gs', v); }
 [['matin','Matin'],['soir','Soir'],['nuit','Nuit']].forEach(([v, t]) => add('gh', v, t, () => regler(v))); Object.keys(VUES).forEach(v => add('gv', v, v, () => vue(v))); if (!RE_ON) $('modele').firstChild.src = uModele; if (!RE_ON) { add('gv', 'photo', 'L’homme de la photo', () => portrait('Inconnu')); add('gv', 'visages', 'Les visages', () => portrait()); }
 $('bp').onclick = () => { const o = $('photo').style.display !== 'block'; $('photo').style.display = o ? 'block' : 'none'; $('bp').setAttribute('aria-pressed', o); };
