@@ -129,9 +129,9 @@ Q.append(P('cuistot',Z(2.55,.35)+[0,0,-.02],62,{'upperarm01.R':(-.25,-.55,-.8),'
 Q.append(P('assis',tb+[-.93,-.55,-.0],82,{'upperarm01.R':(-.12,-.62,-.75),'lowerarm01.R':(.35,-.92,.02),'upperarm01.L':(.18,-.70,-.66),'lowerarm01.L':(-.30,-.95,.10),'upperleg01.L':(.16,-1,-.03),'lowerleg01.L':(.02,.10,-1),'upperleg01.R':(-.14,-1,-.05),'lowerleg01.R':(-.02,-.16,-1)},-.41,spine=14,sd=2,head=(-18,10)))
 Q.append(P('assis2',tb+[.95,.55,-.0],-86,{'upperarm01.R':(-.15,-.66,-.7),'lowerarm01.R':(.45,-.85,.05),'upperarm01.L':(.2,-.72,-.62),'lowerarm01.L':(-.42,-.85,.12),'upperleg01.L':(.18,-1,-.03),'lowerleg01.L':(.02,-.12,-1),'upperleg01.R':(-.16,-1,-.03),'lowerleg01.R':(-.02,.2,-1)},-.41,spine=16,sd=3,head=(12,6)))
 Q.append(P('debout',Z(-7.0,2.7),58,{'upperarm01.R':(-.45,.18,-.87),'lowerarm01.R':(.42,-.42,-.8),'upperarm01.L':(.45,.18,-.87),'lowerarm01.L':(-.42,-.42,-.8),'upperleg01.L':(.2,-.1,-1),'lowerleg01.L':(.05,.06,-1),'upperleg01.R':(-.10,0,-1),'lowerleg01.R':(-.03,.1,-1)},None,spine=2,sd=4,head=(-15,2)))
-w=Q[0][1]['finger3-1.R']; tube(tl,[w+nrm(w-(f0+[0,0,.5]))*.35+[0,0,.12],w,f0+[-.08,-.03,.46]],.013,7,(1,.6,0))
+w=Q[0][1]['finger3-1.R']; cu_=Mesh(); tube(cu_,[w+nrm(w-(f0+[0,0,.5]))*.35+[0,0,.12],w,f0+[-.08,-.03,.46]],.013,7,(1,.6,0))
 objs=[S0.build('sol',mat('sol'))]+[m.build(n,mat(n)) for n,m in dict(planche=pl,rondin=lo,bout=bk,bois_tonneau=bw,pierre=st,fer=irn,rouille=rs,manche=tl,tole=cn,braise=cr,brun=cu,verre=br,papier=pa,couverture=ch,terre_cuite=cer,lampe=li,ombre=om).items() if m.n]
-men=[o for q in Q for o in q[0]]
+men=[o for q in Q for o in q[0]]+[cu_.build('baton',mat('manche'))]
 for o in men:
     if o.data.polygons and len(o.data.polygons)>1500: 
         md=o.modifiers.new('d','DECIMATE'); md.ratio=.55
@@ -155,7 +155,7 @@ def export(obs,f):
     bpy.ops.object.select_all(action='DESELECT')
     for o in obs: o.select_set(True)
     bpy.ops.export_scene.gltf(filepath=f,use_selection=True,export_format='GLB',export_materials='EXPORT',export_vertex_color='ACTIVE',export_all_vertex_colors=False,export_apply=False,export_animations=False,export_texcoords=True,export_normals=True)
-export(AOs,OUT+'/camp.glb')
+export(AOs,OUT+'/camp.glb'); export(objs,OUT+'/camp_fw.glb')
 # --- arbres
 T=[]
 for re,s in((True,'re'),(False,'fw')):
@@ -171,7 +171,7 @@ m=Mesh(); kit.seed(90)
 for i in range(1): tube(m,[(-.5,0,.0),(-.2,.05,.02),(.15,.0,.015),(.5,.09,.0)],[.016,.014,.011,.005],5,rough=.3); tube(m,[(.1,0,.015),(.3,-.14,.03)],[.008,.003],4)
 T.append(m.build('brindille',mat('rondin')))
 for o in T: print('ARBRE',o.name,len(o.data.polygons),sum(len(p.vertices)-2 for p in o.data.polygons))
-export(T,OUT+'/arbres.glb')
+export(T,OUT+'/arbres.glb'); export([o for o in T if '_re' not in o.name],OUT+'/arbres_fw.glb')
 # --- placements (tirage par rejet)
 seed(99); r=kit.rng; pts=[(*TA,.25),(*TB,.25)]; I={}
 SUN=nrm([-.80,.60,0])[:2]   # couloir de lumière : le soleil vient du fond gauche

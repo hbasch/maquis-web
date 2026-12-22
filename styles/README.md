@@ -7,3 +7,13 @@ Le même camp, construit dans Blender (Python `bpy`) d'après les photos du C3, 
 - `?still=1` arrête la boucle, `window.__b` pilote les captures. `?q=0.7` baisse la définition.
 
 Sources : textures Poly Haven (CC0), corps MakeHuman (CC0), carte d'état-major et photo du dossier `photos_menu` (Pionniers du Vercors), usage privé.
+
+## Le camp vivant (Firewatch seul, six maquisards animés)
+
+`PAGE=vivant OUT_DIR=/tmp/dv npx vite build -c styles/vite.config.js` donne `vivant.html`, un seul fichier.
+
+- `blender/hommes.py` fabrique les six hommes : corps, vêtements, squelette, gestes. `BVH=<dossier> python3 hommes.py ../assets` écrit `hommes.glb` et `hommes.json`.
+- `blender/visage.py` fait les têtes : fards peints par sommet, ligne de cheveux, mèches, sourcils, moustache, et six expressions (clin, ouvre, sourire, leve, fronce, arrondi).
+- `src/hommes.js` les fait vivre : gestes, porteur de bûches, regard vers le joueur, clignements, parole, ombre portée.
+- Gestes : capture CMU, fichiers `XX_YY.bvh` pris sur le miroir GitHub una-dinosauria/cmu-mocap (07_01, 18_08, 26_10, 40_10), non copiés ici.
+- Corps et cibles de visage : MakeHuman, données sous CC0 (`blender/data`). Les visages partent de types vus sur les photos du C3 et du C2 ; ce ne sont pas des portraits.

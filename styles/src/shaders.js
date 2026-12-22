@@ -1,6 +1,7 @@
 // Morceaux GLSL partagés. Les deux styles utilisent les mêmes matériaux three (ombres, lumières), puis on change la réponse à la lumière et la brume.
 import * as THREE from 'three';
 export const G = { uT:{value:0}, uSun:{value:new THREE.Vector3(0,1,0)} };
+export const OH = { oH:{value:null}, oM:{value:new THREE.Matrix4()}, oOn:{value:0} }; // ombre des hommes, redessinée à chaque image
 export const FW = { f1:{value:new THREE.Color()}, f2:{value:new THREE.Color()}, f3:{value:new THREE.Color()}, f4:{value:new THREE.Color()}, fSun:{value:new THREE.Color()}, fd:{value:new THREE.Vector4(6,14,26,44)} };
 export const RE = { rFog:{value:new THREE.Color()}, rSun:{value:new THREE.Color()}, rD:{value:new THREE.Vector2(.02,.12)} };
 export const FOGFW = `uniform vec3 f1,f2,f3,f4,fSun,uSun; uniform vec4 fd;
@@ -11,6 +12,7 @@ vec3 brume(vec3 c, vec3 wp){ vec3 v=wp-cameraPosition; float d=length(v); float 
 export const FOGRE = `uniform vec3 rFog,rSun,uSun; uniform vec2 rD;
 vec3 brume(vec3 c, vec3 wp){ vec3 v=wp-cameraPosition; float d=length(v); vec3 r=v/d; float h=max(.0,(1.-exp(-rD.y*max(wp.y+1.,.0)))/max(rD.y*max(wp.y+1.,.01),.01)); float T=exp(-pow(d*rD.x*mix(.55,1.,h),1.25));
  float m=pow(max(dot(r,uSun),0.),6.); return c*T+(rFog+rSun*m)*(1.-T); }`;
+const OMB = `uniform highp sampler2DShadow oH; uniform mat4 oM; uniform float oOn; float ombreH(vec3 w){ if(oOn<.5) return 1.; vec3 s=(oM*vec4(w,1.)).xyz*.5+.5; if(s.x<0.||s.x>1.||s.y<0.||s.y>1.) return 1.; float a=0.; for(int i=0;i<4;i++) a+=texture(oH,vec3(s.xy+(vec2(i&1,i>>1)-.5)*.0011,s.z-.0012)); return a*.25; }\n`;
 const VP = `attribute vec3 aux; varying vec3 vAux; varying vec3 vWp; varying vec3 vWn; uniform float uT;\n`;
 const vent = `#ifdef VENT
  { vec4 w0=vec4(transformed,1.);
@@ -27,15 +29,16 @@ const VW = `{ vec4 w=vec4(transformed,1.); vec3 n0=objectNormal;
 export function patch(mat, {fw, head='', color='', normal='', rough='', direct='', end='', vent:vt=0, uniforms={}}){
   mat.defines = {...(mat.defines||{}), ...(vt?{VENT:vt.toFixed(4)}:{})};
   mat.onBeforeCompile = s => {
-    Object.assign(s.uniforms, G, fw?FW:RE, uniforms);
+    Object.assign(s.uniforms, G, fw?{...FW,...OH}:RE, uniforms);
     s.vertexShader = VP + s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+vent).replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n'+VW);
     let f = s.fragmentShader;
-    f = f.replace('#include <common>', '#include <common>\nvarying vec3 vAux; varying vec3 vWp; varying vec3 vWn; uniform float uT;\n'+(fw?FOGFW:FOGRE)+`
+    f = f.replace('#include <common>', '#include <common>\nvarying vec3 vAux; varying vec3 vWp; varying vec3 vWn; uniform float uT;\n'+(fw?OMB+FOGFW:FOGRE)+`
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);} float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+1.),f.x),f.y);} float fb(vec2 p){return vn(p)*.55+vn(p*2.1+7.)*.3+vn(p*4.3+3.)*.15;}\n`+head);
     f = f.replace('#include <map_fragment>','#include <map_fragment>\n'+color);
     f = f.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+normal);
     f = f.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n'+rough);
     f = f.replace('#include <aomap_fragment>','#include <aomap_fragment>\n'+(fw?'reflectedLight.indirectDiffuse*=mix(.45,1.,vAux.x);':'{float ao=clamp(vAux.x*1.05,0.,1.);reflectedLight.indirectDiffuse*=ao;reflectedLight.indirectSpecular*=ao*ao;reflectedLight.directDiffuse*=mix(.6,1.,ao);}')+end);
+    if (fw) f = f.replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );','getDirectionalLightInfo( directionalLight, directLight ); directLight.color*=ombreH(vWp);'));
     if (direct) f = f.replace('#include <shadowmap_pars_fragment>', direct+'\n#include <shadowmap_pars_fragment>');
     f = f.replace('#include <fog_fragment>','gl_FragColor.rgb=brume(gl_FragColor.rgb,vWp);');
     s.fragmentShader = f;

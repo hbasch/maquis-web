@@ -1,0 +1,21 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Maquis : le camp vivant</title>
+<meta name="claude:search" content="Scène 3D d'un camp de maquisards en forêt, 1943, en aplats colorés façon Firewatch. Six maquisards y vivent : l'un remue la marmite, d'autres parlent, un autre porte du bois. On change l'heure et le point de vue, on marche dans le camp, et un compteur donne les images par seconde.">
+<style>
+:root{--papier:#efe6d0;--encre:#2b241b;--rouge:#a5322a}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#1a1712;color:var(--encre);font:15px/1.35 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+#barre{position:fixed;left:0;right:0;margin:0 auto;width:fit-content;bottom:18px;display:flex;gap:18px;background:var(--papier);padding:8px 14px;box-shadow:0 2px 14px #0007;max-width:calc(100vw - 24px);flex-wrap:wrap;justify-content:center}
+.g{display:flex;gap:2px;align-items:center}
+button{font:inherit;color:var(--encre);background:none;border:0;border-bottom:2px solid transparent;padding:5px 9px;cursor:pointer;white-space:nowrap}
+button:hover{background:#0000000f}button[aria-pressed=true]{border-color:var(--rouge);color:var(--rouge)}button:focus-visible{outline:2px solid var(--rouge)}
+#coupe{position:fixed;top:0;bottom:0;width:34px;margin-left:-17px;cursor:ew-resize;touch-action:none;display:none}#coupe:before{content:"";position:absolute;left:16px;top:0;bottom:0;width:2px;background:var(--papier)}
+#coupe:after{content:"◂ ▸";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--papier);padding:6px 8px;font-size:12px;white-space:nowrap}
+.et{position:fixed;top:16px;background:var(--papier);padding:4px 10px;display:none}#etg{left:16px}#etd{right:16px}
+#info{position:fixed;left:16px;top:16px;color:var(--papier);text-shadow:0 1px 3px #000c;font-size:13px;pointer-events:none}
+#photo{position:fixed;right:18px;top:18px;width:min(34vw,430px);background:#f6f1e4;padding:9px 9px 6px;box-shadow:0 4px 20px #0009;display:none;font-size:12.5px;transform:rotate(1.2deg)}#photo img{width:100%;display:block;margin-bottom:5px}
+#att{position:fixed;inset:0;display:grid;place-items:center;background:#1a1712;color:var(--papier);font-size:18px;text-align:center;padding:20px}
+#gs{display:none!important}#gv{flex-wrap:wrap;justify-content:center}#info{top:74px!important}#perf{position:fixed;left:16px;top:14px;background:var(--papier);padding:4px 12px;display:flex;gap:9px;align-items:baseline}#ips{font-size:27px;min-width:1.3em;text-align:right;font-variant-numeric:tabular-nums}#def{font-size:13px}
+</style></head><body><canvas id="c"></canvas><div id="perf"><b id="ips">…</b><span id="def">images par seconde</span></div><div id="info"></div><div class="et" id="etg">Façon Firewatch</div><div class="et" id="etd">Réaliste</div><div id="coupe" role="slider" aria-label="Limite entre les deux styles"></div>
+<figure id="photo"><img alt="Maquisards autour d'une table en forêt, 1943"><figcaption>Le modèle : la Baraque des Feuilles, 1943 (Pionniers du Vercors)</figcaption></figure>
+<div id="barre"><div class="g" id="gs" hidden></div><div class="g" id="gh"></div><div class="g" id="gv"></div><div class="g"><button id="bp" aria-pressed="false">Photo de 1943</button></div></div><div id="att">On monte le camp…</div>
+<script type="module" src="./main.js"></script></body></html>
