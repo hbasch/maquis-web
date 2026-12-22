@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { G, FW, RE, patch, DIRFW, DIRFEU } from './shaders.js';
 import { HEURES } from './heures.js';
 import { Post } from './post.js';
-import { uAtlas, uAtlasN, TX, RE_ON, campB64, arbresB64 } from '#re'; import { Hommes } from '#hommes'; import plan from '../assets/plan.json';
+import { uAtlas, uAtlasN, TX, RE_ON, campB64, arbresB64 } from '#re'; import { Hommes } from '#hommes'; import uModele from '../assets/photo_inconnu.jpg?inline'; import plan from '../assets/plan.json';
 import uCarte from '../assets/tex/carte.webp?inline'; import uPhoto from '../assets/tex/photo.webp?inline';
 const $ = i => document.getElementById(i), Q = new URLSearchParams(location.search), STILL = Q.has('still');
 const canvas = $('c'); $('photo').firstElementChild.src = uPhoto;
@@ -131,9 +131,9 @@ const haut = (x, z) => { const { n, ext } = plan.h, g = v => Math.max(0, Math.mi
 plan.hg = Float32Array.from(new Int16Array(buf(',' + plan.h.mm)), v => v / 1000);
 let yaw = 0, pit = 0; const pos = new THREE.Vector3(), key = {}, vel = new THREE.Vector3();
 // portrait : la caméra se tient devant un homme et le suit ; glisser tourne autour, avancer en sort
-let suivi = null, rang = -1; const NOMS = ['Marcel', 'Boby', 'Robert', 'Leon', 'Susz', 'Weygand'], TETE = new THREE.Vector3(), CP = new THREE.Vector3();
-function portrait(n) { rang = n ? NOMS.indexOf(n) : (rang + 1) % NOMS.length; suivi = { h:hommes.h[NOMS[rang]], a:rang % 2 ? -.5 : .5 , neuf:true }; cam.fov = W < H ? 40 : 30; cam.updateProjectionMatrix(); btn('gv', 'visages'); $('gv').lastChild.textContent = 'Visage suivant'; }
-function libre() { if (!suivi) return; pos.set(CP.x, 0, CP.z); suivi = null; cam.fov = suivi ? (W < H ? 40 : 30) : W < H ? 75 : 55; cam.updateProjectionMatrix(); $('gv').lastChild.textContent = 'Les visages'; btn('gv', ''); }
+let suivi = null, rang = -1; const NOMS = ['Inconnu', 'Marcel', 'Boby', 'Robert', 'Leon', 'Susz', 'Weygand'], TETE = new THREE.Vector3(), CP = new THREE.Vector3();
+function portrait(n) { rang = n ? NOMS.indexOf(n) : (rang + 1) % NOMS.length; suivi = { h:hommes.h[NOMS[rang]], a:rang ? (rang % 2 ? -.5 : .5) : .34, neuf:true }; suivi.h.fixe = !rang; $('modele').hidden = !!rang; cam.fov = W < H ? 40 : 30; cam.updateProjectionMatrix(); btn('gv', 'visages'); $('gv').lastChild.textContent = 'Visage suivant'; }
+function libre() { if (!suivi) return; pos.set(CP.x, 0, CP.z); suivi.h.fixe = false; $('modele').hidden = true; suivi = null; cam.fov = suivi ? (W < H ? 40 : 30) : W < H ? 75 : 55; cam.updateProjectionMatrix(); $('gv').lastChild.textContent = 'Les visages'; btn('gv', ''); }
 function cadre(dt) { const h = suivi.h; h.os[4].getWorldPosition(TETE); TETE.y += .085; const a = h.g.rotation.y + suivi.a, v = new THREE.Vector3(TETE.x + Math.sin(a) * 1.5, TETE.y + .04, TETE.z + Math.cos(a) * 1.5); if (suivi.neuf) { CP.copy(v); suivi.neuf = false; } else CP.lerp(v, 1 - Math.exp(-dt * 8)); cam.position.copy(CP); const d = TETE.clone().sub(CP).normalize(); yaw = Math.atan2(-d.x, -d.z); pit = Math.asin(d.y); }
 function vue(n) { libre();  const [p, t] = VUES[n]; pos.set(p[0], 0, p[2]); const h = haut(p[0], p[2]) + p[1], d = new THREE.Vector3(t[0] - p[0], t[1] - h , t[2] - p[2]).normalize(); yaw = Math.atan2(-d.x, -d.z); pit = Math.asin(d.y); vel.set(0, 0, 0); btn('gv', n); oeil = p[1]; }
 let oeil = 1.6;
@@ -142,7 +142,7 @@ const add = (g, v, t, f) => { const b = document.createElement('button'); b.text
 let style = RE_ON ? 'comp' : 'fw', cut = .5;
 function mode(s) { style = s; btn('gs', s); const c = s === 'comp'; $('coupe').style.display = $('etg').style.display = $('etd').style.display = c ? 'block' : 'none'; $('info').style.top = c ? '56px' : '16px'; }
 [['fw','Façon Firewatch'],['comp','Comparer'],['re','Réaliste']].forEach(([v, t]) => add('gs', v, t, () => mode(v)));
-[['matin','Matin'],['soir','Soir'],['nuit','Nuit']].forEach(([v, t]) => add('gh', v, t, () => regler(v))); Object.keys(VUES).forEach(v => add('gv', v, v, () => vue(v))); if (!RE_ON) add('gv', 'visages', 'Les visages', () => portrait());
+[['matin','Matin'],['soir','Soir'],['nuit','Nuit']].forEach(([v, t]) => add('gh', v, t, () => regler(v))); Object.keys(VUES).forEach(v => add('gv', v, v, () => vue(v))); if (!RE_ON) $('modele').firstChild.src = uModele; if (!RE_ON) add('gv', 'visages', 'Les visages', () => portrait());
 $('bp').onclick = () => { const o = $('photo').style.display !== 'block'; $('photo').style.display = o ? 'block' : 'none'; $('bp').setAttribute('aria-pressed', o); };
 const place = () => { $('coupe').style.left = cut * 100 + '%'; }; place();
 $('coupe').onpointerdown = e => $('coupe').setPointerCapture(e.pointerId); $('coupe').onpointermove = e => { if (e.buttons) { cut = Math.min(.98, Math.max(.02, e.clientX / innerWidth)); place(); } };

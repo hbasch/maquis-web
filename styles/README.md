@@ -17,3 +17,7 @@ Sources : textures Poly Haven (CC0), corps MakeHuman (CC0), carte d'état-major 
 - `src/hommes.js` les fait vivre : gestes, porteur de bûches, regard vers le joueur, clignements, parole, ombre portée.
 - Gestes : capture CMU, fichiers `XX_YY.bvh` pris sur le miroir GitHub una-dinosauria/cmu-mocap (07_01, 18_08, 26_10, 40_10), non copiés ici.
 - Corps et cibles de visage : MakeHuman, données sous CC0 (`blender/data`). Les visages partent de types vus sur les photos du C3 et du C2 ; ce ne sont pas des portraits.
+
+### Un homme d'après une photo
+
+`blender/photo/` : 1. rendu de la tête neutre, 2. 468 points relevés sur la photo, 3. ajustement des cibles MakeHuman. Le résultat, retouché à la main (cheveux, chapeau, sourcils, largeur du crâne), est dans `blender/data/homme_photo.json`. Modèle : l'homme au chapeau de la photo « Baraque des Feuilles, Méaudre, 1943 » (ANPCVV, vercors-resistance.fr). La légende ne le nomme pas et le jeu ne doit pas lui donner d'identité réelle.

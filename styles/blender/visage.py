@@ -24,7 +24,7 @@ class Tete:
         hau=np.interp(az,[0,12,26,48,t.a0-14,t.a0],[t.hl+.014,t.hl+.012,t.b[1]+.010,t.b[1]+.006,t.o0+.022,t.o0+.030]); bas=np.interp(az,[0,40,t.a0],[t.menton-.022,t.menton-.012,t.o0-.030]); s=np.minimum(hau-X[:,1],X[:,1]-bas); s[(az>t.a0+1)|t.oreille|~(tete|(X[:,1]>t.menton-.06))|~body]=-.03; t.barbe=np.clip(s/.06+.5,0,1)
         for i in np.where(body&(np.abs(X[:,0])<t.bl*.90)&(np.abs(X[:,1]-t.b[1])<.020)&(X[:,2]>t.b[2]-.075)&(X[:,2]<t.b[2]))[0]:   # intérieur de la bouche : caché derrière les lèvres
             q=h.surf((X[i,0],X[i,1],.6),(0,0,-1),0)
-            if q is not None and q[2]-X[i,2]>.0035: t.levre[i]=2
+            if q is not None and q[2]-X[i,2]>.0016: t.levre[i]=2
         t.rouge=np.clip(t.nez*np.clip((X[:,2]-t.b[2]+.004)/.02,0,1)+t.joue*.75+t.oreille*.8,0,1)
     def yl(t,az):   # hauteur de la ligne de cheveux selon l'angle autour de la tête (0 = front, 90 = oreille, 180 = nuque)
         f,g=t.ligne; e=t.oeil[1]
@@ -32,8 +32,9 @@ class Tete:
     def pt(t,d,off):
         d=nrm(d); r=t.tree.ray_cast(Vector(t.c+d*.4),Vector(-d),.37)
         return None if r[0] is None else np.array(r[0])+d*off
-    def meche(t,d0,flux,L,larg,vol,alea,onde=0.,n=7,plonge=.35):
+    def meche(t,d0,flux,L,larg,vol,alea,onde=0.,n=8,plonge=.35):
         """Une mèche taillée : ruban bombé qui suit le crâne, large au milieu, fin au bout."""
+        if L<.028: return
         P=[];Q=[];d=nrm(np.array(d0,float)); pas=L/(n-1); ph=alea.random()*6.28
         for i in range(n):
             u=i/(n-1); p=t.pt(d,.002+vol*(math.sin(math.pi*min(1,u*.86+.10))**.8)*(1-plonge*u))
@@ -46,8 +47,8 @@ class Tete:
             for x,y in((-1,-.9),(-.55,.55),(0,1.),(.55,.55),(1,-.9)): VV.append(P[i]+s*x*w+Q[i]*y*e); AA.append((1,a[1],u))
         FF=[(i*5+j,(i+1)*5+j,(i+1)*5+j+1,i*5+j+1) for i in range(m-1) for j in range(4)]+[(0,1,2,3,4),tuple((m-1)*5+j for j in(4,3,2,1,0))]
         t.h.add('cheveux',VV,FF,AA,'head')
-    def coiffer(t,genre,cote,sd,plafond=None,dens=1.):
-        al=np.random.default_rng(sd*17+3); e=t.oeil[1]; N=int(150*dens); D_=[]
+    def coiffer(t,genre,cote,sd,plafond=None,dens=1.,garde=None):
+        al=np.random.default_rng(sd*17+3); e=t.oeil[1]; N=int(210*dens); D_=[]
         for i in range(N):   # points répartis sur la sphère
             y=1-2*(i+.5)/N; r=math.sqrt(1-y*y); a=i*2.399963; D_.append(np.array([r*math.sin(a),y,r*math.cos(a)]))
         def az(d): return abs(math.degrees(math.atan2(d[0],d[2])))
@@ -58,19 +59,20 @@ class Tete:
             if genre=='raie':
                 return (-cote*1.,.10,-.75) if d[0]*cote<part*cote else (cote*.8,-.5,-.9)
             return (d[0]*.35,-.1,-1)
-        vol={'arriere':.017,'ondes':.021,'raie':.018,'court':.008,'bas':.005}[genre]; lon={'arriere':.105,'ondes':.10,'raie':.115,'court':.05,'bas':.042}[genre]; lar={'arriere':.0125,'ondes':.0145,'raie':.0135,'court':.010,'bas':.0095}[genre]; on={'ondes':.75,'raie':.18}.get(genre,.10)
+        vol={'arriere':.017,'ondes':.021,'raie':.018,'court':.008,'bas':.005}[genre]; lon={'arriere':.105,'ondes':.10,'raie':.115,'court':.05,'bas':.042}[genre]; lar={'arriere':.0110,'ondes':.0125,'raie':.0115,'court':.010,'bas':.0095}[genre]; on={'ondes':.75,'raie':.18}.get(genre,.10)
         front=[] if genre=='bas' else [nrm(np.array([math.sin(math.radians(a)),0,math.cos(math.radians(a))])) for a in np.arange(-50,51,7.5)]
         for k,d in enumerate(front):   # premier rang, posé sur la ligne de cheveux
             y=t.yl(abs(-50+7.5*k)); q=t.pt(d,0)
             for _ in range(4):
                 if q is None: break
                 v=q-t.c; v[1]=y+.004-t.c[1]; q=t.pt(v,0)
-            if q is not None: t.meche(q-t.c,flux,lon*al.uniform(.9,1.2),lar*1.12,vol*al.uniform(1.,1.35),al,on)
+            if q is not None and (garde is None or garde(q)): t.meche(q-t.c,flux,lon*al.uniform(.9,1.2),lar*1.12,vol*al.uniform(1.,1.35),al,on)
         for d in D_:
             q=t.pt(d,0)
             if q is None: continue
             s=q[1]-t.yl(az(q-t.c))
-            if s<.008 or (q[1]<t.o0+.02 and az(q-t.c)<t.a1+4) or d[1]<-.62 or (genre=='bas' and az(q-t.c)<t.a0-16) or (plafond is not None and q[1]>plafond) or (q[1]<t.o1+.006 and abs(q[2]-t.oz)<.026): continue
+            if s<.006 or (garde is not None and not garde(q)) or (q[1]<t.o0+.02 and az(q-t.c)<t.a1+4) or d[1]<-.62 or (genre=='bas' and az(q-t.c)<t.a0-16) or (plafond is not None and q[1]>plafond) or (q[1]<t.o1+.006 and abs(q[2]-t.oz)<.029): continue
+            if genre!='bas' and q[1]>e+.04 and al.random()<.30: t.meche(d,flux,lon*al.uniform(.7,1.),lar*.34,vol*al.uniform(1.15,1.45),al,on*1.3,8)   # fines mèches par-dessus
             bas=q[1]<e+.03 or az(q-t.c)>t.a1+4; t.meche(d,flux,min(lon*al.uniform(.8,1.15),max(.022,s+.006)) if bas or genre=='bas' else lon*al.uniform(.8,1.15),lar*al.uniform(.85,1.15),vol*(.45 if bas else 1)*al.uniform(.75,1.2),al,on)
     def sourcils(t,ep,ang,haut=0.):
         """Deux touffes épaisses vers le nez, fines vers la tempe."""
