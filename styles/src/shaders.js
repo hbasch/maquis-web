@@ -1,6 +1,6 @@
 // Morceaux GLSL partagés. Les deux styles utilisent les mêmes matériaux three (ombres, lumières), puis on change la réponse à la lumière et la brume.
 import * as THREE from 'three';
-export const G = { uT:{value:0}, uSun:{value:new THREE.Vector3(0,1,0)} };
+export const G = { uT:{value:0}, uM:{value:0}, uSun:{value:new THREE.Vector3(0,1,0)} };
 export const OH = { oH:{value:null}, oM:{value:new THREE.Matrix4()}, oOn:{value:0} }; // ombre des hommes, redessinée à chaque image
 export const FW = { f1:{value:new THREE.Color()}, f2:{value:new THREE.Color()}, f3:{value:new THREE.Color()}, f4:{value:new THREE.Color()}, fSun:{value:new THREE.Color()}, fd:{value:new THREE.Vector4(6,14,26,44)} };
 export const RE = { rFog:{value:new THREE.Color()}, rSun:{value:new THREE.Color()}, rD:{value:new THREE.Vector2(.02,.12)} };

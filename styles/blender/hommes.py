@@ -308,6 +308,12 @@ class Pose:
             p.R[f,a]=D1@p.R[f,a]; p.R[f,b]=D2@p.R[f,b]
             for k in(c,c+1,c+2): p.R[f,k]=D2@p.R[f,k]
         if main is not None: p.main(q,*main)
+    def jambe(p,q,cible,pole=(0,0,1.)):
+        """Pose la cheville sur une cible et garde le pied à plat."""
+        a,b,c=ID['leg'+q],ID['shin'+q],ID['foot'+q]; J=p.h.J; l1=np.linalg.norm(J[b]-J[a]); l2=np.linalg.norm(J[c]-J[b]); P=p.fk(); cible=np.broadcast_to(cible,P[:,0].shape); sg=1 if q=='L' else -1
+        for f in range(len(P)):
+            t=cible[f]-P[f,a]; d=min(np.linalg.norm(t),(l1+l2)*.995); t=nrm(t); po=np.asarray(pole,float)+[sg*.25,0,0]; po=nrm(po-t*(po@t)); ca=(l1*l1+d*d-l2*l2)/(2*l1*d); e=P[f,a]+t*l1*ca+po*l1*math.sqrt(max(0,1-ca*ca)); h=P[f,a]+t*d
+            p.R[f,a]=between(J[b]-J[a],e-P[f,a]); p.R[f,b]=between(J[c]-J[b],h-e); p.R[f,c]=p.R[f,c+1]=rot((0,1,0),sg*.22)
     def main(p,q,doigts,paume,curl=(.5,.6),w=1.):
         """Oriente la main : direction des doigts et de la paume dans le repère du personnage, puis ferme les doigts."""
         J=p.h.J; c=ID['hand'+q]; d0=nrm(J[c+1]-J[c]); sg=1 if q=='L' else -1; i,l=p.h.X0[SK['joints'][BO['finger2-1.'+q]['head']]].mean(0),p.h.X0[SK['joints'][BO['finger5-1.'+q]['head']]].mean(0); n0=nrm(np.cross(d0,l-i))*-sg; 
@@ -412,7 +418,33 @@ def mouvements(H):
     c=w.copy(); P=c.fk(); c.ik('R',P[:,ID['chest']]*[1,0,1]+[-.225,0,.30]+np.stack([0*P[:,0,0],P[:,ID['armR'],1]+.045,0*P[:,0,0]],1),(-.5,-1,.25),1,((.35,.85,.2),(.75,-.3,-.4),(.9,1.0)))
     a=base(We,'40_10',8,22,mini=90,maxi=240); r=capture(We,'26_10',0,5.8); 
     for q in'LR': r.doigts(q,(.5,.5))
-    A[We.nom]={'marcher':{**clip(w,1),'v':round(float(dv),3)},'porter':{**clip(c,1),'v':round(float(dv),3)},'attendre':clip(a),'ramasser':clip(r)}; print('MARCHE',n,round(dv,2),'m/s','ramasser hanche',r.T[:,1].min().round(2),r.T[:,1].argmin()/30)
+    A[We.nom]={'marcher':{**clip(w,1),'v':round(float(dv),3)},'porter':{**clip(c,1),'v':round(float(dv),3)},'attendre':clip(a),'ramasser':clip(r)}; 
+    # la journée jouable : chacun sait marcher et attendre ; les joueurs portent, scient et fendent. Les mains sont recalées sur l'outil par le jeu.
+    def marche(h):
+        w=boucle(capture(h,'07_01',0,9,avance=True),mini=26,maxi=44,K=6); n=len(w.R); dv=np.linalg.norm(w.derive[[0,2]])/(n/30)
+        for q in'LR': w.doigts(q,(.45,.55))
+        for i in(0,2): w.T[:,i]-=np.linspace(0,1,n,endpoint=False)*w.derive[i]
+        w.T-=w.T.mean(0)*[1,0,1]; return w,round(float(dv),3)
+    def tendre(h,cles,n=24):   # posture tenue entre des clés (temps, penché, vrille, bassin y, bassin z), pieds plantés
+        p=Pose(h,np.tile(np.eye(3),(n,NJ,1,1)),np.zeros((n,3))); u=np.linspace(0,1,n); k=np.array(cles,float); I_=lambda c:np.interp(u,k[:,0],k[:,c]); J=h.J; p.T[:]=J[0]; p.T[:,1]+=I_(3); p.T[:,2]=J[0,2]+I_(4)
+        for j,w in((ID['spine'],.45),(ID['chest'],.55)): p.tourner(j,np.array([rot((0,1,0),b*w)@rot((1,0,0),a*w) for a,b in zip(I_(1),I_(2))]))
+        p.tourner(ID['head'],np.array([rot((1,0,0),-a*.45+.12) for a in I_(1)])); return p
+    for h in H:
+        a=A[h.nom]
+        if 'marcher' not in a: w,dv=marche(h); a['marcher']={**clip(w,1),'v':dv}
+        if 'attendre' not in a: a['attendre']=clip(base(h,'40_10',8+2*h.sd%7,24+2*h.sd%7,mini=90,maxi=240))
+        if h in(We,B,Su):
+            p=tendre(h,[(0,.62,-.10,-.10,.10),(1,.20,.16,-.07,-.12)]); c=h.J[ID['footL']]; p.jambe('L',np.array([.13,c[1],.30])); p.jambe('R',np.array([-.17,c[1]+.02,-.30]))
+            for q,s in(('L',1),('R',-1)): p.ik(q,np.stack([np.full(24,s*.03),np.full(24,.86),np.linspace(.74,.30,24)],1),(s,-.8,-.2)); p.doigts(q,(1.15,1.2))
+            a['scier']=clip(p,1)
+        if h in(We,B):
+            p=tendre(h,[(0,.12,0,-.02,0),(.30,-.02,.05,-.02,-.02),(.50,-.24,.08,.0,-.03),(.64,.62,-.02,-.12,-.04),(.72,.66,0,-.13,-.04),(1,.12,0,-.02,0)],40); c=h.J[ID['footL']]; p.jambe('L',np.array([.19,c[1],.06])); p.jambe('R',np.array([-.19,c[1],-.06]))
+            for q in'LR': p.doigts(q,(1.15,1.2))
+            a['fendre']=clip(p,1)
+        if h is B:
+            w,dv=marche(h); P=w.fk(); w.ik('R',P[:,ID['chest']]*[1,0,1]+[-.225,0,.30]+np.stack([0*P[:,0,0],P[:,ID['armR'],1]+.045,0*P[:,0,0]],1),(-.5,-1,.25),1,((.35,.85,.2),(.75,-.3,-.4),(.9,1.0))); a['porter']={**clip(w,1),'v':dv}
+            q_=capture(h,'26_10',0,5.8); [q_.doigts(q,(.5,.5)) for q in'LR']; a['ramasser']=clip(q_)
+    print('MARCHE',n,round(dv,2),'m/s','ramasser hanche',r.T[:,1].min().round(2),r.T[:,1].argmin()/30)
     return A
 if __name__=='__main__':
     bpy.ops.wm.read_factory_settings(use_empty=True); H=fabriquer(); A=mouvements(H); obs=[]; js={'expr':list(EXPR),'os':[s[0] for s in S],'pa':PA,'h':[]}

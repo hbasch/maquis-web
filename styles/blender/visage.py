@@ -18,7 +18,7 @@ class Tete:
         o=X[t.oreille]; t.o0,t.o1=o[:,1].min(),o[:,1].max(); t.oz=o[:,2].mean(); T=X[tete&body]; t.haut=T[:,1].max(); t.menton=T[(np.abs(T[:,0])<.02)&(T[:,2]>t.b[2]-.03)][:,1].min()
         t.oeil=(h.oeilL+h.oeilR)/2; crane=T[T[:,1]>t.oeil[1]]; t.c=np.array([0,t.oeil[1]+.012,(crane[:,2].min()+crane[:,2].max())/2])
         t.tree=BVHTree.FromPolygons([tuple(p) for p in X],[f for f in F if all(tete[i] and body[i] and not t.oreille[i] for i in f)])
-        t.ligne=ligne; o=o-t.c; t.a0=np.degrees(np.arctan2(np.abs(o[:,0]),o[:,2])); t.a0,t.a1=np.percentile(t.a0,4),np.percentile(t.a0,96); v=X-t.c; print(h.nom,'oreille',t.a0.round(),t.a1.round(),(t.o0-t.b[1]).round(3),(t.o1-t.oeil[1]).round(3)); az=np.degrees(np.abs(np.arctan2(v[:,0],v[:,2])))
+        t.F=[f for f in F if all(tete[i] and body[i] and not t.oreille[i] for i in f)]; t.ligne=ligne; o=o-t.c; t.a0=np.degrees(np.arctan2(np.abs(o[:,0]),o[:,2])); t.a0,t.a1=np.percentile(t.a0,4),np.percentile(t.a0,96); v=X-t.c; print(h.nom,'oreille',t.a0.round(),t.a1.round(),(t.o0-t.b[1]).round(3),(t.o1-t.oeil[1]).round(3)); az=np.degrees(np.abs(np.arctan2(v[:,0],v[:,2])))
         y=t.yl(az); s=(X[:,1]-y); s[t.oreille]=-.03; s[~(tete&body)]=-.03; t.chev=np.clip(s/.06+.5,0,1)
         # barbe : sous une ligne qui va du nez aux pattes, au-dessus de la gorge
         hau=np.interp(az,[0,12,26,48,t.a0-14,t.a0],[t.hl+.014,t.hl+.012,t.b[1]+.010,t.b[1]+.006,t.o0+.022,t.o0+.030]); bas=np.interp(az,[0,40,t.a0],[t.menton-.022,t.menton-.012,t.o0-.030]); s=np.minimum(hau-X[:,1],X[:,1]-bas); s[(az>t.a0+1)|t.oreille|~(tete|(X[:,1]>t.menton-.06))|~body]=-.03; t.barbe=np.clip(s/.06+.5,0,1)
@@ -53,6 +53,10 @@ class Tete:
             y=1-2*(i+.5)/N; r=math.sqrt(1-y*y); a=i*2.399963; D_.append(np.array([r*math.sin(a),y,r*math.cos(a)]))
         def az(d): return abs(math.degrees(math.atan2(d[0],d[2])))
         part=cote*.42
+        # calotte pleine sous les mèches : aucun jour entre deux mèches, même de profil
+        X=t.X; ep={'arriere':.010,'ondes':.012,'raie':.0105,'court':.005,'bas':.0032}[genre]; F=[f for f in t.F if all(t.chev[i]>.52 and (garde is None or garde(X[i])) for i in f)]
+        if F:
+            ii=sorted({i for f in F for i in f}); ix={i:k for k,i in enumerate(ii)}; q=X[ii]; s=np.array([X[i,1]-t.yl(az(X[i]-t.c)) for i in ii]); u=np.clip(s/.030,0,1); t.h.add('cheveux',q+nrm(q-t.c)*(.0008+ep*u*u*(3-2*u))[:,None],[tuple(ix[i] for i in f) for f in F],(.9,.30,.15),'head')
         def flux(d):
             if genre=='bas': return (d[0]*.1,-1,-.55)
             if d[1]<.45 and az(d)>58: return (0,-.75,-1) if az(d)<t.a1+8 else (d[0]*-.3,-1,-.1)
