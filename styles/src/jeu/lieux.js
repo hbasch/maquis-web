@@ -3,7 +3,7 @@ const A = -32 * Math.PI / 180, ca = Math.cos(A), sa = Math.sin(A);
 export const abri = (x, y) => [ca * x - sa * y - 6.6, -(sa * x + ca * y + 4.2)]; // repère de l'abri : x le long de la façade, y vers le fond
 export const RY_ABRI = A; // un objet posé avec cette rotation suit la façade
 export const N_BILLETS = 5, COUPES = N_BILLETS - 1, LONG = .42;
-export const SCIE = { x:.2, z:3.5, haut:.72, r:.112, recul:1.20 };
+export const SCIE = { x:.2, z:3.5, haut:.72, r:.112, recul:1.05 };
 export const coupeX = n => SCIE.x + (n + 1 - N_BILLETS / 2) * LONG; // où passe la lame pour la coupe n
 export const BILLOT = { x:1.75, z:1.35, haut:.46, px:2.93, pz:1.55 };
 export const PILE = { p:abri(.42, .62), porte:abri(.35, -.45) };

@@ -22,5 +22,5 @@ Sources : textures Poly Haven (CC0), corps MakeHuman (CC0), carte d'état-major 
 
 `blender/photo/` : 1. rendu de la tête neutre, 2. 468 points relevés sur la photo, 3. ajustement des cibles MakeHuman. Le résultat, retouché à la main (cheveux, chapeau, sourcils, largeur du crâne), est dans `blender/data/homme_photo.json`. Modèle : l'homme au chapeau de la photo « Baraque des Feuilles, Méaudre, 1943 » (ANPCVV, vercors-resistance.fr). La légende ne le nomme pas et le jeu ne doit pas lui donner d'identité réelle.
 
-## Le vrai visage de la photo
-`blender/photo/4_agrandir.py` agrandit le visage (GFPGAN 1.4, ONNX, poids hors du dépôt), `5_points_net.py` relève 468 points dessus, `3_ajuster.py` ajuste la tête 3D, et `6_visage.py` déroule la photo en cylindre dans `assets/visage_inconnu.webp` (rouge : tons de la photo non retouchés, vert : masque de fondu). Le shader de `hommes.js` affiche la photo sans ombre du camp ; `PHOTO.nb` choisit noir et blanc ou teinté. Le côté caché par le trois quarts est un miroir. L'agrandissement reconstitue les détails fins. Le visage est fixe et l'homme n'est pas nommé.
+## Le vrai visage de la photo (abandonné le 22/12)
+Essai de la photo projetée telle quelle sur la tête : voir le commit 24d792f. Les outils restent dans `blender/photo/` ; seules les mesures de la photo (`homme_photo.json`) servent encore au visage modelé.

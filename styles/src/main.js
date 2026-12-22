@@ -4,7 +4,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { G, FW, RE, patch, DIRFW, DIRFEU } from './shaders.js';
 import { HEURES } from './heures.js';
 import { Post } from './post.js';
-import { uAtlas, uAtlasN, TX, RE_ON, campB64, arbresB64 } from '#re'; import { Hommes, PHOTO } from '#hommes'; import { Jeu } from '#jeu'; import uModele from '../assets/photo_inconnu_x4.jpg?inline'; import plan from '../assets/plan.json';
+import { ambiance, AIR } from './ambiance.js';
+import { uAtlas, uAtlasN, TX, RE_ON, campB64, arbresB64 } from '#re'; import { Hommes } from '#hommes'; import { Jeu } from '#jeu'; import uModele from '../assets/photo_inconnu.jpg?inline'; import plan from '../assets/plan.json';
 import uCarte from '../assets/tex/carte.webp?inline'; import uPhoto from '../assets/tex/photo.webp?inline';
 const $ = i => document.getElementById(i), Q = new URLSearchParams(location.search), STILL = Q.has('still');
 const canvas = $('c'); $('photo').firstElementChild.src = uPhoto;
@@ -34,7 +35,9 @@ function matFW(n) {
   let color = 'diffuseColor.rgb=mix(a0,a1,clamp(vAux.y,0.,1.));', head = 'uniform vec3 a0,a1,a2;', normal = '';
   if (p[2]) { color += 'diffuseColor.rgb=mix(diffuseColor.rgb,a2,vAux.z*vAux.z*.45)*mix(.62,1.,vAux.x);'; normal = 'normal=normalize((viewMatrix*vec4(normalize(vWn),0.)).xyz);'; }
   if (n === 'sol') { Object.assign(u, { a0:{value:C('#a4553a')}, a1:{value:C('#c98f5c')}, a2:{value:C('#6f6b38')} });
-    color = `float q=fb(vWp.xz*.9); float li=fb(vWp.xz*.33+9.); vec3 c=mix(a0,a2,smoothstep(.5,.56,li+.12*(q-.5))); c=mix(c,a0*1.25,step(.70,vn(vWp.xz*5.))*.35); float dr=smoothstep(.42,.5,vAux.y+.35*(q-.5)); c=mix(c,a1,dr); c=mix(c,c*.88,step(.62,fb(vWp.xz*2.3+3.))); c*=mix(1.,mix(.72,.5,step(.60,fb(vWp.xz*1.3+31.))*dr),uM); diffuseColor.rgb=c;`; head += 'uniform float uM;'; }
+    color = `float q=fb(vWp.xz*.9); float li=fb(vWp.xz*.33+9.); vec3 c=mix(a0,a2,smoothstep(.5,.56,li+.12*(q-.5))); c=mix(c,a0*1.25,step(.70,vn(vWp.xz*5.))*.35); float dr=smoothstep(.42,.5,vAux.y+.35*(q-.5)); c=mix(c,a1,dr); c=mix(c,c*.88,step(.62,fb(vWp.xz*2.3+3.))); vec2 an=vWp.xz*9.; float dn=vn(an*.35)*6.283; vec2 ax=vec2(cos(floor(dn*2.)),sin(floor(dn*2.))); float ai=step(.80,vn(vec2(dot(an,ax)*.7,dot(an,vec2(-ax.y,ax.x))*7.)))*step(.45,li+.3*(1.-dr)); c=mix(c,c*vec3(.66,.60,.62),ai*.55); c=mix(c,c*1.16,step(.80,vn(vWp.xz*17.))*dr*.6);
+ float sc_=min(length(vWp.xz-vec2(1.75,1.35))/1.15,length((vWp.xz-vec2(.2,3.5))*vec2(.8,1.))/.75)+.55*(q-.5)+.3*(vn(vWp.xz*14.)-.5); c=mix(c,vec3(.80,.56,.32),(1.-smoothstep(.62,.70,sc_))*.55); float ce=length(vWp.xz-vec2(3.3,-1.))+.5*(q-.5); c=mix(c,vec3(.16,.10,.10),(1.-smoothstep(.75,1.25,ce))*.75);
+ c*=mix(1.,.70,uM); float fl=smoothstep(.605,.62,fb(vWp.xz*.95+31.))*dr*smoothstep(.25,.8,uM); vec3 vv=normalize(cameraPosition-vWp); gFl=fl; gCi=mix(f2,f4,pow(1.-max(vv.y,0.),2.))*mix(.92,1.08,vn(vWp.xz*7.+uT*.6)); c=mix(c,c*.35,fl); diffuseColor.rgb=c;`; head += 'uniform float uM; float gFl; vec3 gCi;'; }
   if (n === 'papier') { m.map = carte; color = ''; }
   if (n === 'pierre') color += 'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.23,.26,.10),smoothstep(.62,.7,fb(vWp.xz*1.7+vWp.y))*smoothstep(.2,.7,vWn.y)*.8);';
   if (n === 'ecorce') color += 'diffuseColor.rgb*=mix(1.,.8,step(.6,vn(vec2(vMapUv2.x*9.,vMapUv2.y*1.3))));';
@@ -42,7 +45,7 @@ function matFW(n) {
   if (n === 'oeil') color += 'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.03,.02,.015),smoothstep(.3,.6,vAux.z));';
   if (n === 'lampe') { m.emissive = C('#ffb75a'); m.emissiveIntensity = .4; }
   if (n === 'braise') color += '';
-  patch(m, { fw:true, head: head + (n === 'papier' ? '' : 'varying vec2 vMapUv2;'), color, normal, direct:DIRFW, vent:VENT[n] || 0, uniforms:u, end: n === 'braise' ? 'totalEmissiveRadiance+=vec3(2.2,.5,.08)*smoothstep(.45,.8,vn(vWp.xz*22.+uT*.3))*step(.5,vAux.z);' : '' });
+  patch(m, { fw:true, head: head + (n === 'papier' ? '' : 'varying vec2 vMapUv2;'), color, normal, direct:DIRFW, vent:VENT[n] || 0, uniforms:u, end: n === 'sol' ? 'reflectedLight.indirectDiffuse+=gCi*gFl*.62;' : n === 'ecorce' || n === 'ecorce_hetre' ? '{ vec3 vv=normalize(vWp-cameraPosition); float ri=pow(1.-abs(dot(vv,normalize(vWn))),2.5)*smoothstep(-.1,.7,dot(normalize(vWn),uSun))*smoothstep(-.3,.8,dot(vv,uSun)); reflectedLight.indirectDiffuse+=fSun*ri*.45; }' : n === 'braise' ? 'totalEmissiveRadiance+=vec3(2.2,.5,.08)*smoothstep(.45,.8,vn(vWp.xz*22.+uT*.3))*step(.5,vAux.z);' : '' });
   if (n !== 'papier') { const o = m.onBeforeCompile; m.onBeforeCompile = s => { o(s); s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec2 vMapUv2;\nvoid main() {\nvMapUv2=uv;'); }; }
   return m;
 }
@@ -75,7 +78,7 @@ function matRE(n) {
 const S = { fw:mk(true) }; if (RE_ON) S.re = mk(false); let P0;
 function mk(fw) {
   const sc = new THREE.Scene(), sun = new THREE.DirectionalLight(0xffffff, 1), hemi = new THREE.HemisphereLight(), feu = new THREE.PointLight('#ff8a35', 1, 16, 1.8), lampe = new THREE.PointLight('#ffb050', 1, 7, 2);
-  sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); Object.assign(sun.shadow.camera, { left:-27, right:27, top:27, bottom:-27, near:5, far:130 }); sun.shadow.bias = fw ? -.0006 : -.0004; sun.shadow.normalBias = .03; sun.shadow.radius = fw ? 1 : 2.2;
+  sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); Object.assign(sun.shadow.camera, { left:-27, right:27, top:27, bottom:-27, near:5, far:130 }); sun.shadow.bias = fw ? -.00035 : -.0004; sun.shadow.normalBias = fw ? .012 : .03; sun.shadow.radius = fw ? 1 : 2.2;
   feu.position.set(...plan.feu).y += .42; feu.position.z += .28; lampe.position.set(...plan.lampe).y += .08; if (!fw) { feu.castShadow = true; feu.shadow.mapSize.set(512, 512); feu.shadow.bias = -.004; feu.shadow.camera.near = .25; feu.shadow.radius = 3; }
   sc.add(sun, sun.target, hemi, feu, lampe); const mats = {}; const get = n => mats[n] ||= fw ? matFW(n) : matRE(n);
   const ciel = new THREE.Mesh(new THREE.SphereGeometry(190, 48, 24), new THREE.ShaderMaterial({ side:1, depthWrite:false, uniforms:{ ...G, cz:{value:C('#fff')}, ho:{value:C('#fff')}, so:{value:C('#fff')}, nu:{value:0} },
@@ -94,12 +97,14 @@ async function charger() {
   const cl = []; camp.scene.traverse(o => o.isMesh && cl.push(o)); for (const o of cl) { const g = prep(o), n = o.material.name; if (/peau|oeil|cheveux/.test(n)) { const a = g.attributes.aux; for (let i = 0; i < a.count; i++) a.setX(i, .7 + .3 * a.getX(i)); } for (const s of Object.values(S)) { const m = new THREE.Mesh(g, s.get(n)); m.name = o.name; m.castShadow = !['papier','lampe','tole'].includes(n); m.receiveShadow = true; s.sc.add(m); } }
   const al = {}; arb.scene.traverse(o => { if (o.isMesh) al[o.name] = [prep(o), o.material.name]; });
   const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  // l'herbe et les fougères poussent en touffes
+  if (!RE_ON) for (const [k, n, lo, hi] of [['herbe1', 2, 0, 14], ['fougere1', 2, 5, 20], ['fougere2', 1, 5, 18]]) { const L = plan.inst[k]; for (const i of [...L]) { const R = Math.hypot(i[0], i[2]); if (R > lo && R < hi) for (let j = 1; j <= n; j++) { const a = i[3] * 5 + j * 2.4, d = (k[0] === 'h' ? .16 : .38) * j, x = i[0] + Math.cos(a) * d, z = i[2] + Math.sin(a) * d; L.push([x, haut(x, z), z, i[3] + j * 2, i[4] * (.9 - .22 * j), i[5]]); } } }
   for (const [k, list] of Object.entries(plan.inst)) {
     const petit = /herbe|brindille|bloc|fougere/.test(k), loin = k.startsWith('loin'), ns = 6, sect = Array.from({ length:ns }, () => []); for (const i of list) sect[Math.floor((Math.atan2(i[2], i[0]) / 6.2832 + .5) * ns) % ns].push(i);
     for (const s of Object.values(S)) { const suf = s.fw ? '_fw' : '_re'; for (const nm of [k + suf + '_tronc', k + suf + '_feuilles', k + suf, k]) { const a = al[nm]; if (!a) continue;
       for (const l of sect) { if (!l.length) continue; const im = new THREE.InstancedMesh(a[0], s.get(k === 'brindille' ? 'ecorce' : a[1]), l.length); l.forEach((i, j) => { e.set(i[5], i[3], i[5] * .7); q.setFromEuler(e); M.compose(new THREE.Vector3(i[0], i[1], i[2]), q, new THREE.Vector3(i[4], i[4] * (k.startsWith('bloc') ? .8 : 1), i[4])); im.setMatrixAt(j, M); }); im.computeBoundingSphere(); im.castShadow = !OMB.has(k.replace(/\d/, '')) ; im.receiveShadow = !loin || s.fw; im.name = nm; s.sc.add(im); } } }
   }
-  feux(); fumees(); if (!RE_ON) hommes = new Hommes(S.fw, haut, matFW, plan, !!Jeu);
+  feux(); fumees(); if (!RE_ON) ambiance(S.fw, haut, plan, (x, z) => { const A = -32 * Math.PI / 180, c = Math.cos(A), s = Math.sin(A), u = x + 6.6, v = -z - 4.2; return [c * u + s * v, -s * u + c * v]; }); if (!RE_ON) hommes = new Hommes(S.fw, haut, matFW, plan, !!Jeu);
 }
 let hommes = null;
 // ---------- feu et fumée
@@ -119,13 +124,10 @@ function fumees() { for (const s of Object.values(S)) for (const [o, n, l, r] of
 const pm = new THREE.PMREMGenerator(rd); let heure = 'soir', FEU = {}, ray = {}, exp = 1;
 const mel = (p, q, k) => { const o = {}; for (const n in p) o[n] = Array.isArray(p[n]) ? p[n].map((c, i) => C(c).lerp(C(q[n][i]), k)) : typeof p[n] === 'number' ? p[n] + (q[n] - p[n]) * k : C(p[n]).lerp(C(q[n]), k); return o; };
 // vers, k : glisse la palette vers une autre heure sans bouger le soleil (la grande carte d'ombre reste valable)
-// la photo garde ses propres ombres : seule la teinte de l'heure la touche
-function expoPhoto() { const e = PHOTO.expo.value.copy(PHOTO.clair).multiplyScalar(1.12); if (PHOTO.nb.value) e.setScalar(e.r * .3 + e.g * .59 + e.b * .11); }
 function regler(h, vers, k = 0) {
   heure = h; const H = vers ? { ...HEURES[h], fw:mel(HEURES[h].fw, HEURES[vers].fw, k) } : HEURES[h], e = H.el * Math.PI / 180, a = plan.soleil; G.uSun.value.set(a[0] * Math.cos(e), Math.sin(e), a[1] * Math.cos(e)).normalize(); const nu = h === 'nuit' ? 1 : 0;
   for (const [k, s] of Object.entries(S)) { const p = H[k]; s.sun.color.set(p.sun); s.sun.intensity = p.sunI * (s.fw ? 1 : 1); s.sun.position.copy(G.uSun.value).multiplyScalar(70); s.hemi.color.set(p.sky); s.hemi.groundColor.set(p.gnd); s.hemi.intensity = p.amb * (s.fw ? 1.35 : 1.2); FEU[k] = [p.feu, p.lampe]; ray[k] = p.ray; s.ciel.material.uniforms.nu.value = nu; s.ciel.material.uniforms.cz.value.set(p.cz); s.ciel.material.uniforms.ho.value.set(s.fw ? p.f[3] : p.ho); s.ciel.material.uniforms.so.value.set(s.fw ? p.fs : p.sun); s.fum.value.set(s.fw ? p.f[2] : p.sky).multiplyScalar(s.fw ? 1.05 : nu ? .12 : .75); if (s.mats.lampe) s.mats.lampe.emissiveIntensity = p.lampe ? (s.fw ? 1.2 : 5) : .15; }
   const f = H.fw; ['f1','f2','f3','f4'].forEach((k, i) => FW[k].value.set(f.f[i])); FW.fSun.value.set(f.fs); const r = H.re; RE.rFog.value.set(r.fog); RE.rSun.value.set(r.fsun); RE.rD.value.set(r.d, .10); exp = r.exp;
-  if (PHOTO) { const p = { matin:'#fff6e6', soir:'#ffd9b0', nuit:'#8f8fb0', pluie:'#cfd6d2', aube:'#d8d4dc' }, l = C(p[h] || '#ffffff'); if (vers) l.lerp(C(p[vers] || '#ffffff'), k); PHOTO.clair = l; expoPhoto(); }
   if (RE_ON) {
   // éclairage d'ambiance réaliste : un petit ciel de sous-bois passé en PMREM
   const es = new THREE.Scene(); const em = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), new THREE.ShaderMaterial({ side:1, uniforms:{ z:{value:C(r.cz)}, o:{value:C(r.ho)}, g:{value:C(r.gnd)}, s:G.uSun, c:{value:C(r.sun)} }, vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader:'varying vec3 d;uniform vec3 z,o,g,s,c;void main(){vec3 r=normalize(d);float t=smoothstep(.25,.75,r.y);vec3 k=mix(g*.35+o*.05,mix(o,z,.5),t);k+=c*pow(max(dot(r,s),0.),12.)*.8;gl_FragColor=vec4(k,1.);}' })); es.add(em); S.re.sc.environment?.dispose(); S.re.sc.environment = pm.fromScene(es, .02).texture; S.re.sc.environmentIntensity = r.amb * .85; }
@@ -139,19 +141,17 @@ plan.hg = Float32Array.from(new Int16Array(buf(',' + plan.h.mm)), v => v / 1000)
 let yaw = 0, pit = 0; const pos = new THREE.Vector3(), key = {}, vel = new THREE.Vector3();
 // portrait : la caméra se tient devant un homme et le suit ; glisser tourne autour, avancer en sort
 let suivi = null, rang = -1; const NOMS = ['Inconnu', 'Marcel', 'Boby', 'Robert', 'Leon', 'Susz', 'Weygand'], TETE = new THREE.Vector3(), CP = new THREE.Vector3();
-function portrait(n) { rang = n ? NOMS.indexOf(n) : (rang + 1) % NOMS.length; suivi = { h:hommes.h[NOMS[rang]], a:rang ? (rang % 2 ? -.5 : .5) : .34, neuf:true }; suivi.h.fixe = !rang; $('modele').hidden = !!rang; if (!RE_ON) $('gs').hidden = !!rang; cam.fov = W < H ? 40 : 30; cam.updateProjectionMatrix(); btn('gv', rang ? 'visages' : 'photo'); $('gv').lastChild.textContent = 'Visage suivant'; }
-function libre() { if (!suivi) return; pos.set(CP.x, 0, CP.z); suivi.h.fixe = false; $('modele').hidden = true; if (!RE_ON) $('gs').hidden = true; suivi = null; cam.fov = suivi ? (W < H ? 40 : 30) : W < H ? 75 : 55; cam.updateProjectionMatrix(); $('gv').lastChild.textContent = 'Les visages'; btn('gv', ''); }
-function cadre(dt) { const h = suivi.h, R = rang || W < H ? 1.5 : 1.15; h.os[4].getWorldPosition(TETE); TETE.y += .085; const a = h.g.rotation.y + suivi.a, v = new THREE.Vector3(TETE.x + Math.sin(a) * R, TETE.y + .04, TETE.z + Math.cos(a) * R); if (suivi.neuf) { CP.copy(v); suivi.neuf = false; } else CP.lerp(v, 1 - Math.exp(-dt * 8)); cam.position.copy(CP); const d = TETE.clone().sub(CP).normalize(); yaw = Math.atan2(-d.x, -d.z); pit = Math.asin(d.y); }
+function portrait(n) { rang = n ? NOMS.indexOf(n) : (rang + 1) % NOMS.length; suivi = { h:hommes.h[NOMS[rang]], a:rang ? (rang % 2 ? -.5 : .5) : .34, neuf:true }; suivi.h.fixe = !rang; $('modele').hidden = !!rang; cam.fov = W < H ? 40 : 30; cam.updateProjectionMatrix(); btn('gv', 'visages'); $('gv').lastChild.textContent = 'Visage suivant'; }
+function libre() { if (!suivi) return; pos.set(CP.x, 0, CP.z); suivi.h.fixe = false; $('modele').hidden = true; suivi = null; cam.fov = suivi ? (W < H ? 40 : 30) : W < H ? 75 : 55; cam.updateProjectionMatrix(); $('gv').lastChild.textContent = 'Les visages'; btn('gv', ''); }
+function cadre(dt) { const h = suivi.h; h.os[4].getWorldPosition(TETE); TETE.y += .085; const a = h.g.rotation.y + suivi.a, v = new THREE.Vector3(TETE.x + Math.sin(a) * 1.5, TETE.y + .04, TETE.z + Math.cos(a) * 1.5); if (suivi.neuf) { CP.copy(v); suivi.neuf = false; } else CP.lerp(v, 1 - Math.exp(-dt * 8)); cam.position.copy(CP); const d = TETE.clone().sub(CP).normalize(); yaw = Math.atan2(-d.x, -d.z); pit = Math.asin(d.y); }
 function vue(n) { if (jeu) return; libre();  const [p, t] = VUES[n]; pos.set(p[0], 0, p[2]); const h = haut(p[0], p[2]) + p[1], d = new THREE.Vector3(t[0] - p[0], t[1] - h , t[2] - p[2]).normalize(); yaw = Math.atan2(-d.x, -d.z); pit = Math.asin(d.y); vel.set(0, 0, 0); btn('gv', n); oeil = p[1]; }
 let oeil = 1.6;
 const btn = (g, v) => { for (const b of $(g).children) b.setAttribute('aria-pressed', b.dataset.v === v); };
 const add = (g, v, t, f) => { const b = document.createElement('button'); b.textContent = t; b.dataset.v = v; b.onclick = f; $(g).append(b); };
 let style = RE_ON ? 'comp' : 'fw', cut = .5;
-function mode(s) { style = s; if (RE_ON) btn('gs', s); const c = s === 'comp'; $('coupe').style.display = $('etg').style.display = $('etd').style.display = c ? 'block' : 'none'; $('info').style.top = c ? '56px' : '16px'; }
-if (RE_ON) [['fw','Façon Firewatch'],['comp','Comparer'],['re','Réaliste']].forEach(([v, t]) => add('gs', v, t, () => mode(v)));
-else [['teinte','Teintée'],['nb','Noir et blanc']].forEach(([v, t]) => add('gs', v, t, () => tirage(v)));
-function tirage(v) { PHOTO.nb.value = v === 'nb' ? 1 : 0; expoPhoto(); btn('gs', v); }
-[['matin','Matin'],['soir','Soir'],['nuit','Nuit']].forEach(([v, t]) => add('gh', v, t, () => regler(v))); Object.keys(VUES).forEach(v => add('gv', v, v, () => vue(v))); if (!RE_ON) $('modele').firstChild.src = uModele; if (!RE_ON) { add('gv', 'photo', 'L’homme de la photo', () => portrait('Inconnu')); add('gv', 'visages', 'Les visages', () => portrait()); }
+function mode(s) { style = s; btn('gs', s); const c = s === 'comp'; $('coupe').style.display = $('etg').style.display = $('etd').style.display = c ? 'block' : 'none'; $('info').style.top = c ? '56px' : '16px'; }
+[['fw','Façon Firewatch'],['comp','Comparer'],['re','Réaliste']].forEach(([v, t]) => add('gs', v, t, () => mode(v)));
+[['matin','Matin'],['soir','Soir'],['nuit','Nuit']].forEach(([v, t]) => add('gh', v, t, () => regler(v))); Object.keys(VUES).forEach(v => add('gv', v, v, () => vue(v))); if (!RE_ON) $('modele').firstChild.src = uModele; if (!RE_ON) add('gv', 'visages', 'Les visages', () => portrait());
 $('bp').onclick = () => { const o = $('photo').style.display !== 'block'; $('photo').style.display = o ? 'block' : 'none'; $('bp').setAttribute('aria-pressed', o); };
 const place = () => { $('coupe').style.left = cut * 100 + '%'; }; place();
 $('coupe').onpointerdown = e => $('coupe').setPointerCapture(e.pointerId); $('coupe').onpointermove = e => { if (e.buttons) { cut = Math.min(.98, Math.max(.02, e.clientX / innerWidth)); place(); } };
@@ -164,7 +164,7 @@ const tri = {};
 function dessine(t) {
   G.uT.value = t; if (jeu) jeu.camera(cam); else { if (suivi) cadre(t - (suivi.t ?? t)), suivi.t = t; else cam.position.set(pos.x, haut(pos.x, pos.z) + oeil, pos.z); cam.rotation.set(pit, yaw, 0, 'YXZ'); } cam.updateMatrixWorld();
   if (hommes) hommes.maj(rd, t, jeu ? jeu.moi : suivi ? CP : pos, G.uSun.value); const l = style === 'comp' ? [['fw', 0, cut], ['re', cut, 1]] : [[style, 0, 1]];
-  for (const [k, a, b] of l) { const s = S[k], fl = .86 + .1 * Math.sin(t * 9.1) + .06 * Math.sin(t * 23.7); s.feu.intensity = FEU[k][0] * fl * (s.feuK ?? 1); s.lampe.intensity = FEU[k][1]; rd.shadowMap.needsUpdate = !!sale[k]; sale[k] = 0; rd.info.reset(); post.rendre(s, cam, a, b, { ray:ray[k], exp, nuit:heure === 'nuit' ? 1 : 0, sun:G.uSun.value }); tri[k] = [rd.info.render.triangles, rd.info.render.calls]; }
+  for (const [k, a, b] of l) { const s = S[k], fl = .86 + .1 * Math.sin(t * 9.1) + .06 * Math.sin(t * 23.7); s.feu.intensity = FEU[k][0] * fl * (s.feuK ?? 1); s.lampe.intensity = FEU[k][1]; if (s.etincelles) s.etincelles.material.uniforms.k.value = s.feuK ?? 1; rd.shadowMap.needsUpdate = !!sale[k]; sale[k] = 0; rd.info.reset(); post.rendre(s, cam, a, b, { ray:ray[k], exp, nuit:heure === 'nuit' ? 1 : 0, sun:G.uSun.value }); tri[k] = [rd.info.render.triangles, rd.info.render.calls]; }
 }
 let lent = 0, moy = [];
 function compteur() { if (document.hidden) return; moy.push(fps); if (moy.length > 20) moy.shift(); const m = [...moy].sort((a, b) => a - b)[moy.length >> 1];
@@ -174,4 +174,4 @@ let jeu = null, t0 = 0, fps = 0, ac = 0, nf = 0;
 function pas(ms) { const t = ms / 1000, dt = Math.min(.05, t - t0); ac += t - t0; t0 = t; if (++nf >= 30) { fps = nf / ac; ac = nf = 0; if (RE_ON) $('info').textContent = `${fps.toFixed(0)} images/s. Glisser pour regarder, ZQSD ou flèches pour marcher.`; else compteur(); }
   if (jeu) { jeu.pas(dt, t); dessine(t); requestAnimationFrame(pas); return; }
   const f = (key.KeyW || key.ArrowUp ? 1 : 0) - (key.KeyS || key.ArrowDown ? 1 : 0), d = (key.KeyD || key.ArrowRight ? 1 : 0) - (key.KeyA || key.ArrowLeft ? 1 : 0), v = key.ShiftLeft ? 4.5 : 2.2; if (f || d) libre(); const s = Math.sin(yaw), c = Math.cos(yaw); vel.lerp(new THREE.Vector3((-s * f + c * d) * v, 0, (-c * f - s * d) * v), 1 - Math.exp(-dt * 9)); const p = pos.clone().addScaledVector(vel, dt); if (Math.hypot(p.x, p.z) < 24) pos.copy(p); dessine(t); requestAnimationFrame(pas); }
-(async () => { try { await charger(); await Promise.all(imgs); if (hommes) await hommes.pret; if (Jeu) { jeu = new Jeu({ S:S.fw, cam, hommes, plan, haut, regler, canvas, AMP, Gsh:G, prep, buf, Q, rd }); await jeu.pret; } taille(); if (!jeu && !RE_ON && !Q.get('vue')) portrait('Inconnu'); else vue(Q.get('vue') || 'La table'); mode(Q.get('style') || (RE_ON ? 'comp' : 'fw')); regler(Q.get('heure') || (jeu ? 'matin' : RE_ON ? 'soir' : 'matin')); if (!RE_ON) tirage(Q.get('photo') || 'teinte'); $('info').textContent = 'Glisser pour regarder, ZQSD ou flèches pour marcher.'; dessine(1); $('att').remove(); if (!STILL) requestAnimationFrame(t => { t0 = t / 1000; pas(t); }); window.__b = { vue, regler, mode, dessine, tri, S, pos, taille, hommes, cam, portrait, jeu, set:(y, p) => { yaw = y; pit = p; }, pret:true }; } catch (e) { $('att').textContent = 'Le navigateur n’a pas pu lancer la 3D : ' + e.message; console.error(e); } })();
+(async () => { try { await charger(); await Promise.all(imgs); if (hommes) await hommes.pret; if (Jeu) { jeu = new Jeu({ S:S.fw, cam, hommes, plan, haut, regler, canvas, AMP, Gsh:G, prep, buf, Q, rd, AIR }); await jeu.pret; } taille(); vue(Q.get('vue') || 'La table'); mode(Q.get('style') || (RE_ON ? 'comp' : 'fw')); regler(Q.get('heure') || (jeu ? 'matin' : RE_ON ? 'soir' : 'matin')); $('info').textContent = 'Glisser pour regarder, ZQSD ou flèches pour marcher.'; dessine(1); $('att').remove(); if (!STILL) requestAnimationFrame(t => { t0 = t / 1000; pas(t); }); window.__b = { vue, regler, mode, dessine, tri, S, pos, taille, hommes, cam, portrait, jeu, set:(y, p) => { yaw = y; pit = p; }, pret:true }; } catch (e) { $('att').textContent = 'Le navigateur n’a pas pu lancer la 3D : ' + e.message; console.error(e); } })();

@@ -1,6 +1,6 @@
 // Trois heures par style. Firewatch : une palette courte par moment, tout le reste en découle. Réaliste : hauteur et couleur de lumière.
 export const HEURES = {
-  matin:{ el:30, fw:{sun:'#ffeeb0',sunI:3.3,sky:'#8fc9c4',gnd:'#3f6a5c',amb:1.75, f:['#2f6a68','#6aa896','#bcd8a8','#f3efbd'],fs:'#fff2a8', cz:'#4f9ea6',feu:9,lampe:0,ray:.32},
+  matin:{ el:30, fw:{sun:'#ffeeb0',sunI:3.3,sky:'#8fc9c4',gnd:'#3f6a5c',amb:1.75, f:['#2f6a68','#6aa896','#bcd8a8','#f3efbd'],fs:'#fff2a8', cz:'#4f9ea6',feu:9,lampe:0,ray:.38},
           re:{sun:'#fff0d8',sunI:8,sky:'#a9c3dd',gnd:'#4b3f2c',amb:1.05, fog:'#93a5ad',fsun:'#7d705c',d:.0095,cz:'#5d8bbd',ho:'#d7dfe2',exp:1.95,feu:14,lampe:0,ray:.055}},
   soir:{ el:21, fw:{sun:'#ffb35c',sunI:3.9,sky:'#b98a9c',gnd:'#5e3a5c',amb:1.45, f:['#8a3a4a','#d0603f','#f39a4c','#ffd07a'],fs:'#ffe08a', cz:'#d9643f',feu:16,lampe:3,ray:.42},
           re:{sun:'#ffb878',sunI:8.5,sky:'#8d9fc4',gnd:'#4a3423',amb:.72, fog:'#6c6a72',fsun:'#c07c40',d:.0095,cz:'#53709f',ho:'#eab98a',exp:1.9,feu:18,lampe:4,ray:.06}},

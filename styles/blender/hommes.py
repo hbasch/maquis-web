@@ -122,7 +122,7 @@ class Homme:
                 s.add('cuir',Q[u],mp[T_].tolist(),aux[I[u]],W[I[u]])
         s.cl={c:{i for f in fs for i in f} for c,fs in B.items()}; cw=w_('hips','spine','chest','legL','legR')>.6; s.treeT=BVHTree.FromPolygons([tuple(q) for q in X],[f for f,g in zip(F,FT) if g=='body' and all(cw[i] for i in f)]); s.cl[0]|=s.cl[7]
         # --- finitions cousues
-        s.ourlet(1,2,'haut',.016,.008); s.ourlet(2,3,'bas',.014,.010,True); s.ourlet(6,3,'chaussette',.012,.006,True); s.ourlet(2,0,'bas',.011,.006,True); s.ourlet(2,6,'bas',.012,-.004,True)
+        s.ourlet(1,2,'haut',.0095,.003); s.ourlet(2,3,'bas',.014,.010,True); s.ourlet(6,3,'chaussette',.012,.006,True); s.ourlet(2,0,'bas',.011,.006,True); s.ourlet(2,6,'bas',.012,-.004,True)
         for q in'LR':
             for u,r in(((.10,.017),(.17,.015)) if manches=='roulees' else ((.90,.012),(.955,.012)) if col=='pull' else ((.93,.013),)): s.manchette(q,u,r)
         cou=lambda i:abs(X[i,0])<.13 and X[i,1]>J[ID['chest'],1]
@@ -185,8 +185,8 @@ class Homme:
     def boite(s,mt,c,h,A=(1,.5,0),Wt=None,R=np.eye(3)):
         VV=np.array([[x,y,z] for x in(-1,1) for y in(-1,1) for z in(-1,1)])*np.array(h)@R.T+c; s.add(mt,VV,[(0,1,3,2),(4,6,7,5),(0,4,5,1),(2,3,7,6),(0,2,6,4),(1,5,7,3)],A,Wt)
     def bande(s,mt,P,N_,larg,ep=.004):
-        P=np.asarray(P); n=len(P); VV=[];FF=[]
-        for i in range(n): t=nrm(P[min(i+1,n-1)]-P[max(i-1,0)]); w=nrm(np.cross(t,N_[i]))*larg; VV+=[P[i]-w,P[i]-w*.9+N_[i]*ep,P[i]+w*.9+N_[i]*ep,P[i]+w]
+        P=np.asarray(P); n=len(P); L_=np.broadcast_to(larg,(n,)); VV=[];FF=[]
+        for i in range(n): t=nrm(P[min(i+1,n-1)]-P[max(i-1,0)]); w=nrm(np.cross(t,N_[i]))*L_[i]; VV+=[P[i]-w,P[i]-w*.9+N_[i]*ep,P[i]+w*.9+N_[i]*ep,P[i]+w]
         for i in range(n-1): FF+=[(i*4+j,(i+1)*4+j,(i+1)*4+j+1,i*4+j+1) for j in range(3)]
         s.add(mt,VV,FF,(1,.5,0))
     def bretelles(s,y0):
@@ -196,7 +196,9 @@ class Homme:
             for y in np.linspace(y0,top+.0,9): x=sg*(.075+.02*(y-y0)/(top-y0)); q=s.surf((x,y,.6),(0,0,-1),.011); (P.append(q),Q.append((0,.0,1))) if q is not None else 0
             for a in np.linspace(35,145,6): r=math.radians(a); d=np.array([0,math.sin(r),math.cos(r)]); o=np.array([sg*.098,top-.06,0]); q=s.surf(o+d*.5,-d,.011); (P.append(q),Q.append(d)) if q is not None else 0
             for y in np.linspace(top-.02,y0,8): x=sg*(.095-.085*(top-y)/(top-y0)); q=s.surf((x,y,-.6),(0,0,1),.011); (P.append(q),Q.append((0,0,-1))) if q is not None else 0
-            s.bande('cuir',P,[np.array(q,float) for q in Q],.014)
+            P,Q=np.array(P,float),np.array(Q,float); e_=np.linspace(0,len(P)-1,34); P=np.array([np.interp(e_,range(len(P)),P[:,k]) for k in range(3)]).T; Q=np.array([np.interp(e_,range(len(Q)),Q[:,k]) for k in range(3)]).T
+            for _ in range(5): P[1:-1]=(P[:-2]+2*P[1:-1]+P[2:])/4; Q[1:-1]=(Q[:-2]+2*Q[1:-1]+Q[2:])/4
+            s.bande('cuir',P+Q*.002,[nrm(q) for q in Q],.0125)
     def col(s):
         n=s.J[ID['neck']]; e=np.array([i for i in s.cl[1]&s.cl[0] if abs(s.X[i,0])<.13 and s.X[i,1]>s.J[ID['chest'],1]]); 
         if len(e)<6: return
@@ -208,7 +210,7 @@ class Homme:
         s.add('haut',VV,[(i*4+j,(i+1)*4+j,(i+1)*4+j+1,i*4+j+1)[::-1] for i in range(m-1) for j in range(3)],(1,(s.sd*.37)%1,.35),'chest')
         for y in np.linspace(f[1]-.07,s.J[ID['spine'],1]+.11,5): 
             q=s.surf((0,y,.6),(0,0,-1),.004); 
-            if q is not None: s.boite('metal',q,(.006,.006,.003))
+            if q is not None: s.tube('metal',[q+[0,0,-.002],q+[0,0,.0015],q+[0,0,.0028]],[.0058,.0058,.0040],9,(1,.5,0),'chest')
     def poches(s):
         for sg in(-1,1):
             y=s.J[ID['neck'],1]-.150; q=s.surf((sg*.088,y,.6),(0,0,-1),.004); q2=s.surf((sg*.088,y-.06,.6),(0,0,-1),.004)
@@ -221,8 +223,8 @@ class Homme:
         e=np.array([i for i in s.cl[1]&s.cl[0] if cou(i)]); A=s.anneau(e,.010,20)+[0,.012,0]; s.tube('foulard',A,.017,7,(1,.5,0),'neck',True); f=A[A[:,2].argmax()]; s.boite('foulard',f+[0,-.012,.014],(.015,.013,.010),(.9,.5,0),'chest')
         for x,l in((-.030,.13),(.036,.10)):
             P=[f+[0,-.018,.014]]
-            for k in range(1,5): q=s.surf((x*k/4,f[1]-.03-l*k/4,.6),(0,0,-1),.013); P.append(q if q is not None else P[-1]+[0,-.03,0])
-            s.bande('foulard',P,[np.array([0,.25,.97])]*5,.021,.006)
+            for k in range(1,6): q=s.surf((x*k/5+.010*math.sin(k*1.3),f[1]-.03-l*k/5,.6),(0,0,-1),.010+.004*(k%2)); P.append(q if q is not None else P[-1]+[0,-.03,0])
+            s.bande('foulard',P,[nrm(np.array([(-1)**k*.25,.25,.95])) for k in range(6)],[.008,.016,.022,.024,.019,.003],.005)
     def tourne(s,mt,c,prof,R,k=24,sq=(1,1),A=(1,.5,0),f=None):
         VV=[];n=len(prof)
         for r,y in prof:
@@ -395,7 +397,7 @@ def fabriquer():
      # l'ancien : visage lourd, nez en patate, poches sous les yeux, bajoues, grosse moustache
      Homme('Leon',{'age':.9,'head-square':.4,'head-fat-incr':.9,'head-age-incr':.7,'nose-volume-incr':.7,'nose-point-width-incr':1.,'nose-flaring-incr':.6,'nose-base-down':.4,'eye-bag-incr':1.,'eye-height2-incr':.5,'eye-eyefold-down':.35,'eye-corner2-down':.5,'cheek-trans-down':.6,'neck-double-incr':.7,'chin-jaw-drop-incr':.5,'mouth-angles-down':.3,'ear-scale-incr':.6,'ear-lobe-incr':1.},1.70,'','long','feutre',6,'longues','chemise',('ceinture','moustache'),('bas',1,1.),(.075,.016),(.0062,-.003,-.0005)),
      # essai d'après photo : traits mesurés sur l'homme au chapeau de la Baraque des Feuilles (photo.py), un peu appuyés
-     Homme('Inconnu',dict(json.load(open(D+'/homme_photo.json'))['cibles']),1.77,'','long','arriere',7,'longues','chemise',('ceinture','poches'),('raie',-1,1.),(.064,.010),(.0036,.000,-.0025),photo=True)]
+     Homme('Inconnu',dict(json.load(open(D+'/homme_photo.json'))['cibles']),1.77,'','long','arriere',7,'longues','chemise',('ceinture','poches'),('raie',-1,1.),(.064,.010),(.0036,.000,-.0025))]
 def mouvements(H):
     A={}; R,Ma,B,Su,We,Le,In=H
     def base(h,n,a,b,**k): 
