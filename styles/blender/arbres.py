@@ -26,6 +26,16 @@ def bough(m,p,d,L,W,droop,var,cen,teeth=5,shade=(.35,1.)):
             A+=[(sh(min(1,f+.3)),var,min(1,f+.35)),(sh(f)*.9,var,f)]
             F+=[(i,i+1,a) if sd>0 else (i+1,i,a),(i,a,a+1) if sd>0 else (a,i,a+1)]
     V=np.array(V); N=[nrm(nrm(v-cen)*np.array([1,1,.6])+np.array([0,0,.35])) for v in V]; m.add(V,F,np.zeros((len(V),2)),A,N)
+def fronde(m,p,d,L,W,droop,var,cen,n=6,shade=(.42,1.)):
+    """Branche d'épicéa façon Firewatch : rameaux étroits en arête de poisson, serrés, qui retombent ; bord dentelé et jours entre les rameaux."""
+    r=kit.rng; d=nrm(d); s=nrm(np.cross(d,[0,0,1.])); p=np.asarray(p,float); ax=lambda f:p+d*L*f-np.array([0,0,1.])*droop*L*f*f; V=[];A=[];F=[]
+    for i in range(n):
+        f=(i+.35)/n; o=ax(f*.92); t=nrm(ax(min(1,f+.05))-ax(f)); g=math.sin(math.pi*min(1,.16+f*.80))**.7
+        for sd in(-1,1):
+            l=W*.62*g*r.uniform(.82,1.18); e=nrm(t*(.62+.5*f)+s*sd-np.array([0,0,1.])*r.uniform(.16,.50)); c=nrm(np.cross(e,[0,0,1.])); w=max(.035,l*.20+L/n*.24); a=len(V); k=shade[0]+(shade[1]-shade[0])*f
+            V+=[o-t*.02,o+e*l*.42+c*w,o+e*l-np.array([0,0,l*.10]),o+e*l*.42-c*w]; A+=[(k*.72,var,f*.4),(k*.95,var,f*.7),(min(1,k+.2),min(1,var+.15),1),(k*.88,var,f*.7)]; F+=[(a,a+1,a+2),(a,a+2,a+3)]
+    a=len(V); o=ax(.74); q=ax(1.10); w=W*.13+.02; V+=[o,(o+q)/2+s*w,q,(o+q)/2-s*w]; A+=[(shade[1]*.8,var,.5),(shade[1],var,.9),(1,min(1,var+.2),1),(shade[1],var,.9)]; F+=[(a,a+1,a+2),(a,a+2,a+3)]
+    V=np.array(V); N=[nrm(nrm(v-cen)*np.array([1,1,.6])+np.array([0,0,.35])) for v in V]; m.add(V,F,np.zeros((len(V),2)),A,N)
 def trunk(m,H,r0,k,lean,sd,re,flare=True,seg=14):
     z=np.r_[-.35,0,.12,.3,.6,np.linspace(1.2,H,seg)]; P=np.array([(lean[0]*(max(q,0)/H)**1.4*H+.05*nz((0,0,q*.35),1,sd),lean[1]*(max(q,0)/H)**1.4*H+.05*nz((3,0,q*.35),1,sd),q) for q in z])
     R=r0*np.clip(1-np.maximum(z,0)/H,.02,1)**.8+.004
@@ -40,7 +50,8 @@ def spruce(name,H,r0,cb,Lmax,re,sd,whorl=.42,per=6,far=False,deadz=None):
         for i in range(n):
             a=math.radians(a0+360*i/n+r.uniform(-20,20)); up=.42*f**1.5+.02+r.uniform(-.1,.1)-(.16 if f<.35 else 0); d=nrm((math.cos(a),math.sin(a),up)); zz=z+r.uniform(-.5,.5)*whorl; p=at(min(zz,H)); l=L*r.uniform(.75,1.15); cen=np.array([p[0],p[1],p[2]-l*.55]); v=r.random()
             if re: card(b,p,d,(0,0,1),l*1.05,l*.62+.12,'spruceA' if r.random()<.5 else 'spruceB',.26 if f<.6 else .1,(.32,v,0),(1,v,1),1 if far else 3,cen=cen)
-            else: bough(b,p,d,l,l*.62+.1,.30 if f<.6 else .12,v,cen,3 if far else 5)
+            elif far: bough(b,p,d,l,l*.62+.1,.30 if f<.6 else .12,v,cen,3)
+            else: fronde(b,p,d,l*1.05,l*.80+.12,.34 if f<.6 else .16,v,cen,max(4,min(9,round(l*2.6)+3)))
         z+=whorl*(1.25-.65*f)*(1.6 if far else 1)
     p=at(H-.25)
     if re: card(b,p,(0.02,0,1),(0,1,0),.6,.3,'spruceB',0,cen=p-np.array([0,0,1.])); card(b,p,(0,0.02,1),(1,0,0),.6,.3,'spruceA',0,cen=p-np.array([0,0,1.]))
@@ -80,7 +91,7 @@ def fern(name,re,sd):
     for i in range(9 if re else 8):
         a=2*math.pi*i/8+r.uniform(-.3,.3); d=(math.cos(a),math.sin(a),r.uniform(.7,1.3)); L=r.uniform(.55,.85); v=r.random()
         if re: card(b,(0,0,-.02),d,(0,0,1),L,L*.42,'fern',.62,(.3,v,0),(1,v,1),4,fold=.12)
-        else: bough(b,(0,0,-.02),d,L,L*.42,.62,v,np.array([0,0,-.3]),6,(.4,1))
+        else: fronde(b,(0,0,-.02),d,L,L*.46,.62,v,np.array([0,0,-.3]),8,(.4,1))
     return b.build(name,mat('fougere')),
 def grass(name,re,sd,big=1.):
     kit.seed(sd); r=kit.rng; b=Mesh()

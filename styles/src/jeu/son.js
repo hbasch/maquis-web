@@ -8,7 +8,9 @@ export function creerSon() {
   const boucle = (n, f, q, type) => { if (L[n]) return L[n]; const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = bruit; s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.value = 0; s.connect(b).connect(g).connect(sortie); s.start(0, Math.random()); return L[n] = { g:g.gain, b }; };
   const va = (l, v, k = .08) => l.g.setTargetAtTime(v, ac.currentTime, k);
   let cr = 0;
-  return { pret,
+  let vol = .75;
+  return { pret:() => { const c = pret(); sortie.gain.value = vol; return c; }, volume(v) { vol = v; if (ac) sortie.gain.setTargetAtTime(v, ac.currentTime, .05); },
+    note() { note(392, 390, .05, .5); note(588, 586, .035, .7, 'sine', .11); },
     pas(v, mouille) { souffle(mouille ? 420 : 900, .8, .10 * v, .004, .09); souffle(2600, .6, (mouille ? .06 : .035) * v, .002, .06, 'highpass'); note(85, 55, .10 * v, .07); },
     coup(v, net) { note(net ? 190 : 120, 60, .55 * v, .14, 'triangle'); souffle(net ? 1500 : 700, 1.2, .5 * v, .001, net ? .12 : .07); if (net) { souffle(2600, 3, .3 * v, .001, .05, 'bandpass', .02); note(420, 300, .12 * v, .08, 'triangle', .03); } },
     clou(v, droit) { note(droit ? 1450 : 980, droit ? 1380 : 700, .16 * v, droit ? .16 : .08, 'triangle'); note(210, 110, .30 * v, .06); souffle(3200, 2, .16 * v, .001, .04); },

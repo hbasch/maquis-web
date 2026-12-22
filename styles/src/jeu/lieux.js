@@ -14,6 +14,7 @@ export const CLOUS = [[1.0, 1.66, .50, -.62], [2.9, 1.66, 3.25, -.66], [1.0, 1.0
 export const FEU = { x:3.3, z:-1, buche:[3.85, .38], seau:[1.72, -.30] };
 export const NOYAU = [abri(-.6, 1.0), abri(1.6, 1.2), abri(-1.9, .9)]; // au sec sous le toit
 export const VEILLE = { Robert:[2.55, -.35], Marcel:[4.75, -.45], Inconnu:[4.2, -2.35], Leon:[2.35, -2.2], Susz:[1.55, -1.45], Boby:[4.5, .15] };
+export const ABRITE = { Leon:abri(-1.35, 1.35), Susz:abri(-.6, 1.55), Inconnu:abri(-2.0, .8), Boby:abri(1.75, 1.0), Marcel:abri(.45, 1.35), Robert:abri(2.45, .75) }; // à couvert quand l'avion passe
 const seg = (a, b, r) => ({ ax:a[0], az:a[1], bx:b[0], bz:b[1], r });
 export function obstacles(plan) {
   const l = [seg([0, -1.25], [0, 1.05], .62), seg([0, -1.35], [0, 1.25], .55), seg([-.88, -1.4], [-.88, 1.25], .20), seg([.88, -1.4], [.88, 1.25], .20),
