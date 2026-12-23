@@ -30,6 +30,7 @@ const est = (G, id, r) => role(G, id).includes(r);
 const dans = (q, a, r) => q && Math.hypot(q[0] - a[0], q[1] - a[1]) < r;
 
 export function act(p, m, id, main, P) {
+  if (m.a === 'lebel' && (p.G.cv?.roles[id] || '').includes('guetteur')) return tireLebel(p, id);
   const G = p.G, V = G.cv; if (!V) return;
   if (m.a === 'role' && V.ph === 'plan') { const pris = Object.entries(V.roles).find(([k, r]) => r === m.r && k !== id); if (pris) return; V.roles[id] = m.r; const J = p.joueurs(); if (J.every(j => V.roles[j.id])) { if (!Object.values(V.roles).includes('guetteur')) V.roles.Marcel = 'guetteur'; if (!Object.values(V.roles).includes('poseur')) { const c = J.find(j => V.roles[j.id] === 'chef'); if (c) V.roles[c.id] = 'chef+poseur'; } if (!Object.values(V.roles).some(r => r.includes('chef'))) { const g = J.find(j => V.roles[j.id] === 'guetteur') || J[0]; V.roles[g.id] += '+chef'; } V.ph = 'place'; p.dit('Baptiste', 'Les rôles sont donnés. Sur la route : le poseur met la charge au fanion rouge, le guetteur est au rocher, la manette est derrière le gros rocher.', 1); } p.sale(); }
   if (m.a === 'charge' && est(G, id, 'poseur') && V.charge < 3 && dans(P, [CH.x, CH.z - 1.1], 2.2)) {
@@ -44,6 +45,8 @@ export function act(p, m, id, main, P) {
   if (m.a === 'decroche' && V.ph === 'pillage' && est(G, id, 'chef') && dans(P, REPLI, 3.2) && !main.length) fin(p, 'Le chef siffle : on décroche.');
 }
 
+/** Le guetteur tire au Lebel sur le convoyeur qui revient : une cartouche de moins, il s'enfuit. */
+export function tireLebel(p, id) { const G = p.G, V = G.cv, K = V?.conv; if (!K || K.e !== 'revient' || !G.h || G.h.cart <= 0) return; G.h.cart--; K.e = 'fuit'; p.ev('lebel', { x:K.x, z:ROUTE, id }); p.dit('Marcel', id === 'Marcel' ? 'Je l’ai fait courir. Une cartouche de moins.' : 'Il court ! Une cartouche de moins, il en reste ' + G.h.cart + '.', .3); p.sale(); }
 /** Le guetteur siffle : le premier coup, long, annonce le camion ; le second, deux coups courts, veut dire « maintenant ». */
 function siffle(p) { const V = p.G.cv; if (V.sif >= 2 || V.ph === 'pillage' || V.ph === 'bilan') return; V.sif++; p.ev('sifflet', { n:V.sif }); p.sale(); }
 
@@ -89,9 +92,14 @@ export function pas(p, dt) {
     for (const q of G.o) { // les caisses portées suivent leurs porteurs ; posées au repli, elles sont sauves
       if (q.e === 'deux' || q.e === 'attend') { const a = p.positions(q.p), b = q.p2 && q.p2 !== 'Marcel' ? p.positions(q.p2) : null; if (q.e === 'attend' && V.solo) { q.ta += dt; if (q.ta > 2.2) { q.e = 'deux'; q.p2 = 'Marcel'; p.sale(); } } if (q.e === 'deux' && a) { const m = b ? [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] : [a[0] - Math.sin(a[2]) * .7, a[1] - Math.cos(a[2]) * .7]; q.x = m[0]; q.z = m[1]; if (dans(m, REPLI, 3)) { q.e = 'repli'; q.p = q.p2 = null; V.ramene++; p.ev('bois', { x:q.x, z:q.z }); p.sale(); } } }
       if (q.e === 'main') { const a = p.positions(q.p); if (a) { q.x = a[0]; q.z = a[1]; if (dans(a, REPLI, 3)) { q.e = 'repli'; q.p = null; V.ramene++; p.ev('bois', { x:q.x, z:q.z }); p.sale(); } } } }
+    // le convoyeur revient, un pistolet à la main : le guetteur a le Lebel (partie du PRD v3 seulement)
+    if (G.h) { const K = V.conv ||= { e:'loin', x:-16, t:0 };
+      if (K.e === 'loin' && V.tp > 16) { K.e = 'revient'; K.t = 0; une('conv', 'Marcel', 'Le chauffeur revient, un pistolet à la main ! Guetteur : le Lebel, clic gauche.', 0); p.sale(); }
+      if (K.e === 'revient') { K.t += dt; K.x = -16 + K.t * .55; if (V.roles.Marcel === 'guetteur' && K.t > 7) tireLebel(p, 'Marcel'); if (K.x > CH.x - 6) { K.e = 'tire'; une('conv2', 'Baptiste', 'Il tire ! Tout le monde au repli, laissez le reste !', 0); V.blesses = 1; V.tp = Math.max(V.tp, PILLAGE - 4); p.sale(); } }
+      T.tk2 = (T.tk2 || 0) + dt; if (K.e === 'revient' && T.tk2 > .5) { T.tk2 = 0; p.sale(); } }
     if (V.tp > PHARES) une('phares', 'Baptiste', 'Des phares au bout de la route. On décroche !', 0);
     if (V.tp > PILLAGE || !G.o.some(o => o.e === 'camion' || o.e === 'main' || o.e === 'deux' || o.e === 'attend')) fin(p, V.tp > PILLAGE ? 'Trop tard pour le reste : la patrouille arrive.' : 'Tout ce qui pouvait l’être est au repli.');
   }
-  if (V.ph === 'bilan') { V.tb += dt; if (V.tb > 16) { const ok = V.res === 'Réussi' || V.res === 'Rien ramené' || V.res?.startsWith('À moitié'); G.c.butin = ok ? V.ramene : 0; if (!ok) { G.c.rep++; G.c.vus.push('convoi'); } G.c.cv = { res:V.res, ramene:V.ramene, total:V.total, brule:V.brule, blesses:V.blesses }; G.cv = null; retour(p); } }
+  if (V.ph === 'bilan') { V.tb += dt; if (V.tb > 16) { const ok = V.res === 'Réussi' || V.res === 'Rien ramené' || V.res?.startsWith('À moitié'); G.c.butin = ok ? V.ramene : 0; if (!ok) { G.h?.causes.push('Le camion manqué : la route sera surveillée'); G.c.rep++; G.c.vus.push('convoi'); } G.c.cv = { res:V.res, ramene:V.ramene, total:V.total, brule:V.brule, blesses:V.blesses }; G.cv = null; retour(p); } }
   T.tick = (T.tick || 0) + dt; if (T.tick > .4 && (c.e === 'roule' || c.e === 'recule' || G.o.some(o => o.e === 'main' || o.e === 'deux'))) { T.tick = 0; p.sale(); }
 }

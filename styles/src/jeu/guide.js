@@ -7,7 +7,7 @@ export const SEUIL = 3; // bûches mouillées à partir desquelles la fumée nou
 export const sousToit = (x, z) => { const A = L.RY_ABRI, [ox, oz] = L.abri(0, 0), dx = x - ox, dz = z - oz, u = Math.cos(A) * dx - Math.sin(A) * dz, v = -(Math.sin(A) * dx + Math.cos(A) * dz); return Math.abs(u) < 3.2 && v > -1.05 && v < 3.3; };
 /** Le but du moment pour ce joueur : { t, s, p:[fait, total, mouillées], l:[{ x, z, h, n, e }] } */
 export function but(j) {
-  if (j.G.j > 1) return j.v2.but();
+  if (j.G.j > 1 || j.G.h) { const b = j.v2.but(); if (b !== undefined) return b; }
   const G = j.G, c = j.c, id = j.net.self.id, a = j.autre(), nomA = a?.name || 'l’autre', D = G.o.filter(o => o.k === 'd'), rang = D.filter(o => o.e === 'pile').length, mouil = D.filter(o => o.m > .5).length, main = G.o.filter(o => o.p === id), sol = k => G.o.filter(o => o.e === 'sol' && o.k === k), g = c.geste || j.va?.g;
   const pres = l => l.map(o => [Math.hypot(o.x - c.x, o.z - c.z), o]).sort((a, b) => a[0] - b[0])[0]?.[1], lieu = (x, z, n, h = 1.1, e = '') => ({ x, z, n, h, e }), bi = L.BILLOT, por = L.PILE.porte, pluie = G.ph === 'pluie';
   if (G.ph === 'soir') { if (G.choix || j.tph < 10.5) return null; const v = G.votes[id]; const f = mouil >= SEUIL ? 'On aura chaud. Mais le bois mouillé fumera beaucoup.' : mouil ? 'On aura chaud. Il fumera un peu.' : 'On aura chaud. Le bois sec fume à peine.';
