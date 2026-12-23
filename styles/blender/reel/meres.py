@@ -123,11 +123,14 @@ def lisse(U,m,n=5):
 def col_rond(h,T,larg,fe,z):
     """Petit col rabattu, cousu au ras du cou ; il suit le corps à l'épaisseur du vêtement. fe : ouverture devant, en radians."""
     n=h.J[ID['neck']]; K=72; c=np.array([0,0,n[2]-.002]); A=np.linspace(fe*.5,2*math.pi-fe*.5,K); D=np.stack([np.sin(A),0*A,np.cos(A)],1); Y=n[1]-.004-.022*np.clip(D[:,2],0,1)+.012*np.clip(-D[:,2],0,1); R=[]
-    for d,y in zip(D,Y): o=c+[0,y,0]; g=T.ray_cast(Vector(o+d*.2),Vector(-d)); R.append(min(.080,np.linalg.norm((np.array(g[0])-o)[[0,2]])) if g[0] else .062)
-    R=np.array(R); li=lambda v,k=6:[v:=np.r_[v[:1],(v[:-2]+2*v[1:-1]+v[2:])/4,v[-1:]] for _ in range(k)][-1]; R=np.array([R[max(0,i-3):i+4].max() for i in range(K)]); R=li(R,20)
+    def ray(d,y): o=c+[0,y,0]; g=T.ray_cast(Vector(o+d*.2),Vector(-d)); return np.linalg.norm((np.array(g[0])-o)[[0,2]]) if g[0] else .062
+    li=lambda v,k=6:[v:=np.r_[v[:1],(v[:-2]+2*v[1:-1]+v[2:])/4,v[-1:]] for _ in range(k)][-1]
+    for i,d in enumerate(D):   # sur les épaules, le col remonte jusqu'au cou
+        while ray(d,Y[i])>.066 and Y[i]<n[1]+.05: Y[i]+=.002
+    Y=li(np.array([Y[max(0,i-2):i+3].max() for i in range(K)]),16); R=[max(ray(d,y+e) for e in(-.006,.004,.013)) for d,y in zip(D,Y)]; R=li(np.array([min(.082,max(R[max(0,i-3):i+4])) for i in range(K)]),20); print('R',R.min(),R.max(),Y.min()-n[1],Y.max()-n[1])
     rg=[c+D*(R+e)[:,None]+np.stack([0*Y,Y+dy,0*Y],1) for e,dy in((.005,-.014),(.0065,.006),(.010,.013),(.0155,.011))]; pt_=np.clip(1-(A-fe*.5)/.55,0,1)+np.clip(1-(2*math.pi-fe*.5-A)/.55,0,1)
     for t in(.25,.5,.75,1.,.98):
-        q=c+D*(R+.016+larg*t*.80)[:,None]+np.stack([0*Y,Y+.004-larg*t*(.75+.55*pt_),0*Y],1); q=T_.colle(T,q,np.ones(K),.0185 if t!=.98 else .0125); q=np.stack([li(q[:,k],18) for k in range(3)],1); q=T_.colle(T,q,np.ones(K),.0165 if t!=.98 else .0110); rg.append(np.stack([li(q[:,k],8) for k in range(3)],1))
+        q=c+D*(R+.016+larg*t*.80)[:,None]+np.stack([0*Y,Y+.004-larg*t*(.75+.55*pt_),0*Y],1); q=T_.colle(T,q,np.ones(K),.0215 if t!=.98 else .0145); q=np.stack([li(q[:,k],18) for k in range(3)],1); q=T_.colle(T,q,np.ones(K),.0205 if t!=.98 else .0140); rg.append(np.stack([li(q[:,k],8) for k in range(3)],1))
     print('COL',[round(float(np.abs(r[:-2]-2*r[1:-1]+r[2:]).max()*1000),1) for r in rg]); VV=np.concatenate(rg); W=H.W[[int(((h.X0[:13380]-v)**2).sum(1).argmin()) for v in VV]].reshape(len(rg),K,-1); g=np.zeros(H.NJ); g[[ID[k] for k in('neck','chest','clavL','clavR')]]=1; W=W*g; W[...,ID['chest']]+=1-W.sum(-1)
     for _ in range(24): W[:,1:-1]=(W[:,:-2]+2*W[:,1:-1]+W[:,2:])/4; W[1:-1]=(W[:-2]+2*W[1:-1]+W[2:])/4   # poids adoucis : le bord reste net quand le buste bouge
     h.add('haut',VV,[(i*K+k,i*K+k+1,(i+1)*K+k+1,(i+1)*K+k)[::-1] for i in range(len(rg)-1) for k in range(K-1)],(1,(h.sd*.37)%1,z),W.reshape(len(VV),-1)); h.uvf['haut']+=[[(VV[q][0]*2,VV[q][2]*2) for q in f] for f in h.parts['haut'][-1][1]]
@@ -148,13 +151,14 @@ def habiller(h):
         U.V=T_.colle(T,U.V,cw*ss(1.16,1.04,y),.017,True); U.z=np.where(cw&(y<y[cw].min()+.045),.5,0)
     else:   # chemisier rentré dans la jupe
         U.V=T_.colle(T,U.V,cw*ss(yt-.005,yt-.045,y),.003); k=[max(y[i] for i in f)>yt-.07 or not cw[f[0]] for f in U.F]; mp=np.unique([j for a,f in enumerate(U.F) if k[a] for j in f]); z=U.z[mp]; U=U.faces(k); U.z=z
-    kc=U.V[:,1]<ny-.004-.022*np.clip((U.V[:,2]-h.J[ID['neck'],2])/.06,-.5,1); k=[any(kc[i] for i in f) or abs(U.V[f[0],0])>.12 for f in U.F]; mp=np.unique([j for a,f in enumerate(U.F) if k[a] for j in f]); z=U.z[mp]; cw=cw[mp] if len(cw)==len(U.V) else cw; y=U.V[mp,1].copy(); U=U.faces(k); U.z=z
+    kc=U.V[:,1]<ny-.006-.022*np.clip((U.V[:,2]-h.J[ID['neck'],2])/.06,-.5,1)+.025*ss(.045,.075,np.abs(U.V[:,0])); k=[any(kc[i] for i in f) or abs(U.V[f[0],0])>.12 for f in U.F]; mp=np.unique([j for a,f in enumerate(U.F) if k[a] for j in f]); z=U.z[mp]; cw=cw[mp] if len(cw)==len(U.V) else cw; y=U.V[mp,1].copy(); U=U.faces(k); U.z=z
     if c.get('pull'): m=(cw*ss(yt+.03,yt-.03,y))[:,None]; U.W=U.W*(1-m)+poids_jupe(h,U.V)*m
     def pose(mt,V,F,UV,z,W): h.add(mt,V,F,np.c_[np.ones(len(V)),np.full(len(V),(h.sd*.37)%1),z],W); h.uvf.setdefault(mt,[]).extend(UV)
     pose('haut',U.V,U.F,U.UV,U.z,U.W); cj=H.w_('hips','spine','chest','legL','legR')>.6; SV,SF,SU=jupe(h,c,T_.arbre(X,[f for f in corps if all(cj[i] for i in f)]),yt)
     if c.get('pull'): Tj=T_.arbre(SV,SF); m=cw; U.V[:]=U.V; V=T_.colle(Tj,U.V,m*(y<yt+.0),.006,True); h.parts['haut'][-1]=(V,)+h.parts['haut'][-1][1:]; U.V=V
     h.add('jupe',SV,SF,(1,.5,0),poids_jupe(h,SV)); h.uvf['jupe']=[[SU[i] for i in f] for f in SF]
     mU=U.W[:,[ID[k] for k in('hips','spine','chest','neck','clavL','clavR')]].sum(1)>.5; k=len(U.V); h.tree=T_.arbre(np.r_[U.V,SV],[f for f in U.F if all(mU[i] for i in f)]+[[i+k for i in f] for f in SF]); h.treeT=h.tree
+    col_rond(h,T,*((.026,.10,1.) if c.get('pull') else (.040,.62,0.)))
     # peau visible
     cache=cache.copy(); yy=X[:,1]; av=H.w_('forL','forR','handL','handR','fingL','fingR','tipL','tipR','pouL','pouR','pobL','pobR')>.5
     if c.get('manches'):
@@ -168,7 +172,6 @@ def habiller(h):
             for j in range(n): t=2*math.pi*j/n; d=np.array([math.cos(t),0,math.sin(t)]); g=T.ray_cast(Vector(o+d*.16),Vector(-d)); r=max(.030,min(.075,np.linalg.norm(np.array(g[0])-o) if g[0] else .04)); V.append(o+d*(r+.003))
         h.add('chaussette',V,[(i*n+j,i*n+(j+1)%n,(i+1)*n+(j+1)%n,(i+1)*n+j)[::-1] for i in range(len(Y)-1) for j in range(n)],(1,.5,0),'shin'+q)
         if c.get('manches'): T_.revers(h,T_.arbre(U.V,U.F),q,c['manches'])
-    col_rond(h,T,*((.026,.10,1.) if c.get('pull') else (.040,.62,0.)))
     VC,FC=[],[]; n0=0
     for V,F_,*_ in h.parts['haut']+h.parts['jupe']: VC.append(V); FC+=[[i+n0 for i in f] for f in F_]; n0+=len(V)
     TC=T_.arbre(np.concatenate(VC),FC) if c.get('pull') else h.tree; boutons(h,U,ny-.10,yt+.05,5); tablier(h,c,h.tree,yt,TC); coiffure(h,c); h.tree=T_.arbre(X,corps); T_.sourcils(h)

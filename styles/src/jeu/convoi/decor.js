@@ -36,16 +36,19 @@ export function monde(S, plan, haut0) {
 }
 
 export function sol(S, haut, ext) {
+  if (S.convoi) return S.convoi.sol(haut);   // rendu réaliste : reel/convoi.js
   const geo = new THREE.PlaneGeometry(2 * ext, 2 * ext, 127, 127).rotateX(-Math.PI / 2), p = geo.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, haut(p.getX(i), p.getZ(i))); geo.computeVertexNormals();
   const m = forme(S, geo, 'sol', { ombre:false }), a = geo.attributes.aux; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), d = Math.abs(z - R.ROUTE); a.setXYZ(i, .8 + .2 * bruit(x * .5, z * .5), cl(.25 + .6 * bruit(x * .1 + 3, z * .1) + (d < 4 ? .3 : 0)), 0); } return m;
 }
 /** La route forestière : de la terre claire, deux ornières plus sombres. */
 export function route(S, haut) {
+  if (S.convoi) return new THREE.Group();
   const g = new THREE.Group(), mk = (w, y, mat, dz = 0) => { const n = 140, geo = new THREE.PlaneGeometry(116, w, n, 2).rotateX(-Math.PI / 2), p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i) + R.ROUTE + dz; p.setZ(i, z); p.setY(i, haut(x, z) + y + .02 * Math.sin(x * 1.3 + z)); } geo.computeVertexNormals(); return forme(S, geo, mat, { ombre:false, t:.6 }); };
   g.add(mk(2 * R.LARGE + .7, .035, 'planche'), mk(.36, .045, 'rondin', -.78), mk(.36, .045, 'rondin', .78)); return g;
 }
 /** Les arbres : on reprend ceux du camp (mêmes formes, mêmes couleurs) et on les replante autour de la route. */
 export function arbres(S, plan, haut, g, obs) {
+  if (S.convoi) return S.convoi.arbres(haut, g, obs);
   const tous = {}; S.sc.traverse(o => { if (o.isInstancedMesh && !tous[o.name]) tous[o.name] = o; });
   const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), libre = (x, z, r) => Math.abs(z - R.ROUTE) > r + 3.2 && [[R.CH.x, R.CH.z - 1], R.MANETTE, R.ROCHER, R.REPLI, ...R.ARRIVEE, R.ABRI].every(p => Math.hypot(p[0] - x, p[1] - z) > r + 2.2);
   const planter = (cle, nb, zone, rayon) => { const mod = plan.inst[cle]; if (!mod) return; const L = []; for (let k = 0; k < nb * 4 && L.length < nb; k++) { const x = zone[0] + alea() * (zone[1] - zone[0]), z = zone[2] + alea() * (zone[3] - zone[2]), t = mod[(alea() * mod.length) | 0], r = rayon * t[4]; if (!libre(x, z, r) || L.some(l => Math.hypot(l[0] - x, l[2] - z) < r + 1.2)) continue; L.push([x, haut(x, z) - .05, z, alea() * 6.28, t[4], t[5]]); if (rayon > .1 && Math.hypot(x + 4, z - 2) < 32) obs.push({ ax:x, az:z, bx:x, bz:z, r:rayon * t[4] * 1.1, haut:1 }); }
@@ -55,7 +58,7 @@ export function arbres(S, plan, haut, g, obs) {
   planter('loin1', 40, [-56, 56, -56, -24], 0); planter('loin2', 40, [-56, 56, 30, 56], 0); planter('fond1', 30, [-56, -36, -40, 40], 0); planter('fond2', 30, [36, 56, -40, 40], 0);
   planter('fougere1', 140, [-34, 26, -16, 18], 0); planter('fougere2', 90, [-34, 26, -16, 18], 0); planter('herbe1', 220, [-34, 26, -16, 18], 0); planter('herbe2', 120, [-34, 26, -16, 18], 0); planter('brindille', 120, [-30, 22, -14, 16], 0); planter('bloc1', 24, [-34, 26, -16, 18], 0); planter('bloc2', 16, [-34, 26, -16, 18], 0);
 }
-export function rocher(S, haut, p, [a, b, c]) { const geo = new THREE.DodecahedronGeometry(1, 1), q = geo.attributes.position; for (let i = 0; i < q.count; i++) { const v = V(q.getX(i), q.getY(i), q.getZ(i)), k = .85 + .3 * hash(v.x * 3, v.z * 3 + v.y); q.setXYZ(i, v.x * k, v.y * k, v.z * k); } geo.computeVertexNormals(); const r = forme(S, geo, 'pierre', { t:.5 }); r.scale.set(a, b, c); r.position.set(p[0], haut(...p) + b * .45, p[1]); r.rotation.y = p[0]; return r; }
+export function rocher(S, haut, p, [a, b, c]) { if (S.convoi) return S.convoi.rocher(haut, p, [a, b, c]); const geo = new THREE.DodecahedronGeometry(1, 1), q = geo.attributes.position; for (let i = 0; i < q.count; i++) { const v = V(q.getX(i), q.getY(i), q.getZ(i)), k = .85 + .3 * hash(v.x * 3, v.z * 3 + v.y); q.setXYZ(i, v.x * k, v.y * k, v.z * k); } geo.computeVertexNormals(); const r = forme(S, geo, 'pierre', { t:.5 }); r.scale.set(a, b, c); r.position.set(p[0], haut(...p) + b * .45, p[1]); r.rotation.y = p[0]; return r; }
 export function fanion(S, haut) { const x = R.CH.x + .25, z = R.ROUTE - R.LARGE - .35, g = new THREE.Group(), m = forme(S, new THREE.CylinderGeometry(.02, .025, 1.3, 5), 'rondin'), f = forme(S, new THREE.PlaneGeometry(.34, .2), 'tricot2', { ombre:false }); m.position.set(x, haut(x, z) + .62, z); f.position.set(x + .18, haut(x, z) + 1.12, z); f.material.side = THREE.DoubleSide; g.add(m, f); return g; }
 export function repli(S, haut) { const [x, z] = R.REPLI, g = new THREE.Group(), t = forme(S, new THREE.PlaneGeometry(2.4, 1.8, 6, 4).rotateX(-Math.PI / 2), 'toile', { ombre:false }); t.position.set(x, haut(x, z) + .04, z); t.rotation.y = .3; const l = forme(S, new THREE.CylinderGeometry(.18, .2, 3.2, 8).rotateZ(Math.PI / 2), 'rondin'); l.position.set(x + .4, haut(x, z) + .16, z + 1.4); l.rotation.y = .5; g.add(t, l); return g; }
 export function manette(S, haut) { const [x, z] = R.MANETTE, g = new THREE.Group(), b = forme(S, new THREE.BoxGeometry(.32, .22, .22), 'bois_tonneau'), l = new THREE.Group(), t = forme(S, new THREE.CylinderGeometry(.015, .015, .4, 5), 'fer'), p = forme(S, new THREE.CylinderGeometry(.02, .02, .22, 5).rotateX(Math.PI / 2), 'manche'); t.position.y = .2; p.position.y = .4; l.add(t, p); l.position.y = .11; l.rotation.z = .5; b.add(l); b.position.set(x + .45, haut(x + .45, z + .55) + .11, z + .55); b.rotation.y = .4; g.add(b); g.userData.levier = l; return g; }
@@ -91,7 +94,9 @@ export function feu(S, p, k = 1) {
   const l = new THREE.PointLight('#ff8a3a', 8 * k, 14, 1.8); l.position.set(p[0], p[1] + 1.5, p[2]); g.add(l); const fumee = fum(g, [p[0], p[1] + 1, p[2]], 14, 1);
   let t = 0; return { pas(dt) { t += dt; fl.forEach((f, i) => { const s = .85 + .2 * Math.sin(t * (5 + i) + i * 2); f.scale.y = f.s0 * 1.3 * s; }); l.intensity = 8 * k * (.8 + .25 * Math.sin(t * 17)); fumee.pas(dt, t); }, fin() { this.mort = true; S.sc.remove(g); } };
 }
+let ROND; // une bouffée aux bords doux
+const bouffee = () => { if (ROND) return ROND; const n = 64, d = new Uint8Array(n * n * 4); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = i / 31.5 - 1, y = j / 31.5 - 1, r = Math.hypot(x, y) + .35 * (bruit(i * .11, j * .11) - .5), a = cl(1 - r / .9); d.set([255, 255, 255, 255 * a * a * (3 - 2 * a) * .8], (j * n + i) * 4); } ROND = new THREE.DataTexture(d, n, n); ROND.magFilter = ROND.minFilter = THREE.LinearFilter; ROND.needsUpdate = true; return ROND; };
 function fum(g, p, n, k) {
-  const m = Array.from({ length:n }, (_, i) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ color:'#5d5853', transparent:true, opacity:0, depthWrite:false })); s.position.set(...p); s.t0 = i * .45; g.add(s); return s; });
+  const m = Array.from({ length:n }, (_, i) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map:bouffee(), color:'#5d5853', transparent:true, opacity:0, depthWrite:false })); s.position.set(...p); s.t0 = i * .45; g.add(s); return s; });
   return { pas(dt, t) { for (const s of m) { const a = ((t - s.t0) % (n * .45)); if (t < s.t0) continue; const u = a / (n * .45); s.position.set(p[0] + Math.sin(u * 3 + s.t0) * .8 * u, p[1] + u * 9 * k, p[2] + u * 2.5); s.scale.setScalar((.8 + u * 4) * k); s.material.opacity = .55 * Math.sin(Math.PI * u) * (1 - u * .3); } } };
 }
