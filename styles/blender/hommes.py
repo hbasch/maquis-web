@@ -83,7 +83,7 @@ PARLE=lambda p:p   # redresse au besoin celui qui parle debout
 ENTIERS=()   # morceaux à ne pas simplifier (rendu réaliste : ils portent des coordonnées de texture)
 class Homme:
     def __init__(s,nom,cib,taille,haut,bas,coiffe,sd,manches='longues',col='pull',extra=(),coupe_=('arriere',1,1.),ligne=(.062,.012),sourcil=(.0042,-.001,0),expr={},photo=False):
-        s.nom,s.sd=nom,sd; age=cib.pop('age',0); X=V0+cible('caucasian-male-young')*(1-age)+cible('caucasian-male-old')*age+cible('universal-male-young-averagemuscle-averageweight')*(1-age)+cible('universal-male-old-averagemuscle-averageweight')*age
+        s.nom,s.sd=nom,sd; age=cib.pop('age',0); sx='female' if cib.pop('femme',0) else 'male'; X=V0+cible(f'caucasian-{sx}-young')*(1-age)+cible(f'caucasian-{sx}-old')*age+cible(f'universal-{sx}-young-averagemuscle-averageweight')*(1-age)+cible(f'universal-{sx}-old-averagemuscle-averageweight')*age
         for k,v in cib.items(): X=X+cible(k)*v
         s.photo=photo; al=np.random.default_rng(sd*31+5)   # personne n'est symétrique : un œil plus bas, une pommette plus forte, une oreille plus décollée
         for k,a in(('eye-trans-down',.22),('eye-height2-incr',.35),('eye-corner2-down',.35),('cheek-volume-incr',.35),('cheek-bones-incr',.4),('ear-wing-incr',.6),('cheek-trans-down',.35)): X=X+cible('lr'[al.integers(2)]+'-'+k)*a*al.uniform(.35,1)*(not photo)

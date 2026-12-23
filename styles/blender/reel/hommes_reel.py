@@ -1,11 +1,13 @@
 """Deux maquisards pour l'essai réaliste : mêmes hommes que le camp, proportions vraies, traits adoucis, et les coordonnées de texture
 de MakeHuman pour poser une vraie photo de peau (images de peau CC0). python3 hommes_reel.py <sortie>
-Avec « jeu » en premier argument : les sept hommes de la journée jouable, tous leurs gestes et leurs expressions, dans hommes_jeu.glb et .json."""
+Avec « jeu » en premier argument : les sept hommes de la journée jouable, tous leurs gestes et leurs expressions, dans hommes_jeu.glb et .json.
+Avec « meres » : les deux mères de l'ouverture (meres.py), dans meres.glb et .json."""
 import sys, os, json, math, numpy as np
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'))
 import bpy, hommes as H
-OUT=sys.argv[-1]; JEU='jeu' in sys.argv[1:-1]; H.EXAG=0.; QUI=('Robert','Marcel','Boby','Susz','Weygand','Leon','Inconnu') if JEU else ('Robert','Marcel'); NOM='/hommes_jeu' if JEU else '/hommes'
-H.ENTIERS=('haut','bas','sourcils','cuir','foulard','chaussette')
+OUT=sys.argv[-1]; MERES='meres' in sys.argv[1:-1]; JEU=MERES or 'jeu' in sys.argv[1:-1]; H.EXAG=0.; QUI=('Robert','Marcel','Boby','Susz','Weygand','Leon','Inconnu') if JEU else ('Robert','Marcel'); NOM='/hommes_jeu' if JEU else '/hommes'
+if MERES: QUI=('Jeanne','Odette'); NOM='/meres'
+H.ENTIERS=('haut','bas','sourcils','cuir','foulard','chaussette','tablier','jupe')
 import visage, tenues; TT=visage.Tete; _i=TT.__init__
 def debut(t,*a):   # le noir de l'intérieur de la bouche ne déborde plus aux commissures
     _i(t,*a); t.levre[(t.levre>1)&(np.abs(t.X[:,0])>t.bl*.60)]=1
@@ -14,9 +16,9 @@ def note_sourcils(t,*a): t.h.sc=a
 TT.sourcils=note_sourcils; TT.coiffer=lambda t,*a: None   # remplacés par les cheveux et les sourcils de tenues.py
 class Vrai(H.Homme):
     def __init__(s,nom,cib,*a,**k):
-        if nom in QUI: cib={c:(v if c=='age' else v*.62) for c,v in cib.items()}
+        if nom in QUI: cib={c:(v if c in('age','femme','universal-female-old-averagemuscle-maxweight') else v*.62) for c,v in cib.items()}
         s.extra=a[7] if len(a)>7 else k.get('extra',()); s.pret=False; super().__init__(nom,cib,*a,**k); s.pret=True
-        if nom in QUI: tenues.habiller(s,a[3])
+        if nom in QUI: (meres.habiller(s) if MERES else tenues.habiller(s,a[3]))
     # les finitions de la première version ne servent plus, sauf quand tenues.py les demande sur les nouveaux habits
     def plans(s,V,FF,AA):   # normales lisses, pas de facettes
         n=np.zeros_like(V)
@@ -33,7 +35,9 @@ def calme(*a,**k):
         p.tourner(H.ID['arm'+q],np.array([H.rot(f,-sg*t) for f in F])); p.tourner(H.ID['for'+q],np.array([H.rot(l,-.08) for l in L])); p.doigts(q,(.62,.72))
     return p
 H.calme=calme; H.PARLE=lambda p: H.droit(p,4)
-B0=H.Homme; H.Homme=Vrai; T=H.fabriquer(); A=H.mouvements(T); T=[h for h in T if h.nom in QUI]
+B0=H.Homme; H.Homme=Vrai
+if MERES: import meres
+R_=meres if MERES else H; T=R_.fabriquer(); A=R_.mouvements(T); T=[h for h in T if h.nom in QUI]
 bpy.ops.wm.read_factory_settings(use_empty=True); obs=[]; js={'expr':list(H.EXPR),'os':[s[0] for s in H.S],'pa':H.PA,'h':[]}
 for i,h in enumerate(T):
     C=bpy.data.collections.new(h.nom); bpy.context.scene.collection.children.link(C); o=h.blender(C); obs+=o
@@ -50,10 +54,11 @@ for o in obs: b=o.data.color_attributes.new('AO','FLOAT_COLOR','POINT'); o.data.
 bpy.context.view_layer.objects.active=obs[0]; bpy.ops.object.bake(type='AO')
 for o in obs:
     o.location.x=0; me=o.data; n=len(me.vertices); a=np.empty(n*4,'f4'); b=np.empty(n*4,'f4'); me.color_attributes['AO'].data.foreach_get('color',a); me.color_attributes['Col'].data.foreach_get('color',b)
-    if o.name.endswith('visage'):   # sur le visage, l'ombre des creux est adoucie : posée par point, elle tachait les commissures et le dessous du nez
+    if o.name.endswith('visage') or MERES and o.name.endswith('peau'):   # sur le visage, l'ombre des creux est adoucie : posée par point, elle tachait les commissures et le dessous du nez
         r=a[0::4].copy(); E=np.empty(len(me.edges)*2,'i4'); me.edges.foreach_get('vertices',E); E=E.reshape(-1,2); d=np.maximum(np.bincount(E.ravel(),minlength=n),1)
         for _ in range(4): t=np.bincount(E[:,0],r[E[:,1]],n)+np.bincount(E[:,1],r[E[:,0]],n); r=.4*r+.6*t/d
         a[0::4]=.62+.38*r
+    if MERES and o.name.endswith('cheveux'): a[0::4]=.45+.55*a[0::4]
     b[0::4]*=a[0::4]; me.color_attributes['Col'].data.foreach_set('color',b); me.color_attributes.remove(me.color_attributes['AO']); me.color_attributes.active_color=me.color_attributes['Col']; me.color_attributes.render_color_index=0
     SI=np.zeros((n,4),'f4'); SW=np.zeros((n,4),'f4'); gi=[H.ID[g.name] for g in o.vertex_groups]
     for v in me.vertices:
