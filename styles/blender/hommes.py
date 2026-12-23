@@ -154,7 +154,7 @@ class Homme:
         if 'poches' in extra: s.poches()
         VV=[];FF=[]   # fond de bouche sombre, courbé derrière les dents
         for i in range(9):
-            u=i/4-1; VV+=[[u*t.bl*1.02,t.b[1]+v*.030,t.b[2]-.036-.044*u*u] for v in(-1,0,1)]
+            u=i/4-1; VV+=[[u*t.bl*1.40,t.b[1]+v*.030,t.b[2]-.030-.014*u*u] for v in(-1,0,1)]
         for i in range(8): FF+=[(i*3+j,(i+1)*3+j,(i+1)*3+j+1,i*3+j+1) for j in(0,1)]
         s.parts.pop('dents',None); s.add('dents',VV,FF,(1,.5,1),'head',{e:np.zeros((27,3)) for e in EXPR}); VV=[]
         for i in range(9): u=i/4-1; VV+=[[u*t.bl*.80,t.b[1]+v,t.b[2]-.0165-.018*u*u] for v in(.0045,.018)]   # rangée du haut, en un seul aplat
@@ -404,7 +404,7 @@ def retenu(p,k):
         a,b=ID['for'+q],ID['arm'+q]; Q=M.quat(np.swapaxes(p.R[:,b],-1,-2)@p.R[:,a]); Q*=np.sign((Q*Q[:1]).sum(-1,keepdims=True)); m=nrm(Q.mean(0)); N=p.R[:,b]@M.mat(nrm(m*(1-k)+Q*k)); D_=N@np.swapaxes(p.R[:,a],-1,-2)
         for j in p.enfants(a): p.R[:,j]=D_@p.R[:,j]
     return p
-CALME={'Weygand':('18_08',2,8),'Boby':('40_10',45.5,51.5),'Leon':('40_10',10,26),'Robert':('18_08',3,14),'Marcel':('40_10',24,34),'Inconnu':('40_10',17,26),'Susz':('40_10',30,50)}
+CALME={'Weygand':('18_08',2,8),'Boby':('40_10',45.5,51.5),'Leon':('18_08',3,14),'Robert':('18_08',3,14),'Marcel':('40_10',24,34),'Inconnu':('40_10',17,26),'Susz':('40_10',30,50)}
 PAS={'Marcel':'07_02','Susz':'08_01','Leon':'07_02','Robert':'08_01'}
 def boucle(p,mini=40,maxi=400,K=10):
     """Choisit le meilleur raccord puis fond la fin sur le début."""

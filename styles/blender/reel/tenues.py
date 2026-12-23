@@ -123,24 +123,48 @@ def col_pull(h,T,U):
     h.add('haut',VV,[(i*K+k,i*K+(k+1)%K,(i+1)*K+(k+1)%K,(i+1)*K+k) for i in range(7) for k in range(K)],(1,(h.sd*.37)%1,.5),H.W[[int(((h.X0[:13380]-v)**2).sum(1).argmin()) for v in np.array(VV)]])
 def beret(h,ymax):
     """Béret basque : un bord étroit posé droit, la calotte souple qui retombe d'un côté."""
-    X=h.X0; b=X[(X[:,1]>ymax-.075)&(X[:,1]<ymax-.045)&(np.arange(len(X))<13380)]; lo,hi=b.min(0),b.max(0); c=(lo+hi)/2; e=(hi-lo)/2; sg=1 if h.sd%2 else -1; R_=H.rot((0,0,1),sg*-.15)@H.rot((1,0,0),-.17); K=44; VV=[]; o=np.array([c[0],ymax-.052,c[2]])
-    for r,y in((.004,-.016),(.008,-.015),(.009,-.004),(.010,.003),(.016,.005),(.025,.007),(.030,.015),(.028,.025),(.019,.038),(.004,.050),(-.022,.060),(-.050,.066),(-.074,.068)):
+    X=h.X0; b=X[(X[:,1]>ymax-.075)&(X[:,1]<ymax-.045)&(np.arange(len(X))<13380)]; lo,hi=b.min(0),b.max(0); c=(lo+hi)/2; e=(hi-lo)/2; sg=1 if h.sd%2 else -1; R_=H.rot((0,0,1),sg*-.15)@H.rot((1,0,0),-.17); K=44; VV=[]; o=np.array([c[0],ymax-.062,c[2]])
+    for r,y in((.004,-.016),(.008,-.015),(.009,-.004),(.010,.003),(.016,.005),(.025,.007),(.030,.015),(.028,.025),(.019,.038),(.004,.050),(-.022,.060),(-.050,.066),(-.074,.066)):
         for k in range(K):
-            a=2*math.pi*k/K; s_,c_=math.sin(a),math.cos(a); m=np.clip((r-.006)/.03,0,1) if y>.004 else 0; t=max(0,s_*sg); pend=(t**1.4)*m; w=H.nz((s_*1.7,y*20,c_*1.7),h.sd*5)
+            a=2*math.pi*k/K; s_,c_=math.sin(a),math.cos(a); m=np.clip((r-.006)/.03,0,1) if y>.004 else 0; t=max(0,s_*sg); pend=(t**1.4)*m*1.25; w=H.nz((s_*1.7,y*20,c_*1.7),h.sd*5)
             q=np.array([(e[0]+r+.026*pend+.007*w*m)*s_,y-.034*pend+(.006*w+.004*math.sin(a*3+h.sd))*(y>.012)-.006*max(0,c_)*m,(e[2]+r+.006*w*m)*c_]); q+=np.array([sg*.010,0,-.008])*(y>.004); VV.append(R_@q+o)
-    n=13; F=[(i*K+k,i*K+(k+1)%K,(i+1)*K+(k+1)%K,(i+1)*K+k) for i in range(n-1) for k in range(K)]+[tuple((n-1)*K+k for k in range(K))]; h.add('coiffe',VV,F,(1,.5,0),'head'); q=o+R_@np.array([sg*.010,.068,-.008]); h.tube('coiffe',[q,q+R_@np.array([.001,.009,0])],.0022,5,(1,.5,0),'head')
+    n=13; F=[(i*K+k,i*K+(k+1)%K,(i+1)*K+(k+1)%K,(i+1)*K+k) for i in range(n-1) for k in range(K)]+[tuple((n-1)*K+k for k in range(K))]; h.add('coiffe',VV,F,(1,.5,0),'head'); q=o+R_@np.array([sg*.010,.066,-.008]); h.tube('coiffe',[q,q+R_@np.array([.001,.005,0])],.0020,5,(1,.5,0),'head')
+def bretelles(h,y0):
+    """Deux bandes de cuir ; la bande entière, bords compris, est reposée sur la chemise après lissage : aucun bout ne passe dessous."""
+    top=h.J[ID['neck'],1]-.01; ax=h.J[ID['spine']]; T=h.tree; Q0=[]
+    def pose(p,d,e):   # p : un point proche ; d : vers l'extérieur
+        g=T.ray_cast(Vector(p+d*.12),Vector(-d)); return np.array(g[0])+d*e if g[0] and g[3]<.2 else p
+    for sg in(-1,1):
+        P=[]
+        for y in np.linspace(y0,top,9): x=sg*(.075+.02*(y-y0)/(top-y0)); q=h.surf((x,y,.6),(0,0,-1),.006); P+=[q] if q is not None else []
+        for a in np.linspace(35,145,6): r=math.radians(a); d=np.array([0,math.sin(r),math.cos(r)]); q=h.surf(np.array([sg*.098,top-.06,0])+d*.5,-d,.006); P+=[q] if q is not None else []
+        for y in np.linspace(top-.02,y0+.13,8): x=sg*(.095-.083*(top-y)/(top-y0-.13)); q=h.surf((x,y,-.6),(0,0,1),.006); P+=[q] if q is not None else []
+        P=np.array(P); L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; n=64; e=np.linspace(0,L[-1],n); P=np.array([np.interp(e,L,P[:,k]) for k in range(3)]).T
+        for _ in range(6): P[1:-1]=(P[:-2]+2*P[1:-1]+P[2:])/4
+        VV=[]
+        for i in range(n):
+            t=nrm(P[min(i+1,n-1)]-P[max(i-1,0)]); d=nrm(P[i]-np.array([P[i][0]*.8,min(P[i][1],top-.07),ax[2]])); d=nrm(d-t*(d@t)); w=nrm(np.cross(t,d))*.0125
+            m=max((pose(P[i]+w*k,d,0)-P[i])@d for k in(-1,-.5,0,.5,1)); VV+=[P[i]+w*k+d*(m+z) for k,z in((-1,.0),(-.9,.0055),(.9,.0055),(1,.0))]
+        h.add('cuir',VV,[(i*4+j,(i+1)*4+j,(i+1)*4+j+1,i*4+j+1) for i in range(n-1) for j in range(3)],(1,.5,0)); Q0.append(VV[-4:])
+    # patte de cuir en bas du dos, puis une seule bande jusqu'à la ceinture
+    VV=[];Y=np.linspace(y0+.150,y0-.01,12)
+    for i,y in enumerate(Y):
+        l=np.interp(y,[y0+.085,y0+.115,y0+.150],[.013,.026,.022]); z=[h.surf((x,y,-.6),(0,0,1),.0) for x in(-l,0,l)]; z=min(q[2] for q in z if q is not None); VV+=[[-l,y,z],[-l*.94,y,z-.0085],[l*.94,y,z-.0085],[l,y,z]]
+    F=[(i*4+j,(i+1)*4+j,(i+1)*4+j+1,i*4+j+1) for i in range(11) for j in range(3)]; VV=np.array(VV); a=VV[F[1][1]]-VV[F[1][0]]; b=VV[F[1][2]]-VV[F[1][1]]; F=F if np.cross(a,b)[2]<0 else [f[::-1] for f in F]; h.add('cuir',VV,F,(1,.5,0))
 def echarpe(h,T,Tv):
     """Écharpe claire enroulée deux fois et rentrée dans la veste (photo v06)."""
-    n=h.J[ID['neck']]; c0=np.array([0,n[1]+.012,n[2]+.004])
+    n=h.J[ID['neck']]; c0=np.array([0,n[1]+.002,n[2]+.004]); K=48
     for t,(dy,e,r) in enumerate(((0,.018,.021),(.024,.014,.017))):
         P=[]
-        for k in range(26):
-            a=2*math.pi*k/26; d=np.array([math.sin(a),0,math.cos(a)]); o=c0+[0,dy-.016*math.cos(a)+.006*math.sin(a*2+t*2),0]; g=T.ray_cast(Vector(o+d*.22),Vector(-d)); q=np.array(g[0]) if g[0] else o+d*.065; R=min(np.linalg.norm((q-o)[[0,2]]),.082); P.append(o+d*(R+e+.004*math.sin(a*5+t)))
-        P=np.array(P); P=(np.roll(P,1,0)+2*P+np.roll(P,-1,0))/4; m=12; VV=[]
-        for k in range(26):
-            tg=nrm(P[(k+1)%26]-P[k-1]); ou=nrm((P[k]-c0)*[1,0,1]); up=np.array([0,1,0])
-            for j in range(m): b=2*math.pi*j/m; f=1+.22*math.sin(b*4+k*.45+t*2); VV.append(P[k]+ou*math.cos(b)*r*.55*f+up*math.sin(b)*r*f)
-        h.add('foulard',VV,[(k*m+j,k*m+(j+1)%m,((k+1)%26)*m+(j+1)%m,((k+1)%26)*m+j)[::-1] for k in range(26) for j in range(m)],(1,.5,0),'neck')
+        for k in range(K):
+            a=2*math.pi*k/K; d=np.array([math.sin(a),0,math.cos(a)]); o=c0+[0,dy-.016*math.cos(a)+.006*math.sin(a*2+t*2),0]; g=T.ray_cast(Vector(o+d*.22),Vector(-d)); q=np.array(g[0]) if g[0] else o+d*.065; R=min(np.linalg.norm((q-o)[[0,2]]),.082); P.append(o+d*(R+e+.003*math.sin(a*3+t)))
+        P=np.array(P)
+        for _ in range(3): P=(np.roll(P,1,0)+2*P+np.roll(P,-1,0))/4
+        m=16; VV=[]
+        for k in range(K):
+            tg=nrm(P[(k+1)%K]-P[k-1]); ou=nrm((P[k]-c0)*[1,0,1]); up=np.array([0,1,0])
+            for j in range(m): b=2*math.pi*j/m; f=1+.13*math.sin(b*4+k*.24+t*2); VV.append(P[k]+ou*math.cos(b)*r*.55*f+up*math.sin(b)*r*f)
+        h.add('foulard',VV,[(k*m+j,k*m+(j+1)%m,((k+1)%K)*m+(j+1)%m,((k+1)%K)*m+j)[::-1] for k in range(K) for j in range(m)],(1,.5,0),'neck')
     for x0,x1,lo in((.018,.040,.20),(-.022,-.030,.17)):
         VV=[];K=9
         for i in range(K):
@@ -184,8 +208,10 @@ def habiller(h,coiffe):
             h.add('chaussette',V,[(i*n+j,i*n+(j+1)%n,(i+1)*n+(j+1)%n,(i+1)*n+j)[::-1] for i in range(len(Y)-1) for j in range(n)],(1,.5,0),'shin'+q)
     if c.get('pull'): col_pull(h,T,U)
     if c.get('ceinture'): h.ceinture(yt-.022)
-    if 'bretelles' in h.extra: s0=h.surf; h.surf=lambda p,d,off=.004: s0(p,d,.003); h.bretelles(yt-.02); del h.surf
+    if 'bretelles' in h.extra: bretelles(h,yt-.02)
     if c.get('poches'): h.poches()
     if c.get('echarpe'): echarpe(h,T,TV)
     if coiffe=='beret': h.parts.pop('coiffe'); beret(h,X[:13380,1].max())
+    if coiffe=='casquette': h.parts['coiffe']=[(V-np.array([0,.003,0]),)+tuple(r) for V,*r in h.parts['coiffe']]
+    V0=h.parts['visage'][0][0]; h.parts['cils']=[(np.array([v+(V0[((V0-v)**2).sum(1).argmin()]-v)*.55 for v in V]),)+tuple(r) for V,*r in h.parts['cils']]   # cils courts
     pose('cheveux',cheveux(h,c,T,coiffe)); h.tree=arbre(X,corps); sourcils(h)

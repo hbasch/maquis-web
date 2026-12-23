@@ -94,6 +94,6 @@ class Tete:
                 VV=[];n=8
                 for i in range(n):
                     u=i/(n-1); x=sg*(-.0010+t.bl*1.18*lon*l*u); y=t.hl+dy-.0150*u**2.*lon; p=t.h.surf((x,y,.6),(0,0,-1),.001); w=r*ep*(.75+.45*math.sin(math.pi*min(1,u*.9+.2)))*(1 if u<.7 else max(.1,(1-u)/.3))
-                    for a,b in((-1,-.3),(-.55,.75),(.55,.75),(1,-.3)): VV.append(p+[0,a*w,b*w])
+                    for a,b in((-1,-.25),(-.6,.42),(.55,.50),(1,-.25)): VV.append(p+[0,a*w,b*w])
                 FF=[(i*4+j,(i+1)*4+j,(i+1)*4+j+1,i*4+j+1) for i in range(n-1) for j in range(3)]+[(0,1,2,3),tuple((n-1)*4+j for j in(3,2,1,0))]
                 t.h.add('poil',VV,FF if sg>0 else [f[::-1] for f in FF],(1,.3+.2*k,0),'head',morph=True)
