@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import PHOTOS, { PRIVE } from '#photos';
 
-const PILE = new THREE.Vector3(.41, 0, -.035), VUES = new THREE.Vector3(.25, 0, -.17), EP = .0011, PERIODE = 7, GESTE = 1.1;
+const PILE = new THREE.Vector3(.43, 0, -.075), VUES = new THREE.Vector3(.27, 0, -.24), EP = .0011, PERIODE = 7, GESTE = 1.1;
 const $ = id => document.getElementById(id), alea = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(7);
 
 /** Le plateau : des planches et leur fil, dessinés une fois. */
@@ -63,14 +63,14 @@ export class TableMenu {
     const cam = this.cam = new THREE.PerspectiveCamera(32, 16 / 9, .02, 10); cam.position.set(.27, .66, .36); cam.lookAt(.27, 0, -.02);
     const table = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.6).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map:bois(), roughness:.62, metalness:0 })); table.receiveShadow = true; S.add(table);
     S.add(new THREE.HemisphereLight('#4a5a78', '#1a0f08', .32));
-    const lampe = this.lampe = new THREE.SpotLight('#ffc48a', 4.2, 3.5, .5, .8, 1.4); lampe.position.set(.2, .95, -.3); lampe.target.position.set(.38, 0, 0); lampe.castShadow = true; lampe.shadow.mapSize.set(2048, 2048); lampe.shadow.radius = 5; lampe.shadow.bias = -.0004; S.add(lampe, lampe.target);
-    const L = lanterne(); L.g.position.set(.86, 0, -.36); S.add(L.g); this.flamme = L.flamme;
-    const feu = this.feu = new THREE.PointLight('#ff9840', 1.6, 1.4, 1.6); feu.position.set(.86, .1, -.36); S.add(feu);
+    const lampe = this.lampe = new THREE.SpotLight('#ffc48a', 4.2, 3.5, .62, .8, 1.4); lampe.position.set(.2, .95, -.3); lampe.target.position.set(.42, 0, -.08); lampe.castShadow = true; lampe.shadow.mapSize.set(2048, 2048); lampe.shadow.radius = 5; lampe.shadow.bias = -.0004; S.add(lampe, lampe.target);
+    const L = lanterne(); L.g.position.set(1.0, 0, -.42); S.add(L.g); this.flamme = L.flamme;
+    const feu = this.feu = new THREE.PointLight('#ff9840', 1.6, 1.4, 1.6); feu.position.set(1.0, .1, -.42); S.add(feu);
     // les tirages et les tracts
     const imgs = await Promise.all(PHOTOS.map(p => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = p.src; })));
     const geoP = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
     PHOTOS.forEach((p, i) => {
-      if (!imgs[i]) return; const { t, r } = tirage(imgs[i], p.tract), w = p.tract ? .2 : .19;
+      if (!imgs[i]) return; const { t, r } = tirage(imgs[i], p.tract), w = p.tract ? .2 : .29;
       const m = new THREE.Mesh(geoP, new THREE.MeshStandardMaterial({ map:t, roughness:.48, alphaTest:.5, transparent:false, side:THREE.DoubleSide })); m.scale.set(w, 1, w * r); m.castShadow = m.receiveShadow = true; S.add(m);
       this.cartes.push({ m, p, tract:p.tract, lacet:(alea() - .5) * .22, dx:(alea() - .5) * .014, dz:(alea() - .5) * .014, de:null, vers:null, t0:-1 });
     });
@@ -79,11 +79,11 @@ export class TableMenu {
     tracts.forEach((c, k) => { const [x, z, a] = T[k % 4]; c.m.position.set(x, .0005 + k * .0004, z); c.m.rotation.y = a; });
     this.placer(false); this.taille(); addEventListener('resize', this.tz = () => this.taille());
     // la légende, en bas à droite, et les flèches pour feuilleter soi-même
-    const lg = this.lg = document.createElement('div'); lg.id = 'tleg'; lg.innerHTML = '<strong></strong><span></span><small></small><div><button aria-label="Photo précédente">‹</button><em></em><button aria-label="Photo suivante">›</button></div>'; document.body.insertBefore(lg, $('accueil').nextSibling);
+    this.taille(); const lg = this.lg = document.createElement('div'); lg.id = 'tleg'; lg.innerHTML = '<strong></strong><span></span><small></small><div><button aria-label="Photo précédente">‹</button><em></em><button aria-label="Photo suivante">›</button></div>'; document.body.insertBefore(lg, $('accueil').nextSibling);
     const [bp, bs] = lg.querySelectorAll('button'); bp.onclick = () => this.feuillette(-1); bs.onclick = () => this.feuillette(1);
     const cr = $('m-credits'); if (cr && !$('cr-photos')) { const q = document.createElement('p'); q.id = 'cr-photos'; const src = [...new Set(PHOTOS.map(p => p.source))]; q.textContent = 'Photos et documents de la table : ' + src.join(' ; ') + (PRIVE ? '. Droits réservés, page privée.' : '.'); cr.querySelector('h2').after(q); }
     this.legende(); this.prochain = PERIODE;
-    if (!new URLSearchParams(location.search).get('still')) { let t0 = performance.now(); const pas = now => { if (!this.on) return; const dt = Math.min(.05, (now - t0) / 1000); t0 = now; this.dessine(dt); requestAnimationFrame(pas); }; requestAnimationFrame(pas); }
+    if (!new URLSearchParams(location.search).get('still')) { let t0 = performance.now(); const pas = now => { if (!this.on) return; const dt = Math.max(0, Math.min(.05, (now - t0) / 1000)); t0 = now; this.dessine(dt); requestAnimationFrame(pas); }; requestAnimationFrame(pas); }
   }
   /** Où va chaque tirage : la pile à voir (le courant dessus), la pile des vus à côté. */
   placer(anime) {
@@ -100,7 +100,7 @@ export class TableMenu {
   taille() {
     const w = innerWidth, h = innerHeight; this.rd.setPixelRatio(Math.min(devicePixelRatio, 2)); this.rd.setSize(w, h, false); this.cam.aspect = w / h;
     // la pile reste à droite du menu, quelle que soit la largeur
-    this.cam.position.set(.27 - (w / h - 16 / 9) * .1, .66, .36); this.cam.lookAt(this.cam.position.x, 0, -.02); this.cam.updateProjectionMatrix();
+    const k = Math.max(1, (16 / 9) / (w / h)); this.cam.position.set(.29 - Math.max(0, w / h - 16 / 9) * .1 - (k - 1) * .14, .74 * k, .38 * k); this.cam.lookAt(this.cam.position.x, 0, -.02); this.cam.updateProjectionMatrix();
     const p = PILE.clone().project(this.cam); this.flou.style.setProperty('--px', `${(p.x * .5 + .5) * 100}%`); this.flou.style.setProperty('--py', `${(-p.y * .5 + .5) * 100}%`);
   }
   dessine(dt = 1 / 30) {
