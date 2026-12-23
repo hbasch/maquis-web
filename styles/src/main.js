@@ -5,7 +5,7 @@ import { G, FW, RE, patch, DIRFW, DIRFEU } from './shaders.js';
 import { HEURES } from './heures.js';
 import { Post } from './post.js';
 import { ambiance, AIR } from './ambiance.js';
-import { uAtlas, uAtlasN, TX, RE_ON, campB64, arbresB64 } from '#re'; import { Hommes } from '#hommes'; import { Jeu } from '#jeu'; import uModele from '../assets/photo_inconnu.jpg?inline'; import plan from '../assets/plan.json';
+import { uAtlas, uAtlasN, TX, RE_ON, campB64, arbresB64 } from '#re'; import { Hommes } from '#hommes'; import { Jeu } from '#jeu'; import uModele from '../assets/photo_inconnu.jpg?inline'; import './jeu/clairiere.js'; import plan from '../assets/plan.json';
 import uCarte from '../assets/tex/carte.webp?inline'; import uPhoto from '../assets/tex/photo.webp?inline';
 const $ = i => document.getElementById(i), Q = new URLSearchParams(location.search), STILL = Q.has('still');
 const canvas = $('c'); $('photo').firstElementChild.src = uPhoto;

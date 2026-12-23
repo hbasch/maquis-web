@@ -44,6 +44,7 @@ export class Jeu {
   // ---------- menu, clavier, souris
   menu() {
     const nom = $('nom'); try { nom.value = localStorage.getItem('maquis-nom') || ''; } catch {} const N = () => { const n = nom.value.trim() || 'Maquisard'; try { localStorage.setItem('maquis-nom', n); } catch {} return n; }, err = s => { $('err').textContent = s; }, bl = b => document.querySelectorAll('#accueil button').forEach(x => { x.disabled = b; });
+    $('seulcamp').onclick = () => { this.Q.set('saut', 'camp'); $('seul').click(); }; $('aucamp').onchange = e => { if (e.target.checked) this.Q.set('saut', 'camp'); else this.Q.delete('saut'); };
     $('seul').onclick = () => { this.nom = N(); this.net.self.name = this.nom; this.net.players.set('solo', { id:'solo', name:this.nom, pos:null }); this.lance(); };
     $('creer').onclick = async () => { this.son.pret(); this.nom = N(); bl(true); err('On ouvre la partie…'); const c = await this.net.host(this.nom); bl(false); if (!c) { err('Le serveur de mise en relation ne répond pas. Tu peux jouer seul, ou réessayer.'); return; } err(''); $('codeaff').textContent = c; $('salon').hidden = false; $('choix').hidden = true; };
     $('partir').onclick = () => this.lance();
@@ -67,7 +68,7 @@ export class Jeu {
   // ---------- réseau
   reseau() {
     const n = this.net; this.partie = new Partie({ diffuse:m => n.broadcast(m), dit:(q, s, dt) => n.broadcast({ t:'dit', q, s, dt }), joueurs:() => [...n.players.values()], positions:id => id === n.self.id ? [this.c.x, this.c.z, this.c.ry] : n.players.get(id)?.pos });
-    n.on('act', (m, id) => this.partie.act(m, id)); n.on('etat', m => this.recoit(m.G)); n.on('dit', m => this.dits.push({ ...m, dt:m.dt || 0 })); n.on('ev', m => this.evenement(m)); n.on('scie', m => { if (!n.isHost) { this.G.u = m.u; this.G.cp = m.cp; this.G.coince = m.c; } });
+    n.on('act', (m, id) => this.partie.act(m, id)); n.on('etat', m => this.recoit(m.G)); n.on('dit', m => this.dits.push({ ...m, dt:m.dt || 0, at:performance.now() })); n.on('ev', m => this.evenement(m)); n.on('scie', m => { if (!n.isHost) { this.G.u = m.u; this.G.cp = m.cp; this.G.coince = m.c; } });
     n.on('lancer', () => { if (!this.lancee) this.lance(); }); n.on('join', p => { if (n.players.size > 2) { n.broadcast({ t:'plein', id:p.id }); n.players.delete(p.id); return; } this.duo = true; $('attend').textContent = `${p.name} est là. Vous pouvez commencer.`; if (this.lancee) { n.broadcast({ t:'lancer' }); this.partie.arrive(p.id); this.info(`${p.name} arrive au camp.`); } }); n.on('plein', m => { if (m.id === n.self.id) { this.fin('Cette partie a déjà deux joueurs.', ''); } });
     n.on('leave', p => { this.partie.parti(p.id); $('attend').textContent = 'En attente de l’autre joueur…'; if (this.lancee) this.info(`${p.name} a quitté le camp.`); }); addEventListener('pagehide', () => n.leave()); n.on('lost', () => this.lancee && this.G.ph !== 'fin' && this.fin('La partie est coupée', 'L’autre joueur a fermé la page, ou la connexion est tombée.')); this.te = 0; }
   envoie(m) { this.net.send({ t:'act', p:[this.c.x, this.c.z, this.c.ry], ...m }); }

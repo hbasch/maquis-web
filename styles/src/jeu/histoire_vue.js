@@ -43,6 +43,7 @@ export class Histoire {
   // ---------- les moments : ce qui change quand la phase change
   phase(p, avant) {
     const j = this.j, G = this.G; if (!G.h) return false;
+    { const t = performance.now(); j.dits = j.dits.filter(d => !d.at || d.at > t - 1500); } // les répliques d'un moment passé ne débordent pas sur le suivant
     if (p === 'cuisine') { this.installe(); j.intro = null; return true; }
     if (avant === 'cuisine') { this.desinstalle(); this.jr.noir(['Février 1943.', 'Trois jours de marche dans la neige, de nuit, jusqu’au camp.'], () => { this.jr.matin(); j.intro = { t:0 }; }); return true; }
     if (p === 'convoi' && G.j === 2) { j.quitte(); this.jr.noir(['Avant le jour, on se rassemble.', 'Trois heures de marche dans la neige.'], () => this.jr.cv.installe()); return true; }
@@ -182,6 +183,13 @@ export class Histoire {
     const j = this.j, G = this.G, Hs = G.h; if (!Hs) return;
     if (this.pe && !this.pe.hidden) { this.pt -= dt; if (this.pt < 0) this.papier(null); }
     if (G.ph === 'retour' && Hs.etape === 'ellipse' && this.ell !== Hs.t0) { this.ell = Hs.t0; j.quitte(); this.jr.noir(['Le carnet tourne ses pages.', '13 novembre 1943.', 'Le camp a tenu l’hiver, puis l’été. Deux camarades de plus.', 'À la radio de la ferme, le soir : « Nous irons visiter Marrakech. »', 'Baptiste : « C’est pour cette nuit. »'], () => j.regler('soir')); }
+    if (G.ph === 'cuisine' && j.lancee) { // garder le joueur dans sa cuisine : un placement venu d'ailleurs (arrivée du second joueur, reprise) le remet dedans
+      if (!this.on) this.installe();
+      const O = OFS[this.ordre()], c = j.c, dx = c.x - O.x, dz = c.z - O.z, mx = K.W / 2 - .3, mz = K.P / 2 - .3;
+      if (Math.abs(dx) > mx + 1 || Math.abs(dz) > mz + 1) { c.poser(O.x + K.PTS.depart[0], O.z + K.PTS.depart[1], Math.PI); j.cy = c.ry; j.regler(K.HEURE || 'aube'); }
+      else if (Math.abs(dx) > mx || Math.abs(dz) > mz) c.poser(O.x + Math.max(-mx, Math.min(mx, dx)), O.z + Math.max(-mz, Math.min(mz, dz)), c.ry);
+      for (const o of this.caches || []) o.visible = false;
+    }
     if (G.ph === 'cuisine') { const c = this.cu?.[this.ordre()]; if (c) { c.tract.visible = Hs.t > 40; if (c.tract.visible && !this.tractVu) { this.tractVu = 1; j.son.page?.(); j.info('Un papier a glissé sous la porte d’entrée.'); } const m = Hs.cu[this.moi]?.m || []; for (const [k, o] of Object.entries(c.obj)) o.visible = !m.includes(k); c.mere.userData.maj?.(dt, j.t, j.c, !!Hs.cu[this.moi]?.mere); this.cu.forEach(p => { p.g.visible = p === c; }); if (K.HEURE) j.rd.shadowMap.needsUpdate = true; } }
     // la Sten et le Lebel s'épaulent au clic droit
     const main = G.o.filter(o => o.p === this.moi);

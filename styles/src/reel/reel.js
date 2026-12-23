@@ -1,7 +1,7 @@
 // Essai réaliste : le même camp que la version en ligne, un matin de mars dans la neige, avec des objets scannés (Poly Haven, CC0).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'; import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
-import { G, RE } from '../shaders.js'; import { Image5 } from './image.js'; import { Hommes } from './hommes.js'; import { plante, feuillesAuSol, air } from './saison.js'; import plan from '../../assets/plan.json';
+import { G, RE } from '../shaders.js'; import { Image5 } from './image.js'; import { Hommes } from './hommes.js'; import { plante, feuillesAuSol, air } from './saison.js'; import '../jeu/clairiere.js'; import plan from '../../assets/plan.json';
 import { mat, matSol, scan, NEIGE, SAISON, MOUV, attente } from './matieres.js'; import { Lointain } from './lointain.js'; import { hauteurNeige, grilleSol, carreler } from './sol.js'; import { feu, fumee } from './feu.js'; import { Jeu } from '#jeu'; import { equipe } from '#equipe'; import { HEURES, melange } from './heures.js'; import { trace, dessineTraces, effaceTraces } from './traces.js'; import { convoi } from './convoi.js';
 import uCamp from '../../assets/reel/camp.glb?inline'; import uArbres from '../../assets/reel/arbres.glb?inline'; import uObjets from '../../assets/reel/objets.glb?inline'; import uPlantes from '../../assets/reel/plantes.glb?inline'; import uCiel from '../../assets/reel/ciel.hdr?inline';
 const $ = i => document.getElementById(i), Q = new URLSearchParams(location.search), STILL = Q.has('still'), canvas = $('c'), C = h => new THREE.Color(h);
@@ -9,9 +9,9 @@ const buf = u => { const b = atob(u.slice(u.indexOf(',') + 1)), a = new Uint8Arr
 const rd = new THREE.WebGLRenderer({ canvas, antialias:false, powerPreference:'high-performance', preserveDrawingBuffer:STILL });
 rd.shadowMap.enabled = true; rd.shadowMap.autoUpdate = false; rd.toneMapping = THREE.NoToneMapping; rd.outputColorSpace = THREE.LinearSRGBColorSpace; rd.info.autoReset = false; rd.autoClear = false;
 const cam = new THREE.PerspectiveCamera(55, 1, .1, 220), sc = new THREE.Scene(), sun = new THREE.DirectionalLight(0xffffff, 1), hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 0), foyer = new THREE.PointLight('#ff9f55', 1, 18, 1.45), lampe = new THREE.PointLight('#ffb765', 1, 11, 1.7);
-// la clairière du parachutage : on y monte les quatre feux et les containers y tombent, aucun arbre ni basse branche dedans
+// la clairière du parachutage (arbres retirés par jeu/clairiere.js) : ni sapin à branches basses tout autour, ni gros rocher dedans
 const clair = (x, z, d = 0) => ((x - 4.7) / (4.4 + d)) ** 2 + ((z - 10.3) / (4.4 + d)) ** 2 < 1;
-if (Jeu) for (const k in plan.inst) if (/^(heros|grand|jeune|loin|fond|hetre)/.test(k)) plan.inst[k] = plan.inst[k].filter(i => !clair(i[0], i[2])); else if (k.startsWith('bloc')) plan.inst[k] = plan.inst[k].filter(i => !(i[4] > .15 && clair(i[0], i[2])));
+if (Jeu) for (const k in plan.inst) if (k.startsWith('bloc')) plan.inst[k] = plan.inst[k].filter(i => !(i[4] > .15 && clair(i[0], i[2])));
 plan.hg = Float32Array.from(new Int16Array(buf(',' + plan.h.mm)), v => v / 1000);
 export const relief = (x, z) => { const { n, ext } = plan.h, g = v => Math.max(0, Math.min(n - 1.001, (v + ext) / (2 * ext) * (n - 1))), i = g(x), j = g(-z), a = i | 0, b = j | 0, u = i - a, v = j - b, H = plan.hg; return (H[b * n + a] * (1 - u) + H[b * n + a + 1] * u) * (1 - v) + (H[b * n + n + a] * (1 - u) + H[b * n + n + a + 1] * u) * v; };
 const F = plan.feu, ABRI = [-6.6, -4.2], AA = -32 * Math.PI / 180; NEIGE.uFeu.value.set(F[0], F[2], relief(...ABRI)); NEIGE.uAb.value.set(ABRI[0], ABRI[1], Math.cos(AA), Math.sin(AA));
@@ -59,7 +59,7 @@ async function charger() {
   const pl = await parse(uPlantes), PL = {}; pl.scene.traverse(o => { if (o.isMesh) { const [n, , q] = o.name.split('_'); (PL[n] ||= []).push([prep(o), q === 'tronc' ? mat('ecorce_hetre') : plante(n.slice(0, -1))]); } });
   G0.hetre = PL.hetre1; G0.hetreb = PL.hetre2;
   const P = { grand:[], lisiere:[], moyen:[], jeune:[], hetre:[], hetreb:[] }, met = (k, i, s, d = 0) => { P[k].push({ x:i[0], y:relief(i[0], i[2]) - d, z:i[2], a:i[3], s, p:[i[5] * .5, i[5] * .35] }); };
-  for (const k of ['heros1','heros2']) for (const i of plan.inst[k]) met('grand', i, .98 * i[4]); for (const k of ['grand1','grand2','grand3']) plan.inst[k].forEach((i, j) => j % 5 === 4 && Math.hypot(i[0], i[2]) > 9 && !(Jeu && clair(i[0], i[2], 2.6)) ? met('lisiere', i, 1.05 + .5 * al()) : met('grand', i, (.82 + .32 * al()) * i[4]));
+  for (const k of ['heros1','heros2']) for (const i of plan.inst[k]) met('grand', i, .98 * i[4]); for (const k of ['grand1','grand2','grand3']) plan.inst[k].forEach((i, j) => j % 5 === 4 && Math.hypot(i[0], i[2]) > 9 && Math.hypot(i[0] - ABRI[0], i[2] - ABRI[1]) > 7 && !(Jeu && clair(i[0], i[2], 2.6)) ? met('lisiere', i, 1.05 + .5 * al()) : met('grand', i, (.82 + .32 * al()) * i[4]));
   for (const k of ['jeune1','jeune2','jeune3']) plan.inst[k].forEach((i, j) => met(j % 3 === 2 ? 'moyen' : 'jeune', i, j % 3 === 2 ? .55 + .5 * al() : .8 + al() * .7)); plan.inst.hetre1.concat(plan.inst.hetre2).forEach((i, j) => met(j % 2 ? 'moyen' : 'jeune', i, .8 + al() * .6));
   for (const k of ['loin1','loin2','fond1','fond2']) plan.inst[k].forEach((i, j) => met(j % 3 ? 'grand' : 'lisiere', i, j % 3 ? .85 + .45 * al() : 1.2 + .8 * al()));
   // les hêtres n'ont leurs feuilles qu'en automne : ceux du plan, et quelques autres entre les sapins
