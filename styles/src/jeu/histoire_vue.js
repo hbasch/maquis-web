@@ -43,6 +43,7 @@ export class Histoire {
   // ---------- les moments : ce qui change quand la phase change
   phase(p, avant) {
     const j = this.j, G = this.G; if (!G.h) return false;
+    { const t = performance.now(); j.dits = j.dits.filter(d => !d.at || d.at > t - 1500); } // les répliques d'un moment passé ne débordent pas sur le suivant
     if (p === 'cuisine') { this.installe(); j.intro = null; return true; }
     if (avant === 'cuisine') { this.desinstalle(); this.jr.noir(['Février 1943.', 'Trois jours de marche dans la neige, de nuit, jusqu’au camp.'], () => { this.jr.matin(); j.intro = { t:0 }; }); return true; }
     if (p === 'convoi' && G.j === 2) { j.quitte(); this.jr.noir(['Avant le jour, on se rassemble.', 'Trois heures de marche dans la neige.'], () => this.jr.cv.installe()); return true; }

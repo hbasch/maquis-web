@@ -1,7 +1,7 @@
 // Essai réaliste : le même camp que la version en ligne, un matin de mars dans la neige, avec des objets scannés (Poly Haven, CC0).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'; import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
-import { G, RE } from '../shaders.js'; import { Image5 } from './image.js'; import { Hommes } from './hommes.js'; import { plante, feuillesAuSol, air } from './saison.js'; import plan from '../../assets/plan.json';
+import { G, RE } from '../shaders.js'; import { Image5 } from './image.js'; import { Hommes } from './hommes.js'; import { plante, feuillesAuSol, air } from './saison.js'; import '../jeu/clairiere.js'; import plan from '../../assets/plan.json';
 import { mat, matSol, scan, NEIGE, SAISON, MOUV, attente } from './matieres.js'; import { Lointain } from './lointain.js'; import { hauteurNeige, grilleSol } from './sol.js'; import { feu, fumee } from './feu.js'; import { Jeu } from '#jeu'; import { equipe } from '#equipe'; import { HEURES, melange } from './heures.js'; import { trace, dessineTraces } from './traces.js'; import { convoi } from './convoi.js';
 import uCamp from '../../assets/reel/camp.glb?inline'; import uArbres from '../../assets/reel/arbres.glb?inline'; import uObjets from '../../assets/reel/objets.glb?inline'; import uPlantes from '../../assets/reel/plantes.glb?inline'; import uCiel from '../../assets/reel/ciel.hdr?inline';
 const $ = i => document.getElementById(i), Q = new URLSearchParams(location.search), STILL = Q.has('still'), canvas = $('c'), C = h => new THREE.Color(h);
