@@ -28,7 +28,7 @@ export function obstacles(plan) {
   return l;
 }
 const pres = (o, x, z) => { const dx = o.bx - o.ax, dz = o.bz - o.az, q = dx * dx + dz * dz, t = q ? Math.max(0, Math.min(1, ((x - o.ax) * dx + (z - o.az) * dz) / q)) : 0; return [x - o.ax - dx * t, z - o.az - dz * t]; };
-export function pousse(l, x, z, r = .26) { for (let k = 0; k < 2; k++) for (const o of l) { const [dx, dz] = pres(o, x, z), d = Math.hypot(dx, dz), m = o.r + r; if (d < m && d > 1e-4) { x += dx / d * (m - d); z += dz / d * (m - d); } } const R = Math.hypot(x, z); if (R > 15) { x *= 15 / R; z *= 15 / R; } return [x, z]; }
+export function pousse(l, x, z, r = .26) { for (let k = 0; k < 2; k++) for (const o of l) { const [dx, dz] = pres(o, x, z), d = Math.hypot(dx, dz), m = o.r + r; if (d < m && d > 1e-4) { x += dx / d * (m - d); z += dz / d * (m - d); } } const R = Math.hypot(x, z); if (l.borne) [x, z] = l.borne(x, z); else if (R > 15) { x *= 15 / R; z *= 15 / R; } return [x, z]; }
 export const libre = (l, x, z, r) => l.every(o => { const [dx, dz] = pres(o, x, z); return Math.hypot(dx, dz) > o.r + r; });
 /** Carte des chemins : distance au but, case par case ; chacun descend la pente en contournant les obstacles. */
 const M = 88, PAS = .25, O = -11, ic = v => Math.max(0, Math.min(M - 1, Math.round((v - O) / PAS)));
@@ -37,3 +37,13 @@ export function chemin(l, but) {
   const D = new Float32Array(M * M).fill(1e9), b = ic(but[1]) * M + ic(but[0]); D[b] = 0; let f = [b]; while (f.length) { const n = new Set(); for (const i of f) for (let dx = -1; dx < 2; dx++) for (let dz = -1; dz < 2; dz++) { const x = i % M + dx, z = (i / M | 0) + dz; if (x < 0 || z < 0 || x >= M || z >= M) continue; const j = z * M + x, c = D[i] + Math.hypot(dx, dz) * l.dur[j]; if (c < D[j] - 1e-3) { D[j] = c; n.add(j); } } f = [...n]; }
   return (x, z) => { const X = ic(x), Z = ic(z); let m = 1e9, r = [x, z]; for (let dx = -2; dx < 3; dx++) for (let dz = -2; dz < 3; dz++) { const a = X + dx, c = Z + dz; if (a < 0 || c < 0 || a >= M || c >= M) continue; const v = D[c * M + a]; if (v < m) { m = v; r = [O + a * PAS, O + c * PAS]; } } return r; };
 }
+// ---------- journées 2 et 3 : la ferme, la source, la fougère, les lits
+export const SENTIER = [-2.5, 12.2]; // le sentier qui descend vers la route forestière et la ferme d'Henry
+export const SOURCE = { x:9.0, z:5.4, p:[8.35, 4.85] }; // l'eau, et où l'on se tient pour puiser
+export const FOUGERE = { x:-9.2, z:5.0, p:[-8.4, 4.5] };
+export const MARMITE = { x:3.3, z:-1.0, p:[2.42, -.62] }; // la marmite pend au-dessus du feu
+export const LITS = [{ p:abri(-1.05, .95), b:n => abri(-2.0, 1.35 + n * .32) }, { p:abri(.35, .95), b:n => abri(1.2, 1.55 + n * .32) }];
+export const CAISSES = [[4.55, 1.25], [5.15, .55], [3.95, 1.75]];
+export const COUTEAU = [8.15, 4.35];
+export const BILLETS3 = [[2.75, 2.55], [3.15, 2.95]];
+export const PLACES = { matin:[[2.25, .85], [3.25, 1.0]] }; // où chacun se réveille

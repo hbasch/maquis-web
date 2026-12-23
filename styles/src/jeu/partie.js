@@ -1,18 +1,20 @@
 // Les règles de la journée. Seul l'hôte les fait tourner ; il diffuse l'état, les autres l'affichent.
 import { N_BILLETS, COUPES, SCIE, BILLOT, casePile } from './lieux.js';
 import { sousToit, SEUIL } from './guide.js';
+import * as J from './jours.js';
 const PNJ = 'Paulo', MOUILLE = .5;
-export const neuf = () => ({ ph:'matin', coupes:0, cp:0, u:0, g:null, d:null, coince:false, o:[], toile:0, clous:[0, 0, 0, 0], votes:{}, choix:null, mouille:0, expose:false });
+export const neuf = () => ({ j:1, c:J.camp(), ph:'matin', coupes:0, cp:0, u:0, g:null, d:null, coince:false, o:[], toile:0, clous:[0, 0, 0, 0], votes:{}, choix:null, mouille:0, expose:false });
 const CHUTES = [[-1.20, 3.05], [-1.35, 3.75], [-.95, 4.35], [-1.75, 3.35], [1.45, 3.75]];
 export class Partie {
   constructor({ diffuse, dit, joueurs, positions }) { Object.assign(this, { diffuse, dit, joueurs, positions }); this.G = neuf(); this.tire = {}; this.t = 0; this.dits = new Set(); this.attente = 0; this.der = 0; this.npc = 0; }
   une(k, q, s, dt = 0) { if (this.dits.has(k)) return; this.dits.add(k); this.dit(q, s, dt); }
   sale() { this.der = 1; }
+  saut(x) { J.saut(this, x); }
   ev(e, x = {}) { this.diffuse({ t:'ev', e, ...x }); }
-  debut() { this.une('m1', 'Baptiste', 'Le ciel se charge. Avant ce soir, il faut mettre le bois à l’abri, et clouer la toile.', 1.5); this.une('m2', 'Baptiste', 'Va voir Paulo, au chevalet. Il a la scie. La toile est roulée devant l’abri.', 8); this.G.ph = 'travail'; this.sale(); }
+  debut() { if (this.G.j > 1) return J.debut(this); this.une('m1', 'Baptiste', 'Le ciel se charge. Avant ce soir, il faut mettre le bois à l’abri, et clouer la toile.', 1.5); this.une('m2', 'Baptiste', 'Va voir Paulo, au chevalet. Il a la scie. La toile est roulée devant l’abri.', 8); this.G.ph = 'travail'; this.sale(); }
   sort(id) { const G = this.G; for (const b of ['g', 'd']) if (G[b] === id) { G[b] = null; delete this.tire[id]; } if (![G.g, G.d].some(q => q && q !== PNJ)) { for (const b of ['g', 'd']) if (G[b] === PNJ) G[b] = null; } this.sale(); }
   parti(id) { this.sort(id); for (const o of this.G.o) if (o.p === id) this.pose(o, id); delete this.G.votes[id]; }
-  pose(o, id, i = 0) { const p = this.positions(id) || [0, 2.4, 0]; o.e = 'sol'; o.p = null; o.x = p[0] + Math.sin(p[2]) * .55 + (i % 2) * .22; o.z = p[1] + Math.cos(p[2]) * .55 + (i >> 1) * .24; o.r = p[2] + 1.5; this.sale(); }
+  pose(o, id, i = 0) { const p = this.positions(id) || [0, 2.4, 0]; o.e = 'sol'; o.p = o.p2 = null; o.x = p[0] + Math.sin(p[2]) * .55 + (i % 2) * .22; o.z = p[1] + Math.cos(p[2]) * .55 + (i >> 1) * .24; o.r = p[2] + 1.5; this.sale(); }
   act(m, id) {
     const G = this.G, main = G.o.filter(o => o.p === id), P = m.p || this.positions(id); 
     if (m.a === 'scie') { const b = m.b, au = b === 'g' ? 'd' : 'g'; if (G.coupes >= COUPES || (G[b] && G[b] !== PNJ) || main.length) return; G[b] = id; if (!G[au]) G[au] = PNJ; this.une('s1', 'Paulo', 'Tire vers toi, puis laisse-moi ramener la lame. Chacun son tour.'); this.sale(); }
@@ -25,17 +27,29 @@ export class Partie {
     if (m.a === 'pile') { const l = main.filter(o => o.k === 'd'); for (const o of l) { const n = G.o.filter(q => q.e === 'pile').length; Object.assign(o, { e:'pile', p:null, n, ...casePile(n) }); } if (l.length) this.ev('bois', { x:P[0], z:P[1], n:l.length }); if (G.clous.some(c => c < 1) && G.o.filter(o => o.e === 'pile').length === N_BILLETS * 2) this.une('b4', 'Baptiste', 'Tout le bois est rentré. Il reste la toile.', 1); this.sale(); }
     if (m.a === 'toile' && !G.toile) { G.toile = 1; this.ev('toile'); this.une('t1', 'Gaspard', 'Je tiens la toile. Il faut deux clous sur chaque poteau. Lève le marteau, puis laisse-le tomber droit.', .6); this.sale(); }
     if (m.a === 'clou' && G.toile && G.clous[m.i] < 1) { const droit = m.q > .7; G.clous[m.i] = Math.min(1, G.clous[m.i] + (droit ? .34 : .10) * (m.tenu ? 1.5 : 1)); if (G.clous[m.i] > .97) G.clous[m.i] = 1; this.ev('clou', { i:m.i, droit }); if (!droit) this.une('t2', 'Gaspard', 'Trop court. Lève-le bien avant de frapper.', .3); if (G.clous.every(c => c === 1)) this.une('t3', 'Gaspard', 'Elle ne bougera plus. On dormira au sec.', .5); this.sale(); }
-    if (m.a === 'vote' && G.ph === 'soir' && !G.choix) { G.votes[id] = m.v; const J = this.joueurs(), v = J.map(j => G.votes[j.id]); if (v.every(Boolean)) { if (new Set(v).size === 1) { G.choix = m.v; this.attente = m.v === 'feu' ? 7.4 : 3.8; this.ev(m.v === 'feu' ? 'bois' : 'vapeur', { x:3.3, z:-1 }); this.dit('Gaspard', m.v === 'feu' ? 'Alors on le garde. À la grâce de Dieu.' : 'Bon. Serrez-vous sous les couvertures.', .5); if (m.v === 'feu') this.dit('Marcel', 'Une bûche à la fois. La fumée se voit de la vallée.', .9); } else this.dit('Gaspard', 'Vous n’êtes pas d’accord. Parlez-vous, on ne fera rien à moitié.', .3); } this.sale(); }
+    if (m.a === 'vote' && G.ph === 'soir' && !G.choix) { G.votes[id] = m.v; this.compte(); this.sale(); }
+    J.act(this, m, id, main, P);
+  }
+  /** Tout le monde a voté : d'accord, c'est fait ; sinon le chef du jour tranche, quelques secondes plus tard. */
+  compte(chef) {
+    const G = this.G, J_ = this.joueurs(), v = J_.map(j => G.votes[j.id]); if (!v.every(Boolean)) { this.desaccord = 0; return; }
+    let c = new Set(v).size === 1 ? v[0] : null;
+    if (!c && !chef) { if (!this.desaccord) { this.desaccord = 1; this.tranche = 6; const n = J_.find(j => j.id === G.c.chef)?.name; this.dit('Baptiste', n ? `Vous n’êtes pas d’accord. Parlez-vous. Sinon, c’est ${n} qui tranche : c’est le chef du jour.` : 'Vous n’êtes pas d’accord. Parlez-vous, on ne fera rien à moitié.', .3); } return; }
+    if (!c) c = G.votes[G.c.chef] || v[0];
+    this.desaccord = 0; G.choix = c; J.decide(this, c);
   }
   fend(o) { const G = this.G; G.o.splice(G.o.indexOf(o), 1); const k = G.o.filter(q => q.k === 'd').length / 2; [[-.52, .10, .5], [.02, .62, -.4]].forEach(([dx, dz, r], i) => G.o.push({ id:10 + o.id * 2 + i, k:'d', e:'sol', p:null, m:o.m, x:BILLOT.x + dx + (k % 2) * (i ? .28 : -.10), z:BILLOT.z + dz + (k >> 1) * (i ? .10 : -.24), r:r + k * .7 })); }
   pas(dt) {
-    const G = this.G; this.t += dt; if (G.ph === 'matin') return;
+    const G = this.G; this.t += dt; if (G.ph === 'matin' && G.j === 1) return;
     // la scie : une seule personne tire à la fois
     if (G.g && G.d && G.coupes < COUPES) {
       const npcB = G.g === PNJ ? 'g' : G.d === PNJ ? 'd' : null, sens = { g:-1, d:1 }, T = b => !!this.tire[G[b]]; if (npcB) { const s = sens[npcB], a = npcB === 'g' ? 'd' : 'g'; if (this.npcTire) { if (G.u * s > .97 || G.u * s > .60 && T(a)) { /* il rend la lame dès qu'on la reprend en fin de course */ this.npcTire = false; this.npc = 0; } } else if (G.u * s < -.80 && !T(a)) { this.npc += dt; if (this.npc > .10) this.npcTire = true; } else if (!T(a) && G.u * s < .9) { this.npc += dt; if (this.npc > .9) this.npcTire = true; } else this.npc = 0; this.tire[PNJ] = this.npcTire; }
       const a = T('g'), b = T('d'); this.lutte = a && b ? (this.lutte || 0) + dt : 0; const c = this.lutte > .14; if (c && !G.coince) { this.ev('coince'); if (npcB) this.une('s2', 'Paulo', 'Lâche, lâche ! Si on tire tous les deux, la lame se coince.'); } G.coince = c; 
-      if (a !== b) { const u = Math.max(-1, Math.min(1, G.u + (a ? -1 : 1) * dt * 2.7)), du = Math.abs(u - G.u); G.u = u; G.cp += du / 16; if (G.cp >= 1) { const i = G.coupes; G.cp = 0; G.coupes++; const f = (n, c) => G.o.push({ id:n, k:'b', e:'sol', p:null, m:0, x:CHUTES[c][0], z:CHUTES[c][1], r:.4 + n * 1.3 }); f(i, i); if (G.coupes === 1) this.une('s4', 'Paulo', 'Et d’une. Continue, on a le bon rythme.', .8); if (G.coupes === COUPES - 1) this.une('s5', 'Paulo', 'Encore une coupe, et on a nos cinq billets.', .8); if (G.coupes === COUPES) { f(N_BILLETS - 1, 4); this.une('s3', 'Paulo', 'On a nos cinq billets. Va les fendre, la hache est près de la table.', .6); } this.ev('tombe', { x:SCIE.x - 1, z:SCIE.z }); if (G.coupes === COUPES) { this.sort(G.g); if (G.d) this.sort(G.d); } this.sale(); } }
+      if (a !== b) { const u = Math.max(-1, Math.min(1, G.u + (a ? -1 : 1) * dt * 2.7 * (G.c.mult || 1))), du = Math.abs(u - G.u); G.u = u; G.cp += du / 16; if (G.cp >= 1) { const i = G.coupes; G.cp = 0; G.coupes++; const f = (n, c) => G.o.push({ id:n, k:'b', e:'sol', p:null, m:0, x:CHUTES[c][0], z:CHUTES[c][1], r:.4 + n * 1.3 }); f(i, i); if (G.coupes === 1) this.une('s4', 'Paulo', 'Et d’une. Continue, on a le bon rythme.', .8); if (G.coupes === COUPES - 1) this.une('s5', 'Paulo', 'Encore une coupe, et on a nos cinq billets.', .8); if (G.coupes === COUPES) { f(N_BILLETS - 1, 4); this.une('s3', 'Paulo', 'On a nos cinq billets. Va les fendre, la hache est près de la table.', .6); } this.ev('tombe', { x:SCIE.x - 1, z:SCIE.z }); if (G.coupes === COUPES) { this.sort(G.g); if (G.d) this.sort(G.d); } this.sale(); } }
     } else { this.npcTire = false; G.coince = false; }
+    if (this.desaccord && G.ph === 'soir' && !G.choix) { this.tranche -= dt; if (this.tranche < 0) { this.compte(true); this.sale(); } }
+    J.pas(this, dt);
+    if (G.j > 1) { if (this.der) { this.der = 0; this.diffuse({ t:'etat', G }); } return; }
     const D = G.o.filter(o => o.k === 'd'), rang = D.filter(o => o.e === 'pile').length;
     if (G.ph === 'travail' && G.coupes === COUPES && D.length >= 6) { this.pl = (this.pl || 0) + dt; if (this.pl > 2.5) { G.ph = 'pluie'; this.dit('Baptiste', 'La pluie ! Rentrez le bois, vite !', .8); this.dit('Baptiste', 'Mouillé, il fume, et la fumée se voit depuis la vallée.', 4); this.sale(); } }
     if (G.ph === 'travail') for (const j of this.joueurs()) { const p = this.positions(j.id), d = p && this.t > 24 ? Math.hypot(p[0] + .9, p[1] - .45) : 9; if (d < 2.6) { this.marc = (this.marc || 0) + dt; if (this.marc > 1) this.une('r1', 'Marcel', 'Le feu, c’est la vie, ici. Mais jamais trop de fumée.'); if (this.marc > 40) this.une('r2', 'Marcel', 'Rien sur la route. C’est bon.'); } }
@@ -44,7 +58,7 @@ export class Partie {
     if (G.ph === 'soir' && G.choix) { this.attente -= dt; if (this.attente < 0) { G.ph = 'aube'; this.attente = 28; G.issue = null; this.dit('Gaspard', 'Un moteur ! Tout le monde sous le toit !', 4.6); this.sale(); } }
     if (G.ph === 'aube' && !G.issue && this.attente < 14.4) { G.expose = this.joueurs().some(j => { const p = this.positions(j.id); return p && !sousToit(p[0], p[1]); }); const vu = G.choix === 'feu' && G.mouille >= SEUIL; G.issue = vu ? 'vu' : G.expose ? 'decouvert' : G.choix === 'eau' ? 'froid' : 'sauf'; {
       this.dit('Gaspard', { froid:'Il continue tout droit. Il n’y avait rien à voir.', vu:'Il fait demi-tour. Il a vu la fumée.', decouvert:'Il fait demi-tour. Il a vu quelqu’un.', sauf:'Il continue tout droit. Il n’a rien vu.' }[G.issue], 5.4); if (G.choix === 'eau') this.dit('Marcel', 'Je ne sens plus mes pieds. Personne n’a dormi.', 6); this.sale(); } }
-    if (G.ph === 'aube') { this.attente -= dt; if (this.attente < 0) { G.ph = 'fin'; this.sale(); } }
+    if (G.ph === 'aube') { this.attente -= dt; if (this.attente < 0) { J.lendemain(this); this.sale(); } }
     if (this.der) { this.der = 0; this.diffuse({ t:'etat', G }); }
   }
 }

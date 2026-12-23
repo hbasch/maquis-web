@@ -1,0 +1,19 @@
+// Les sons du convoi, fabriqués dans le navigateur : le sifflet à bille du guetteur, le moteur du camion, la charge.
+// Pas de fichier : ils partent du même contexte audio que le reste du jeu, et du même réglage de volume.
+import { lire } from '../menu.js';
+export function sons(son) {
+  let ac, sortie, mot = null; const prep = () => { ac ||= son.pret(); if (!ac) return null; if (!sortie) { sortie = ac.createGain(); sortie.connect(ac.destination); } sortie.gain.value = lire().v; return ac; };
+  const lieu = (n, p, ref = 3) => { if (!p) return n; const a = ac.createPanner(); a.panningModel = 'equalpower'; a.distanceModel = 'inverse'; a.refDistance = ref; a.rolloffFactor = .8; a.positionX.value = p[0]; a.positionY.value = p[1]; a.positionZ.value = p[2]; n.connect(a); return a; };
+  const bruit = s => { const b = ac.createBuffer(1, ac.sampleRate * s, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; };
+  return {
+    /** n = 1 : un coup long ; n = 2 : deux coups courts. Le trille de la bille module la hauteur. */
+    sifflet(n, p) { if (!prep()) return; const t0 = ac.currentTime + .02, coups = n === 1 ? [[0, 1.3]] : [[0, .16], [.28, .16]];
+      for (const [d, l] of coups) { const o = ac.createOscillator(), b = ac.createOscillator(), bg = ac.createGain(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = 2750; b.frequency.value = 27; bg.gain.value = 140; b.connect(bg); bg.connect(o.frequency); o.connect(g); g.gain.setValueAtTime(0, t0 + d); g.gain.linearRampToValueAtTime(.32, t0 + d + .025); g.gain.setValueAtTime(.32, t0 + d + l - .04); g.gain.linearRampToValueAtTime(0, t0 + d + l); lieu(g, p, 6).connect(sortie); o.start(t0 + d); b.start(t0 + d); o.stop(t0 + d + l + .05); b.stop(t0 + d + l + .05); } },
+    /** La charge : un coup sourd, puis le grondement qui roule dans la forêt. */
+    boum(p, dist) { if (!prep()) return; const t = ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = bruit(4); f.type = 'lowpass'; f.frequency.setValueAtTime(2600, t); f.frequency.exponentialRampToValueAtTime(180, t + 2.5); g.gain.setValueAtTime(1.4, t); g.gain.exponentialRampToValueAtTime(.001, t + 3.8); s.connect(f); f.connect(g);
+      const o = ac.createOscillator(), og = ac.createGain(); o.frequency.setValueAtTime(70, t); o.frequency.exponentialRampToValueAtTime(28, t + .9); og.gain.setValueAtTime(1.6, t); og.gain.exponentialRampToValueAtTime(.001, t + 1.2); o.connect(og); const m = ac.createGain(); m.gain.value = Math.min(1, 14 / Math.max(4, dist)); g.connect(m); og.connect(m); m.connect(sortie); s.start(t); o.start(t); o.stop(t + 1.3); },
+    /** Le moteur suit le camion ; null l'arrête. */
+    moteur(p, v = 0) { if (!p) { if (mot) { mot.g.gain.setTargetAtTime(0, ac.currentTime, .3); const m = mot; setTimeout(() => m.stop(), 1500); mot = null; } return; } if (!prep()) return;
+      if (!mot) { const g = ac.createGain(), f = ac.createBiquadFilter(), o1 = ac.createOscillator(), o2 = ac.createOscillator(), n = ac.createBufferSource(), ng = ac.createGain(); f.type = 'lowpass'; f.frequency.value = 520; o1.type = o2.type = 'sawtooth'; n.buffer = bruit(2); n.loop = true; ng.gain.value = .25; o1.connect(f); o2.connect(f); n.connect(ng); ng.connect(f); f.connect(g); g.gain.value = 0; const pa = lieu(g, p, 8); pa.connect(sortie); [o1, o2, n].forEach(x => x.start()); mot = { g, o1, o2, pa, stop:() => { [o1, o2, n].forEach(x => { try { x.stop(); } catch {} }); try { pa.disconnect(); } catch {} } }; }
+      const r = 34 + Math.abs(v) * 3.2; mot.o1.frequency.value = r; mot.o2.frequency.value = r * 1.5 + 1; mot.g.gain.setTargetAtTime(.5, ac.currentTime, .4); mot.pa.positionX.value = p[0]; mot.pa.positionY.value = p[1]; mot.pa.positionZ.value = p[2]; } };
+}
