@@ -55,7 +55,7 @@ function tire(p, id) {
   const G = p.G, V = G.cv, c = V.cam, d = nez(c) - CH.x; if (V.res) return;
   V.boum = { t:V.t }; p.ev('boum', { x:CH.x, z:CH.z });
   for (const j of p.joueurs()) { const q = p.positions(j.id); if (q && Math.hypot(q[0] - CH.x, q[1] - CH.z) < 7) V.blesses++; }
-  if (V.blesses) p.dit('Baptiste', 'Quelqu’un est resté trop près : blessé.', 1.5);
+  if (V.blesses) p.dit('Baptiste', 'Un des nôtres était trop près. Il est blessé.', 1.5);
   if (c.e === 'loin' || d < -30) return rate(p, 'Trop tôt : la route est vide. Le camion, s’il vient, fera demi-tour.', 'Raté : trop tôt');
   if (d < -4) { c.e = 'recule'; return rate(p, 'Trop tôt : le souffle devant les phares. Le camion recule et repart.', 'Raté : trop tôt'); }
   if (d > 7.5) return rate(p, 'Trop tard : le camion est passé.', 'Raté : trop tard');
@@ -95,7 +95,7 @@ export function pas(p, dt) {
     // le convoyeur revient, un pistolet à la main : le guetteur a le Lebel (partie du PRD v3 seulement)
     if (G.h) { const K = V.conv ||= { e:'loin', x:-16, t:0 };
       if (K.e === 'loin' && V.tp > 16) { K.e = 'revient'; K.t = 0; une('conv', 'Marcel', V.roles.Marcel === 'guetteur' ? 'Le chauffeur revient, un pistolet à la main ! Je le tiens au Lebel, continue.' : 'Le chauffeur revient, un pistolet à la main ! Guetteur : le Lebel, clic gauche.', 0); p.sale(); }
-      if (K.e === 'revient') { K.t += dt; K.x = -16 + K.t * .55; if (V.roles.Marcel === 'guetteur' && K.t > 7) tireLebel(p, 'Marcel'); if (K.x > CH.x - 6) { K.e = 'tire'; une('conv2', 'Baptiste', 'Il tire ! Tout le monde au repli, laissez le reste !', 0); V.blesses = 1; V.tp = Math.max(V.tp, PILLAGE - 4); p.sale(); } }
+      if (K.e === 'revient') { K.t += dt; K.x = -16 + K.t * .55; if (V.roles.Marcel === 'guetteur' && K.t > 7) tireLebel(p, 'Marcel'); if (K.x > CH.x - 6) { K.e = 'tire'; une('conv2', 'Baptiste', 'Il nous tire dessus ! Tout le monde en arrière, laissez le reste !', 0); V.blesses = 1; V.tp = Math.max(V.tp, PILLAGE - 4); p.sale(); } }
       T.tk2 = (T.tk2 || 0) + dt; if (K.e === 'revient' && T.tk2 > .5) { T.tk2 = 0; p.sale(); } }
     if (V.tp > PHARES) une('phares', 'Baptiste', 'Des phares au bout de la route. On décroche !', 0);
     if (V.tp > PILLAGE || !G.o.some(o => o.e === 'camion' || o.e === 'main' || o.e === 'deux' || o.e === 'attend')) fin(p, V.tp > PILLAGE ? 'Trop tard pour le reste : la patrouille arrive.' : 'Tout ce qui pouvait l’être est au repli.');

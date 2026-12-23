@@ -1,44 +1,614 @@
 [
-["b_ciel", "Baptiste", "Le ciel se charge. Avant ce soir, il faut mettre le bois à l’abri, et clouer la toile.", 0.5],
-["b_paulo", "Baptiste", "Va voir Paulo, au chevalet. Il a la scie. La toile est roulée devant l’abri.", 0.5],
-["p_tire", "Paulo", "Tire vers toi, puis laisse-moi ramener la lame. Chacun son tour.", 0.5],
-["b_leve", "Baptiste", "Lève bien la hache, et laisse-la tomber.", 0.5],
-["b_haut", "Baptiste", "Plus haut ! Laisse la hache monter jusqu’au bout avant de frapper.", 0.65],
-["b_voila", "Baptiste", "Voilà. C’est comme ça qu’on fend.", 0.5],
-["g_tiens", "Gaspard", "Je tiens la toile. Il faut deux clous sur chaque poteau. Lève le marteau, puis laisse-le tomber droit.", 0.5],
-["g_court", "Gaspard", "Trop court. Lève-le bien avant de frapper.", 0.5],
-["g_bouge", "Gaspard", "Elle ne bougera plus. On dormira au sec.", 0.5],
-["g_garde", "Gaspard", "Alors on le garde. À la grâce de Dieu.", 0.5],
-["g_serrez", "Gaspard", "Bon. Serrez-vous sous les couvertures.", 0.5],
-["g_accord", "Gaspard", "Vous n’êtes pas d’accord. Parlez-vous, on ne fera rien à moitié.", 0.55],
-["p_lache", "Paulo", "Lâche, lâche ! Si on tire tous les deux, la lame se coince.", 0.7],
-["p_rythme", "Paulo", "Et d’une. Continue, on a le bon rythme.", 0.5],
-["p_encore", "Paulo", "Encore une coupe, et on a nos cinq billets.", 0.5],
-["p_cinq", "Paulo", "On a nos cinq billets. Va les fendre, la hache est près de la table.", 0.5],
-["b_pluie", "Baptiste", "La pluie ! Rentrez le bois, vite !", 0.75],
-["b_fume", "Baptiste", "Mouillé, il fume, et la fumée se voit depuis la vallée.", 0.6],
-["b_rentre", "Baptiste", "Tout le bois est rentré. Il reste la toile.", 0.5],
-["b_m1", "Baptiste", "Il y a une bûche mouillée dans le tas. Le reste est bien sec.", 0.5],
-["b_m2", "Baptiste", "Il y a deux bûches mouillées dans le tas. Le reste est bien sec.", 0.5],
-["b_m3", "Baptiste", "Il y a trois bûches mouillées dans le tas.", 0.5],
-["b_m4", "Baptiste", "Il y a quatre bûches trempées dans le tas.", 0.5],
-["b_m5", "Baptiste", "La moitié du bois a pris l’eau.", 0.55],
-["b_m6", "Baptiste", "Presque tout le bois a pris l’eau. Il va fumer.", 0.55],
-["b_sec", "Baptiste", "Toutes les bûches sont sèches. Vous avez bien travaillé.", 0.5],
-["g_avion", "Gaspard", "Un avion passe tous les matins au-dessus de la forêt. Il cherche de la fumée.", 0.5],
-["b_choix", "Baptiste", "Sans feu, on va geler. Alors, on le garde ou on l’éteint ?", 0.55],
-["g_moteur", "Gaspard", "Un moteur ! Tout le monde sous le toit !", 0.75],
-["g_droit", "Gaspard", "Il continue tout droit. Il n’y avait rien à voir.", 0.5],
-["g_fumee", "Gaspard", "Il fait demi-tour. Il a vu la fumée.", 0.6],
-["g_vu", "Gaspard", "Il fait demi-tour. Il a vu quelqu’un.", 0.6],
-["g_rien", "Gaspard", "Il continue tout droit. Il n’a rien vu.", 0.5],
-["m_pieds", "Marcel", "Je ne sens plus mes pieds. Personne n’a dormi.", 0.5],
-["b_scier", "Baptiste", "Il faut finir de couper le bois. Va voir Paulo, au chevalet.", 0.5],
-["b_billot", "Baptiste", "Il reste du bois à fendre. Prends la hache, à côté de la table.", 0.5],
-["b_dehors", "Baptiste", "Il reste des bûches dehors. Porte-les sous le toit de l’abri.", 0.5],
-["b_toile", "Baptiste", "La toile est encore roulée devant l’abri.", 0.5],
-["b_clous", "Baptiste", "Il manque encore des clous. La toile bat au vent.", 0.5],
-["marcel_routine_feu", "Marcel", "Le feu, c’est la vie, ici. Mais jamais trop de fumée.", 0.5],
-["marcel_routine_route", "Marcel", "Rien sur la route. C’est bon.", 0.5],
-["marcel_routine_buche", "Marcel", "Une bûche à la fois. La fumée se voit de la vallée.", 0.5]
+ [
+  "b_ciel",
+  "Baptiste",
+  "Le ciel se charge. Avant ce soir, il faut mettre le bois à l’abri, et clouer la toile.",
+  0.5
+ ],
+ [
+  "b_paulo",
+  "Baptiste",
+  "Va voir Paulo, au chevalet. Il a la scie. La toile est roulée devant l’abri.",
+  0.5
+ ],
+ [
+  "p_tire",
+  "Paulo",
+  "Tire vers toi, puis laisse-moi ramener la lame. Chacun son tour.",
+  0.5
+ ],
+ [
+  "b_leve",
+  "Baptiste",
+  "Lève bien la hache, et laisse-la tomber.",
+  0.5
+ ],
+ [
+  "b_haut",
+  "Baptiste",
+  "Plus haut ! Laisse la hache monter jusqu’au bout avant de frapper.",
+  0.65
+ ],
+ [
+  "b_voila",
+  "Baptiste",
+  "Voilà. C’est comme ça qu’on fend.",
+  0.5
+ ],
+ [
+  "g_tiens",
+  "Gaspard",
+  "Je tiens la toile. Il faut deux clous sur chaque poteau. Lève le marteau, puis laisse-le tomber droit.",
+  0.5
+ ],
+ [
+  "g_court",
+  "Gaspard",
+  "Trop court. Lève-le bien avant de frapper.",
+  0.5
+ ],
+ [
+  "g_bouge",
+  "Gaspard",
+  "Elle ne bougera plus. On dormira au sec.",
+  0.5
+ ],
+ [
+  "g_garde",
+  "Gaspard",
+  "Alors on le garde. À la grâce de Dieu.",
+  0.5
+ ],
+ [
+  "g_serrez",
+  "Gaspard",
+  "Bon. Serrez-vous sous les couvertures.",
+  0.5
+ ],
+ [
+  "g_accord",
+  "Gaspard",
+  "Vous n’êtes pas d’accord. Parlez-vous, on ne fera rien à moitié.",
+  0.55
+ ],
+ [
+  "p_lache",
+  "Paulo",
+  "Lâche, lâche ! Si on tire tous les deux, la lame se coince.",
+  0.7
+ ],
+ [
+  "p_rythme",
+  "Paulo",
+  "Et d’une. Continue, on a le bon rythme.",
+  0.5
+ ],
+ [
+  "p_encore",
+  "Paulo",
+  "Encore une coupe, et on a nos cinq billets.",
+  0.5
+ ],
+ [
+  "p_cinq",
+  "Paulo",
+  "On a nos cinq billets. Va les fendre, la hache est près de la table.",
+  0.5
+ ],
+ [
+  "b_pluie",
+  "Baptiste",
+  "La pluie ! Rentrez le bois, vite !",
+  0.75
+ ],
+ [
+  "b_fume",
+  "Baptiste",
+  "Mouillé, il fume, et la fumée se voit depuis la vallée.",
+  0.6
+ ],
+ [
+  "b_rentre",
+  "Baptiste",
+  "Tout le bois est rentré. Il reste la toile.",
+  0.5
+ ],
+ [
+  "b_m1",
+  "Baptiste",
+  "Il y a une bûche mouillée dans le tas. Le reste est bien sec.",
+  0.5
+ ],
+ [
+  "b_m2",
+  "Baptiste",
+  "Il y a deux bûches mouillées dans le tas. Le reste est bien sec.",
+  0.5
+ ],
+ [
+  "b_m3",
+  "Baptiste",
+  "Il y a trois bûches mouillées dans le tas.",
+  0.5
+ ],
+ [
+  "b_m4",
+  "Baptiste",
+  "Il y a quatre bûches trempées dans le tas.",
+  0.5
+ ],
+ [
+  "b_m5",
+  "Baptiste",
+  "La moitié du bois a pris l’eau.",
+  0.55
+ ],
+ [
+  "b_m6",
+  "Baptiste",
+  "Presque tout le bois a pris l’eau. Il va fumer.",
+  0.55
+ ],
+ [
+  "b_sec",
+  "Baptiste",
+  "Toutes les bûches sont sèches. Vous avez bien travaillé.",
+  0.5
+ ],
+ [
+  "g_avion",
+  "Gaspard",
+  "Un avion passe tous les matins au-dessus de la forêt. Il cherche de la fumée.",
+  0.5
+ ],
+ [
+  "b_choix",
+  "Baptiste",
+  "Sans feu, on va geler. Alors, on le garde ou on l’éteint ?",
+  0.55
+ ],
+ [
+  "g_moteur",
+  "Gaspard",
+  "Un moteur ! Tout le monde sous le toit !",
+  0.75
+ ],
+ [
+  "g_droit",
+  "Gaspard",
+  "Il continue tout droit. Il n’y avait rien à voir.",
+  0.5
+ ],
+ [
+  "g_fumee",
+  "Gaspard",
+  "Il fait demi-tour. Il a vu la fumée.",
+  0.6
+ ],
+ [
+  "g_vu",
+  "Gaspard",
+  "Il fait demi-tour. Il a vu quelqu’un.",
+  0.6
+ ],
+ [
+  "g_rien",
+  "Gaspard",
+  "Il continue tout droit. Il n’a rien vu.",
+  0.5
+ ],
+ [
+  "m_pieds",
+  "Marcel",
+  "Je ne sens plus mes pieds. Personne n’a dormi.",
+  0.5
+ ],
+ [
+  "b_scier",
+  "Baptiste",
+  "Il faut finir de couper le bois. Va voir Paulo, au chevalet.",
+  0.5
+ ],
+ [
+  "b_billot",
+  "Baptiste",
+  "Il reste du bois à fendre. Prends la hache, à côté de la table.",
+  0.5
+ ],
+ [
+  "b_dehors",
+  "Baptiste",
+  "Il reste des bûches dehors. Porte-les sous le toit de l’abri.",
+  0.5
+ ],
+ [
+  "b_toile",
+  "Baptiste",
+  "La toile est encore roulée devant l’abri.",
+  0.5
+ ],
+ [
+  "b_clous",
+  "Baptiste",
+  "Il manque encore des clous. La toile bat au vent.",
+  0.5
+ ],
+ [
+  "marcel_routine_feu",
+  "Marcel",
+  "Le feu, c’est la vie, ici. Mais jamais trop de fumée.",
+  0.5
+ ],
+ [
+  "marcel_routine_route",
+  "Marcel",
+  "Rien sur la route. C’est bon.",
+  0.5
+ ],
+ [
+  "marcel_routine_buche",
+  "Marcel",
+  "Une bûche à la fois. La fumée se voit de la vallée.",
+  0.5
+ ],
+ [
+  "v3_00",
+  "Baptiste",
+  "Du pain de chez toi ? Garde-le pour ce soir. On le partagera.",
+  0.5
+ ],
+ [
+  "v3_01",
+  "Baptiste",
+  "Deux coups courts : à couvert ! L’avion. Étouffez le feu, et collez-vous à un tronc. Plus un geste.",
+  0.5
+ ],
+ [
+  "v3_02",
+  "Baptiste",
+  "Il passe tous les jours. Il cherche la fumée, et ce qui bouge.",
+  0.5
+ ],
+ [
+  "v3_03",
+  "Baptiste",
+  "Je l’étouffe. La prochaine fois, c’est à vous.",
+  0.5
+ ],
+ [
+  "v3_04",
+  "Baptiste",
+  "Il est passé. Il n’a rien vu : cette fois, je vous ai couverts.",
+  0.5
+ ],
+ [
+  "v3_05",
+  "Baptiste",
+  "Venez voir. Le fusil du camp : un Lebel de l’autre guerre, et cinq cartouches. Pas une de plus.",
+  0.5
+ ],
+ [
+  "v3_06",
+  "Marcel",
+  "Je ne sens plus mes doigts. Personne n’a pris de chandail ?",
+  0.5
+ ],
+ [
+  "v3_07",
+  "Marcel",
+  "Sans feu, heureusement qu’il y avait ton chandail. On se l’est passé toute la nuit.",
+  0.5
+ ],
+ [
+  "v3_08",
+  "Baptiste",
+  "À l’aube, un camion de chaussures passe sur la route forestière. On y sera avant lui.",
+  0.5
+ ],
+ [
+  "v3_09",
+  "Baptiste",
+  "Pas une paire. On fera avec nos semelles de carton.",
+  0.5
+ ],
+ [
+  "v3_10",
+  "Baptiste",
+  "Quatre feux dans la clairière, en L, comme sur le croquis. Le bois est au bord du camp. On ne les allume qu’au bruit du moteur.",
+  0.5
+ ],
+ [
+  "v3_11",
+  "Marcel",
+  "Celui-là, je l’ai monté.",
+  0.5
+ ],
+ [
+  "v3_12",
+  "Marcel",
+  "La nuit. On attend. Écoutez.",
+  0.5
+ ],
+ [
+  "v3_13",
+  "Baptiste",
+  "Un moteur… Ce n’est pas le leur. Allumez les feux !",
+  0.5
+ ],
+ [
+  "v3_14",
+  "Marcel",
+  "Je m’occupe des feux. Toi, la lampe !",
+  0.5
+ ],
+ [
+  "v3_15",
+  "Marcel",
+  "Trop tard, il n’a pas eu le signal. Il fait un tour de plus… on l’entend jusqu’à la vallée.",
+  0.5
+ ],
+ [
+  "v3_16",
+  "Baptiste",
+  "Les voilà ! Trois containers. À deux par container : ils pèsent le poids d’un homme et demi.",
+  0.5
+ ],
+ [
+  "v3_17",
+  "Baptiste",
+  "Des moteurs dans la vallée. Ils ont vu les feux. Ils montent.",
+  0.5
+ ],
+ [
+  "v3_18",
+  "Baptiste",
+  "Ta photo aussi, avec les papiers. Il y a l’adresse au dos.",
+  0.5
+ ],
+ [
+  "v3_19",
+  "Baptiste",
+  "L’un tient le sentier avec la Sten. L’autre brûle les papiers et fait partir les camarades. Le blessé partira le dernier, à deux.",
+  0.5
+ ],
+ [
+  "v3_20",
+  "Baptiste",
+  "Marcel tient le sentier. Toi : les papiers au feu, et fais partir les camarades. Le blessé, on le portera à deux. Puis un long coup de sifflet, et Marcel décroche.",
+  0.5
+ ],
+ [
+  "v3_21",
+  "Baptiste",
+  "Tout le monde est en route. Un long coup de sifflet, et ceux du sentier décrochent.",
+  0.5
+ ],
+ [
+  "v3_22",
+  "Baptiste",
+  "Ils sont à mi-pente. Faites vite.",
+  0.5
+ ],
+ [
+  "v3_23",
+  "Marcel",
+  "Je les vois entre les arbres ! Il faut partir, maintenant !",
+  0.5
+ ],
+ [
+  "v3_24",
+  "Marcel",
+  "Enrayée ! Tape sous le chargeur, et réarme.",
+  0.5
+ ],
+ [
+  "v3_25",
+  "Baptiste",
+  "Tout le monde est parti. On ne se retourne pas.",
+  0.5
+ ],
+ [
+  "v3_26",
+  "Baptiste",
+  "Ils sont dans le camp. Ceux qui restent, on ne peut plus rien pour eux.",
+  0.5
+ ],
+ [
+  "v3_27",
+  "Marcel",
+  "Je prends l’autre bout.",
+  0.5
+ ],
+ [
+  "v3_28",
+  "Baptiste",
+  "Un. Sous la toile.",
+  0.5
+ ],
+ [
+  "v3_29",
+  "Baptiste",
+  "Trois. Tout est là.",
+  0.5
+ ],
+ [
+  "v3_30",
+  "Baptiste",
+  "La crosse au creux de l’épaule. La joue contre le bois.",
+  0.5
+ ],
+ [
+  "v3_31",
+  "Baptiste",
+  "Lève, tire, pousse, rabats. Voilà. Maintenant tu sais le charger. Repose-le.",
+  0.5
+ ],
+ [
+  "v3_32",
+  "Baptiste",
+  "On garde les cartouches pour le jour où il le faudra.",
+  0.5
+ ],
+ [
+  "v3_33",
+  "Marcel",
+  "Ça, c’est des souliers. Des clous dessous, du cuir épais.",
+  0.5
+ ],
+ [
+  "v3_34",
+  "Baptiste",
+  "Trop lourd seul : il faut quelqu’un à l’autre bout.",
+  0.5
+ ],
+ [
+  "v3_35",
+  "Baptiste",
+  "K. Il a vu : il bat des ailes.",
+  0.5
+ ],
+ [
+  "v3_36",
+  "Marcel",
+  "Ce n’est pas la lettre ! Il tourne… Recommence : trait, point, trait.",
+  0.5
+ ],
+ [
+  "v3_37",
+  "Marcel",
+  "J’en remplis un aussi. Trente-deux cartouches, une à une.",
+  0.5
+ ],
+ [
+  "v3_38",
+  "Baptiste",
+  "Elle est armée. Le cran de sûreté : la culasse dans l’encoche. Ça tire par rafales, garde le doigt court.",
+  0.5
+ ],
+ [
+  "v3_39",
+  "Baptiste",
+  "On n’a le temps de remplir que deux chargeurs chacun. Puis on éteint tout, et on roule la soie.",
+  0.5
+ ],
+ [
+  "v3_40",
+  "Baptiste",
+  "Les noms, les adresses : plus rien.",
+  0.5
+ ],
+ [
+  "v3_41",
+  "Baptiste",
+  "Je passe devant. Suivez le ruisseau.",
+  0.5
+ ],
+ [
+  "v3_42",
+  "Paulo",
+  "J’y vais. On se retrouve en haut.",
+  0.5
+ ],
+ [
+  "v3_43",
+  "Marcel",
+  "Seul, tu es le chef et le poseur. Je guette au rocher, et je siffle pour toi.",
+  0.5
+ ],
+ [
+  "v3_44",
+  "Baptiste",
+  "Les rôles sont donnés. Sur la route : le poseur met la charge au fanion rouge, le guetteur est au rocher, la manette est derrière le gros rocher.",
+  0.5
+ ],
+ [
+  "v3_45",
+  "Marcel",
+  "Doucement : la terre se tasse. Attends un instant.",
+  0.5
+ ],
+ [
+  "v3_46",
+  "Marcel",
+  "J’arrive, je prends l’autre bout.",
+  0.5
+ ],
+ [
+  "v3_47",
+  "Baptiste",
+  "Trop lourd seul : il faut un camarade à l’autre bout.",
+  0.5
+ ],
+ [
+  "v3_48",
+  "Marcel",
+  "Je l’ai fait courir. Une cartouche de moins.",
+  0.5
+ ],
+ [
+  "v3_50",
+  "Baptiste",
+  "Un des nôtres était trop près. Il est blessé.",
+  0.5
+ ],
+ [
+  "v3_51",
+  "Baptiste",
+  "Seul l’arrière a sauté : la moitié du chargement brûle déjà. Le chauffeur s’enfuit. Vite !",
+  0.5
+ ],
+ [
+  "v3_52",
+  "Baptiste",
+  "Le camion est couché dans le fossé. Le chauffeur s’enfuit dans les bois : il va donner l’alerte. Vite, aux caisses !",
+  0.5
+ ],
+ [
+  "v3_53",
+  "Marcel",
+  "Tout au point de repli, derrière les arbres. Petite caisse seul, grosse caisse à deux.",
+  0.5
+ ],
+ [
+  "v3_54",
+  "Baptiste",
+  "Repérés : ils savent maintenant qu’un groupe se cache dans la forêt.",
+  0.5
+ ],
+ [
+  "v3_55",
+  "Baptiste",
+  "Tout est en place. On attend. Silence.",
+  0.5
+ ],
+ [
+  "v3_56",
+  "Baptiste",
+  "Toujours rien. Il devrait déjà être là. On reste.",
+  0.5
+ ],
+ [
+  "v3_57",
+  "Marcel",
+  "Un moteur, loin, dans la vallée. À vos places.",
+  0.5
+ ],
+ [
+  "v3_58",
+  "Marcel",
+  "Le chauffeur revient, un pistolet à la main ! Je le tiens au Lebel, continue.",
+  0.5
+ ],
+ [
+  "v3_59",
+  "Baptiste",
+  "Il nous tire dessus ! Tout le monde en arrière, laissez le reste !",
+  0.5
+ ],
+ [
+  "v3_60",
+  "Baptiste",
+  "Des phares au bout de la route. On décroche !",
+  0.5
+ ]
 ]
