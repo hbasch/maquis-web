@@ -5,6 +5,8 @@ import { Peer } from 'peerjs';
 
 const PREFIX = 'maquis-vercors-1943-';
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+// Essais : ?peer=hote:port pour passer par un serveur PeerJS local au lieu du serveur public.
+const LOCAL = (() => { try { const q = new URLSearchParams(location.search).get('peer'); if (!q) return {}; const [host, port] = q.split(':'); return { host, port: +port, path: '/', secure: false }; } catch { return {}; } })();
 
 export function createNet({ params }) {
   const listeners = new Map();
@@ -49,7 +51,7 @@ export function createNet({ params }) {
       self.code = makeCode();
       players.set(self.id, { id: self.id, name, pos: null });
       return new Promise((resolve) => {
-        try { peer = new Peer(PREFIX + self.code, { debug: 1 }); } catch (e) { self.status = 'seul (réseau indisponible)'; resolve(null); return; }
+        try { peer = new Peer(PREFIX + self.code, { debug: 1, ...LOCAL }); } catch (e) { self.status = 'seul (réseau indisponible)'; resolve(null); return; }
         const fail = setTimeout(() => { self.status = 'seul (réseau indisponible)'; resolve(null); }, 9000);
         peer.on('open', () => {
           clearTimeout(fail);
@@ -76,7 +78,7 @@ export function createNet({ params }) {
       self.name = name; self.host = false;
       self.code = code.toUpperCase().trim();
       return new Promise((resolve, reject) => {
-        peer = new Peer(undefined, { debug: 1 });
+        peer = new Peer(undefined, { debug: 1, ...LOCAL });
         const fail = setTimeout(() => reject(new Error('Pas de réponse de la partie ' + self.code)), 12000);
         peer.on('error', (err) => { clearTimeout(fail); reject(new Error(err.type === 'peer-unavailable' ? `Aucune partie « ${self.code} »` : err.message)); });
         peer.on('open', (id) => {

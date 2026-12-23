@@ -1,0 +1,112 @@
+// Le convoi à l'écran : la route en forêt, le camion, la charge, le sifflet, l'explosion et les caisses.
+// Le décor du camp est caché le temps de la mission ; tout ce qui est construit ici passe par decor.js (remplaçable).
+import * as THREE from 'three';
+import * as R from './regles.js';
+import * as D from './decor.js';
+import { sons } from './sons.js';
+const $ = i => document.getElementById(i), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lis = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const nom = r => r.split('+').map(q => R.ROLES[q].toLowerCase()).join(' et ');
+
+export class Convoi {
+  constructor(j, jours) { this.j = j; this.jr = jours; this.on = false; this.cx = R.DEPART; this.fx = []; this.s = sons(j.son); }
+  get G() { return this.j.G; }
+  get V() { return this.j.G.cv; }
+  // ---------- entrer dans la mission, en sortir
+  installe() {
+    const j = this.j, S = j.S, plan = j.plan; if (this.on) return; this.on = true;
+    if (!this.monde) this.monde = D.monde(S, plan, j.haut);
+    this.garde = { h:plan.h, hg:plan.hg }; plan.h = this.monde.h; plan.hg = this.monde.hg;
+    const garder = new Set([S.sun, S.sun.target, S.hemi, S.feu, S.lampe, S.ciel, ...Object.values(j.hommes.h).map(h => h.g), j.avion, this.monde.g]);
+    this.caches = S.sc.children.filter(o => !garder.has(o) && o.visible); for (const o of this.caches) o.visible = false; if (!this.monde.g.parent) S.sc.add(this.monde.g); this.monde.g.visible = true;
+    this.obs0 = [j.obs, j.murs]; j.obs = this.monde.obs; j.murs = this.monde.murs; S.feuK = 0; j.feuK = 0; j.AMP.value = 0; j.TUY.value = 0;
+    j.regler('matin'); j.jk = 0; j.G_wet = 0;
+    const i = j.perso === 'Weygand' ? 0 : 1; j.c.poser(...R.ARRIVEE[i], 2.6); j.cy = j.c.ry; j.cp = .08; if (j.autre()) j.C[j.lui].poser(...R.ARRIVEE[1 - i], 2.6);
+    j.C.Marcel.geste = null; j.C.Marcel.poser(...R.ARRIVEE[2], 2.6); this.cx = R.DEPART; this.boum = null; this.feu = null; this.fini = false; this.fx.forEach(f => f.fin?.()); this.fx = []; this.camion = this.camion || D.camion(S); S.sc.add(this.camion); this.camion.visible = false;
+    this.ui(true);
+  }
+  desinstalle() {
+    const j = this.j, S = j.S; if (!this.on) return; this.on = false; j.plan.h = this.garde.h; j.plan.hg = this.garde.hg; for (const o of this.caches) o.visible = true; this.monde.g.visible = false; this.camion.visible = false; [j.obs, j.murs] = this.obs0; S.feuK = 1; this.s.moteur(null); this.fx.forEach(f => f.fin?.()); this.fx = []; this.ui(false);
+  }
+  // ---------- le choix des rôles : un carton à l'écran, touches 1 à 3
+  ui(o) {
+    let e = this.e; if (!e) { e = this.e = document.createElement('div'); e.id = 'roles'; e.style.cssText = 'position:fixed;left:50%;top:18%;transform:translateX(-50%);max-width:560px;padding:18px 24px;background:rgba(20,16,14,.72);color:#fff1d2;font:inherit;line-height:1.35;border-radius:6px;pointer-events:none;text-align:left'; document.body.append(e); }
+    e.hidden = !o;
+  }
+  touche(code) {
+    const V = this.V; if (!this.on || !V) return false;
+    if (V.ph === 'plan' && /Digit[123]|Numpad[123]/.test(code)) { this.j.envoie({ a:'role', r:['chef', 'poseur', 'guetteur'][+code.slice(-1) - 1] }); return true; }
+    if (code === 'KeyT' && (V.roles[this.j.net.self.id] || '').includes('guetteur')) { this.j.envoie({ a:'siffle' }); return true; }
+    return false;
+  }
+  role() { return this.V?.roles[this.j.net.self.id] || ''; }
+  // ---------- ce qu'on peut faire, à portée
+  cibles(add, main) {
+    const j = this.j, V = this.V, r = this.role(); if (!V) return;
+    if (r.includes('poseur') && V.charge < 3 && V.ph !== 'pillage' && V.ph !== 'bilan') add([R.CH.x, R.CH.z - 1.1], 2.2, ['Creuser le trou', 'Poser la charge', 'Recouvrir de terre'][V.charge], () => j.fais('prend', [R.CH.x, R.CH.z], 1.0, { a:'charge' }));
+    if (r.includes('poseur') && V.fil && (V.ph === 'place' || V.ph === 'passage')) add(R.MANETTE, 1.8, 'Abaisser la manette', () => j.envoie({ a:'manette' }));
+    if (V.ph === 'pillage') { if (!main.length) for (const o of this.G.o) if (['camion', 'sol', 'attend'].includes(o.e) && !(o.e === 'attend' && o.p === j.net.self.id)) add([o.x, o.z], 1.8, o.e === 'attend' ? 'Prendre l’autre bout' : o.gros ? 'Prendre la grosse caisse' : 'Prendre la caisse', () => j.envoie({ a:'saisir', id:o.id }));
+      if (r.includes('chef') && !main.length) add(R.REPLI, 3, 'Siffler le décrochage', () => j.envoie({ a:'decroche' })); }
+  }
+  // ---------- le but du moment, selon son rôle
+  but(main) {
+    const j = this.j, V = this.V, r = this.role(), c = j.c, lieu = (x, z, n, h = 1.1, e = '') => ({ x, z, n, h, e }), pres = (p, d) => Math.hypot(c.x - p[0], c.z - p[1]) < d; if (!V || this.jr.seq) return null;
+    if (V.ph === 'plan') return { t:'Choisis ton rôle', s:'Touches 1, 2 ou 3. Un rôle par personne.' };
+    if (V.ph === 'bilan') return null;
+    if (V.ph === 'pillage') {
+      const att = this.G.o.find(o => o.e === 'attend' && o.p !== j.net.self.id), mien = this.G.o.find(o => o.e === 'attend' && o.p === j.net.self.id);
+      if (mien) return { t:V.solo ? 'Marcel arrive' : 'Attends un camarade', s:'Trop lourd seul : il faut quelqu’un à l’autre bout.' };
+      if (main.length || this.G.o.some(o => o.e === 'deux' && (o.p === j.net.self.id || o.p2 === j.net.self.id))) return { t:'Porte la caisse au repli', s:'Derrière les arbres, à l’écart de la route.', p:[V.ramene, V.total - V.brule], l:[lieu(...R.REPLI, 'Le repli', 1.2)] };
+      if (att) return { t:`Aide ${j.autre()?.name || 'ton camarade'}`, s:'Prends l’autre bout de la grosse caisse.', l:[lieu(att.x, att.z, 'L’autre bout', .8)], urgent:1 };
+      const q = this.G.o.filter(o => o.e === 'camion' || o.e === 'sol').sort((a, b) => Math.hypot(a.x - c.x, a.z - c.z) - Math.hypot(b.x - c.x, b.z - c.z))[0];
+      return q ? { t:'Prends les caisses au camion', s:r.includes('chef') ? 'Le feu gagne. Quand il faut partir : E au repli, les mains vides.' : 'Le feu gagne : une caisse brûle toutes les vingt secondes.', p:[V.ramene, V.total - V.brule], l:[lieu(q.x, q.z, q.gros ? 'Grosse caisse (à deux)' : 'Caisse', .7)] } : { t:'On décroche', s:'Tout le monde au repli.', l:[lieu(...R.REPLI, 'Le repli', 1.2)] };
+    }
+    if (r.includes('poseur')) {
+      if (V.charge < 3) return { t:'Pose la charge au fanion rouge', s:'E trois fois, sans te presser : creuser, poser, recouvrir.', p:[V.charge, 3], l:[lieu(R.CH.x, R.CH.z, 'Le fanion', 1.1)] };
+      if (!pres(R.MANETTE, 1.8)) return { t:'Va à la manette', s:'Derrière le gros rocher. Le fil s’est déroulé jusque-là.', l:[lieu(...R.MANETTE, 'La manette', .8)] };
+      if (V.sif >= 2) return { t:'Maintenant ! E', s:'Deux coups courts : abaisse la manette.', urgent:1 };
+      return { t:V.sif ? 'Le camion arrive' : 'Attends le signal', s:V.sif ? 'Attends les deux coups courts, puis E.' : 'Tu ne vois pas la route. Un long coup de sifflet : le camion. Deux courts : maintenant.' };
+    }
+    if (r.includes('guetteur')) {
+      if (!pres(R.ROCHER, 2.5)) return { t:'Va au rocher', s:'De là, tu vois venir le camion. Reste hors de la route.', l:[lieu(...R.ROCHER, 'Le rocher du guetteur', 1.4)] };
+      return { t:V.sif === 0 ? 'Guette le camion' : V.sif === 1 ? 'Siffle quand son nez touche le fanion' : 'C’est au poseur', s:V.sif === 0 ? 'Quand tu le vois au bout de la route : T, un coup long.' : V.sif === 1 ? 'T encore : deux coups courts, « maintenant ».' : 'Reste caché.' };
+    }
+    if (V.charge < 3) return { t:'Garde la route', s:`${V.solo ? 'Pose la charge' : 'Le poseur pose la charge'}. Personne sur la route quand le camion arrive.`, l:[lieu(...R.REPLI, 'Le repli', 1.2)] };
+    return { t:'Hors de la route', s:'Après le coup, c’est toi qui siffles le décrochage, au repli.', l:pres(R.REPLI, 4) ? [] : [lieu(...R.REPLI, 'Le repli', 1.2)] };
+  }
+  lignes() { const V = this.V; if (!V) return []; return [[`Ton rôle : ${this.role() ? nom(this.role()) : 'à choisir (1 à 3)'}`, !!this.role()], [`La charge : ${V.charge} sur 3`, V.charge >= 3], ['Le camion : ' + (V.res || (V.ph === 'pillage' ? 'au fossé' : V.cam.e === 'roule' ? 'il arrive' : 'pas encore')), !!V.res && !V.res.startsWith('Raté')], ...(V.ph === 'pillage' || V.ph === 'bilan' ? [[`Caisses au repli : ${V.ramene} sur ${V.total - V.brule}`, false]] : [])]; }
+  // ---------- les hommes : Marcel guette ou aide, les autres sont restés au camp
+  vis() { if (!this.on) return; for (const [n, c] of Object.entries(this.j.C)) if (!c.h.joueur && n !== 'Marcel') c.h.g.visible = false; }
+  pnj(dt) {
+    const j = this.j, V = this.V, M = j.C.Marcel; if (!V || !this.on) return; let but = V.roles.Marcel === 'guetteur' ? R.ROCHER : R.REPLI, ry = V.roles.Marcel === 'guetteur' ? -1.6 : 2.6;
+    const q = this.G.o.find(o => o.p2 === 'Marcel' || o.e === 'attend' && V.solo); if (q) { const p = j.c, s = Math.sin(p.ry), c = Math.cos(p.ry); but = q.e === 'deux' ? [q.x - s * .7, q.z - c * .7] : [q.x - .6, q.z]; ry = p.ry; }
+    this.va(M, but, dt, ry, q && q.e === 'deux' ? 2.6 : 2.2);
+  }
+  va(c, but, dt, ry, vm = 1.4) { const dx = but[0] - c.x, dz = but[1] - c.z, d = Math.hypot(dx, dz); if (d < .15) { c.v *= .8; c.tourne(ry, dt, 5); return; } c.tourne(Math.atan2(dx, dz), dt, 6); c.v += (Math.min(vm, d * 1.5) - c.v) * Math.min(1, dt * 5); c.x += Math.sin(c.ry) * Math.min(d, c.v * dt); c.z += Math.cos(c.ry) * Math.min(d, c.v * dt); }
+  // ---------- à chaque image : le camion, la charge, le fil, l'explosion, le carton des rôles
+  pas(dt) {
+    const j = this.j, V = this.V, G = this.G; if (!this.on || !V) return; const m = this.monde, h = j.haut;
+    // le carton des rôles
+    if (V.ph === 'plan') { const pris = V.roles, ids = Object.fromEntries(Object.entries(pris).map(([k, r]) => [r, k])), moi = j.net.self.id, a = j.autre();
+      const k = JSON.stringify(pris); if (k !== this.kr) { this.kr = k; this.e.innerHTML = '<b style="font-size:1.25em">Le plan</b><br>On pose la charge sur la route, on s’abrite, on fait sauter le camion, on pille et on rentre.<br><br>' + ['chef', 'poseur', 'guetteur'].map((r, i) => `<div style="margin:.35em 0;opacity:${ids[r] && ids[r] !== moi ? .45 : 1}"><kbd>${i + 1}</kbd> <b>${R.ROLES[r]}</b> ${R.EXPLIQUE[r]}${ids[r] ? ` <i>(${ids[r] === moi ? 'toi' : a?.name || 'pris'})</i>` : ''}</div>`).join('') + '<br><small>Un rôle laissé libre : Marcel prend le guet.</small>'; } this.e.hidden = false; } else this.e.hidden = true;
+    // la charge et le fil
+    m.charge(V.charge, h); m.fil(!!V.fil, h); m.manette(V.boum || V.res && V.ph !== 'bilan' ? 1 : 0);
+    // le camion : on avance à la vitesse reçue, on se recale doucement sur l'hôte
+    const C = V.cam, T = this.camion; if (C.e === 'loin' || C.e === 'parti' && Math.abs(this.cx - R.DEPART) > 200) T.visible = false; else T.visible = true;
+    if (C.e === 'roule' || C.e === 'recule') { this.cx += C.v * dt; this.cx += (C.x - this.cx) * Math.min(1, dt * 1.5); } else if (C.e === 'parti') this.cx += (C.v || R.VCAM) * dt; else this.cx = C.x;
+    if (C.e === 'couche') { T.position.set(this.cx, h(this.cx, R.ROUTE + 2.2) + .9, R.ROUTE + 2.0); T.rotation.set(1.35, 0, V.demi ? .25 : .08); }
+    else { const y = h(this.cx, R.ROUTE), a = Math.atan2(h(this.cx + 2, R.ROUTE) - h(this.cx - 2, R.ROUTE), 4); T.position.set(this.cx, y, R.ROUTE - .3); T.rotation.set(0, 0, a); T.userData.roues?.forEach(r => { r.rotation.z -= C.v * dt / .45; }); }
+    this.s.moteur(T.visible && C.e !== 'couche' ? [T.position.x, T.position.y + 1, T.position.z] : null, C.v, j);
+    // les caisses qui brûlent, les feux
+    if (C.e === 'couche' && !this.feu) { this.feu = D.feu(j.S, [this.cx, h(this.cx, R.ROUTE + 2) + .6, R.ROUTE + 2]); this.fx.push(this.feu); }
+    for (const f of this.fx) f.pas?.(dt, j.t); this.fx = this.fx.filter(f => !f.mort);
+    if (V.ph === 'bilan' && V.tb > 15 && !this.fini) { this.fini = true; }
+  }
+  evenement(m) {
+    const j = this.j, s = this.s, p = j.lieu(m.x ?? j.c.x, m.z ?? j.c.z, .5);
+    if (m.e === 'creuse') j.son.bois(p, 2);
+    if (m.e === 'sifflet') s.sifflet(m.n, this.V?.roles.Marcel === 'guetteur' ? j.lieu(...R.ROCHER, 1.5) : null);
+    if (m.e === 'moteur') this.cx = R.DEPART;
+    if (m.e === 'boum') { s.boum(p, Math.hypot(j.c.x - R.CH.x, j.c.z - R.CH.z)); this.fx.push(D.explosion(j.S, p)); j.secoue = .08; }
+    if (m.e === 'flamme') this.fx.push(D.feu(j.S, [m.x, j.haut(m.x, m.z) + .3, m.z], .5));
+  }
+}
