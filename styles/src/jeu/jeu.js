@@ -44,6 +44,7 @@ export class Jeu {
   // ---------- menu, clavier, souris
   menu() {
     const nom = $('nom'); try { nom.value = localStorage.getItem('maquis-nom') || ''; } catch {} const N = () => { const n = nom.value.trim() || 'Maquisard'; try { localStorage.setItem('maquis-nom', n); } catch {} return n; }, err = s => { $('err').textContent = s; }, bl = b => document.querySelectorAll('#accueil button').forEach(x => { x.disabled = b; });
+    $('seulcamp').onclick = () => { this.Q.set('saut', 'camp'); $('seul').click(); }; $('aucamp').onchange = e => { if (e.target.checked) this.Q.set('saut', 'camp'); else this.Q.delete('saut'); };
     $('seul').onclick = () => { this.nom = N(); this.net.self.name = this.nom; this.net.players.set('solo', { id:'solo', name:this.nom, pos:null }); this.lance(); };
     $('creer').onclick = async () => { this.son.pret(); this.nom = N(); bl(true); err('On ouvre la partie…'); const c = await this.net.host(this.nom); bl(false); if (!c) { err('Le serveur de mise en relation ne répond pas. Tu peux jouer seul, ou réessayer.'); return; } err(''); $('codeaff').textContent = c; $('salon').hidden = false; $('choix').hidden = true; };
     $('partir').onclick = () => this.lance();

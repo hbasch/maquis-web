@@ -63,7 +63,7 @@ export class TableMenu {
     const cam = this.cam = new THREE.PerspectiveCamera(32, 16 / 9, .02, 10); cam.position.set(.27, .66, .36); cam.lookAt(.27, 0, -.02);
     const table = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.6).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map:bois(), roughness:.62, metalness:0 })); table.receiveShadow = true; S.add(table);
     S.add(new THREE.HemisphereLight('#4a5a78', '#1a0f08', .32));
-    const lampe = this.lampe = new THREE.SpotLight('#ffc48a', 4.2, 3.5, .62, .8, 1.4); lampe.position.set(.2, .95, -.3); lampe.target.position.set(.42, 0, -.08); lampe.castShadow = true; lampe.shadow.mapSize.set(2048, 2048); lampe.shadow.radius = 5; lampe.shadow.bias = -.0004; S.add(lampe, lampe.target);
+    const lampe = this.lampe = new THREE.SpotLight('#ffc48a', 4.2, 3.5, .62, .8, 1.4); lampe.position.set(.2, .95, -.3); lampe.target.position.set(.42, 0, -.08); lampe.castShadow = true; lampe.shadow.mapSize.set(1024, 1024); lampe.shadow.radius = 5; lampe.shadow.bias = -.0004; S.add(lampe, lampe.target);
     const L = lanterne(); L.g.position.set(1.0, 0, -.42); S.add(L.g); this.flamme = L.flamme;
     const feu = this.feu = new THREE.PointLight('#ff9840', 1.6, 1.4, 1.6); feu.position.set(1.0, .1, -.42); S.add(feu);
     // les tirages et les tracts
@@ -98,7 +98,7 @@ export class TableMenu {
   feuillette(s) { const N = this.photos.length; if (!N) return; this.J = (this.J + s + N) % N; this.placer(true); this.prochain = this.T + PERIODE; this.legende(); }
   legende() { const c = this.photos[this.J]; if (!c) return; const [t, l, s] = this.lg.querySelectorAll('strong,span,small'); t.textContent = c.p.lieu; l.textContent = c.p.legende; s.textContent = c.p.source; this.lg.querySelector('em').textContent = `${this.J + 1} / ${this.photos.length}`; }
   taille() {
-    const w = innerWidth, h = innerHeight; this.rd.setPixelRatio(Math.min(devicePixelRatio, 2)); this.rd.setSize(w, h, false); this.cam.aspect = w / h;
+    const w = innerWidth, h = innerHeight; this.rd.setPixelRatio(Math.min(devicePixelRatio, 1.25)); this.rd.setSize(w, h, false); this.cam.aspect = w / h;
     // la pile reste à droite du menu, quelle que soit la largeur
     const k = Math.max(1, (16 / 9) / (w / h)); this.cam.position.set(.29 - Math.max(0, w / h - 16 / 9) * .1 - (k - 1) * .14, .74 * k, .38 * k); this.cam.lookAt(this.cam.position.x, 0, -.02); this.cam.updateProjectionMatrix();
     const p = PILE.clone().project(this.cam); this.flou.style.setProperty('--px', `${(p.x * .5 + .5) * 100}%`); this.flou.style.setProperty('--py', `${(-p.y * .5 + .5) * 100}%`);
