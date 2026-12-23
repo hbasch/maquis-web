@@ -36,3 +36,11 @@ Gestes : `TRAIT` dans `src/jeu/corps.js` donne pour chaque geste joué d'un trai
 Le même camp sous la neige, sur une page à part : `PAGE=reel npx vite build -c styles/vite.config.js`. Objets, sapin, neige et ciel : Poly Haven (CC0), préparés par `blender/reel/` (`textures.sh`, `sapin.py`, `atlas.py`, `objets.py`, `camp.mjs`).
 Cinq versions du même coin de camp (`?version=hiver|automne|archive|cinema|peint`) : réglages dans `src/reel/reel.js`, passe finale dans `image.js`, automne dans `saison.js`. Les hommes (`hommes.js`) viennent de `blender/reel/hommes_reel.py` (peaux MakeHuman, CC0), les hêtres, fougères et herbes de `plantes.mjs`.
 Avec `UE_DIR=<dossier>`, la page contient aussi Janko, personnage exporté d'Unreal et préparé par `blender/reel/janko.mjs` dans ce dossier. Il est sous licence Fab Standard et MetaHuman : ni son fichier ni cette page ne vont dans un dépôt ou en ligne.
+
+## PAGE=vrai : le refuge jouable en rendu réaliste
+
+`PAGE=vrai npx vite build -c styles/vite.config.js` : la même journée que `PAGE=jour`, dans le décor enneigé de `src/reel/`. Le jeu (`src/jeu/`) ne change pas.
+- Hommes : `blender/reel/hommes_reel.py jeu ../../assets/reel`, puis `blender/reel/hommes.mjs` pour alléger le fichier. Peaux MakeHuman (CC0), retouchées par `peau_bouche.py`.
+- Heures (matin, doré, pluie, soir, nuit, aube) : `src/reel/heures.js`. Traces de pas : `src/reel/traces.js`.
+- Le réglage `SAISON` passe le même camp en automne ; il n'est pas encore branché au jeu.
+- Les jours 2 et 3 se lancent, mais le chemin d'Henry et la route du convoi n'ont pas encore ce rendu.
