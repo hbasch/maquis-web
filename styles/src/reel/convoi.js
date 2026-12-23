@@ -1,5 +1,5 @@
 // La route du convoi, sous la neige : le sol creusé par les roues et la même forêt que le camp. Le relief et les obstacles restent ceux du jeu (jeu/convoi).
-import * as THREE from 'three'; import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'; import { matSol } from './matieres.js'; import * as R from '../jeu/convoi/regles.js';
+import * as THREE from 'three'; import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'; import { matSol } from './matieres.js'; import { carreler } from './sol.js'; import * as R from '../jeu/convoi/regles.js';
 const h2 = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }, ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = ss(0, 1, x - i), v = ss(0, 1, y - j); return (h2(i, j) * (1 - u) + h2(i + 1, j) * u) * (1 - v) + (h2(i, j + 1) * (1 - u) + h2(i + 1, j + 1) * u) * v; };
 /** Rend { hauteur de neige au-dessus du relief, tassement, terre à nu } */
@@ -14,7 +14,7 @@ function sol(haut) {
   for (let j = 1; j < nz - 1; j++) for (let i = 1; i < nx - 1; i++) { const k = j * nx + i; A[k * 3] = Math.max(.5, Math.min(1, 1 - ((H[k - 1] + H[k + 1] + H[k - nx] + H[k + nx]) / 4 - H[k]) * 9)); }
   let o = 0; for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i; I.set([a, a + nx, a + 1, a + 1, a + nx, a + nx + 1], o); o += 6; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('aux', new THREE.BufferAttribute(A, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeVertexNormals();
-  const m = new THREE.Mesh(g, matSol()); m.receiveShadow = true; m.name = 'sol_route'; return m;
+  const m = carreler(g, matSol(), nx, nz); m.name = 'sol_route'; return m;
 }
 /** Un bloc de calcaire : grandes cassures, petites aspérités, arêtes usées. */
 function rocher(S, haut, p, [a, b, c]) {
