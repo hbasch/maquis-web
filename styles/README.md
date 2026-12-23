@@ -31,3 +31,7 @@ Le réseau passe par `src/maquis/net.js` (PeerJS, code de quatre lettres). Pour 
 
 Son et voix : `son/repliques.json` (qui dit quoi, rangé par nom de prise) et `son/banque.py <voix> <sons_refuge> <sons ajoutés> [dossier de sortie des voix]`, qui nettoie, découpe et range tout dans `assets/son.json`. Une réplique est retrouvée par son texte exact : si un texte change dans `partie.js` ou `jeu.js`, il faut refaire la prise, sinon elle reste muette (sous-titre seul). `src/jeu/son.js` place les sons dans l'espace ; rien ne sonne sans cause visible, aucune musique. Cris d'oiseaux xeno-canto en CC BY-NC-SA 4.0, crédités dans le menu : l'usage doit rester non commercial.
 Gestes : `TRAIT` dans `src/jeu/corps.js` donne pour chaque geste joué d'un trait sa durée et l'instant du contact ; l'objet ne bouge qu'à cet instant.
+
+## Essai réaliste (`PAGE=reel`)
+Le même camp sous la neige, sur une page à part : `PAGE=reel npx vite build -c styles/vite.config.js`. Objets, sapin, neige et ciel : Poly Haven (CC0), préparés par `blender/reel/` (`textures.sh`, `sapin.py`, `atlas.py`, `objets.py`, `camp.mjs`).
+Avec `UE_DIR=<dossier>`, la page contient aussi un lot d'objets exportés d'Unreal (préparé par `blender/reel/ue.mjs`) et un bouton pour comparer. Ces objets sont sous licence Fab Standard : ni les fichiers ni cette page ne vont dans un dépôt ou en ligne.

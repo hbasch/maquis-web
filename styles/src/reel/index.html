@@ -1,0 +1,14 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Maquis : essai réaliste</title>
+<style>
+:root{--papier:#e9e4d6;--encre:#22201b;--rouge:#a5322a}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#14171a;color:var(--encre);font:15px/1.35 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+#barre{position:fixed;left:0;right:0;margin:0 auto;width:fit-content;bottom:18px;display:flex;gap:18px;background:var(--papier);padding:8px 14px;box-shadow:0 2px 14px #0007;max-width:calc(100vw - 24px);flex-wrap:wrap;justify-content:center}
+.g{display:flex;gap:2px;align-items:center;flex-wrap:wrap}
+button{font:inherit;color:var(--encre);background:none;border:0;border-bottom:2px solid transparent;padding:5px 9px;cursor:pointer;white-space:nowrap}
+button:hover{background:#0000000f}button[aria-pressed=true]{border-color:var(--rouge);color:var(--rouge)}button:focus-visible{outline:2px solid var(--rouge)}
+#info{position:fixed;left:16px;top:16px;color:var(--papier);text-shadow:0 1px 3px #000c;font-size:13px;pointer-events:none}
+#att{position:fixed;inset:0;display:grid;place-items:center;background:#14171a;color:var(--papier);font-size:18px;text-align:center;padding:20px}
+</style></head><body><canvas id="c"></canvas><div id="info"></div>
+<div id="barre"><div class="g" id="gh"></div><div class="g" id="gv"></div></div><div id="att">On monte le camp…</div>
+<script type="module" src="./reel.js"></script></body></html>
