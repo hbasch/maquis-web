@@ -100,13 +100,13 @@ export class Jours {
     }
     if (G.c.butin > 0 && !G.c.chausse[id]) return { t:'Mets des souliers', s:'Les caisses du camion, près du feu.', l:G.o.filter(o => o.k === 'c').slice(0, 1).map(o => lieu(o.x, o.z, 'Les souliers', .6)) };
     const B = G.o.filter(o => o.k === 'b'), D = G.o.filter(o => o.k === 'd'), rang = D.filter(o => o.e === 'pile').length;
-    if (main.some(o => o.k === 'b')) return { t:'Fends le billet', s:'Pose-le sur le billot.', l:[lieu(L.BILLOT.x, L.BILLOT.z, 'Le billot', 1)] };
+    if (main.some(o => o.k === 'b')) return { t:'Fends le rondin', s:'Pose-le sur le billot.', l:[lieu(L.BILLOT.x, L.BILLOT.z, 'Le billot', 1)] };
     if (main.some(o => o.k === 'd')) return { t:'Porte les bûches sous le toit', s:'Du bois sec pour la soupe.', p:P(rang, 4), l:[lieu(...L.PILE.porte, 'Empiler au sec', 1.2)] };
     if (main.some(o => o.k === 'f')) return { t:'Étale la fougère', s:'Sur le lit, au fond de l’abri.', l:[lieu(...L.LITS[0].p, 'Le lit', .6)] };
     if (d3.imprevu && !d3.couteau) { const k = G.o.find(o => o.k === 'k'); return { t:'Retrouve le couteau du camp', s:'Il n’est plus sur la planche. Hier, on a coupé la fougère, puis on est allé à la source…', l:j.tph > 0 && (this.tCouteau = (this.tCouteau || 0) + 1 / 60) > 30 && k ? [lieu(k.x, k.z, 'Le couteau ?', .3)] : [] }; }
     if (d3.imprevu && d3.fou < 2) return { t:'Fais un lit pour Léon', s:'Deux bottes de fougère, au fond de l’abri.', p:P(d3.fou, 2), l:[lieu(L.FOUGERE.x, L.FOUGERE.z, 'La fougère', 1)] };
-    if (G.o.some(o => o.e === 'billot')) return { t:'Fends le billet', s:'La hache est contre le billot.', l:[lieu(L.BILLOT.x, L.BILLOT.z, 'Prendre la hache', 1.25)] };
-    if (B.length) return { t:'Du bois pour la soupe', s:'Deux billets à fendre, près du billot.', p:P(rang, 4), l:B.slice(0, 1).map(o => lieu(o.x, o.z, 'Porter ce billet au billot', .45)) };
+    if (G.o.some(o => o.e === 'billot')) return { t:'Fends le rondin', s:'La hache est contre le billot.', l:[lieu(L.BILLOT.x, L.BILLOT.z, 'Prendre la hache', 1.25)] };
+    if (B.length) return { t:'Du bois pour la soupe', s:'Deux billets à fendre, près du billot.', p:P(rang, 4), l:B.slice(0, 1).map(o => lieu(o.x, o.z, 'Porter ce rondin au billot', .45)) };
     if (D.some(o => o.e === 'sol')) return { t:'Porte les bûches sous le toit', s:'Du bois sec pour la soupe.', p:P(rang, 4), l:D.filter(o => o.e === 'sol').slice(0, 1).map(o => lieu(o.x, o.z, 'Ramasser les bûches', .4)) };
     if (!d3.imprevu) return { t:'Le bois est rentré', s:'Le garçon que Morgane envoie ne devrait plus tarder.' };
     return { t:'Le camp est prêt', s:'On attend le soir.' };

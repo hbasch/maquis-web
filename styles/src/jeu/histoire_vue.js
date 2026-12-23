@@ -91,7 +91,9 @@ export class Histoire {
     if (G.ph === 'para') {
       if (Hs.etape !== 'attente') H.CLAIRIERE.feux.forEach((f, i) => { const on = Hs.feux[i]; if (Hs.etape === 'moteur' && !on) add(f, 2, 'Allumer le feu', () => j.fais('prend', f, .7, { a:'allume', i })); if (Hs.etape === 'largage' && on && (G.o.filter(o => o.k === 'C' && o.e === 'cache').length >= 3 || Hs.tl > 90)) add(f, 2, 'Éteindre le feu', () => j.fais('prend', f, .7, { a:'allume', i })); });
       if (!main.length) for (const o of G.o) if (o.k === 'C' && (o.e === 'sol' || o.e === 'attend' && o.p !== id)) add([o.x, o.z], 2.3, o.e === 'attend' ? 'Prendre l’autre bout' : 'Prendre le container', () => j.envoie({ a:'saisir', id:o.id }));
-      Hs.soie.forEach((s, i) => { if (!s.roule && !main.length && !G.o.some(o => o.e === 'tombe')) add([s.x, s.z], 1.8, 'Rouler la soie du parachute', () => j.fais('prend', [s.x, s.z], .6, { a:'soie', i })); });
+      const cou = Hs.cu?.[id]?.m.includes('couteau');
+      Hs.soie.forEach((s, i) => { if (!s.roule && !main.length && !G.o.some(o => o.e === 'tombe')) add([s.x, s.z], 1.8, cou ? 'Couper les suspentes au couteau et rouler la soie' : 'Rouler la soie (sans couteau : défaire les suspentes à la main)', () => j.fais('prend', [s.x, s.z], cou ? .6 : 3.2, { a:'soie', i })); });
+      if (Hs.sten >= 3 && (Hs.remplis || 0) < 3 && !main.some(o => o.k === 'C')) add(H.CACHE, 2.4, `Remplir un chargeur, cartouche par cartouche (${Hs.remplis || 0} plein${(Hs.remplis || 0) > 1 ? 's' : ''})`, () => j.fais('prend', H.CACHE, 2.4, { a:'remplit' }));
       const S = G.o.find(o => o.k === 'S'); if (S && S.e === 'sol' && !main.length) add([S.x, S.z], 2, 'Prendre la Sten', () => j.envoie({ a:'saisir', id:950 }));
       return; }
     if (G.ph === 'fin7') {
@@ -109,7 +111,7 @@ export class Histoire {
     if (G.j === 1 && main.some(o => o.k === 'L') && Hs.lebel === 3) { j.envoie({ a:'culasse' }); return true; }
     if (G.ph === 'convoi' && G.cv?.conv?.e === 'revient' && (G.cv.roles[this.moi] || '').includes('guetteur')) { j.envoie({ a:'lebel' }); return true; }
     if (main.some(o => o.k === 'S') && Hs.sten === 2) { j.envoie({ a:'arme' }); return true; }
-    if (G.ph === 'fin7' && Hs.postes[this.moi] === 'sentier') { j.envoie({ a:'tir' }); return true; }
+    if (G.ph === 'fin7' && Hs.postes[this.moi] === 'sentier') { if (!Hs.ej) j.envoie({ a:'tir' }); return true; }
     return false;
   }
   /** Touches propres à ces moments. */
@@ -149,17 +151,21 @@ export class Histoire {
       const f = H.CLAIRIERE.feux.findIndex((_, i) => Hs.feux[i]), s = Hs.soie.findIndex(s => !s.roule);
       if (f >= 0) return { t:'Éteins les feux', s:'Avant que ça se voie de la vallée.', l:[lieu(...H.CLAIRIERE.feux[f], 'Un feu', .4)] };
       if (s >= 0) return { t:'Roule la soie', s:'Le blanc se voit d’avion au matin.', l:[lieu(Hs.soie[s].x, Hs.soie[s].z, 'La soie', .3)] };
+      if (Hs.sten >= 3 && (Hs.remplis || 0) < 2) return { t:'Remplis les chargeurs', s:`À la cache, cartouche par cartouche (${Hs.remplis || 0} sur 2). Ce qu’on remplit ce soir, on l’aura au sentier.`, l:[lieu(...H.CACHE, 'La cache', 1.2)] };
       return { t:'Tout est caché', s:'On attend le jour.' }; }
     if (G.ph === 'fin7') {
       const poste = Hs.postes[id], B = G.o.find(o => o.k === 'B'), papier = G.o.find(o => o.k === 'P'), restent = H.CAMARADES.filter(n => !Hs.partis.some(c => c.n === n));
       if (B && (B.e === 'deux' && (B.p === id || B.p2 === id))) return { t:'Emporte le blessé', s:'Par le haut, vers le ruisseau.', urgent:1, l:[lieu(...H.SORTIE, 'Par ici', 1)] };
       if (B && B.e === 'attend' && B.p !== id) return { t:'Le blessé', s:'Prends l’autre bout, on part.', urgent:1, l:[lieu(B.x, B.z, 'Le blessé', .5)] };
-      if (poste === 'sentier') return { t:'Tiens le sentier', s:`Clic gauche : une rafale courte, ils se plaquent. R : chargeur (${Hs.balles} coups, ${Hs.chargeurs - 1} en réserve).`, l:[lieu(...H.POSTE, 'Le sentier', .5)] };
+      if (poste === 'sentier' && Hs.pret) return { t:'Décroche !', s:'Tout le monde est en route. Un long coup de sifflet (T), et par le haut.', urgent:1, l:[lieu(...H.SORTIE, 'Par ici', 1)] };
+      if (poste === 'sentier' && Hs.ej) return { t:'Le chargeur plein', s:'Clic droit : engage-le sous le côté, jusqu’au déclic.', urgent:1 };
+      if (poste === 'sentier') return { t:'Tiens le sentier', s:Hs.balles > 0 ? `Clic gauche : une rafale courte, ils se plaquent. ${Hs.balles} coups, ${Hs.chargeurs - 1} chargeur${Hs.chargeurs > 2 ? 's' : ''} plein${Hs.chargeurs > 2 ? 's' : ''} en réserve.` : Hs.chargeurs > 1 ? 'Vide ! R : retire le chargeur, puis clic droit pour le plein.' : 'Plus une cartouche. Quitte le sentier.', urgent:Hs.balles <= 0, l:[lieu(...H.POSTE, 'Le sentier', .5)] };
       if (papier) return { t:'Les papiers au feu', s:'Les noms, les adresses : rien ne doit rester.', urgent:1, l:[lieu(papier.x ?? j.c.x, papier.z ?? j.c.z, 'Les papiers', .9)] };
       if (restent.length) { const c = j.C[NOMS[restent[0]]]; return { t:'Fais partir les camarades', s:`${restent.join(', ')} : un mot à chacun.`, l:[lieu(c.x, c.z, restent[0], 1.9)] }; }
       if (B && B.e !== 'parti') return { t:'Le blessé, à deux', s:'Le dernier à partir. Il faut quelqu’un à chaque bout.', l:[lieu(B.x, B.z, 'Le blessé', .5)] };
+      if (Hs.pret) return { t:'Siffle le décrochage', s:'Un long coup de sifflet (T) : ceux du sentier décrochent, et on part.', urgent:1 };
       return { t:'Pars', s:'Par le haut.', l:[lieu(...H.SORTIE, 'Par ici', 1)] }; }
-    return null;
+    return G.ph === 'convoi' ? undefined : null; // le convoi garde son propre guide
   }
   lignes() {
     const G = this.G, Hs = G.h, l = []; if (!Hs) return null;
@@ -196,7 +202,7 @@ export class Histoire {
     if (G.ph === 'cuisine') { const c = this.cu?.[this.ordre()]; if (c) { c.tract.visible = Hs.t > 40; if (c.tract.visible && !this.tractVu) { this.tractVu = 1; j.son.page?.(); j.info('Un papier a glissé sous la porte d’entrée.'); } const m = Hs.cu[this.moi]?.m || []; for (const [k, o] of Object.entries(c.obj)) o.visible = !m.includes(k); c.mere.userData.maj?.(dt, j.t, j.c, !!Hs.cu[this.moi]?.mere); this.cu.forEach(p => { p.g.visible = p === c; }); if (K.HEURE) j.rd.shadowMap.needsUpdate = true; } }
     // la Sten et le Lebel s'épaulent au clic droit
     const main = G.o.filter(o => o.p === this.moi);
-    if (j.droit && !this.droitVu) { this.droitVu = 1; if (G.j === 1 && main.some(o => o.k === 'L') && Hs.lebel === 2) j.envoie({ a:'epaule' }); if (main.some(o => o.k === 'S') && Hs.sten === 1) j.envoie({ a:'chargeur' }); }
+    if (j.droit && !this.droitVu) { this.droitVu = 1; if (G.j === 1 && main.some(o => o.k === 'L') && Hs.lebel === 2) j.envoie({ a:'epaule' }); if (main.some(o => o.k === 'S') && Hs.sten === 1) j.envoie({ a:'chargeur' }); if (G.ph === 'fin7' && Hs.ej && Hs.postes[this.moi] === 'sentier') j.envoie({ a:'engage' }); }
     if (!j.droit) this.droitVu = 0;
     this.feux(dt); this.parachutes(dt); this.soldats(dt); this.convoyeur(dt);
     for (const f of this.fx) f.pas?.(dt, j.t); this.fx = this.fx.filter(f => !f.mort);
@@ -258,11 +264,13 @@ export class Histoire {
     $('bilan').replaceChildren(
       lig('Les repérages', F.causes.length ? `${F.causes.length}` : 'Aucun', F.causes.length ? F.causes.join(' ; ') + '. Chaque repérage a coûté une minute d’avance.' : 'Ni fumée, ni feux, ni soie : ils ont mis du temps à trouver.', !F.causes.length),
       lig('Le camion', F.butin > 0 ? `${F.butin} caisse${F.butin > 1 ? 's' : ''}` : 'Rien', F.butin > 0 ? 'Des godillots : on a marché vite, même avec le blessé.' : 'Des semelles de carton dans la neige.', F.butin > 0),
-      lig('Le parachutage', `${F.recup} container${F.recup > 1 ? 's' : ''} sur 3`, 'Les Sten sont parties avec ceux qui sont partis.', F.recup >= 3),
+      lig('Le parachutage', `${F.recup} container${F.recup > 1 ? 's' : ''} sur 3`, F.recup ? 'Chacun est parti avec une Sten.' : 'Rien n’a été caché à temps.', F.recup >= 3),
       lig('Les papiers', F.papiers ? 'Brûlés' : 'Restés au camp', F.papiers ? 'Aucun nom n’est tombé entre leurs mains.' : 'Des noms et des adresses, sur la table.', !!F.papiers),
-      lig('Le blessé', F.blesse ? 'Emporté' : 'Resté', F.blesse ? 'Porté à deux, jusqu’au ruisseau.' : 'On n’a pas pu.', !!F.blesse));
+      lig('Le blessé', F.blesse ? 'Emporté' : 'Resté', F.blesse ? 'Porté à deux, jusqu’au ruisseau.' : 'On n’a pas pu.', !!F.blesse),
+      ...(F.musette ? [lig('La musette', F.musette.map(k => H.MUSETTE[k].toLowerCase()).join(', ') || 'Vide', [F.musette.includes('pain') && 'Le pain partagé le premier soir.', F.chaud ? (F.musette.includes('chandail') ? 'Le chandail a passé la nuit de main en main.' : '') : 'Sans feu ni chandail, les mains gourdes au convoi.', F.musette.includes('couteau') ? 'Le couteau a coupé les suspentes.' : 'Sans couteau, la soie s’est roulée lentement.', F.photo && (F.papiers ? 'La photo brûlée avec les papiers.' : 'La photo, l’adresse au dos, restée au camp.')].filter(Boolean).join(' '), F.chaud && (!F.photo || F.papiers)),
+        lig('La partie', `${Math.floor(F.duree / 60)} min ${String(F.duree % 60).padStart(2, '0')}`, (F.moments || []).map(([mo, t]) => `${{ cuisine:'Cuisine', camp:'Camp', convoi:'Convoi', retour:'Retour', para:'Parachutage', fin:'Les Allemands' }[mo] || mo} ${t < 60 ? t + ' s' : Math.round(t / 60) + ' min'}`).join(' · '), null)] : []));
     const appel = [...F.joueurs, ...H.CAMARADES, 'Marcel'].map(n => `${n} : ${F.pris.includes(n) ? 'pris' : 'parti'}`).join(' · ');
-    $('idee').textContent = `L’appel des noms. ${appel}. — Le premier parachutage d’armes du Vercors a lieu le 13 novembre 1943, à Darbounouse. Le 21 mars 1944, les Allemands attaquent une réception de parachutage au maquis d’Ornano. Le coup du camion s’inspire de celui d’Artemare (Ain), le 10 septembre 1943 : 6 000 paires de chaussures. Il est avancé ici en hiver.`;
+    $('idee').textContent = `L’appel des noms. ${appel}. Le premier parachutage d’armes du Vercors a lieu le 13 novembre 1943, à Darbounouse. Le 21 mars 1944, les Allemands attaquent une réception de parachutage au maquis d’Ornano. Le coup du camion s’inspire de celui d’Artemare (Ain), le 10 septembre 1943 : 6 000 paires de chaussures. Il est avancé ici en hiver.`;
     $('idee').hidden = $('bilan').hidden = false; $('reprise').textContent = 'Rejouer depuis le début';
   }
 }

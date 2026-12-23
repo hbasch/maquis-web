@@ -64,11 +64,11 @@ body:has(#accueil[hidden]) #tleg{display:none}
 /* carnet et bilan : du papier */
 .papier{background:var(--papier);color:var(--encre);box-shadow:0 8px 40px #0b0910a6}
 #carnet{position:fixed;right:34px;top:34px;width:min(370px,calc(100vw - 32px));padding:22px 26px 16px;transform:rotate(.8deg)}#carnet h2,#fin h2{font-size:38px;margin-bottom:12px}#carnet ul{list-style:none;padding:0;margin:0 0 10px}#carnet li{padding:4px 0}#note{color:#a5322a;margin:0 0 8px}#carnet small{display:block;font-size:14.5px;color:#6d6048;font-variant-numeric:tabular-nums}
-body:has(#fin:not([hidden])) #dit{visibility:hidden}#fin{position:fixed;inset:0;display:grid;place-items:center;background:#0b0910a6;overflow:auto}#fin>div{padding:30px 38px 28px;width:min(620px,calc(100vw - 24px))}#fin h2{font-size:60px}#fins{font-size:20px;margin:0 0 18px}
+body:has(#fin:not([hidden])) #dit{visibility:hidden}#fin{position:fixed;inset:0;display:grid;place-items:safe center;background:#0b0910a6;overflow:auto}#fin>div{padding:30px 38px 28px;width:min(620px,calc(100vw - 24px))}#fin h2{font-size:60px}#fins{font-size:20px;margin:0 0 18px}
 #bilan{border-collapse:collapse;width:100%;margin:0 0 18px}#bilan td{padding:8px 0;border-top:1px solid #cbbd9c;vertical-align:top}#bilan td:first-child{width:8.4em;font-weight:500}#bilan em{display:block;font-style:normal;color:#6d6048;font-size:.92em}#bilan .bon{color:#3f6b35;font-weight:500}#bilan .mal{color:#a5322a;font-weight:500}
 #idee{margin:0 0 20px}#fin .b{background:var(--encre);color:var(--papier);margin-right:8px}#fin .b:hover{background:#a5322a}#fin .b.s{background:none;color:var(--encre);box-shadow:inset 0 0 0 1px var(--encre)}
 #att{position:fixed;inset:0;display:grid;place-items:center;background:var(--nuit);font-size:22px;text-align:center;padding:20px}
-@media(max-height:760px){.sous{margin:8px 0 16px}#titre{font-size:clamp(80px,13vw,150px)}.liste button{font-size:24px;padding:5px 0}.menu h2{font-size:46px;margin-bottom:12px}#fin>div{padding:20px 30px}#fin h2{font-size:46px}#codeaff{font-size:80px}.cmd{gap:5px 18px}}
+@media(max-height:760px){.sous{margin:8px 0 16px}#titre{font-size:clamp(80px,13vw,150px)}.liste button{font-size:24px;padding:5px 0}.menu h2{font-size:46px;margin-bottom:12px}#fin>div{padding:20px 30px}#fin h2{font-size:46px}#fin>div{width:min(860px,calc(100vw - 24px))}#bilan td{padding:5px 0}#bilan em{font-size:.86em}#idee{font-size:.9em}#fins{margin:0 0 10px}#codeaff{font-size:80px}.cmd{gap:5px 18px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body><canvas id="c"></canvas>
 <div class="bande" id="bh"></div><div class="bande" id="bb"></div>
