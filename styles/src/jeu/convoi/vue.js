@@ -44,7 +44,7 @@ export class Convoi {
     const j = this.j, V = this.V, r = this.role(); if (!V) return;
     if (r.includes('poseur') && V.charge < 3 && V.ph !== 'pillage' && V.ph !== 'bilan') add([R.CH.x, R.CH.z - 1.1], 2.2, ['Creuser le trou', 'Poser la charge', 'Recouvrir de terre'][V.charge], () => j.fais('prend', [R.CH.x, R.CH.z], 1.0, { a:'charge' }));
     if (r.includes('poseur') && V.fil && (V.ph === 'place' || V.ph === 'passage')) add(R.MANETTE, 1.8, 'Abaisser la manette', () => j.envoie({ a:'manette' }));
-    if (V.ph === 'pillage') { if (!main.length) for (const o of this.G.o) if (['camion', 'sol', 'attend'].includes(o.e) && !(o.e === 'attend' && o.p === j.net.self.id)) add([o.x, o.z], 1.8, o.e === 'attend' ? 'Prendre l’autre bout' : o.gros ? 'Prendre la grosse caisse' : 'Prendre la caisse', () => j.envoie({ a:'saisir', id:o.id }));
+    if (V.ph === 'pillage') { if (!main.length) for (const o of this.G.o) if (['camion', 'sol', 'attend'].includes(o.e) && !(o.e === 'attend' && o.p === j.net.self.id)) add([o.x, o.z], 2.2, o.e === 'attend' ? 'Prendre l’autre bout' : o.gros ? 'Prendre la grosse caisse' : 'Prendre la caisse', () => j.envoie({ a:'saisir', id:o.id }));
       if (r.includes('chef') && !main.length) add(R.REPLI, 3, 'Siffler le décrochage', () => j.envoie({ a:'decroche' })); }
   }
   // ---------- le but du moment, selon son rôle
@@ -61,7 +61,7 @@ export class Convoi {
       return q ? { t:'Prends les caisses au camion', s:r.includes('chef') ? 'Le feu gagne. Quand il faut partir : E au repli, les mains vides.' : 'Le feu gagne : une caisse brûle toutes les vingt secondes.', p:[V.ramene, V.total - V.brule], l:[lieu(q.x, q.z, q.gros ? 'Grosse caisse (à deux)' : 'Caisse', .7)] } : { t:'On décroche', s:'Tout le monde au repli.', l:[lieu(...R.REPLI, 'Le repli', 1.2)] };
     }
     if (r.includes('poseur')) {
-      if (V.charge < 3) return { t:'Pose la charge au fanion rouge', s:'E trois fois, sans te presser : creuser, poser, recouvrir.', p:[V.charge, 3], l:[lieu(R.CH.x, R.CH.z, 'Le fanion', 1.1)] };
+      if (V.charge < 3) return { t:'Pose la charge au fanion rouge', s:'E trois fois : creuser, poser, recouvrir. Laisse la terre se tasser entre deux.', p:[V.charge, 3], l:[lieu(R.CH.x, R.CH.z, 'Le fanion', 1.1)] };
       if (!pres(R.MANETTE, 1.8)) return { t:'Va à la manette', s:'Derrière le gros rocher. Le fil s’est déroulé jusque-là.', l:[lieu(...R.MANETTE, 'La manette', .8)] };
       if (V.sif >= 2) return { t:'Maintenant ! E', s:'Deux coups courts : abaisse la manette.', urgent:1 };
       return { t:V.sif ? 'Le camion arrive' : 'Attends le signal', s:V.sif ? 'Attends les deux coups courts, puis E.' : 'Tu ne vois pas la route. Un long coup de sifflet : le camion. Deux courts : maintenant.' };
@@ -104,7 +104,7 @@ export class Convoi {
   evenement(m) {
     const j = this.j, s = this.s, p = j.lieu(m.x ?? j.c.x, m.z ?? j.c.z, .5);
     if (m.e === 'creuse') j.son.bois(p, 2);
-    if (m.e === 'sifflet') s.sifflet(m.n, this.V?.roles.Marcel === 'guetteur' ? j.lieu(...R.ROCHER, 1.5) : null);
+    if (m.e === 'sifflet') j.info(m.n > 1 ? '[ Deux coups de sifflet courts : maintenant ! ]' : '[ Un long coup de sifflet : le camion arrive ]'); if (m.e === 'sifflet') s.sifflet(m.n, this.V?.roles.Marcel === 'guetteur' ? j.lieu(...R.ROCHER, 1.5) : null);
     if (m.e === 'moteur') this.cx = R.DEPART;
     if (m.e === 'boum') { s.boum(p, Math.hypot(j.c.x - R.CH.x, j.c.z - R.CH.z)); this.fx.push(D.explosion(j.S, p)); j.secoue = .08; }
     if (m.e === 'flamme') this.fx.push(D.feu(j.S, [m.x, j.haut(m.x, m.z) + .3, m.z], .5));

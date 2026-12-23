@@ -13,7 +13,7 @@ const FERME = ['Une heure de marche par le bois, jusqu’à la ferme d’Henry.'
 const groupe = (...l) => { const g = new THREE.Group(); g.add(...l); return g; };
 
 export class Jours {
-  constructor(j) { this.j = j; this.v = {}; this.lits = []; this.assis = {}; for (const [n, c] of Object.entries(j.C)) this.assis[n] = [c.x, c.z, c.ry, c.geste]; this.decor(); this.cv = new Convoi(j, this); }
+  constructor(j) { this.j = j; window.maquisMoment = () => this.moment(); this.v = {}; this.lits = []; this.assis = {}; for (const [n, c] of Object.entries(j.C)) this.assis[n] = [c.x, c.z, c.ry, c.geste]; this.decor(); this.cv = new Convoi(j, this); }
   get G() { return this.j.G; }
   // ---------- le décor des nouveaux lieux : la source, la fougère, le sentier, la marmite
   decor() {
@@ -63,13 +63,13 @@ export class Jours {
     const j = this.j, G = this.G, id = j.net.self.id, d2 = G.d2, d3 = G.d3; if (G.ph === 'convoi') return this.cv.cibles(add, main); if (G.ph !== 'travail' || d2?.ferme === id) return;
     const s = main.find(o => o.k === 's'), f = main.find(o => o.k === 'f'), pn = main.find(o => o.k === 'p'), lit = L.LITS[d2 ? 0 : 1];
     if (!main.length) for (const o of G.o) if (o.e === 'sol' && 'skp'.includes(o.k)) add([o.x, o.z], 1.5, { s:'Prendre le seau', k:'Ramasser le couteau', p:'Prendre le pain' }[o.k], () => j.fais('prend', [o.x, o.z], .4, { a:'saisir', id:o.id }));
-    if (!main.length && d3) for (const o of G.o) if (o.k === 'c' && !G.c.chausse[id]) add([o.x, o.z], 1.5, 'Mettre des souliers', () => j.fais('prend', [o.x, o.z], .5, { a:'saisir', id:o.id }));
+    if (!main.length && d3) for (const o of G.o) if (o.k === 'c' && !G.c.chausse[id]) add([o.x, o.z], 2.1, 'Mettre des souliers', () => j.fais('prend', [o.x, o.z], .5, { a:'saisir', id:o.id }));
     if (d2 && !d2.pain && !d2.ferme && !main.length) add(L.SENTIER, 2.4, 'Descendre à la ferme d’Henry', () => j.envoie({ a:'partir' }));
     if (s && !s.plein) add(L.SOURCE.p, 1.8, 'Remplir le seau', () => j.fais('prend', [L.SOURCE.x, L.SOURCE.z], .8, { a:'remplir' }));
-    if (s && s.plein && d2?.eau < 2) add(L.MARMITE.p, 1.7, 'Verser l’eau dans la marmite', () => { this.vers = [L.MARMITE.x, L.MARMITE.z, .62]; j.fais('range', L.MARMITE.p, 0, { a:'verse' }, null, [L.MARMITE.x, L.MARMITE.z]); });
+    if (s && s.plein && d2?.eau < 2) add([L.MARMITE.x, L.MARMITE.z], 2.0, 'Verser l’eau dans la marmite', () => { this.vers = [L.MARMITE.x, L.MARMITE.z, .62]; j.fais('range', L.MARMITE.p, 0, { a:'verse' }, null, [L.MARMITE.x, L.MARMITE.z]); });
     if (!main.length && (d2?.besoin && d2.fou < d2.besoin || d3?.imprevu && d3.fou < 2)) add(L.FOUGERE.p, 2.2, d3 && !d3.couteau ? 'Couper la fougère : il faut le couteau' : 'Couper une botte de fougère', () => { if (d3 && !d3.couteau) { j.info('Sans le couteau du camp, on ne coupe pas la fougère. Il faut le retrouver.'); return; } j.fais('prend', [L.FOUGERE.x, L.FOUGERE.z], 1.0, { a:'couper' }); });
     if (f) add(lit.p, 1.9, 'Étaler la fougère sur le lit', () => { const [x, z] = lit.b(1); this.vers = [x, z, .25]; j.fais('range', lit.p, 0, { a:'etale' }, null, [x, z]); });
-    if (pn) add(TABLE.p, 1.8, 'Poser le pain sur la table', () => j.fais('range', TABLE.p, 0, { a:'table' }, null, [TABLE.x, TABLE.z]));
+    if (pn) add([TABLE.x, TABLE.z], 2.3, 'Poser le pain sur la table', () => j.fais('range', TABLE.p, 0, { a:'table' }, null, [TABLE.x, TABLE.z]));
     if (G.av && G.feu === 1) add([L.FEU.x - .75, L.FEU.z + .55], 1.9, 'Étouffer le feu', () => j.fais('prend', [L.FEU.x, L.FEU.z], .95, { a:'etouffe' }));
   }
   /** Où va l'objet du geste « ranger » : la pile, la marmite ou le lit. */
@@ -87,18 +87,19 @@ export class Jours {
     if (s) return s.plein ? { t:'Verse l’eau dans la marmite', s:'Deux seaux pour la soupe.', p:P(d2.eau, 2), l:[lieu(L.MARMITE.x, L.MARMITE.z, 'La marmite', .9)] } : { t:'Remplis le seau à la source', s:'La source est en bas, à l’est du camp.', p:P(d2.eau, 2), l:[lieu(L.SOURCE.x, L.SOURCE.z, 'La source', .5)] };
     if (f) return { t:'Étale la fougère dans l’abri', s:'Sur la terre, on ne dort pas.', p:P(d2 ? d2.fou : d3.fou, d2 ? d2.besoin : 2), l:[lieu(...lit.b(1), 'Le lit', .4)] };
     if (d2) {
-      if (!d2.pain) return d2.ferme ? { t:`${nomA} est à la ferme`, s:'Pendant ce temps, rapporte de l’eau.', l:this.seau() } : { t:'Va chercher le pain chez Henry', s:'Sa ferme est au bout du sentier, en bas.', l:[lieu(...L.SENTIER, 'Le sentier de la ferme', 1.2)] };
+      if (!d2.pain) return d2.ferme ? { t:`${nomA} est à la ferme`, s:'Pendant ce temps, rapporte de l’eau.', l:this.seau() } : { t:'Va chercher le pain chez Henry', s:'Sa ferme est au bout du sentier, en bas. Ensuite : l’eau, puis la fougère.', l:[lieu(...L.SENTIER, 'Le sentier de la ferme', 1.2)] };
       if (d2.eau < 2) return { t:'Rapporte deux seaux d’eau', s:'De la source à la marmite.', p:P(d2.eau, 2), l:this.seau() };
       if (d2.fou < d2.besoin) return { t:'Coupe de la fougère pour les lits', s:'Pas de paille : ce sera de la fougère.', p:P(d2.fou, d2.besoin), l:[lieu(L.FOUGERE.x, L.FOUGERE.z, 'La fougère', 1)] };
       if (d2.pain === 1) return { t:'Le pain', s:'Il est par terre. Pose-le sur la table.', l:G.o.filter(o => o.k === 'p').map(o => lieu(o.x, o.z, 'Le pain', .3)) };
       return { t:'Le camp est prêt', s:'On attend le soir.' };
     }
     if (G.c.butin > 0 && !G.c.chausse[id]) return { t:'Mets des souliers', s:'Les caisses du camion, près du feu.', l:G.o.filter(o => o.k === 'c').slice(0, 1).map(o => lieu(o.x, o.z, 'Les souliers', .6)) };
-    if (d3.imprevu && !d3.couteau) { const k = G.o.find(o => o.k === 'k'); return { t:'Retrouve le couteau du camp', s:'Il n’est plus sur la planche. Hier, on a coupé la fougère, puis on est allé à la source…', l:j.tph > 0 && (this.tCouteau = (this.tCouteau || 0) + 1 / 60) > 30 && k ? [lieu(k.x, k.z, 'Le couteau ?', .3)] : [] }; }
-    if (d3.imprevu && d3.fou < 2) return { t:'Fais un lit pour Léon', s:'Deux bottes de fougère, au fond de l’abri.', p:P(d3.fou, 2), l:[lieu(L.FOUGERE.x, L.FOUGERE.z, 'La fougère', 1)] };
     const B = G.o.filter(o => o.k === 'b'), D = G.o.filter(o => o.k === 'd'), rang = D.filter(o => o.e === 'pile').length;
     if (main.some(o => o.k === 'b')) return { t:'Fends le billet', s:'Pose-le sur le billot.', l:[lieu(L.BILLOT.x, L.BILLOT.z, 'Le billot', 1)] };
     if (main.some(o => o.k === 'd')) return { t:'Porte les bûches sous le toit', s:'Du bois sec pour la soupe.', p:P(rang, 4), l:[lieu(...L.PILE.porte, 'Empiler au sec', 1.2)] };
+    if (main.some(o => o.k === 'f')) return { t:'Étale la fougère', s:'Sur le lit, au fond de l’abri.', l:[lieu(...L.LITS[0].p, 'Le lit', .6)] };
+    if (d3.imprevu && !d3.couteau) { const k = G.o.find(o => o.k === 'k'); return { t:'Retrouve le couteau du camp', s:'Il n’est plus sur la planche. Hier, on a coupé la fougère, puis on est allé à la source…', l:j.tph > 0 && (this.tCouteau = (this.tCouteau || 0) + 1 / 60) > 30 && k ? [lieu(k.x, k.z, 'Le couteau ?', .3)] : [] }; }
+    if (d3.imprevu && d3.fou < 2) return { t:'Fais un lit pour Léon', s:'Deux bottes de fougère, au fond de l’abri.', p:P(d3.fou, 2), l:[lieu(L.FOUGERE.x, L.FOUGERE.z, 'La fougère', 1)] };
     if (G.o.some(o => o.e === 'billot')) return { t:'Fends le billet', s:'La hache est contre le billot.', l:[lieu(L.BILLOT.x, L.BILLOT.z, 'Prendre la hache', 1.25)] };
     if (B.length) return { t:'Du bois pour la soupe', s:'Deux billets à fendre, près du billot.', p:P(rang, 4), l:B.slice(0, 1).map(o => lieu(o.x, o.z, 'Porter ce billet au billot', .45)) };
     if (D.some(o => o.e === 'sol')) return { t:'Porte les bûches sous le toit', s:'Du bois sec pour la soupe.', p:P(rang, 4), l:D.filter(o => o.e === 'sol').slice(0, 1).map(o => lieu(o.x, o.z, 'Ramasser les bûches', .4)) };
@@ -143,7 +144,19 @@ export class Jours {
   }
   /** Un noir avec des cartons ; f() se fait quand l'image est noire. */
   noir(l, f) { this.seq = { t:0, l, f, fait:false, d:.9 + l.length * 3.4 }; }
+  /** Le moment, pour le décor : jour (1, 2, 3…), heure (décimale, 6.5 = 6 h 30), lieu (« refuge » ou « convoi »), phase.
+   *  Lu par window.maquisMoment(), et annoncé par l'évènement « maquis-moment » sur window quand il change. */
+  moment() {
+    const j = this.j, G = this.G, p = G.ph, V = G.cv;
+    const heure = p === 'convoi' ? (V ? V.heure / 60 + V.t / 3600 * 12 : 7.7) : p === 'matin' ? 7.5 : p === 'travail' ? 8 + 9 * (j.jk || 0) : p === 'pluie' ? 16 : p === 'soir' ? 19 : p === 'aube' ? 6.5 : 19.5;
+    return { jour:G.j, heure:Math.round(heure * 100) / 100, lieu:p === 'convoi' ? 'convoi' : 'refuge', phase:p };
+  }
+  annonce() {
+    const m = this.moment(), d = this.mDer;
+    if (!d || d.jour !== m.jour || d.lieu !== m.lieu || d.phase !== m.phase || Math.abs(d.heure - m.heure) >= .25) { this.mDer = m; dispatchEvent(new CustomEvent('maquis-moment', { detail:m })); }
+  }
   pas(dt) {
+    if (this.j.lancee) this.annonce();
     const j = this.j, G = this.G, S = this.seq, id = j.net.self.id; let txt = '', n = 0;
     if (S) { S.t += dt; n = lis(0, .8, S.t) * (1 - lis(S.d - .8, S.d, S.t)); if (S.t > .85 && !S.fait) { S.fait = true; S.f?.(); } txt = S.t > .9 && S.t < S.d - .7 ? S.l[Math.min(S.l.length - 1, (S.t - .9) / 3.4 | 0)] : ''; if (S.t > S.d) this.seq = null; }
     // à la ferme : celui qui y est descendu entend la femme d'Henry

@@ -37,7 +37,7 @@ export function act(p, m, id, main, P) {
     V.charge++; V.tc = V.t; p.ev('creuse', { x:CH.x, z:CH.z }); if (V.charge === 3) V.fil = 1; p.sale(); }
   if (m.a === 'manette' && est(G, id, 'poseur') && dans(P, MANETTE, 1.8) && V.fil && (V.ph === 'place' || V.ph === 'passage')) tire(p, id);
   if (m.a === 'siffle' && est(G, id, 'guetteur')) siffle(p);
-  if (m.a === 'saisir' && V.ph === 'pillage') { const q = G.o.find(o => o.id === m.id); if (!q || !dans(P, [q.x, q.z], 1.8) || main.length) return;
+  if (m.a === 'saisir' && V.ph === 'pillage') { const q = G.o.find(o => o.id === m.id); if (!q || !dans(P, [q.x, q.z], 2.4) || main.length) return;
     if ((q.e === 'camion' || q.e === 'sol') && !q.gros) { q.e = 'main'; q.p = id; p.sale(); }
     else if ((q.e === 'camion' || q.e === 'sol') && q.gros) { if (V.solo) { q.e = 'attend'; q.p = id; q.ta = 0; p.dit('Marcel', 'J’arrive, je prends l’autre bout.', 0); } else { q.e = 'attend'; q.p = id; p.dit('Baptiste', 'Trop lourd seul : il faut un camarade à l’autre bout.', 0); } p.sale(); }
     else if (q.e === 'attend' && q.p !== id) { q.e = 'deux'; q.p2 = id; p.sale(); } }
