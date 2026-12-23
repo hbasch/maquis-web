@@ -6,6 +6,7 @@ import { TABLE, VOTES, AV, OBJETS_LAISSES } from './jours.js';
 import { sousToit } from './guide.js';
 import { Convoi } from './convoi/vue.js';
 import { forme } from './forme.js';
+import { Histoire } from './histoire_vue.js';
 export { forme };
 const $ = i => document.getElementById(i), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lis = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const FERME = ['Une heure de marche par le bois, jusqu’à la ferme d’Henry.', 'Sa femme, sur le pas de la porte : « Henry n’est pas là. Il est descendu au village ce matin. »', '« Les gendarmes sont passés hier. Ils demandaient où sont les garçons qui ne sont pas partis en Allemagne. »', '« Le pain, je vous le donne. La paille, non : ils ont compté les bottes dans la grange. »', 'Une heure pour remonter, le pain sous le bras.'];
@@ -13,7 +14,7 @@ const FERME = ['Une heure de marche par le bois, jusqu’à la ferme d’Henry.'
 const groupe = (...l) => { const g = new THREE.Group(); g.add(...l); return g; };
 
 export class Jours {
-  constructor(j) { this.j = j; window.maquisMoment = () => this.moment(); this.v = {}; this.lits = []; this.assis = {}; for (const [n, c] of Object.entries(j.C)) this.assis[n] = [c.x, c.z, c.ry, c.geste]; this.decor(); this.cv = new Convoi(j, this); }
+  constructor(j) { this.j = j; window.maquisMoment = () => this.moment(); this.v = {}; this.lits = []; this.assis = {}; for (const [n, c] of Object.entries(j.C)) this.assis[n] = [c.x, c.z, c.ry, c.geste]; this.decor(); this.cv = new Convoi(j, this); this.h = new Histoire(j, this); }
   get G() { return this.j.G; }
   // ---------- le décor des nouveaux lieux : la source, la fougère, le sentier, la marmite
   decor() {
@@ -34,8 +35,9 @@ export class Jours {
   }
   // ---------- les objets qu'on porte
   objet(o) {
-    const S = this.j.S; let g;
-    if (o.k === 's') g = this.j.faire('seau');
+    const S = this.j.S; let g = this.h.objet(o);
+    if (g) ;
+    else if (o.k === 's') g = this.j.faire('seau');
     else if (o.k === 'p') g = groupe(forme(S, new THREE.SphereGeometry(.13, 10, 7).scale(1.35, .62, 1), 'patate', { t:.8 }));
     else if (o.k === 'f') { g = new THREE.Group(); for (let i = 0; i < 4; i++) { const f = this.fg ? new THREE.Mesh(this.fg.geometry, this.fg.material) : forme(S, new THREE.ConeGeometry(.12, .85, 4, 1, true), 'fougere'); f.rotation.set(0, i * 1.6, Math.PI / 2 + (i - 1.5) * .12); f.scale.setScalar(.9); f.position.x = -.25; g.add(f); } const l = forme(S, new THREE.TorusGeometry(.07, .015, 4, 8).rotateY(Math.PI / 2), 'linge'); l.position.x = .18; g.add(l); }
     else if (o.k === 'k') g = groupe(forme(S, new THREE.BoxGeometry(.13, .008, .025), 'acier'), (m => (m.position.set(-.11, 0, 0), m))(forme(S, new THREE.BoxGeometry(.1, .022, .03), 'manche')));
@@ -44,15 +46,15 @@ export class Jours {
   }
   /** À chaque image, après les corps : où sont le seau, le pain, la fougère, le couteau, les caisses. */
   objets(dt, joueurs) {
-    const G = this.G, vus = new Set(), h = this.j.haut, k = 1 - Math.exp(-dt * 10); this.deco.visible = G.ph !== 'convoi' && G.j > 1; if (this.marmite) this.marmite.visible = this.deco.visible;
+    const G = this.G, vus = new Set(), h = this.j.haut, k = 1 - Math.exp(-dt * 10); this.deco.visible = G.ph !== 'convoi' && G.ph !== 'cuisine' && G.j > 1; if (this.marmite) this.marmite.visible = this.deco.visible;
     for (const o of G.o) { if (o.k === 'b' || o.k === 'd') continue; const cle = o.id + (o.gros ? 'g' : ''); vus.add(cle); let v = this.v[cle]; if (!v) { v = this.v[cle] = this.objet(o); v.position.set(o.x ?? 0, h(o.x ?? 0, o.z ?? 0), o.z ?? 0); }
       const but = V(), q = new THREE.Quaternion(); let ry = o.r || 0, haut = 0, mou = k;
       if (o.e === 'main' || o.e === 'attend' && this.G.ph !== 'convoi' || o.e === 'deux') { const j = joueurs.find(j => j[0] === o.p), c = j?.[1]; if (!c) { v.visible = false; continue; } v.visible = true;
         if (o.k === 's') { const m = c.h.os[15].getWorldPosition(V()); but.copy(m).add(V(0, -.26, 0)); ry = c.ry; } // le seau pend à la main droite
-        else if (o.k === 'c' && o.e === 'deux') { const b = joueurs.find(j => j[0] === o.p2)?.[1], m = b ? [(c.x + b.x) / 2, (c.z + b.z) / 2] : [c.x - Math.sin(c.ry) * .7, c.z - Math.cos(c.ry) * .7]; but.set(m[0], h(m[0], m[1]) + .78, m[1]); ry = c.ry + Math.PI / 2; }
+        else if ((o.k === 'c' || o.gros) && o.e === 'deux') { const b = joueurs.find(j => j[0] === o.p2)?.[1], m = b ? [(c.x + b.x) / 2, (c.z + b.z) / 2] : [c.x - Math.sin(c.ry) * .7, c.z - Math.cos(c.ry) * .7]; but.set(m[0], h(m[0], m[1]) + .78, m[1]); ry = c.ry + Math.PI / 2; }
         else { but.copy(c.avant()).add(c.dir(0, o.k === 'c' ? .02 : .06, o.k === 'c' ? .08 : .02)); ry = c.ry + (o.k === 'f' ? Math.PI / 2 : 0); }
         q.setFromEuler(new THREE.Euler(0, ry, 0)); }
-      else { v.visible = !['repli', 'perdu'].includes(o.e) || o.e === 'repli'; if (o.e === 'lit') { const [x, z] = L.LITS[o.l].b(o.n); but.set(x, h(x, z) + .10, z); ry = L.RY_ABRI; } else if (o.e === 'table') { but.set(o.x, h(o.x, o.z) + .80, o.z); ry = .4; } else { haut = o.k === 'c' ? (v.userData.h || .3) / 2 : o.k === 's' ? 0 : .05; but.set(o.x, h(o.x, o.z) + haut, o.z); } if (o.e === 'feu') v.visible = false; q.setFromEuler(new THREE.Euler(0, ry, 0)); }
+      else { v.visible = !['repli', 'perdu', 'tombe', 'parti'].includes(o.e) || o.e === 'repli'; if (o.e === 'lit') { const [x, z] = L.LITS[o.l].b(o.n); but.set(x, h(x, z) + .10, z); ry = L.RY_ABRI; } else if (o.e === 'table') { but.set(o.x, h(o.x, o.z) + .80, o.z); ry = .4; } else { haut = o.k === 'c' ? (v.userData.h || .3) / 2 : o.k === 's' ? 0 : .05; but.set(o.x, h(o.x, o.z) + haut, o.z); } if (o.e === 'feu') v.visible = false; q.setFromEuler(new THREE.Euler(0, ry, 0)); }
       v.position.lerp(but, mou); v.quaternion.slerp(q, mou); }
     for (const c in this.v) if (!vus.has(c)) { this.j.S.sc.remove(this.v[c]); delete this.v[c]; }
     // le seau du décor (vote du soir au jour 1) laisse la place au vrai seau
@@ -60,7 +62,7 @@ export class Jours {
   }
   // ---------- ce qu'on peut faire, à portée
   cibles(add, main) {
-    const j = this.j, G = this.G, id = j.net.self.id, d2 = G.d2, d3 = G.d3; if (G.ph === 'convoi') return this.cv.cibles(add, main); if (G.ph !== 'travail' || d2?.ferme === id) return;
+    const j = this.j, G = this.G, id = j.net.self.id, d2 = G.d2, d3 = G.d3; if (G.ph === 'convoi') return this.cv.cibles(add, main); if (G.h) { this.h.cibles(add, main); if (G.j === 9) return; } if (G.ph !== 'travail' || d2?.ferme === id) return;
     const s = main.find(o => o.k === 's'), f = main.find(o => o.k === 'f'), pn = main.find(o => o.k === 'p'), lit = L.LITS[d2 ? 0 : 1];
     if (!main.length) for (const o of G.o) if (o.e === 'sol' && 'skp'.includes(o.k)) add([o.x, o.z], 1.5, { s:'Prendre le seau', k:'Ramasser le couteau', p:'Prendre le pain' }[o.k], () => j.fais('prend', [o.x, o.z], .4, { a:'saisir', id:o.id }));
     if (!main.length && d3) for (const o of G.o) if (o.k === 'c' && !G.c.chausse[id]) add([o.x, o.z], 2.1, 'Mettre des souliers', () => j.fais('prend', [o.x, o.z], .5, { a:'saisir', id:o.id }));
@@ -77,6 +79,7 @@ export class Jours {
   // ---------- le but du moment
   but() {
     const j = this.j, G = this.G, c = j.c, id = j.net.self.id, a = j.autre(), nomA = a?.name || 'l’autre', main = G.o.filter(o => o.p === id), lieu = (x, z, n, h = 1.1, e = '') => ({ x, z, n, h, e }), d2 = G.d2, d3 = G.d3;
+    if (G.h) { const b = this.h.but(); if (b !== undefined || G.j === 1) return b; }
     if (G.ph === 'convoi') return this.cv.but(main);
     if (G.ph === 'soir') { if (G.choix || j.tph < 10.5) return null; const Q = VOTES[G.j], v = G.votes[id]; return { t:v ? `Attends ${nomA}` : 'Décide au feu', s:v ? (G.c.chef ? 'Si vous n’êtes pas d’accord, le chef du jour tranche.' : 'Il faut choisir la même chose.') : Q.q, l:[lieu(...L.FEU.buche, Q.a[1], .55, Q.a[2]), lieu(...L.FEU.seau, Q.b[1], .75, Q.b[2])] }; }
     if (G.ph !== 'travail') return null;
@@ -110,7 +113,7 @@ export class Jours {
   /** Ce que dit le carnet (Tab). */
   lignes() {
     const G = this.G, d2 = G.d2, d3 = G.d3, l = [];
-    if (G.ph === 'convoi') return this.cv.lignes();
+    if (G.ph === 'convoi') return this.cv.lignes(); if (G.h && G.j !== 2) return this.h.lignes();
     if (d2) { l.push([d2.pain ? 'Le pain d’Henry : rapporté' : d2.besoin ? '' : 'Le pain et la paille, chez Henry, au bout du sentier', d2.pain === 2], ['Deux seaux d’eau à la marmite : ' + d2.eau + ' sur 2', d2.eau >= 2]); if (d2.besoin) l.push([`Pas de paille : de la fougère pour les lits, ${d2.fou} botte${d2.fou > 1 ? 's' : ''} sur ${d2.besoin}`, d2.fou >= d2.besoin]); }
     if (d3) { if (G.c.butin > 0) l.push(['Des souliers pour chacun, près du feu', !!G.c.tous]); l.push(['Du bois pour la soupe : ' + G.o.filter(o => o.e === 'pile').length + ' bûches sur 4', G.o.filter(o => o.e === 'pile').length >= 4]); if (d3.imprevu) l.push(['Retrouver le couteau du camp', !!d3.couteau], [`Un lit pour Léon : ${d3.fou} botte${d3.fou > 1 ? 's' : ''} sur 2`, d3.fou >= 2]); }
     if (G.av || G.avFait) l.push(['L’avion : feu étouffé, plus un geste', G.avFait && !G.c.vus.includes(G.j)]);
@@ -120,9 +123,9 @@ export class Jours {
   /** Le rappel de Baptiste quand rien n'avance. */
   suite() { const b = this.but(); return b ? `${b.t}. ${b.s}` : null; }
   // ---------- les hommes du camp, jours 2 et 3
-  vis() { const G = this.G, I = this.j.C.Inconnu; if (G.ph === 'convoi') return this.cv.vis(); const leon = G.j === 3 && G.leon === 1 || G.j === 3 && G.leon === 2 && G.ph === 'soir' && !G.choix; I.h.g.visible = I.h.g.visible && leon; if (!leon) I.cache = true; }
+  vis() { const G = this.G, I = this.j.C.Inconnu; if (G.ph === 'convoi') return this.cv.vis(); const leon = G.j === 3 && G.leon === 1 || G.j === 3 && G.leon === 2 && G.ph === 'soir' && !G.choix; I.h.g.visible = I.h.g.visible && leon; if (!leon) I.cache = true; this.h.vis(); }
   pnj(dt) {
-    const j = this.j, G = this.G, C = j.C; if (G.ph === 'convoi') return this.cv.pnj(dt);
+    const j = this.j, G = this.G, C = j.C; if (G.ph === 'convoi') return this.cv.pnj(dt); if (this.h.pnj(dt)) return;
     const fige = G.av && G.av.t > 2 && G.av.t < AV.fin; if (fige) { for (const n of ['Susz', 'Leon', 'Marcel', 'Inconnu']) { const c = C[n]; if (!c.h.joueur && c.geste !== 'table') { c.v = 0; c.geste = null; } } return; }
     j.marche(C.Susz, [L.SCIE.x + .95, 4.55], dt, -2.2); j.marche(C.Leon, L.abri(.1, -1.75), dt, .6); j.marche(C.Marcel, [4.55, -.15], dt, Math.atan2(L.FEU.x - 4.55, L.FEU.z + .15));
     const I = C.Inconnu; if (G.j === 3 && G.leon === 1) { if (I.cache) { I.cache = false; I.geste = null; I.poser(...L.SENTIER, Math.PI); } j.marche(I, [4.2, -2.35], dt, Math.atan2(L.FEU.x - 4.2, L.FEU.z + 2.35)); }
@@ -136,7 +139,7 @@ export class Jours {
   }
   // ---------- le soir, la nuit, le matin : passer d'un temps à l'autre derrière le noir
   phase(p) {
-    const j = this.j, G = this.G;
+    const j = this.j, G = this.G, av = this.phAv; this.phAv = p; if (this.h.phase(p, av)) return true;
     if (p === 'matin' && G.j > 1) { j.quitte(); this.noir(G.j === 2 ? ['Le lendemain.'] : [G.c.cv?.res || '', 'Dans la matinée, au refuge.'].filter(Boolean), () => this.matin()); return true; }
     if (p === 'convoi') { j.quitte(); this.noir(['Avant le jour, on se rassemble.', 'Trois heures de marche plus tard.'], () => this.cv.installe()); return true; }
     if (p === 'fin' && G.j === 3) { this.bilan(); return true; }
@@ -148,8 +151,8 @@ export class Jours {
    *  Lu par window.maquisMoment(), et annoncé par l'évènement « maquis-moment » sur window quand il change. */
   moment() {
     const j = this.j, G = this.G, p = G.ph, V = G.cv;
-    const heure = p === 'convoi' ? (V ? V.heure / 60 + V.t / 3600 * 12 : 7.7) : p === 'matin' ? 7.5 : p === 'travail' ? 8 + 9 * (j.jk || 0) : p === 'pluie' ? 16 : p === 'soir' ? 19 : p === 'aube' ? 6.5 : 19.5;
-    return { jour:G.j, heure:Math.round(heure * 100) / 100, lieu:p === 'convoi' ? 'convoi' : 'refuge', phase:p };
+    const heure = p === 'cuisine' ? 7 : p === 'retour' ? 18.5 : p === 'para' ? 23 : p === 'fin7' ? 6 : p === 'noms' ? 7 : p === 'convoi' ? (V ? V.heure / 60 + V.t / 3600 * 12 : 7.7) : p === 'matin' ? 7.5 : p === 'travail' ? 8 + 9 * (j.jk || 0) : p === 'pluie' ? 16 : p === 'soir' ? 19 : p === 'aube' ? 6.5 : 19.5;
+    return { jour:G.j, heure:Math.round(heure * 100) / 100, lieu:p === 'convoi' ? 'convoi' : p === 'cuisine' ? 'cuisine' : 'refuge', phase:p, date:G.h && ['retour', 'para', 'fin7', 'noms'].includes(p) && G.h.etape !== 'souliers' ? '1943-11-13' : '1943-02' };
   }
   annonce() {
     const m = this.moment(), d = this.mDer;
@@ -164,7 +167,7 @@ export class Jours {
     for (const [pid, c] of [[id, j.c], [j.autre()?.id, j.C[j.lui]]]) if (pid && c) c.h.g.visible = c.h.g.visible && F !== pid;
     if (F && F !== id && F !== this.vuF) { this.vuF = F; j.info(`${j.autre()?.name || 'L’autre'} descend à la ferme d’Henry.`); } if (!F) this.vuF = null;
     j.carteTxt = txt; if (S || F === id) $('noir').style.opacity = n; else if (this.n0) $('noir').style.opacity = 0; this.n0 = !!(S || F === id);
-    this.cv.pas(dt); this.vis();
+    this.cv.pas(dt); this.h.pas(dt); this.vis();
   }
   get bloque() { return !!this.seq && this.seq.t < this.seq.d - .5 || this.G.d2?.ferme === this.j.net.self.id; }
   matin() {
@@ -186,5 +189,6 @@ export class Jours {
       lig('L’avion', rep ? `A tourné ${rep} fois` : 'N’a rien vu', rep ? `Le jour où ils monteront, il faudra laisser ${OBJETS_LAISSES(rep)}.` : 'Ni fumée, ni geste, ni camion raté.', !rep));
     $('idee').textContent = 'Au printemps 1943, le Vercors compte déjà huit camps d’une cinquantaine d’hommes. Le coup du camion s’inspire de celui d’Artemare (Ain), dans la nuit du 10 au 11 septembre 1943 : 6 000 paires de chaussures, sans un coup de feu.'; $('idee').hidden = $('bilan').hidden = false; $('reprise').textContent = 'Rejouer depuis le début';
   }
-  evenement(m) { const s = this.j.son, p = this.j.lieu(m.x ?? this.j.c.x, m.z ?? this.j.c.z, .5); if (m.e === 'eau' || m.e === 'verse') s.vapeur(p); if (m.e === 'fougere') s.toile(p); if (m.e === 'retour' && m.id !== this.j.net.self.id) this.j.info(`${this.j.autre()?.name || 'L’autre'} remonte avec le pain.`); this.cv.evenement(m); }
+  evenement(m) { const s = this.j.son, p = this.j.lieu(m.x ?? this.j.c.x, m.z ?? this.j.c.z, .5); if (m.e === 'eau' || m.e === 'verse') s.vapeur(p); if (m.e === 'fougere') s.toile(p); if (m.e === 'retour' && m.id !== this.j.net.self.id) this.j.info(`${this.j.autre()?.name || 'L’autre'} remonte avec le pain.`); this.cv.evenement(m); this.h.evenement(m); }
+  touche(code) { return this.cv.touche(code) || this.h.touche(code); }
 }

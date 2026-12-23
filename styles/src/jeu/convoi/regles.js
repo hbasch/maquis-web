@@ -92,6 +92,6 @@ export function pas(p, dt) {
     if (V.tp > PHARES) une('phares', 'Baptiste', 'Des phares au bout de la route. On décroche !', 0);
     if (V.tp > PILLAGE || !G.o.some(o => o.e === 'camion' || o.e === 'main' || o.e === 'deux' || o.e === 'attend')) fin(p, V.tp > PILLAGE ? 'Trop tard pour le reste : la patrouille arrive.' : 'Tout ce qui pouvait l’être est au repli.');
   }
-  if (V.ph === 'bilan') { V.tb += dt; if (V.tb > 16) { const ok = V.res === 'Réussi' || V.res === 'Rien ramené' || V.res?.startsWith('À moitié'); G.c.butin = ok ? V.ramene : 0; if (!ok) { G.c.rep++; G.c.vus.push('convoi'); } G.c.cv = { res:V.res, ramene:V.ramene, total:V.total, brule:V.brule, blesses:V.blesses }; G.cv = null; retour(p); } }
+  if (V.ph === 'bilan') { V.tb += dt; if (V.tb > 16) { const ok = V.res === 'Réussi' || V.res === 'Rien ramené' || V.res?.startsWith('À moitié'); G.c.butin = ok ? V.ramene : 0; if (!ok) { G.h?.causes.push('Le camion manqué : la route sera surveillée'); G.c.rep++; G.c.vus.push('convoi'); } G.c.cv = { res:V.res, ramene:V.ramene, total:V.total, brule:V.brule, blesses:V.blesses }; G.cv = null; retour(p); } }
   T.tick = (T.tick || 0) + dt; if (T.tick > .4 && (c.e === 'roule' || c.e === 'recule' || G.o.some(o => o.e === 'main' || o.e === 'deux'))) { T.tick = 0; p.sale(); }
 }

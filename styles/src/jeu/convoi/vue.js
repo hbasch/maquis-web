@@ -104,7 +104,7 @@ export class Convoi {
   evenement(m) {
     const j = this.j, s = this.s, p = j.lieu(m.x ?? j.c.x, m.z ?? j.c.z, .5);
     if (m.e === 'creuse') j.son.bois(p, 2);
-    if (m.e === 'sifflet') j.info(m.n > 1 ? '[ Deux coups de sifflet courts : maintenant ! ]' : '[ Un long coup de sifflet : le camion arrive ]'); if (m.e === 'sifflet') s.sifflet(m.n, this.V?.roles.Marcel === 'guetteur' ? j.lieu(...R.ROCHER, 1.5) : null);
+    if (m.e === 'sifflet' && this.G.ph === 'convoi') j.info(m.n > 1 ? '[ Deux coups de sifflet courts : maintenant ! ]' : '[ Un long coup de sifflet : le camion arrive ]'); if (m.e === 'sifflet' && this.G.ph === 'convoi') s.sifflet(m.n, this.V?.roles.Marcel === 'guetteur' ? j.lieu(...R.ROCHER, 1.5) : null);
     if (m.e === 'moteur') this.cx = R.DEPART;
     if (m.e === 'boum') { s.boum(p, Math.hypot(j.c.x - R.CH.x, j.c.z - R.CH.z)); this.fx.push(D.explosion(j.S, p)); j.secoue = .08; }
     if (m.e === 'flamme') this.fx.push(D.feu(j.S, [m.x, j.haut(m.x, m.z) + .3, m.z], .5));

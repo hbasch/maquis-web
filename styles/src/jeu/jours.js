@@ -3,6 +3,7 @@
 import * as L from './lieux.js';
 import { sousToit } from './guide.js';
 import * as Convoi from './convoi/regles.js';
+import * as Hi from './histoire.js';
 
 /** Ce qui survit d'un jour à l'autre. dec : bit 0 feu éteint la 1re nuit, bit 1 autre ferme, bit 2 Léon reparti. */
 export const camp = () => ({ dec:0, fumee:0, rep:0, butin:-1, chef:null, mult:1, chausse:{}, vus:[] });
@@ -31,7 +32,7 @@ export function lendemain(p) {
   nouveauJour(p, 2);
 }
 /** Retour du convoi : le matin du jour 3. */
-export function retour(p) { nouveauJour(p, 3); }
+export function retour(p) { if (p.G.h) return Hi.retour(p); nouveauJour(p, 3); }
 
 export function debut(p) {
   const G = p.G, j = G.j, n = G.c.chef && p.joueurs().find(q => q.id === G.c.chef)?.name; G.ph = 'travail'; p.sale();
@@ -54,7 +55,7 @@ export function debut(p) {
 /** Ce qui se prend dans les bras : seau, pain, botte de fougère, couteau. Un seul à la fois. */
 const PORTE = { s:1, p:1, f:1, k:1 };
 export function act(p, m, id, main, P) {
-  const G = p.G; if (G.j === 1) return; if (G.ph === 'convoi') return Convoi.act(p, m, id, main, P); const d2 = G.d2, d3 = G.d3, o = id => G.o.find(q => q.id === id), pres = (q, r = 1.5) => q && Math.hypot(q.x - P[0], q.z - P[1]) < r;
+  const G = p.G; if (G.h && G.ph !== 'convoi') return Hi.act(p, m, id, main, P); if (G.j === 1) return; if (G.ph === 'convoi') return Convoi.act(p, m, id, main, P); const d2 = G.d2, d3 = G.d3, o = id => G.o.find(q => q.id === id), pres = (q, r = 1.5) => q && Math.hypot(q.x - P[0], q.z - P[1]) < r;
   if (m.a === 'saisir') { const q = o(m.id); if (!q || q.e !== 'sol' || main.length || !pres(q, 2.3)) return; q.e = 'main'; q.p = id; if (q.k === 'k') { d3.couteau = 1; G.o.splice(G.o.indexOf(q), 1); p.dit('Marcel', 'Le couteau ! Au bord de l’eau. Qui l’a laissé là ?', .4); } if (q.k === 'c') { q.e = 'sol'; q.p = null; G.c.chausse[id] = 1; const J = p.joueurs(); G.c.tous = J.every(j => G.c.chausse[j.id]); G.c.mult = multiplicateur(G); p.ev('bois', { x:q.x, z:q.z }); p.dit('Marcel', G.c.tous ? 'Tout le monde est chaussé. On marchera au sec.' : 'Elles te vont ? Les pieds au sec, ça change tout.', .3); } p.sale(); }
   if (m.a === 'partir' && d2 && !d2.pain && !d2.ferme && !main.length) { d2.ferme = id; d2.tf = 24; p.ev('depart', { id }); p.sale(); }
   if (m.a === 'remplir') { const s = main.find(q => q.k === 's'); if (s && !s.plein && Math.hypot(P[0] - L.SOURCE.p[0], P[1] - L.SOURCE.p[1]) < 2) { s.plein = 1; p.ev('eau', { x:L.SOURCE.x, z:L.SOURCE.z }); p.sale(); } }
@@ -78,7 +79,7 @@ export function decide(p, c) {
 }
 
 export function pas(p, dt) {
-  const G = p.G; if (G.j === 1) return; if (G.ph === 'convoi') return Convoi.pas(p, dt);
+  const G = p.G; if (G.j === 9) return Hi.pas(p, dt); if (G.j === 1) return; if (G.ph === 'convoi') return Convoi.pas(p, dt);
   if (G.ph === 'matin') { p.attente -= dt; if (p.attente < 0) debut(p); return; }
   if (G.ph === 'soir' && G.choix) { p.attente -= dt; if (p.attente < 0) { if (G.j === 2) Convoi.debut(p); else { G.ph = 'fin'; } p.sale(); } return; }
   if (G.ph !== 'travail') return;
@@ -126,6 +127,7 @@ function passe(p, dt) {
 export { AV };
 /** Essais : ?saut=j2, ?saut=convoi ou ?saut=j3 dans l'adresse, comme le menu F7 du refuge Unreal. Les jours sautés sont faits d'office. */
 export function saut(p, x) {
+  if (x !== 'j2' && x !== 'j3') return Hi.saut(p, x);
   const G = p.G; G.toile = 1; G.clous = [1, 1, 1, 1]; G.coupes = 4; if (x === 'j2') return nouveauJour(p, 2);
   if (x === 'convoi') { G.j = 2; return Convoi.debut(p); }
   if (x === 'j3') { G.c.butin = 3; G.c.cv = { res:'Réussi', ramene:3, total:5, brule:2, blesses:0 }; return retour(p); }
