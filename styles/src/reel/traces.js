@@ -9,6 +9,7 @@ const m = new THREE.ShaderMaterial({ depthTest:false, depthWrite:false, blending
 const q = new THREE.Mesh(new THREE.PlaneGeometry(.23, .43), m); q.frustumCulled = false; sc.add(q); let vide = true;
 /** Un pas en (x, z), tourné de ry ; cote : -1 ou 1 ; f : de 0 (neige tassée) à 1 (neige fraîche). */
 export const trace = (x, z, ry, cote, f) => { if (Math.abs(x) < L / 2 && Math.abs(z) < L / 2) file.push([x + Math.cos(ry) * cote * .095, z - Math.sin(ry) * cote * .095, ry + cote * .12, f]); };
+export const effaceTraces = () => { file.length = 0; vide = true; };   // on a changé de lieu
 export function dessineTraces(rd) { if (!file.length && !vide) return; const a = rd.getRenderTarget(); rd.setRenderTarget(rt); if (vide) { rd.setClearColor(0, 1); rd.clear(); vide = false; }
   for (const [x, z, r, f] of file.splice(0)) { q.position.set(x, -z, 0); q.rotation.z = r + Math.PI; m.uniforms.f.value = f; m.uniforms.g.value = (x * 7 + z * 3) % 5; rd.render(sc, cam); } rd.setRenderTarget(a); }
 export const TRACES = { uTr:{ value:rt.texture } };
