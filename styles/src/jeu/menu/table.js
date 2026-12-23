@@ -83,7 +83,7 @@ export class TableMenu {
     const [bp, bs] = lg.querySelectorAll('button'); bp.onclick = () => this.feuillette(-1); bs.onclick = () => this.feuillette(1);
     const cr = $('m-credits'); if (cr && !$('cr-photos')) { const q = document.createElement('p'); q.id = 'cr-photos'; const src = [...new Set(PHOTOS.map(p => p.source))]; q.textContent = 'Photos et documents de la table : ' + src.join(' ; ') + (PRIVE ? '. Droits réservés, page privée.' : '.'); cr.querySelector('h2').after(q); }
     this.legende(); this.prochain = PERIODE;
-    if (!new URLSearchParams(location.search).get('still')) { let t0 = performance.now(); const pas = now => { if (!this.on) return; const dt = Math.min(.05, (now - t0) / 1000); t0 = now; this.dessine(dt); requestAnimationFrame(pas); }; requestAnimationFrame(pas); }
+    if (!new URLSearchParams(location.search).get('still')) { let t0 = performance.now(); const pas = now => { if (!this.on) return; const dt = Math.max(0, Math.min(.05, (now - t0) / 1000)); t0 = now; this.dessine(dt); requestAnimationFrame(pas); }; requestAnimationFrame(pas); }
   }
   /** Où va chaque tirage : la pile à voir (le courant dessus), la pile des vus à côté. */
   placer(anime) {
