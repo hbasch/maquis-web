@@ -34,5 +34,5 @@ export function convoi({ S, FORETS, loin, pose }) {
     for (const [k, l] of Object.entries(L)) { const F = FORETS.find(f => f.k === k); if (!F || !l.length) continue; for (const t of l) t.m = pose(new THREE.Vector3(t.x, t.y, t.z), [t.p[0], t.a, t.p[1]], t.s);
       const ms = F.ms.map(q => { const im = new THREE.InstancedMesh(q.geometry, q.material, l.length); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; g.add(im); return im; }), lo = loin.ajoute(k, F.loin.morceaux, l.length, F.loin); g.add(lo.im); FORETS.push({ k:'route_' + k, l, ms, loin:lo, g }); }
   };
-  S.convoi = { sol, arbres, rocher:(haut, p, t) => rocher(S, haut, p, t) };
+  S.convoi = { neige:(x, z) => neige(x, z)[0], sol, arbres, rocher:(haut, p, t) => rocher(S, haut, p, t) };
 }
