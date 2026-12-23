@@ -43,11 +43,11 @@ const SOL = {
   suie:() => ['suie', { color:'#0d0b0a', roughness:1 }, 'hB=.006*fb(vLp.xy*20.+vLp.z*20.); diffuseColor.rgb*=.6+fb(vLp.xy*6.+vLp.z*6.);', 1],
   neigeD:() => ['neigeD', { color:'#c9d2de', roughness:.9 }, 'hB=.05*fb(vLp.xz*1.4)+.006*fb(vLp.xz*9.); diffuseColor.rgb*=.85+.2*fb(vLp.xz*.7);', 1],
 };
-const uPoele = { value:V() }, m = (n, ...a) => { const k = SOL[n](...a); const x = M(...k); if (!x.pret) { x.pret = 1; avecU(x); if (k[2].includes('uPoele')) { const f = x.onBeforeCompile; x.onBeforeCompile = s => { f(s); s.uniforms.uPoele = uPoele; s.fragmentShader = s.fragmentShader.replace('#include <common>', 'uniform vec3 uPoele;\n#include <common>'); }; } x.customProgramCacheKey = () => 'cui' + k[0]; } return x; };
+const uPoele = { value:V() }; export const m = (n, ...a) => { const k = SOL[n](...a); const x = M(...k); if (!x.pret) { x.pret = 1; avecU(x); if (k[2].includes('uPoele')) { const f = x.onBeforeCompile; x.onBeforeCompile = s => { f(s); s.uniforms.uPoele = uPoele; s.fragmentShader = s.fragmentShader.replace('#include <common>', 'uniform vec3 uPoele;\n#include <common>'); }; } x.customProgramCacheKey = () => 'cui' + k[0]; } return x; };
 // ---------- formes : chaque pièce de bois a son fil dans la longueur et sa teinte ; tout est fondu par matière à la fin
 let graine = 1; const al = () => { graine = (graine * 16807) % 2147483647; return graine / 2147483647; };
 /** Un chantier de formes : on ajoute des géométries par matière, « finir » rend un groupe avec un seul maillage par matière. */
-class Tas {
+export class Tas {
   constructor() { this.l = new Map(); }
   add(geo, mat, x = 0, y = 0, z = 0, r = [0, 0, 0], ton = al()) { geo = geo.index ? geo.toNonIndexed() : geo; for (const k in geo.attributes) if (!['position', 'normal', 'uv'].includes(k)) geo.deleteAttribute(k); const n = geo.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = 1; a[i * 3 + 1] = ton; a[i * 3 + 2] = 0; } geo.setAttribute('aux', new THREE.BufferAttribute(a, 3)); geo.applyMatrix4(new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), V(1, 1, 1))); if (!this.l.has(mat)) this.l.set(mat, []); this.l.get(mat).push(geo); return this; }
   boite(w, h, d, mat, x, y, z, r, e = .006) { return this.add(fil(new RoundedBoxGeometry(w, h, d, 2, Math.min(e, w * .45, h * .45, d * .45)), w, h, d), mat, x, y, z, r); }
@@ -56,7 +56,7 @@ class Tas {
   fusion(t, x = 0, y = 0, z = 0, ry = 0, s = 1) { const M4 = new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)), V(s, s, s)); for (const [mat, l] of t.l) { if (!this.l.has(mat)) this.l.set(mat, []); for (const g of l) this.l.get(mat).push(g.clone().applyMatrix4(M4)); } return this; }
   finir(ombre = true) { const g = new THREE.Group(); for (const [mat, l] of this.l) { const o = new THREE.Mesh(mergeGeometries(l), mat); o.castShadow = ombre; o.receiveShadow = true; o.layers.enable(1); g.add(o); } return g; }
 }
-function fil(g, w, h, d) { const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, dim = [w, h, d], L = dim.indexOf(Math.max(...dim)), dx = al() * 5, dy = al() * 5; for (let i = 0; i < p.count; i++) { const q = [p.getX(i), p.getY(i), p.getZ(i)], N = [Math.abs(n.getX(i)), Math.abs(n.getY(i)), Math.abs(n.getZ(i))], a = N.indexOf(Math.max(...N)); const o = [0, 1, 2].filter(k => k !== L && k !== a); u.setXY(i, a === L ? q[o[0]] + dx : q[L] + dx, q[o[a === L ? 1 : 0] ?? o[0]] + dy + a * .3); } return g; }
+export function fil(g, w, h, d) { const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, dim = [w, h, d], L = dim.indexOf(Math.max(...dim)), dx = al() * 5, dy = al() * 5; for (let i = 0; i < p.count; i++) { const q = [p.getX(i), p.getY(i), p.getZ(i)], N = [Math.abs(n.getX(i)), Math.abs(n.getY(i)), Math.abs(n.getZ(i))], a = N.indexOf(Math.max(...N)); const o = [0, 1, 2].filter(k => k !== L && k !== a); u.setXY(i, a === L ? q[o[0]] + dx : q[L] + dx, q[o[a === L ? 1 : 0] ?? o[0]] + dy + a * .3); } return g; }
 const plan = (w, h, mat, x, y, z, r, t) => t.add((g => { const u = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < u.count; i++) u.setXY(i, p.getX(i), p.getY(i)); return g; })(new THREE.PlaneGeometry(w, h, Math.ceil(w * 2), Math.ceil(h * 2))), mat, x, y, z, r);
 // ---------- la pièce
 function murs(t, f) {

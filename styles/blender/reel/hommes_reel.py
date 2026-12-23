@@ -1,13 +1,15 @@
 """Deux maquisards pour l'essai réaliste : mêmes hommes que le camp, proportions vraies, traits adoucis, et les coordonnées de texture
 de MakeHuman pour poser une vraie photo de peau (images de peau CC0). python3 hommes_reel.py <sortie>
 Avec « jeu » en premier argument : les sept hommes de la journée jouable, tous leurs gestes et leurs expressions, dans hommes_jeu.glb et .json.
-Avec « meres » : les deux mères de l'ouverture (meres.py), dans meres.glb et .json."""
+Avec « meres » : les deux mères de l'ouverture (meres.py), dans meres.glb et .json.
+Avec « soldats » : quatre soldats allemands et le chauffeur du camion (soldats.py), dans soldats.glb et .json."""
 import sys, os, json, math, numpy as np
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'))
 import bpy, hommes as H
-OUT=sys.argv[-1]; MERES='meres' in sys.argv[1:-1]; JEU=MERES or 'jeu' in sys.argv[1:-1]; H.EXAG=0.; QUI=('Robert','Marcel','Boby','Susz','Weygand','Leon','Inconnu') if JEU else ('Robert','Marcel'); NOM='/hommes_jeu' if JEU else '/hommes'
+OUT=sys.argv[-1]; MERES='meres' in sys.argv[1:-1]; SOLDATS='soldats' in sys.argv[1:-1]; JEU=MERES or SOLDATS or 'jeu' in sys.argv[1:-1]; H.EXAG=0.; QUI=('Robert','Marcel','Boby','Susz','Weygand','Leon','Inconnu') if JEU else ('Robert','Marcel'); NOM='/hommes_jeu' if JEU else '/hommes'
 if MERES: QUI=('Jeanne','Odette'); NOM='/meres'
-H.ENTIERS=('haut','bas','sourcils','cuir','foulard','chaussette','tablier','jupe')
+if SOLDATS: QUI=('Soldat1','Soldat2','Soldat3','Soldat4','Chauffeur'); NOM='/soldats'
+H.ENTIERS=('haut','bas','sourcils','cuir','foulard','chaussette','tablier','jupe','capote','casque')
 import visage, tenues; TT=visage.Tete; _i=TT.__init__
 def debut(t,*a):   # le noir de l'intérieur de la bouche ne déborde plus aux commissures
     _i(t,*a); t.levre[(t.levre>1)&(np.abs(t.X[:,0])>t.bl*.60)]=1
@@ -18,7 +20,7 @@ class Vrai(H.Homme):
     def __init__(s,nom,cib,*a,**k):
         if nom in QUI: cib={c:(v if c in('age','femme','universal-female-old-averagemuscle-maxweight') else v*.62) for c,v in cib.items()}
         s.extra=a[7] if len(a)>7 else k.get('extra',()); s.pret=False; super().__init__(nom,cib,*a,**k); s.pret=True
-        if nom in QUI: (meres.habiller(s) if MERES else tenues.habiller(s,a[3]))
+        if nom in QUI: (meres.habiller(s) if MERES else soldats.habiller(s) if SOLDATS else tenues.habiller(s,a[3]))
     # les finitions de la première version ne servent plus, sauf quand tenues.py les demande sur les nouveaux habits
     def plans(s,V,FF,AA):   # normales lisses, pas de facettes
         n=np.zeros_like(V)
@@ -37,7 +39,8 @@ def calme(*a,**k):
 H.calme=calme; H.PARLE=lambda p: H.droit(p,4)
 B0=H.Homme; H.Homme=Vrai
 if MERES: import meres
-R_=meres if MERES else H; T=R_.fabriquer(); A=R_.mouvements(T); T=[h for h in T if h.nom in QUI]
+if SOLDATS: import soldats
+R_=meres if MERES else soldats if SOLDATS else H; T=R_.fabriquer(); A=R_.mouvements(T); T=[h for h in T if h.nom in QUI]
 bpy.ops.wm.read_factory_settings(use_empty=True); obs=[]; js={'expr':list(H.EXPR),'os':[s[0] for s in H.S],'pa':H.PA,'h':[]}
 for i,h in enumerate(T):
     C=bpy.data.collections.new(h.nom); bpy.context.scene.collection.children.link(C); o=h.blender(C); obs+=o
