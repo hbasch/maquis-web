@@ -78,6 +78,9 @@ def detendre(X):
         for f,pli in((2,-.04),(3,.03),(4,.12),(5,.24)):
             b=jt(X,f'finger{f}-1.{q}'); d=jt(X,f'finger{f}-3.{q}')-b; d=nrm(d-n0*(d@n0)); e=math.atan2(np.cross(d,d3)@n0,d@d3)*.72; w=RAWW[f,q][:,None]; X=X+w*((X-b)@(rot(ax,pli)@rot(n0,e)).T+b-X)
     return X
+BRAS=0.   # bras plus ou moins écartés du corps en marchant
+PARLE=lambda p:p   # redresse au besoin celui qui parle debout
+ENTIERS=()   # morceaux à ne pas simplifier (rendu réaliste : ils portent des coordonnées de texture)
 class Homme:
     def __init__(s,nom,cib,taille,haut,bas,coiffe,sd,manches='longues',col='pull',extra=(),coupe_=('arriere',1,1.),ligne=(.062,.012),sourcil=(.0042,-.001,0),expr={},photo=False):
         s.nom,s.sd=nom,sd; age=cib.pop('age',0); X=V0+cible('caucasian-male-young')*(1-age)+cible('caucasian-male-old')*age+cible('universal-male-young-averagemuscle-averageweight')*(1-age)+cible('universal-male-old-averagemuscle-averageweight')*age
@@ -305,7 +308,7 @@ class Homme:
             if MM[0]:
                 ob.shape_key_add(name='Basis')
                 for e in EXPR: d=np.concatenate([m[e] for m in MM]); kb=ob.shape_key_add(name=e); kb.data.foreach_set('co',np.c_[VV[:,0]+d[:,0],-VV[:,2]-d[:,2],VV[:,1]+d[:,1]].astype('f4').ravel())
-            if len(FF)>900 and mt not in('visage','cheveux','peau'): 
+            if len(FF)>900 and mt not in('visage','cheveux','peau')+ENTIERS: 
                 md=ob.modifiers.new('d','DECIMATE'); md.ratio=.42; bpy.context.view_layer.objects.active=ob; bpy.ops.object.modifier_apply(modifier='d')
             out.append(ob)
         return out
@@ -464,7 +467,7 @@ def mouvements(H):
     p=assis(In,base(In,'40_10',34,50,mini=100,maxi=260),siege,.20); n=len(p.R); p.ik('L',np.array([.12,tab+.040,.43]),(.8,-.7,-.1),1,((-.95,.05,.3),(0,-1,0),(.45,.5))); p.ik('R',np.array([-.12,tab+.050,.40]),(-.8,-.7,-.1),1,((.80,.0,.55),(0,-1,0),(.35,.45))); A[In.nom]={'ecouter_assis':clip(p)}
     # debout : attendre, écouter, parler
     A[Su.nom]={'attendre':clip(calme(base(Su,'40_10',30,50,mini=120,maxi=300)))}
-    A[Le.nom]={'parler':clip(base(Le,'18_08',4,17.3,mini=100,maxi=260))}
+    A[Le.nom]={'parler':clip(PARLE(base(Le,'18_08',4,17.3,mini=100,maxi=260)))}
     # le porteur : marcher, porter une bûche à l'épaule, ramasser, attendre
     w=capture(We,'07_01',0,9,avance=True); w=boucle(w,mini=26,maxi=44,K=6); 
     for q in'LR': w.doigts(q,(.45,.55))
@@ -479,7 +482,7 @@ def mouvements(H):
         w=boucle(capture(h,n,a,b,avance=True),mini=mini,maxi=maxi,K=K); n=len(w.R)
         for q,s in(('L',1),('R',-1)):
             w.doigts(q,(.75,.85))
-            for k in w.enfants(ID['arm'+q]): w.R[:,k]=rot((0,0,1),s*bras)@w.R[:,k]
+            for k in w.enfants(ID['arm'+q]): w.R[:,k]=rot((0,0,1),s*(bras+BRAS))@w.R[:,k]
         dv=np.linalg.norm(w.derive[[0,2]])/(n/30)
         for i in(0,2): w.T[:,i]-=np.linspace(0,1,n,endpoint=False)*w.derive[i]
         w.T-=w.T.mean(0)*[1,0,1]; k=int((w.fk()[:,ID['footL'],2]-w.fk()[:,ID['footR'],2]).argmax()); w.R=np.roll(w.R,-k,0); w.T=np.roll(w.T,-k,0)

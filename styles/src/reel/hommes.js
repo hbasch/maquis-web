@@ -2,8 +2,8 @@
 import * as THREE from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { scan, mat as matBuche } from './matieres.js'; import glb from '../../assets/reel/hommes.glb?inline'; import data from '../../assets/reel/hommes.json'; import uA from '../../assets/reel/peau_a.webp?inline'; import uB from '../../assets/reel/peau_b.webp?inline'; import JANKO from '#ue';
 const octets = b => { const s = atob(b.slice(b.indexOf(',') + 1)), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a.buffer; }, V = (x, y, z) => new THREE.Vector3(x, y, z);
-import { peau, PEAU, std } from './peau.js';
-const QUI = { Robert:{ haut:'#a59c86', bas:'#34332f', coiffe:'#1b1b1e', poil:'#2a1d17', iris:'#5b3b22', barbe:.75, peau:uB, teinte:'#e0c9bd' }, Marcel:{ haut:'#54211c', bas:'#4a3f33', coiffe:'#221c1a', poil:'#241914', iris:'#4a3222', barbe:.45, peau:uA, teinte:'#d9c2b4', tricot:1 } };
+import { peau, PEAU, std, TENUES } from './peau.js';
+const QUI = { Robert:{ ...TENUES.Robert, peau:uB }, Marcel:{ ...TENUES.Marcel, peau:uA } };
 function clipDe(nom, c, N) { const q = new Int16Array(octets(c.q)), tr = [], T = Float32Array.from({ length:c.n }, (_, i) => i / c.fps); for (let j = 0; j < N; j++) { const a = new Float32Array(c.n * 4); for (let f = 0; f < c.n; f++) for (let k = 0; k < 4; k++) a[f * 4 + k] = q[(f * N + j) * 4 + k] / 32767; tr.push(new THREE.QuaternionKeyframeTrack(`b${j}.quaternion`, T, a)); } tr.push(new THREE.VectorKeyframeTrack('b0.position', T, c.t.flat())); return new THREE.AnimationClip(nom, c.n / c.fps, tr); }
 export class Hommes {
   constructor(sc) { this.sc = sc; this.mx = []; this.t = 0; }
