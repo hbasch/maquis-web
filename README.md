@@ -40,7 +40,7 @@ Les fichiers `.glb`, textures et sons sont déjà dans le dépôt. Blender et Py
 
 - Faites une branche à vous depuis `claude/project-thread-flvz8i` et proposez vos changements par pull request.
   Ne poussez pas directement sur les branches `claude/...`, d'autres sessions y travaillent.
-- Le scénario (PRD v3) tient en une partie de 35 minutes à deux, qui commence en hiver par les adieux à la famille. Demandez le document complet à Hadrien.
+- Le scénario (PRD v3) tient en une partie de 35 minutes à deux, qui commence en hiver par les adieux à la famille. Demandez le document complet au propriétaire du dépôt.
 
 ### Licences et ce qui ne doit pas entrer dans le dépôt
 
