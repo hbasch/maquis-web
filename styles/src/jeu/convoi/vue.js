@@ -17,7 +17,7 @@ export class Convoi {
     if (!this.monde) this.monde = D.monde(S, plan, j.haut);
     this.garde = { h:plan.h, hg:plan.hg }; plan.h = this.monde.h; plan.hg = this.monde.hg;
     const garder = new Set([S.sun, S.sun.target, S.hemi, S.feu, S.lampe, S.ciel, ...Object.values(j.hommes.h).map(h => h.g), j.avion, this.monde.g]);
-    this.caches = S.sc.children.filter(o => !garder.has(o) && o.visible); for (const o of this.caches) o.visible = false; if (!this.monde.g.parent) S.sc.add(this.monde.g); this.monde.g.visible = true;
+    this.caches = S.sc.children.filter(o => !garder.has(o) && o.visible && !o.userData.garde); for (const o of this.caches) o.visible = false; if (!this.monde.g.parent) S.sc.add(this.monde.g); this.monde.g.visible = true;
     this.obs0 = [j.obs, j.murs]; j.obs = this.monde.obs; j.murs = this.monde.murs; S.feuK = 0; j.feuK = 0; j.AMP.value = 0; j.TUY.value = 0;
     j.regler('matin'); j.jk = 0; j.G_wet = 0;
     const i = j.perso === 'Weygand' ? 0 : 1; j.c.poser(...R.ARRIVEE[i], 2.6); j.cy = j.c.ry; j.cp = .08; if (j.autre()) j.C[j.lui].poser(...R.ARRIVEE[1 - i], 2.6);

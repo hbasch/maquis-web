@@ -57,8 +57,11 @@ export class Histoire {
   // ---------- les objets à dessiner
   objet(o) {
     const S = this.j.S;
-    if (o.k === 'L') return arme(S, 1.28, 'rondin');
-    if (o.k === 'S') return arme(S, .76, 'fer');
+    // S.arme, S.soldat… : les vrais objets du rendu réaliste (reel/armee.js), sinon les formes simples du bas de ce fichier
+    if (o.k === 'L') return S.arme?.('L') || arme(S, 1.28, 'rondin');
+    if (o.k === 'S') return S.arme?.('S') || arme(S, .76, 'fer');
+    if (o.k === 'C' && S.container) return S.container();
+    if (o.k === 'B' && S.blesse) return S.blesse();
     if (o.k === 'g') { const g = new THREE.Group(); for (let i = 0; i < 5; i++) { const b = forme(S, new THREE.CylinderGeometry(.04, .05, .7, 5).rotateZ(Math.PI / 2), 'rondin'); b.position.set(0, (i % 2) * .07, (i - 2) * .07); b.rotation.y = (i - 2) * .15; g.add(b); } return g; }
     if (o.k === 'C') { const g = new THREE.Group(), c = forme(S, new THREE.CylinderGeometry(.21, .21, 1.75, 10).rotateZ(Math.PI / 2), 'acier'); g.add(c); for (const x of [-.6, 0, .6]) { const r = forme(S, new THREE.TorusGeometry(.215, .02, 4, 12).rotateY(Math.PI / 2), 'fer'); r.position.x = x; g.add(r); } g.userData.h = .42; return g; }
     if (o.k === 'P') return forme(S, new THREE.BoxGeometry(.32, .1, .24), 'linge');
@@ -208,20 +211,30 @@ export class Histoire {
   // ---------- l'avion allié, les parachutes, les containers qui tombent
   parachutes(dt) {
     const j = this.j, S = j.S, G = this.G, Hs = G.h; if (G.ph !== 'para') { if (this.voiles) for (const v of Object.values(this.voiles)) v.visible = false; return; }
-    this.voiles ||= {}; for (const o of G.o) if (o.k === 'C') { let v = this.voiles[o.id]; if (!v) { v = this.voiles[o.id] = voile(S); S.sc.add(v); } const tombe = o.e === 'tombe'; v.visible = tombe; if (tombe) { const y = j.haut(o.x, o.z) + 1.4 + Math.max(0, o.tt) * 11; v.position.set(o.x, y, o.z); } }
-    this.soieV ||= Hs.soie.map(() => null); Hs.soie.forEach((s, i) => { let m = this.soieV[i]; if (!m) { m = this.soieV[i] = forme(S, new THREE.PlaneGeometry(2.4, 1.6, 4, 3).rotateX(-Math.PI / 2), 'linge', { ombre:false }); m.position.set(s.x, j.haut(s.x, s.z) + .04, s.z); m.rotation.y = i; S.sc.add(m); } m.visible = !s.roule && !G.o.some(o => o.e === 'tombe' && o.id === 900 + i); });
+    this.voiles ||= {}; for (const o of G.o) if (o.k === 'C') { let v = this.voiles[o.id]; if (!v) { v = this.voiles[o.id] = S.voile?.() || voile(S); S.sc.add(v); } const tombe = o.e === 'tombe'; v.visible = tombe; if (tombe) { const y = j.haut(o.x, o.z) + 1.4 + Math.max(0, o.tt) * 11; v.position.set(o.x, y, o.z); if (v.userData.mou) v.rotation.set(.055 * Math.sin(j.t * 1.15 + o.id), o.id, .05 * Math.cos(j.t * .95 + o.id)); } }
+    this.soieV ||= Hs.soie.map(() => null); Hs.soie.forEach((s, i) => { let m = this.soieV[i]; if (!m) { m = this.soieV[i] = S.soie?.(i) || forme(S, new THREE.PlaneGeometry(2.4, 1.6, 4, 3).rotateX(-Math.PI / 2), 'linge', { ombre:false }); const ec = S.soie ? 1.5 : 0; m.position.set(s.x - ec * Math.cos(i * 2.1), 0, s.z - ec * Math.sin(i * 2.1)); m.position.y = j.haut(m.position.x, m.position.z) + .04; m.rotation.y = i; S.sc.add(m); } m.visible = !s.roule && !G.o.some(o => o.e === 'tombe' && o.id === 900 + i); });
   }
   // ---------- les soldats : des silhouettes entre les arbres, sur un seul couloir
   soldats(dt) {
     const j = this.j, S = j.S, G = this.G, Hs = G.h, on = G.ph === 'fin7';
-    if (!this.sol) { this.sol = [0, 1, 2, 3].map(i => { const s = soldat(S); S.sc.add(s); return s; }); }
-    for (const [i, s] of this.sol.entries()) { s.visible = on; if (!on) continue; const k = cl((Hs.pas || 0) - i * .04 + .02 * Math.sin(j.t * .7 + i), 0, 1), a = H.ARRIVEE_ALL, b = [H.POSTE[0] + (i - 1.5) * 1.6, H.POSTE[1] - 4], x = a[0] + (b[0] - a[0]) * k + (i - 1.5) * 2.2 * (1 - k), z = a[1] + (b[1] - a[1]) * k;
+    if (!this.sol) { this.sol = [0, 1, 2, 3].map(i => { const s = S.soldat?.(i) || soldat(S); S.sc.add(s); return s; }); }
+    for (const [i, s] of this.sol.entries()) { s.visible = on; if (!on) continue; const k = cl((Hs.pas || 0) - i * .04 + .02 * Math.sin(j.t * .7 + i), 0, 1), a = H.ARRIVEE_ALL, b = [H.POSTE[0] + (i - 1.5) * 1.25, H.POSTE[1] - 4], x = a[0] + (b[0] - a[0]) * k + (i - 1.5) * 1.2 * (1 - k), z = a[1] + (b[1] - a[1]) * k;
+      if (s.userData.maj) { s.userData.maj(dt, j.t, [x, z], H.POSTE, j.haut, (Hs.plaque || 0) > 0); if (s.userData.tire && Math.random() < dt * .25) { const m = s.userData.bouche(); this.fx.push(S.eclair ? S.eclair(m) : eclair(S, m.toArray())); this.s.boum?.(j.lieu(x, z, 1), 40); } continue; }
       s.position.set(x, j.haut(x, z), z); s.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]) + Math.PI; const bas = (Hs.plaque || 0) > 0 || Math.sin(j.t * 1.3 + i * 1.7) > .5; s.userData.b = (s.userData.b || 0) + ((bas ? 1 : 0) - (s.userData.b || 0)) * (1 - Math.exp(-dt * 8)); s.position.y -= .62 * s.userData.b; // à couvert : il s'enfonce derrière la neige et les troncs
       if (!bas && Math.random() < dt * .25) { this.fx.push(eclair(S, [x, j.haut(x, z) + 1.3, z])); this.s.boum?.(j.lieu(x, z, 1), 40); } }
   }
+  /** Les armes de service, que les règles ne comptent pas comme objets : le Lebel du guetteur au convoi, la Sten de celui qui tient le sentier. */
+  armes(dt, joueurs) {
+    const j = this.j, G = this.G, Hs = G?.h, S = j.S; if (!S.tenir || !Hs) return; this.bras ||= {}; const vus = new Set();
+    const l = [...joueurs]; if (!l.some(([id]) => id === 'Marcel') && !joueurs[1]?.[0] && j.C.Marcel) l.push(['Marcel', j.C.Marcel]);
+    for (const [id, c] of l) { if (!id || !c) continue; const k = G.ph === 'convoi' && (G.cv?.roles[id] || '').includes('guetteur') && Hs.cart > 0 ? 'L' : G.ph === 'fin7' && Hs.postes?.[id] === 'sentier' ? 'S' : null; if (!k || G.o.some(o => o.p === id && o.e === 'main')) continue;
+      const cle = k + id, v = this.bras[cle] ||= S.arme(k); if (!v.parent) S.sc.add(v); vus.add(cle); if (c.geste === 'table') c.geste = null; // on se lève pour tenir l'arme
+      const moi = id === this.moi, pose = k === 'S' ? Math.hypot(c.x - H.POSTE[0], c.z - H.POSTE[1]) < 2.4 : G.cv?.conv?.e === 'revient'; S.tenir(v, c, moi ? j.droit || pose : pose, dt, moi ? j.cp - .12 : 0); }
+    for (const c in this.bras) if (!vus.has(c)) this.bras[c].visible = false;
+  }
   convoyeur(dt) {
-    const j = this.j, K = this.G.cv?.conv; if (!this.conv) { this.conv = soldat(j.S); this.conv.children[1].visible = this.conv.children[2].visible = false; j.S.sc.add(this.conv); }
-    const c = this.conv; c.visible = !!K && K.e !== 'loin' && this.G.ph === 'convoi'; if (!c.visible) return; if (K.e === 'fuit') { this.kx = (this.kx ?? K.x) - dt * 4; } else this.kx = K.x; const z = 10.9 + (K.e === 'fuit' ? (K.x - this.kx) * .4 : 0); c.position.set(this.kx, j.haut(this.kx, z), z); c.rotation.y = K.e === 'fuit' ? -Math.PI / 2 : Math.PI / 2; if (this.kx < -40) c.visible = false;
+    const j = this.j, K = this.G.cv?.conv; if (!this.conv && j.S.chauffeur) { this.conv = j.S.chauffeur(); j.S.sc.add(this.conv); } if (!this.conv) { this.conv = soldat(j.S); this.conv.children[1].visible = this.conv.children[2].visible = false; j.S.sc.add(this.conv); }
+    const c = this.conv; c.visible = !!K && K.e !== 'loin' && this.G.ph === 'convoi'; if (!c.visible) return; if (K.e === 'fuit') { this.kx = (this.kx ?? K.x) - dt * 4; } else this.kx = K.x; const z = 10.9 + (K.e === 'fuit' ? (K.x - this.kx) * .4 : 0); if (c.userData.maj) { c.userData.maj(dt, j.t, this.kx, z, j.haut, K.e === 'fuit'); if (this.kx < -40) c.visible = false; return; } c.position.set(this.kx, j.haut(this.kx, z), z); c.rotation.y = K.e === 'fuit' ? -Math.PI / 2 : Math.PI / 2; if (this.kx < -40) c.visible = false;
   }
   evenement(m) {
     if (m.e === 'lebel') { this.s.boum?.(this.j.lieu(m.x, m.z, 1), 25); this.j.info('[ Un coup de Lebel ]'); }
@@ -234,7 +247,7 @@ export class Histoire {
     if (m.e === 'moteurAllie') j.son.avion?.([0, 120, -60], 0);
     if (m.e === 'largage') j.info('Des corolles blanches dans le noir.');
     if (m.e === 'pose') j.son.bois(p, 2);
-    if (m.e === 'rafale') { for (let i = 0; i < 3; i++) setTimeout(() => this.s.boum?.(p, 6), i * 90); this.fx.push(eclair(j.S, [p[0], p[1] + .9, p[2]])); }
+    if (m.e === 'rafale') { for (let i = 0; i < 3; i++) setTimeout(() => this.s.boum?.(p, 6), i * 90); { const v = this.bras?.['S' + (m.id ?? 'Marcel')]; this.fx.push(j.S.eclair ? j.S.eclair(v?.visible ? v.localToWorld(new THREE.Vector3(.42, .03, 0)) : new THREE.Vector3(p[0], p[1] + .9, p[2])) : eclair(j.S, [p[0], p[1] + .9, p[2]])); } }
     if (m.e === 'flamme') this.fx.push(CD.feu(j.S, [p[0], p[1], p[2]], .4));
   }
   // ---------- la fin : combien sont partis, l'appel des noms, ce qui s'est passé

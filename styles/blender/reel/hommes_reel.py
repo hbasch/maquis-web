@@ -8,7 +8,7 @@ sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'))
 import bpy, hommes as H
 OUT=sys.argv[-1]; MERES='meres' in sys.argv[1:-1]; SOLDATS='soldats' in sys.argv[1:-1]; JEU=MERES or SOLDATS or 'jeu' in sys.argv[1:-1]; H.EXAG=0.; QUI=('Robert','Marcel','Boby','Susz','Weygand','Leon','Inconnu') if JEU else ('Robert','Marcel'); NOM='/hommes_jeu' if JEU else '/hommes'
 if MERES: QUI=('Jeanne','Odette'); NOM='/meres'
-if SOLDATS: QUI=('Soldat1','Soldat2','Soldat3','Soldat4','Chauffeur'); NOM='/soldats'
+if SOLDATS: QUI=('Soldat1','Soldat2','Soldat3','Soldat4','Chauffeur','Blesse'); NOM='/soldats'
 H.ENTIERS=('haut','bas','sourcils','cuir','foulard','chaussette','tablier','jupe','capote','casque')
 import visage, tenues; TT=visage.Tete; _i=TT.__init__
 def debut(t,*a):   # le noir de l'intérieur de la bouche ne déborde plus aux commissures

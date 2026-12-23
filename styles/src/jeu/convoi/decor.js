@@ -65,6 +65,7 @@ export function manette(S, haut) { const [x, z] = R.MANETTE, g = new THREE.Group
 
 /** Le camion : un Opel à plateau bâché, gris, phares ronds. L'avant regarde les x croissants. */
 export function camion(S) {
+  if (S.camion) return S.camion();
   const g = new THREE.Group(), add = (geo, mat, x, y, z, o) => { const m = forme(S, geo, mat, o); m.position.set(x, y, z); g.add(m); return m; };
   add(new THREE.BoxGeometry(6.2, .22, 1.5), 'fer', 0, .62, 0); // châssis
   add(new THREE.BoxGeometry(3.4, .55, 2.2), 'ardoise', -1.35, 1.05, 0); // plateau
@@ -79,24 +80,35 @@ export function camion(S) {
   g.userData.roues = roues; g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return g;
 }
 
+// lumière de passage : prêtée par le rendu réaliste (S.lueur), sinon une vraie lampe
+const lueur = (S, ...a) => S.lueur?.(...a) || new THREE.PointLight(...a);
 /** L'explosion : un éclair, une boule qui gonfle, des éclats, puis la fumée. */
 export function explosion(S, p) {
-  const g = new THREE.Group(); S.sc.add(g); const flash = new THREE.PointLight('#ffb35a', 0, 30, 1.6); flash.position.set(p[0], p[1] + 1.2, p[2]); g.add(flash);
+  const g = new THREE.Group(); S.sc.add(g); const flash = lueur(S, '#ffb35a', 0, 30, 1.6); flash.position.set(p[0], p[1] + 1.2, p[2]); g.add(flash);
   const boule = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), new THREE.MeshBasicMaterial({ color:'#ffd9a0', transparent:true, depthWrite:false })); boule.position.set(...p); g.add(boule);
   const eclats = Array.from({ length:16 }, (_, i) => { const m = forme(S, new THREE.BoxGeometry(.12 + .1 * hash(i, 1), .05, .1), i % 3 ? 'brun' : 'pierre'); m.position.set(...p); m.v = V((hash(i, 2) - .5) * 9, 5 + 7 * hash(i, 3), (hash(i, 4) - .5) * 9); g.add(m); return m; });
   const fumee = fum(g, p, 18, 1.4); let t = 0;
   return { pas(dt) { t += dt; flash.intensity = 60 * Math.exp(-t * 6); boule.scale.setScalar(.5 + 4.2 * (1 - Math.exp(-t * 7))); boule.material.opacity = Math.max(0, 1 - t * 2.2); boule.visible = t < .6; for (const m of eclats) { if (m.position.y < p[1] && t > .2) continue; m.v.y -= 9.8 * dt; m.position.addScaledVector(m.v, dt); m.rotation.x += dt * 9; } fumee.pas(dt, t); if (t > 30) this.fin(); }, fin() { this.mort = true; S.sc.remove(g); } };
 }
+/** Sous un petit feu : bûches croisées, braises, neige fondue et noircie. */
+let SOL; function foyer(S, g, p) {
+  if (!SOL) { const n = 64, d = new Uint8Array(n * n * 4); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = i / 31.5 - 1, y = j / 31.5 - 1, r = Math.hypot(x, y) + .5 * (bruit(i * .13, j * .13) - .5), a = cl((1 - r) / .45); d.set([30, 24, 20, 235 * a], (j * n + i) * 4); }
+  const t = new THREE.DataTexture(d, n, n); t.magFilter = t.minFilter = THREE.LinearFilter; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; SOL = new THREE.MeshBasicMaterial({ map:t, transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-4, polygonOffsetUnits:-4 }); }
+  const sol = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 2.1).rotateX(-Math.PI / 2), SOL); sol.position.set(p[0], p[1] - .02, p[2]); sol.renderOrder = 2; g.add(sol);
+  for (let i = 0; i < 5; i++) { const b = forme(S, new THREE.CylinderGeometry(.045 + .02 * hash(i, 3), .05 + .02 * hash(i, 4), .78, 8).rotateZ(Math.PI / 2), 'rondin'); b.position.set(p[0], p[1] + .03 * i, p[2]); b.rotation.set(0, i * 1.05 + hash(i, 1) * .5, (hash(i, 2) - .5) * .35); g.add(b); }
+  const br = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(.035, 0), new THREE.MeshBasicMaterial({ color:'#ff6a1c' }), 26), M = new THREE.Matrix4(); for (let i = 0; i < 26; i++) { const a = i * 2.4, r = .34 * Math.sqrt(i / 26); M.makeTranslation(p[0] + Math.cos(a) * r, p[1] + .0 + .03 * hash(i, 9), p[2] + Math.sin(a) * r); br.setMatrixAt(i, M); } g.add(br);
+}
 /** Un feu qui dure : flammes qui battent et une colonne de fumée. */
 export function feu(S, p, k = 1) {
   const g = new THREE.Group(); S.sc.add(g); const F = S.flammes?.[0], fl = []; // les flammes mêmes du feu de camp, plus grandes
-  for (let i = 0; i < 9; i++) { const f = F ? new THREE.Mesh(F.geometry, F.material) : new THREE.Mesh(new THREE.ConeGeometry(.35 * k, 1.4 * k, 6, 1, true), new THREE.MeshBasicMaterial({ color:'#ff9a3a' })); const s = (1.1 + .9 * hash(i, 7)) * k; f.scale.set(s, s * 1.3, 1); f.position.set(p[0] + (hash(i, 5) - .5) * 2.6 * k, p[1] - .1, p[2] + (hash(i, 6) - .5) * 1.4 * k); f.y0 = f.position.y; f.s0 = s; f.renderOrder = 6; f.frustumCulled = false; g.add(f); fl.push(f); }
-  const l = new THREE.PointLight('#ff8a3a', 8 * k, 14, 1.8); l.position.set(p[0], p[1] + 1.5, p[2]); g.add(l); const fumee = fum(g, [p[0], p[1] + 1, p[2]], 14, 1);
-  let t = 0; return { pas(dt) { t += dt; fl.forEach((f, i) => { const s = .85 + .2 * Math.sin(t * (5 + i) + i * 2); f.scale.y = f.s0 * 1.3 * s; }); l.intensity = 8 * k * (.8 + .25 * Math.sin(t * 17)); fumee.pas(dt, t); }, fin() { this.mort = true; S.sc.remove(g); } };
+  if (S.lueur && k < .6) foyer(S, g, p); for (let i = 0; i < 9; i++) { const f = F ? new THREE.Mesh(F.geometry, F.material) : new THREE.Mesh(new THREE.ConeGeometry(.35 * k, 1.4 * k, 6, 1, true), new THREE.MeshBasicMaterial({ color:'#ff9a3a' })); const s = (S.lueur && k < .6 ? .55 + 1.35 * hash(i, 7) ** 1.6 : 1.1 + .9 * hash(i, 7)) * k; f.scale.set(s, s * 1.3, 1); f.position.set(p[0] + (hash(i, 5) - .5) * (S.lueur && k < .6 ? 1.5 : 2.6) * k, p[1] - .1, p[2] + (hash(i, 6) - .5) * 1.4 * k); f.y0 = f.position.y; f.s0 = s; f.renderOrder = 6; f.frustumCulled = false; g.add(f); fl.push(f); }
+  const l = lueur(S, '#ff8a3a', 8 * k, 14, 1.8); l.position.set(p[0], p[1] + 1.5, p[2]); g.add(l); const fumee = fum(g, [p[0], p[1] + 1, p[2]], k < .6 ? 24 : 14, Math.max(.45, k));
+  let t = 0; return { g, pas(dt) { t += dt; fl.forEach((f, i) => { const s = .85 + .2 * Math.sin(t * (5 + i) + i * 2); f.scale.y = f.s0 * 1.3 * s; }); l.intensity = 8 * k * (.8 + .25 * Math.sin(t * 17)); fumee.pas(dt, t); }, fin() { this.mort = true; S.sc.remove(g); } };
 }
 let ROND; // une bouffée aux bords doux
 const bouffee = () => { if (ROND) return ROND; const n = 64, d = new Uint8Array(n * n * 4); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = i / 31.5 - 1, y = j / 31.5 - 1, r = Math.hypot(x, y) + .35 * (bruit(i * .11, j * .11) - .5), a = cl(1 - r / .9); d.set([255, 255, 255, 255 * a * a * (3 - 2 * a) * .8], (j * n + i) * 4); } ROND = new THREE.DataTexture(d, n, n); ROND.magFilter = ROND.minFilter = THREE.LinearFilter; ROND.needsUpdate = true; return ROND; };
 function fum(g, p, n, k) {
-  const m = Array.from({ length:n }, (_, i) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map:bouffee(), color:'#5d5853', transparent:true, opacity:0, depthWrite:false })); s.position.set(...p); s.t0 = i * .45; g.add(s); return s; });
-  return { pas(dt, t) { for (const s of m) { const a = ((t - s.t0) % (n * .45)); if (t < s.t0) continue; const u = a / (n * .45); s.position.set(p[0] + Math.sin(u * 3 + s.t0) * .8 * u, p[1] + u * 9 * k, p[2] + u * 2.5); s.scale.setScalar((.8 + u * 4) * k); s.material.opacity = .55 * Math.sin(Math.PI * u) * (1 - u * .3); } } };
+  const petit = k < .6, op = petit ? .16 : .55, pas_ = petit ? .16 : .45;
+  const m = Array.from({ length:n }, (_, i) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map:bouffee(), color:petit ? '#4a4c52' : '#5d5853', transparent:true, opacity:0, depthWrite:false })); s.position.set(...p); s.t0 = i * pas_; g.add(s); return s; });
+  return { pas(dt, t) { for (const s of m) { const a = ((t - s.t0) % (n * pas_)); if (t < s.t0) continue; const u = a / (n * pas_); s.position.set(p[0] + Math.sin(u * 3 + s.t0 * (petit ? .6 : 1)) * (petit ? .35 : .8) * u, p[1] + u * 9 * k, p[2] + u * 2.5); s.scale.setScalar((.8 + u * 4) * k); s.material.opacity = op * Math.sin(Math.PI * u) * (1 - u * .3); } } };
 }

@@ -129,7 +129,7 @@ function fin(p) {
   const G = p.G, H = G.h; G.ph = 'fin7'; H.mo = 'fin'; H.t = 0; G.feu = 0;
   const av = Math.max(60, 240 - 60 * G.c.rep); H.av = av; H.gagne = 0; H.pas = 0; H.tirs = 0;
   H.partis = []; H.pris = []; H.papiers = 0; H.chargeurs = H.sten >= 3 ? 2 : 1; H.balles = 18; H.cart = H.cart ?? 5;
-  G.o = G.o.filter(o => o.k === 'C' && o.e === 'cache'); G.o.push({ id:980, k:'P', e:'table', p:null, x:PAPIERS[0], z:PAPIERS[1] }, { id:990, k:'B', gros:1, e:'sol', p:null, x:L.abri(.4, 1.2)[0], z:L.abri(.4, 1.2)[1], r:.3 });
+  G.o = G.o.filter(o => o.k === 'C' && o.e === 'cache'); G.o.push({ id:980, k:'P', e:'table', p:null, x:PAPIERS[0], z:PAPIERS[1] }, { id:990, k:'B', gros:1, e:'sol', p:null, x:L.abri(1.2, 1.95)[0], z:L.abri(1.2, 1.95)[1], r:L.RY_ABRI + Math.PI / 2 });
   H.postes = {}; const J = p.joueurs(); if (J.length === 1) H.postes.Marcel = 'sentier';
   p.dit('Baptiste', 'Des moteurs dans la vallée. Ils ont vu les feux. Ils montent.', .5);
   p.dit('Baptiste', J.length > 1 ? 'L’un tient le sentier avec la Sten. L’autre brûle les papiers et fait partir les camarades. Le blessé partira le dernier, à deux.' : 'Marcel tient le sentier. Toi : les papiers au feu, et fais partir les camarades. Le blessé, on le portera à deux.', 3.5);

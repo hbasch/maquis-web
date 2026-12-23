@@ -29,8 +29,8 @@ export class Jours {
     { const pts = [[-1.2, 5.2], [-1.6, 7.5], [-2.3, 10], [-2.6, 12.4], [-3.4, 15], [-4.6, 18]].map(([x, z]) => V(x, 0, z)), cu = new THREE.CatmullRomCurve3(pts), n = 60, geo = new THREE.PlaneGeometry(1, 1, 1, n), p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const k = Math.floor(i / 2) / n, s = i % 2 ? 1 : -1, c = cu.getPoint(k), t = cu.getTangent(k), w = .32 + .08 * Math.sin(k * 23), x = c.x - t.z * s * w, z = c.z + t.x * s * w; p.setXYZ(i, x, h(x, z) + .025, z); } geo.computeVertexNormals(); d.add(forme(S, geo, 'terre_cuite', { ombre:false, t:.3, v:.8 })); }
     const pi = forme(S, new THREE.CylinderGeometry(.05, .06, 1.1, 6), 'rondin'); pi.position.set(L.SENTIER[0] + .9, h(...L.SENTIER) + .5, L.SENTIER[1] - .3); pi.rotation.z = .08; d.add(pi);
     // la marmite pend à un trépied au-dessus du feu
-    const [fx, fz] = [L.MARMITE.x, L.MARMITE.z], y0 = h(fx, fz); for (let i = 0; i < 3; i++) { const a = i * 2.094 + .4, b = forme(S, new THREE.CylinderGeometry(.03, .035, 1.55, 5), 'rondin'); b.position.set(fx + Math.cos(a) * .42, y0 + .70, fz + Math.sin(a) * .42); b.lookAt(fx, y0 + 1.45, fz); b.rotateX(Math.PI / 2); d.add(b); }
-    this.marmite = forme(S, new THREE.CylinderGeometry(.21, .17, .26, 12), 'fer'); this.marmite.position.set(fx, y0 + .62, fz); d.add(this.marmite);
+    const [fx, fz] = [L.MARMITE.x, L.MARMITE.z], y0 = h(fx, fz); if (!S.tenir) for (let i = 0; i < 3; i++) { const a = i * 2.094 + .4, b = forme(S, new THREE.CylinderGeometry(.03, .035, 1.55, 5), 'rondin'); b.position.set(fx + Math.cos(a) * .42, y0 + .70, fz + Math.sin(a) * .42); b.lookAt(fx, y0 + 1.45, fz); b.rotateX(Math.PI / 2); d.add(b); }
+    this.marmite = forme(S, new THREE.CylinderGeometry(.21, .17, .26, 12), 'fer'); this.marmite.position.set(fx, y0 + .62, fz); if (!S.tenir) d.add(this.marmite); // en réaliste, le grand chaudron est déjà sur le feu
     d.visible = false;
   }
   // ---------- les objets qu'on porte
@@ -50,13 +50,15 @@ export class Jours {
     for (const o of G.o) { if (o.k === 'b' || o.k === 'd') continue; const cle = o.id + (o.gros ? 'g' : ''); vus.add(cle); let v = this.v[cle]; if (!v) { v = this.v[cle] = this.objet(o); v.position.set(o.x ?? 0, h(o.x ?? 0, o.z ?? 0), o.z ?? 0); }
       const but = V(), q = new THREE.Quaternion(); let ry = o.r || 0, haut = 0, mou = k;
       if (o.e === 'main' || o.e === 'attend' && this.G.ph !== 'convoi' || o.e === 'deux') { const j = joueurs.find(j => j[0] === o.p), c = j?.[1]; if (!c) { v.visible = false; continue; } v.visible = true;
+        if (v.userData.arme && this.j.S.tenir && o.e === 'main') { const moi = o.p === this.j.net.self.id; this.j.S.tenir(v, c, moi && this.j.droit, dt, moi ? this.j.cp - .12 : 0); continue; }
         if (o.k === 's') { const m = c.h.os[15].getWorldPosition(V()); but.copy(m).add(V(0, -.26, 0)); ry = c.ry; } // le seau pend à la main droite
         else if ((o.k === 'c' || o.gros) && o.e === 'deux') { const b = joueurs.find(j => j[0] === o.p2)?.[1], m = b ? [(c.x + b.x) / 2, (c.z + b.z) / 2] : [c.x - Math.sin(c.ry) * .7, c.z - Math.cos(c.ry) * .7]; but.set(m[0], h(m[0], m[1]) + .78, m[1]); ry = c.ry + Math.PI / 2; }
         else { but.copy(c.avant()).add(c.dir(0, o.k === 'c' ? .02 : .06, o.k === 'c' ? .08 : .02)); ry = c.ry + (o.k === 'f' ? Math.PI / 2 : 0); }
         q.setFromEuler(new THREE.Euler(0, ry, 0)); }
-      else { v.visible = !['repli', 'perdu', 'tombe', 'parti'].includes(o.e) || o.e === 'repli'; if (o.e === 'lit') { const [x, z] = L.LITS[o.l].b(o.n); but.set(x, h(x, z) + .10, z); ry = L.RY_ABRI; } else if (o.e === 'table') { but.set(o.x, h(o.x, o.z) + .80, o.z); ry = .4; } else { haut = o.k === 'c' ? (v.userData.h || .3) / 2 : o.k === 's' ? 0 : .05; but.set(o.x, h(o.x, o.z) + haut, o.z); } if (o.e === 'feu') v.visible = false; q.setFromEuler(new THREE.Euler(0, ry, 0)); }
+      else { v.visible = !['repli', 'perdu', 'tombe', 'parti'].includes(o.e) || o.e === 'repli'; if (o.e === 'lit') { const [x, z] = L.LITS[o.l].b(o.n); but.set(x, h(x, z) + .10, z); ry = L.RY_ABRI; } else if (o.e === 'table') { but.set(o.x, h(o.x, o.z) + .80, o.z); ry = .4; } else { haut = o.k === 'c' ? (v.userData.h || .3) / 2 : o.k === 's' ? 0 : o.k === 'B' && Math.hypot(o.x - L.abri(1.2, 1.95)[0], o.z - L.abri(1.2, 1.95)[1]) < .3 ? .16 : .05; but.set(o.x, h(o.x, o.z) + haut, o.z); } if (o.e === 'feu') v.visible = false; q.setFromEuler(new THREE.Euler(0, ry, 0)); }
       v.position.lerp(but, mou); v.quaternion.slerp(q, mou); }
     for (const c in this.v) if (!vus.has(c)) { this.j.S.sc.remove(this.v[c]); delete this.v[c]; }
+    this.h?.armes(dt, joueurs);
     // le seau du décor (vote du soir au jour 1) laisse la place au vrai seau
     this.j.seau.visible = G.j === 1 || G.ph === 'soir' && !G.o.some(o => o.k === 's'); if (G.ph === 'convoi') this.j.seau.visible = this.j.buche.visible = false; else this.j.buche.visible = true;
   }
