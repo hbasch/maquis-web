@@ -43,7 +43,7 @@ export class Histoire {
   // ---------- les moments : ce qui change quand la phase change
   phase(p, avant) {
     const j = this.j, G = this.G; if (!G.h) return false;
-    { const t = performance.now(); j.dits = j.dits.filter(d => !d.at || d.at > t - 1500); } // les répliques d'un moment passé ne débordent pas sur le suivant
+    { const t = performance.now(); j.dits = j.dits.filter(d => !d.at || d.at > t - 600); } // les répliques d'un moment passé ne débordent pas sur le suivant
     if (p === 'cuisine') { this.installe(); j.intro = null; return true; }
     if (avant === 'cuisine') { this.desinstalle(); this.jr.noir(['Février 1943.', 'Trois jours de marche dans la neige, de nuit, jusqu’au camp.'], () => { this.jr.matin(); j.intro = { t:0 }; }); return true; }
     if (p === 'convoi' && G.j === 2) { j.quitte(); this.jr.noir(['Avant le jour, on se rassemble.', 'Trois heures de marche dans la neige.'], () => this.jr.cv.installe()); return true; }
@@ -53,7 +53,7 @@ export class Histoire {
     if (p === 'noms') { this.noms(); return true; }
     return false;
   }
-  placeNuit() { const j = this.j; j.c.poser(4.6, 8.4, 0); j.cy = j.c.ry; }
+  placeNuit() { const j = this.j; j.c.poser(5.4, 7.2, Math.atan2(3.4 - 5.4, 10.1 - 7.2)); j.cy = j.c.ry; }
   // ---------- les objets à dessiner
   objet(o) {
     const S = this.j.S;
@@ -216,7 +216,7 @@ export class Histoire {
     const j = this.j, S = j.S, G = this.G, Hs = G.h, on = G.ph === 'fin7';
     if (!this.sol) { this.sol = [0, 1, 2, 3].map(i => { const s = soldat(S); S.sc.add(s); return s; }); }
     for (const [i, s] of this.sol.entries()) { s.visible = on; if (!on) continue; const k = cl((Hs.pas || 0) - i * .04 + .02 * Math.sin(j.t * .7 + i), 0, 1), a = H.ARRIVEE_ALL, b = [H.POSTE[0] + (i - 1.5) * 1.6, H.POSTE[1] - 4], x = a[0] + (b[0] - a[0]) * k + (i - 1.5) * 2.2 * (1 - k), z = a[1] + (b[1] - a[1]) * k;
-      s.position.set(x, j.haut(x, z), z); s.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]) + Math.PI; const bas = (Hs.plaque || 0) > 0 || Math.sin(j.t * 1.3 + i * 1.7) > .5; s.scale.y += ((bas ? .45 : 1) - s.scale.y) * (1 - Math.exp(-dt * 8));
+      s.position.set(x, j.haut(x, z), z); s.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]) + Math.PI; const bas = (Hs.plaque || 0) > 0 || Math.sin(j.t * 1.3 + i * 1.7) > .5; s.userData.b = (s.userData.b || 0) + ((bas ? 1 : 0) - (s.userData.b || 0)) * (1 - Math.exp(-dt * 8)); s.position.y -= .62 * s.userData.b; // à couvert : il s'enfonce derrière la neige et les troncs
       if (!bas && Math.random() < dt * .25) { this.fx.push(eclair(S, [x, j.haut(x, z) + 1.3, z])); this.s.boum?.(j.lieu(x, z, 1), 40); } }
   }
   convoyeur(dt) {
@@ -259,5 +259,18 @@ function arme(S, long, bois) { const g = new THREE.Group(), c = forme(S, new THR
 function tas(S) { const g = new THREE.Group(); for (let i = 0; i < 9; i++) { const b = forme(S, new THREE.CylinderGeometry(.05, .06, .9, 5).rotateZ(Math.PI / 2), 'rondin'); b.position.set((i % 3 - 1) * .05, .06 + (i / 3 | 0) * .1, (i % 3 - 1) * .12); b.rotation.y = .1 * (i % 2); g.add(b); } return g; }
 function rond(S) { const g = new THREE.Group(); for (let i = 0; i < 7; i++) { const a = i / 7 * 6.28, p = forme(S, new THREE.DodecahedronGeometry(.1, 0), 'pierre'); p.position.set(Math.cos(a) * .42, .04, Math.sin(a) * .42); p.scale.y = .6; g.add(p); } return g; }
 function voile(S) { const g = new THREE.Group(), v = forme(S, new THREE.SphereGeometry(1.6, 14, 6, 0, 6.3, 0, 1.3), 'linge', { ombre:false }); v.position.y = 4.2; const c = forme(S, new THREE.CylinderGeometry(.21, .21, 1.75, 10), 'acier'); c.position.y = .9; g.add(v, c); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28, f = forme(S, new THREE.CylinderGeometry(.006, .006, 3.3, 3), 'linge', { ombre:false }); f.position.set(Math.cos(a) * .75, 2.9, Math.sin(a) * .75); f.lookAt(0, 1.8, 0); f.rotateX(Math.PI / 2); g.add(f); } return g; }
-function soldat(S) { const g = new THREE.Group(), c = forme(S, new THREE.CapsuleGeometry(.22, 1.0, 4, 8), 'ardoise'); c.position.y = .82; const t = forme(S, new THREE.SphereGeometry(.17, 10, 6, 0, 6.3, 0, 1.6), 'fer'); t.position.y = 1.62; const f = forme(S, new THREE.BoxGeometry(.05, .05, .9), 'fer'); f.position.set(.18, 1.2, .3); g.add(c, t, f); return g; }
+/** Un soldat allemand de 1943, provisoire : capote feldgrau, casque, fusil. Enfants : [0] le corps, [1] le casque, [2] le fusil. */
+function soldat(S) {
+  const M = c => new THREE.MeshStandardMaterial({ color:c, roughness:.85 }), drap = M('#4f5444'), cuir = M('#17130f'), peau = M('#b98d72'), acier = M('#3e4239'), bois = M('#4a3220');
+  const g = new THREE.Group(), corps = new THREE.Group(), m = (geo, mat, x, y, z, rx = 0, rz = 0) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.rotation.set(rx, 0, rz); o.castShadow = true; corps.add(o); return o; };
+  m(new THREE.CylinderGeometry(.19, .27, .62, 12), drap, 0, .92, 0); // le bas de la capote
+  m(new THREE.CapsuleGeometry(.19, .36, 4, 12), drap, 0, 1.36, 0); // le buste
+  for (const s of [-1, 1]) { m(new THREE.CylinderGeometry(.075, .065, .62, 8), drap, s * .1, .4, 0); m(new THREE.CylinderGeometry(.075, .085, .26, 8), cuir, s * .1, .13, .02); m(new THREE.CapsuleGeometry(.055, .5, 4, 8), drap, s * .25, 1.25, .02, 0, s * .12); }
+  m(new THREE.BoxGeometry(.4, .05, .26), cuir, 0, 1.12, 0); // le ceinturon
+  m(new THREE.CylinderGeometry(.06, .07, .12, 8), peau, 0, 1.64, 0); m(new THREE.SphereGeometry(.105, 14, 10), peau, 0, 1.75, .01);
+  g.add(corps);
+  const casque = new THREE.Group(), dome = new THREE.Mesh(new THREE.SphereGeometry(.135, 16, 8, 0, 6.3, 0, 1.45), acier), bord = new THREE.Mesh(new THREE.CylinderGeometry(.15, .17, .05, 16, 1, true), acier); dome.position.y = 1.79; bord.position.y = 1.76; bord.material.side = THREE.DoubleSide; casque.add(dome, bord); casque.traverse(o => { o.castShadow = true; }); g.add(casque);
+  const fusil = new THREE.Group(), cr = new THREE.Mesh(new THREE.BoxGeometry(.05, .07, .72), bois), ca = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, .5, 6).rotateX(Math.PI / 2), acier); ca.position.z = .55; fusil.add(cr, ca); fusil.position.set(.2, 1.22, .22); fusil.rotation.set(-.35, .15, 0); fusil.traverse(o => { o.castShadow = true; }); g.add(fusil);
+  return g;
+}
 function eclair(S, p) { const l = new THREE.PointLight('#ffcf80', 8, 9, 2); l.position.set(...p); S.sc.add(l); let t = 0; return { pas(dt) { t += dt; l.intensity = Math.max(0, 8 - t * 80); if (t > .12) { S.sc.remove(l); this.mort = true; } } }; }
