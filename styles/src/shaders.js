@@ -13,7 +13,7 @@ vec3 brume(vec3 c, vec3 wp){ vec3 v=wp-cameraPosition; float d=length(v); float 
 export const FOGRE = `uniform vec3 rFog,rSun,uSun; uniform vec2 rD;
 vec3 brume(vec3 c, vec3 wp){ vec3 v=wp-cameraPosition; float d=length(v); vec3 r=v/d; float h=max(.0,(1.-exp(-rD.y*max(wp.y+1.,.0)))/max(rD.y*max(wp.y+1.,.01),.01)); float T=exp(-pow(d*rD.x*mix(.55,1.,h),1.25));
  float m=pow(max(dot(r,uSun),0.),6.); return c*T+(rFog+rSun*m)*(1.-T); }`;
-const OMB = `uniform highp sampler2DShadow oH; uniform mat4 oM; uniform float oOn; float ombreH(vec3 w){ if(oOn<.5) return 1.; vec3 s=(oM*vec4(w,1.)).xyz*.5+.5; if(s.x<0.||s.x>1.||s.y<0.||s.y>1.) return 1.; float a=0.; for(int i=0;i<4;i++) a+=texture(oH,vec3(s.xy+(vec2(i&1,i>>1)-.5)*.0011,s.z-.0020)); return a*.25; }\n`;
+export const OMB = `uniform highp sampler2DShadow oH; uniform mat4 oM; uniform float oOn; float ombreH(vec3 w){ if(oOn<.5) return 1.; vec3 s=(oM*vec4(w,1.)).xyz*.5+.5; if(s.x<0.||s.x>1.||s.y<0.||s.y>1.) return 1.; float a=0.; for(int i=0;i<4;i++) a+=texture(oH,vec3(s.xy+(vec2(i&1,i>>1)-.5)*.0011,s.z-.0020)); return a*.25; }\n`;
 // liseré : le contour des formes accroche la couleur du lointain, comme une découpe posée devant la brume
 const LISERE = '{ vec3 vv=normalize(vWp-cameraPosition), nn=normalize(vWn); float fr=pow(1.-abs(dot(vv,nn)),3.); reflectedLight.indirectDiffuse+=(f3*.30*fr+fSun*.55*fr*smoothstep(-.2,.8,dot(vv,uSun)))*smoothstep(-.35,.5,nn.y+.35)*vAux.x*uLis; }';
 const VP = `attribute vec3 aux; varying vec3 vAux; varying vec3 vWp; varying vec3 vWn; uniform float uT;\n`;

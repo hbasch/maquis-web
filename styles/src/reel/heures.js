@@ -1,0 +1,11 @@
+// Les moments de la journée jouable, en hiver. Matin et fin d'après-midi gardent le même soleil : la carte d'ombre de la forêt reste valable.
+const JOUR = { mode:0, sat:1.10, con:1.06, tb:[.94, 1.0, 1.10], th:[1, 1, 1.01] }, FEU = { mode:2, bandes:0, flou:.45, net:5.5, sat:.98, con:1.08, tb:[.90, 1.02, 1.06], th:[1.10, 1.0, .86] };
+export const HEURES = {
+  matin:{ el:27, az:.10, sun:'#ffe9cf', sunI:9.5, env:1.05, hemi:0, cz:'#3f78bd', ho:'#cfe0ec', fog:'#b4cbe0', fsun:'#6d6352', d:.0130, exp:1.14, feu:3.5, lampe:0, ray:.012, loin:.85, nuage:.35, tir:JOUR },
+  dore:{ el:27, az:.10, sun:'#ffc58a', sunI:9.0, env:.80, hemi:0, cz:'#5a7fae', ho:'#f0d3ae', fog:'#c3b6b4', fsun:'#9a6f42', d:.0115, exp:1.16, feu:5, lampe:0, ray:.022, loin:.9, nuage:.5, tir:{ ...JOUR, tb:[.98, .99, 1.08], th:[1.05, 1.0, .94] } },
+  pluie:{ el:27, az:.10, sun:'#c9d6e2', sunI:1.4, env:.62, hemi:0, cz:'#6f7f90', ho:'#a9b6c0', fog:'#8c9aa6', fsun:'#2c3136', d:.024, exp:1.20, feu:9, lampe:2, ray:.004, loin:.8, nuage:1, tir:{ ...JOUR, sat:.92 } },
+  soir:{ el:32, az:.55, sun:'#b9b4e0', sunI:1.8, env:.16, hemi:.16, cz:'#1b2a4c', ho:'#8a6a72', fog:'#4a4d6b', fsun:'#5a3f4c', d:.020, exp:1.9, feu:26, lampe:7, ray:.020, nuit:.4, neige:1, loin:.75, nuage:.7, tir:FEU },
+  nuit:{ el:32, az:.55, sun:'#a9c4ee', sunI:1.5, env:.055, hemi:.16, cz:'#060b14', ho:'#1b2a3c', fog:'#18273a', fsun:'#22344e', d:.026, exp:2.5, feu:30, lampe:8.5, ray:.030, nuit:1, neige:1, loin:.7, nuage:.6, tir:FEU },
+  aube:{ el:15, az:.10, sun:'#ffc7a0', sunI:5.0, env:.62, hemi:0, cz:'#4f6ea0', ho:'#eac4b8', fog:'#a9adc4', fsun:'#8a5f50', d:.016, exp:1.20, feu:5, lampe:0, ray:.030, loin:.85, nuage:.5, tir:{ ...JOUR, tb:[.95, .97, 1.12], th:[1.05, .99, .98] } } };
+const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+export const melange = (a, b, k) => { if (typeof a === 'number') return a + ((b ?? a) - a) * k; if (typeof a === 'string') { const p = hex(a), q = hex(b); return '#' + p.map((v, i) => Math.round(v + (q[i] - v) * k).toString(16).padStart(2, '0')).join(''); } if (Array.isArray(a)) return a.map((v, i) => melange(v, b[i], k)); const o = { ...a }; for (const n in b) o[n] = n in a ? (n === 'mode' ? a[n] : melange(a[n], b[n], k)) : b[n]; return o; };

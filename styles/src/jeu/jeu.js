@@ -27,7 +27,7 @@ export class Jeu {
     this.grume = []; for (let i = 0; i < L.N_BILLETS; i++) { const o = this.faire('billet' + i % 2); o.position.set(L.SCIE.x + (i - (L.N_BILLETS - 1) / 2) * L.LONG, y0 + L.SCIE.haut, L.SCIE.z); o.rotation.x = i * .4; this.grume.push(o); }
     this.faireToile(); this.fairePluie();
     // les hommes
-    const H = this.hommes, C = this.C = {}; for (const h of Object.values(H.h)) { C[h.nom] = new Corps(h, this.haut); h.al = h.sd = Math.random() * 90; } H.buche.visible = false; for (const n of ['Marcel', 'Boby', 'Inconnu', 'Robert']) C[n].geste = 'table'; C.Weygand.h.joueur = true; H.apres = () => { for (const k in C) C[k].h.g.updateMatrixWorld(true); }; H.mains = dt => this.apresCorps(dt);
+    const H = this.hommes, C = this.C = {}; for (const h of Object.values(H.h)) { C[h.nom] = new Corps(h, this.hautPied || this.haut); h.al = h.sd = Math.random() * 90; } H.buche.visible = false; for (const n of ['Marcel', 'Boby', 'Inconnu', 'Robert']) C[n].geste = 'table'; C.Weygand.h.joueur = true; H.apres = () => { for (const k in C) C[k].h.g.updateMatrixWorld(true); }; H.mains = dt => this.apresCorps(dt);
     C.Susz.poser(L.SCIE.x + .95, 4.55, -2.2); C.Leon.poser(...L.abri(.1, -1.7), .6); C.Weygand.poser(-1.5, 2.5, 2.3); this.role('Weygand'); this.v2 = new Jours(this); this.menu(); this.touches(); this.reseau(); this.m = new Menu(this); this.regler('soir'); try { if (sessionStorage.getItem('maquis-rejoue')) { sessionStorage.removeItem('maquis-rejoue'); $('seul').click(); } } catch {}
   }
   sol(c) { return this.haut(c.p[0], c.p[1]); }
@@ -117,7 +117,7 @@ export class Jeu {
     else { c.v = 0; const [x, z, a] = this.place(c.geste); c.x += (x - c.x) * Math.min(1, dt * 6); c.z += (z - c.z) * Math.min(1, dt * 6); c.tourne(a, dt); }
     this.gestes(dt); this.lautre(dt); this.pnj(dt); 
     // pieds : le son part quand le talon se pose, pour chacun, discrètement
-    for (const q of Object.values(this.C)) if (q.talon) { q.talon = false; if (q.h.g.visible && (q === c || Math.hypot(q.x - c.x, q.z - c.z) < 7)) this.son.pas(this.lieu(q.x, q.z), q.v > 2 ? 1.3 : q === c ? .8 : .6, q === c, G.ph === 'pluie'); }
+    for (const q of Object.values(this.C)) if (q.talon) { q.talon = false; if (q.h.g.visible) this.trace?.(q); if (q.h.g.visible && (q === c || Math.hypot(q.x - c.x, q.z - c.z) < 7)) this.son.pas(this.lieu(q.x, q.z), q.v > 2 ? 1.3 : q === c ? .8 : .6, q === c, G.ph === 'pluie'); }
     this.moi.set(c.x, 0, c.z); for (const q of Object.values(this.C)) q.anime(dt); this.ambiance(dt, t); this.majToile(dt, t); this.vise = jeu && (!c.geste && !this.va || c.geste === 'fend' && !this.arme && !this.frappe) ? this.cibles().sort((a, b) => a[0] - b[0])[0] : null; if (c.geste === 'fend' && this.vise && this.vise[1] !== 'Poser sur le billot' && !/Ramasser|encore/.test(this.vise[1])) this.vise = null; this.ecran(dt); this.guide.pas(dt, this.cam, jeu); this.guide.pilote(this.enHaut && this.cine);
     this.te += dt; if (this.lancee && this.te > .066) { this.te = 0; const e = c.geste === 'scie' ? (this.bout === 'g' ? 0 : 1) : this.clou || 0; n.tickPositions([+c.x.toFixed(3), +c.z.toFixed(3), +c.ry.toFixed(3), +c.v.toFixed(2), GESTES.indexOf(c.geste || (c.outil ? 'garde' : null)), +c.f.toFixed(3), e], 0); if (n.isHost && G.g && G.d) n.broadcast({ t:'scie', u:G.u, cp:G.cp, c:G.coince }); }
   }
