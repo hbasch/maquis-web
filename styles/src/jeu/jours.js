@@ -130,3 +130,11 @@ export function saut(p, x) {
   if (x === 'convoi') { G.j = 2; return Convoi.debut(p); }
   if (x === 'j3') { G.c.butin = 3; G.c.cv = { res:'Réussi', ramene:3, total:5, brule:2, blesses:0 }; return retour(p); }
 }
+
+/** Un joueur revient (page rechargée) : il reprend le rôle et la place de chef de celui qui n'est plus là. */
+export function arrive(p, id) {
+  const G = p.G, la = new Set(p.joueurs().map(j => j.id)), V = G.cv;
+  if (V) for (const k of Object.keys(V.roles)) if (k !== 'Marcel' && k !== id && !la.has(k)) { V.roles[id] = V.roles[k]; delete V.roles[k]; break; }
+  if (G.c?.chef && !la.has(G.c.chef)) G.c.chef = id;
+  p.sale();
+}

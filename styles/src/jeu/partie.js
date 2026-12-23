@@ -10,6 +10,7 @@ export class Partie {
   une(k, q, s, dt = 0) { if (this.dits.has(k)) return; this.dits.add(k); this.dit(q, s, dt); }
   sale() { this.der = 1; }
   saut(x) { J.saut(this, x); }
+  arrive(id) { J.arrive(this, id); }
   ev(e, x = {}) { this.diffuse({ t:'ev', e, ...x }); }
   debut() { if (this.G.j > 1) return J.debut(this); this.une('m1', 'Baptiste', 'Le ciel se charge. Avant ce soir, il faut mettre le bois à l’abri, et clouer la toile.', 1.5); this.une('m2', 'Baptiste', 'Va voir Paulo, au chevalet. Il a la scie. La toile est roulée devant l’abri.', 8); this.G.ph = 'travail'; this.sale(); }
   sort(id) { const G = this.G; for (const b of ['g', 'd']) if (G[b] === id) { G[b] = null; delete this.tire[id]; } if (![G.g, G.d].some(q => q && q !== PNJ)) { for (const b of ['g', 'd']) if (G[b] === PNJ) G[b] = null; } this.sale(); }

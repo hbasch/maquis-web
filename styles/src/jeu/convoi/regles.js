@@ -78,7 +78,7 @@ export function pas(p, dt) {
   if (c.e === 'recule') { c.v = Math.max(c.v - dt * 6, -5); c.x += c.v * dt; c.r = 1; if (c.x < DEPART) c.e = 'parti'; }
   if (V.ph === 'passage' && c.e === 'roule') {
     // Marcel guette pour celui qui est seul (ou pour le groupe s'il n'y a pas de guetteur)
-    if (V.roles.Marcel === 'guetteur') { if (V.sif === 0 && c.x > -46) siffle(p); if (V.sif === 1 && nez(c) >= CH.x - 3.5) siffle(p); }
+    if (V.roles.Marcel === 'guetteur' || !p.joueurs().some(j => (V.roles[j.id] || '').includes('guetteur'))) { /* Marcel guette, ou remplace un guetteur parti */ if (V.sif === 0 && c.x > -46) siffle(p); if (V.sif === 1 && nez(c) >= CH.x - 3.5) siffle(p); }
     // la charge mal recouverte se voit, un homme sur la route se voit dans les phares
     if (V.charge < 3 && nez(c) > CH.x - 18) { c.e = 'recule'; c.v = 0; return rate(p, V.charge ? 'Le chauffeur a vu la terre fraîche. Le camion recule et repart.' : 'Le camion arrive et la charge n’est pas posée !', 'Raté : la charge n’était pas prête'); }
     for (const j of J) { const q = p.positions(j.id); if (q && Math.abs(q[1] - ROUTE) < LARGE + .4 && q[0] > nez(c) && q[0] - nez(c) < 32) { c.e = 'recule'; c.v = 0; return rate(p, 'Le chauffeur a vu quelqu’un dans ses phares. Il pile, recule et repart.', 'Raté : quelqu’un était dans les phares'); } }
