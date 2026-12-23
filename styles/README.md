@@ -41,6 +41,7 @@ Avec `UE_DIR=<dossier>`, la page contient aussi Janko, personnage exporté d'Unr
 
 `PAGE=vrai npx vite build -c styles/vite.config.js` : la même journée que `PAGE=jour`, dans le décor enneigé de `src/reel/`. Le jeu (`src/jeu/`) ne change pas.
 - Hommes : `blender/reel/hommes_reel.py jeu ../../assets/reel`, puis `blender/reel/hommes.mjs` pour alléger le fichier. Peaux MakeHuman (CC0), retouchées par `peau_bouche.py`.
+- Habits et cheveux : `blender/reel/tenues.py` ajuste ceux de MakeHuman 1.1.1 (CC0) sur chaque homme et les retaille comme sur les photos (pantalons hauts et larges, chemises rentrées, fuseau de ski, brodequins). `habits.py` les lit dans le dossier `data` de MakeHuman (variable `MH`), `habits_tex.py <assets/reel>` prépare leurs images : relief et usure seulement, les couleurs sont dans `TENUES` (`src/reel/peau.js`).
 - Heures (matin, doré, pluie, soir, nuit, aube) : `src/reel/heures.js`. Traces de pas : `src/reel/traces.js`.
 - Le réglage `SAISON` passe le même camp en automne ; il n'est pas encore branché au jeu.
 - Les jours 2 et 3 se lancent, mais le chemin d'Henry et la route du convoi n'ont pas encore ce rendu.
