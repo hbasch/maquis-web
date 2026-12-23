@@ -30,7 +30,7 @@ export class Histoire {
     const garder = new Set([S.sun, S.sun.target, S.hemi, S.feu, S.lampe, S.ciel, ...Object.values(j.hommes.h).map(h => h.g), ...this.cu.map(p => p.g)]);
     this.caches = S.sc.children.filter(o => !garder.has(o) && o.visible); for (const o of this.caches) o.visible = false; for (const p of this.cu) p.g.visible = true;
     this.obs0 = [j.obs, j.murs]; j.obs = [...this.cu[0].obs, ...this.cu[1].obs]; j.murs = j.obs.filter(o => o.haut); S.feuK = 0; j.feuK = 0;
-    j.regler('aube'); j.jk = 0; const i = this.ordre(), O = OFS[i]; j.c.poser(O.x + K.PTS.depart[0], O.z + K.PTS.depart[1], Math.PI); j.cy = j.c.ry; j.cp = .12; this.tLoc = 0;
+    j.regler(K.HEURE || 'aube'); j.jk = 0; const i = this.ordre(), O = OFS[i]; j.c.poser(O.x + K.PTS.depart[0], O.z + K.PTS.depart[1], Math.PI); j.cy = j.c.ry; j.cp = .12; this.tLoc = 0;
   }
   desinstalle() {
     const j = this.j, S = j.S; if (!this.on) return; this.on = false; j.plan.h = this.garde.h; j.plan.hg = this.garde.hg; for (const o of this.caches) o.visible = true; for (const p of this.cu) p.g.visible = false; [j.obs, j.murs] = this.obs0; S.feuK = 1; this.papier(null);
@@ -182,7 +182,7 @@ export class Histoire {
     const j = this.j, G = this.G, Hs = G.h; if (!Hs) return;
     if (this.pe && !this.pe.hidden) { this.pt -= dt; if (this.pt < 0) this.papier(null); }
     if (G.ph === 'retour' && Hs.etape === 'ellipse' && this.ell !== Hs.t0) { this.ell = Hs.t0; j.quitte(); this.jr.noir(['Le carnet tourne ses pages.', '13 novembre 1943.', 'Le camp a tenu l’hiver, puis l’été. Deux camarades de plus.', 'À la radio de la ferme, le soir : « Nous irons visiter Marrakech. »', 'Baptiste : « C’est pour cette nuit. »'], () => j.regler('soir')); }
-    if (G.ph === 'cuisine') { const c = this.cu?.[this.ordre()]; if (c) { c.tract.visible = Hs.t > 40; if (c.tract.visible && !this.tractVu) { this.tractVu = 1; j.son.page?.(); j.info('Un papier a glissé sous la porte d’entrée.'); } const m = Hs.cu[this.moi]?.m || []; for (const [k, o] of Object.entries(c.obj)) o.visible = !m.includes(k); } }
+    if (G.ph === 'cuisine') { const c = this.cu?.[this.ordre()]; if (c) { c.tract.visible = Hs.t > 40; if (c.tract.visible && !this.tractVu) { this.tractVu = 1; j.son.page?.(); j.info('Un papier a glissé sous la porte d’entrée.'); } const m = Hs.cu[this.moi]?.m || []; for (const [k, o] of Object.entries(c.obj)) o.visible = !m.includes(k); c.mere.userData.maj?.(dt, j.t, j.c, !!Hs.cu[this.moi]?.mere); this.cu.forEach(p => { p.g.visible = p === c; }); if (K.HEURE) j.rd.shadowMap.needsUpdate = true; } }
     // la Sten et le Lebel s'épaulent au clic droit
     const main = G.o.filter(o => o.p === this.moi);
     if (j.droit && !this.droitVu) { this.droitVu = 1; if (G.j === 1 && main.some(o => o.k === 'L') && Hs.lebel === 2) j.envoie({ a:'epaule' }); if (main.some(o => o.k === 'S') && Hs.sten === 1) j.envoie({ a:'chargeur' }); }

@@ -1,0 +1,38 @@
+// La route du convoi, sous la neige : le sol creusé par les roues et la même forêt que le camp. Le relief et les obstacles restent ceux du jeu (jeu/convoi).
+import * as THREE from 'three'; import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'; import { matSol } from './matieres.js'; import * as R from '../jeu/convoi/regles.js';
+const h2 = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }, ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = ss(0, 1, x - i), v = ss(0, 1, y - j); return (h2(i, j) * (1 - u) + h2(i + 1, j) * u) * (1 - v) + (h2(i, j + 1) * (1 - u) + h2(i + 1, j + 1) * u) * v; };
+/** Rend { hauteur de neige au-dessus du relief, tassement, terre à nu } */
+function neige(x, z) {
+  const d = z - R.ROUTE, a = Math.abs(d), r = 1 - ss(1.45, 2.3, a + (vn(x * .7, z * .7) - .5) * .7), o = Math.exp(-(((a - .78 - .06 * Math.sin(x * .23)) / .17) ** 2));
+  const hors = .09 + .09 * (vn(x * .4, z * .4) - .5) + .05 * (vn(x * 1.3, z * 1.3) - .5) + .15 * Math.exp(-(((a - 2.35) / .42) ** 2)) * (.6 + .8 * vn(x * .9, z));
+  return [hors * (1 - r) + r * (.045 + .03 * (vn(x * 2.5, z * 3.5) - .5) - .055 * o), r * (.62 + .38 * o), r * o * (.35 + .75 * vn(x * .55 + 7, a > 0 ? d * .2 : 0))];
+}
+function sol(haut) {
+  const nx = 420, nz = 300, n = nx * nz, P = new Float32Array(n * 3), A = new Float32Array(n * 3), U = new Float32Array(n * 2), I = new Uint32Array((nx - 1) * (nz - 1) * 6), H = new Float32Array(n), X = i => { const t = i / (nx - 1) * 2 - 1; return -4 + t * 38 + t ** 5 * 26; }, Z = j => { const t = j / (nz - 1) * 2 - 1; return R.ROUTE - 2 + t * 9 + t ** 3 * 47; };
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i, x = X(i), z = Z(j), [e, t, u] = neige(x, z); H[k] = haut(x, z) + e; P.set([x, H[k], z], k * 3); A.set([1, t, u], k * 3); U.set([x, z], k * 2); }
+  for (let j = 1; j < nz - 1; j++) for (let i = 1; i < nx - 1; i++) { const k = j * nx + i; A[k * 3] = Math.max(.5, Math.min(1, 1 - ((H[k - 1] + H[k + 1] + H[k - nx] + H[k + nx]) / 4 - H[k]) * 9)); }
+  let o = 0; for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i; I.set([a, a + nx, a + 1, a + 1, a + nx, a + nx + 1], o); o += 6; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('aux', new THREE.BufferAttribute(A, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, matSol()); m.receiveShadow = true; m.name = 'sol_route'; return m;
+}
+/** Un bloc de calcaire : grandes cassures, petites aspérités, arêtes usées. */
+function rocher(S, haut, p, [a, b, c]) {
+  const g = mergeVertices(new THREE.IcosahedronGeometry(1, 14).deleteAttribute('uv').deleteAttribute('normal')), q = g.attributes.position, n = q.count, A = new Float32Array(n * 3), U = new Float32Array(n * 2), v = new THREE.Vector3(), PL = Array.from({ length:11 }, (_, i) => { const t = h2(i + p[0], 3) * 6.28, y = h2(i, p[1] + 5) * 1.5 - .5; return [new THREE.Vector3(Math.cos(t), y, Math.sin(t)).normalize(), .68 + .22 * h2(i, 9 + p[0])]; });
+  for (let i = 0; i < n; i++) { v.fromBufferAttribute(q, i); let r = 1.02; for (const [d, h] of PL) { const k = v.dot(d); if (k > .1) { const e = h / k; r = Math.min(r, e) - .035 * Math.exp(-(((r - e) / .05) ** 2)); } } r += .05 * (vn(v.x * 3 + v.y * 2 + 9, v.z * 3 - v.y) - .5) + .025 * (vn(v.x * 9 + v.y * 5, v.z * 9 + v.y * 6) - .5); q.setXYZ(i, v.x * r * a, v.y * r * b, v.z * r * c); A.set([.62 + .38 * ss(-.5, .3, v.y), .5, 0], i * 3); U.set([v.x * a + v.y * .4, v.z * c + v.y * b], i * 2); }
+  g.setAttribute('aux', new THREE.BufferAttribute(A, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.computeVertexNormals(); const m = new THREE.Mesh(g, S.get('pierre')); m.castShadow = m.receiveShadow = true; m.position.set(p[0], haut(p[0], p[1]) + b * .35, p[1]); m.rotation.y = p[0]; return m;
+}
+/** S.convoi : ce que jeu/convoi/decor.js appelle à la place de ses formes simples. */
+export function convoi({ S, FORETS, loin, pose }) {
+  const arbres = (haut, g, obs) => {
+    let gr = 41; const al = () => (gr = (gr * 16807) % 2147483647) / 2147483647, L = { grand:[], lisiere:[], moyen:[], jeune:[] }, tous = [], cles = [[[R.CH.x, R.CH.z - 1], 2.4], [R.MANETTE, 2.4], [R.ROCHER, 2.6], [R.REPLI, 2.8], [R.ABRI, 2.8], ...R.ARRIVEE.map(p => [p, 2.2])];
+    const libre = (x, z, r) => Math.abs(z - R.ROUTE) > r + 3.1 && cles.every(([p, d]) => Math.hypot(p[0] - x, p[1] - z) > d + r) && tous.every(t => Math.hypot(t[0] - x, t[1] - z) > r + t[2]);
+    const planter = (k, nb, [x0, x1, z0, z1], s0, s1, ecart, tronc) => { for (let i = 0, n = 0; i < nb * 6 && n < nb; i++) { const x = x0 + al() * (x1 - x0), z = z0 + al() * (z1 - z0), s = s0 + al() * (s1 - s0); if (!libre(x, z, ecart)) continue; n++; tous.push([x, z, ecart]); L[k].push({ x, y:haut(x, z) - .06, z, m:pose(new THREE.Vector3(x, haut(x, z) - .06, z), [(al() - .5) * .05, 0, (al() - .5) * .05], 1), s, a:al() * 6.28, p:[(al() - .5) * .05, (al() - .5) * .05] }); if (tronc && Math.hypot(x + 4, z - 2) < 34) obs.push({ ax:x, az:z, bx:x, bz:z, r:tronc * s, haut:1 }); } };
+    const pres = [-38, 30, -20, 24];
+    planter('grand', 74, pres, .85, 1.2, 1.25, .27); planter('lisiere', 16, pres, .9, 1.35, 1.7, .25); planter('moyen', 26, pres, .55, 1.0, .9, .12); planter('jeune', 40, pres, .7, 1.4, .55, .08);
+    for (const z of [[-62, 60, -60, -18], [-62, 60, 23, 62], [-64, -36, -20, 26], [30, 64, -20, 26]]) { planter('grand', 62, z, .9, 1.35, 1.3); planter('lisiere', 26, z, 1.1, 1.9, 1.6); }
+    for (const [k, l] of Object.entries(L)) { const F = FORETS.find(f => f.k === k); if (!F || !l.length) continue; for (const t of l) t.m = pose(new THREE.Vector3(t.x, t.y, t.z), [t.p[0], t.a, t.p[1]], t.s);
+      const ms = F.ms.map(q => { const im = new THREE.InstancedMesh(q.geometry, q.material, l.length); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; g.add(im); return im; }), lo = loin.ajoute(k, F.loin.morceaux, l.length, F.loin); g.add(lo.im); FORETS.push({ k:'route_' + k, l, ms, loin:lo, g }); }
+  };
+  S.convoi = { sol, arbres, rocher:(haut, p, t) => rocher(S, haut, p, t) };
+}

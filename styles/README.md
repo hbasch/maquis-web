@@ -44,4 +44,7 @@ Avec `UE_DIR=<dossier>`, la page contient aussi Janko, personnage exporté d'Unr
 - Habits et cheveux : `blender/reel/tenues.py` ajuste ceux de MakeHuman 1.1.1 (CC0) sur chaque homme et les retaille comme sur les photos (pantalons hauts et larges, chemises rentrées, fuseau de ski, brodequins). `habits.py` les lit dans le dossier `data` de MakeHuman (variable `MH`), `habits_tex.py <assets/reel>` prépare leurs images : relief et usure seulement, les couleurs sont dans `TENUES` (`src/reel/peau.js`).
 - Heures (matin, doré, pluie, soir, nuit, aube) : `src/reel/heures.js`. Traces de pas : `src/reel/traces.js`.
 - Le réglage `SAISON` passe le même camp en automne ; il n'est pas encore branché au jeu.
-- Les jours 2 et 3 se lancent, mais le chemin d'Henry et la route du convoi n'ont pas encore ce rendu.
+- Route du convoi : `src/reel/convoi.js` donne le sol (ornières, talus), les rochers et la forêt ; `jeu/convoi/decor.js` l'appelle quand `S.convoi` existe. Camion, soldats, parachutes : encore en formes simples.
+- Cuisines de l'ouverture : `src/reel/cuisine.js` remplace `jeu/cuisine/decor.js` (voir `vite.config.js`), une pièce et deux décors, sans image. Heure `cuisine` dans `heures.js`.
+- Les deux mères : `blender/reel/meres.py`, `python3 hommes_reel.py meres ../../assets/reel` puis `node hommes.mjs <assets/reel> meres`. Coiffures, jupes, tabliers et cols dessinés par le script ; `chev_lisse.webp` est une texture de mèches dessinée pour le projet.
+- Le chemin d'Henry n'a pas encore ce rendu.
