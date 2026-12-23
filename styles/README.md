@@ -34,4 +34,5 @@ Gestes : `TRAIT` dans `src/jeu/corps.js` donne pour chaque geste joué d'un trai
 
 ## Essai réaliste (`PAGE=reel`)
 Le même camp sous la neige, sur une page à part : `PAGE=reel npx vite build -c styles/vite.config.js`. Objets, sapin, neige et ciel : Poly Haven (CC0), préparés par `blender/reel/` (`textures.sh`, `sapin.py`, `atlas.py`, `objets.py`, `camp.mjs`).
-Avec `UE_DIR=<dossier>`, la page contient aussi un lot d'objets exportés d'Unreal (préparé par `blender/reel/ue.mjs`) et un bouton pour comparer. Ces objets sont sous licence Fab Standard : ni les fichiers ni cette page ne vont dans un dépôt ou en ligne.
+Cinq versions du même coin de camp (`?version=hiver|automne|archive|cinema|peint`) : réglages dans `src/reel/reel.js`, passe finale dans `image.js`, automne dans `saison.js`. Les hommes (`hommes.js`) viennent de `blender/reel/hommes_reel.py` (peaux MakeHuman, CC0), les hêtres, fougères et herbes de `plantes.mjs`.
+Avec `UE_DIR=<dossier>`, la page contient aussi Janko, personnage exporté d'Unreal et préparé par `blender/reel/janko.mjs` dans ce dossier. Il est sous licence Fab Standard et MetaHuman : ni son fichier ni cette page ne vont dans un dépôt ou en ligne.

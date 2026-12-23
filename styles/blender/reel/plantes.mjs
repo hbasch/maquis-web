@@ -1,0 +1,3 @@
+// node plantes.mjs <assets> <sortie.glb> : hêtres, fougères et herbe du camp en ligne, pour la version d'automne
+import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { prune, unpartition } from '@gltf-transform/functions';
+const [,, a, b] = process.argv, io = new NodeIO().registerExtensions(ALL_EXTENSIONS), d = await io.read(a + '/arbres.glb'); for (const n of d.getRoot().listNodes()) if (n.getMesh() && !/^(hetre|herbe|fougere)\d_re/.test(n.getName())) n.dispose(); await d.transform(prune({ keepAttributes:true }), unpartition()); await io.write(b, d); console.log(d.getRoot().listNodes().map(n => n.getName()).join(' '));

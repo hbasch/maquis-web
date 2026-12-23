@@ -12,13 +12,14 @@ from mathutils.bvhtree import BVHTree
 from mathutils import noise,Vector
 D=os.path.join(os.path.dirname(os.path.abspath(__file__)),'data'); OUT=sys.argv[-1]; BV=os.environ.get('BVH','/tmp/bvh')
 nz=lambda p,o=0.: noise.noise(Vector((p[0]+o,p[1]-o,p[2]+o*.7)))
-V0=[];F=[];FT=[];g=''
+V0=[];F=[];FT=[];VT=[];UVF={};EXAG=1.;g=''   # EXAG : 1 = proportions poussées (Firewatch), 0 = proportions vraies (blender/reel/hommes_reel.py)
 for l in open(D+'/base.obj'):
     p=l.split()
     if not p: continue
     if p[0]=='v': V0.append([float(q) for q in p[1:4]])
+    elif p[0]=='vt': VT.append([float(q) for q in p[1:3]])
     elif p[0]=='g': g=p[1]
-    elif p[0]=='f' and g in('body','helper-l-eye','helper-r-eye','helper-upper-teeth','helper-lower-teeth','helper-l-eyelashes-1','helper-r-eyelashes-1','helper-l-eyelashes-2','helper-r-eyelashes-2'): F.append([int(q.split('/')[0])-1 for q in p[1:]]); FT.append(g)
+    elif p[0]=='f' and g in('body','helper-l-eye','helper-r-eye','helper-upper-teeth','helper-lower-teeth','helper-l-eyelashes-1','helper-r-eyelashes-1','helper-l-eyelashes-2','helper-r-eyelashes-2'): F.append([int(q.split('/')[0])-1 for q in p[1:]]); FT.append(g); UVF[id(F[-1])]=[int(q.split('/')[1])-1 for q in p[1:]]
 V0=np.array(V0); _ci={}
 def cible(n):   # « cheek-… », « eye-… », « ear-… » : les deux côtés à la fois
     if n.startswith(('cheek-','ear-','eye-')) and not n.startswith(('eye-left','eye-right')): return cible('l-'+n)+cible('r-'+n)
@@ -86,7 +87,7 @@ class Homme:
         nz_=np.linalg.norm(cible('nose-volume-incr'),axis=1); X[:,0]+=nz_/nz_.max()*al.choice([-1,1])*al.uniform(.010,.026)*(not photo)
         X=X*.1; J=np.array([X[SK['joints'][BO[q[2]]['head']]].mean(0) for q in S])
         # proportions : tête et mains un peu grandes, épaules carrées, lisibles de loin
-        for j,k,m in((ID['head'],1.09,w_('head')),(ID['handL'],1.16,w_('handL','fingL','tipL','pouL','pobL')),(ID['handR'],1.16,w_('handR','fingR','tipR','pouR','pobR')),(ID['footL'],1.08,w_('footL','toeL')),(ID['footR'],1.08,w_('footR','toeR'))): X=X+(X-J[j])*(k-1)*m[:,None]
+        for j,k,m in((ID['head'],1.09,w_('head')),(ID['handL'],1.16,w_('handL','fingL','tipL','pouL','pobL')),(ID['handR'],1.16,w_('handR','fingR','tipR','pouR','pobR')),(ID['footL'],1.08,w_('footL','toeL')),(ID['footR'],1.08,w_('footR','toeR'))): X=X+(X-J[j])*(k-1)*EXAG*m[:,None]
         X=detendre(X); J=np.array([X[SK['joints'][BO[q[2]]['head']]].mean(0) for q in S]); y0=X[:13380,1].min(); k=taille/(X[:13380,1].max()-y0); dt=np.array([i for i in{i for f,g in zip(F,FT) if 'teeth' in g for i in f}]); X=(X-[0,y0,0])*k; X[dt]-=[0,0,.004]
         cl_=sorted({i for f,g in zip(F,FT) if 'lashes' in g for i in f}); pe=np.where((np.linalg.norm(cible('eye-left-closure')+cible('eye-right-closure'),axis=1)>1e-3)&(np.arange(len(X))<13380))[0]; b_=X[pe][((X[cl_][:,None]-X[None,pe])**2).sum(-1).argmin(1)]; X[cl_]=b_+(X[cl_]-b_)*np.where(np.abs(X[cl_][:,:1])>np.percentile(np.abs(X[cl_][:,0]),72),.05,.15)+[0,0,.0005]; bas_cil=min(('-1','-2'),key=lambda q:np.mean([X[i,1] for f,g in zip(F,FT) if 'lashes'+q in g for i in f]))
         for g_ in('upper','lower'):   # dents raccourcies vers la gencive, pour laisser un jour quand la bouche s'ouvre
@@ -127,7 +128,7 @@ class Homme:
         for f,g in zip(F,FT): ([] if 'lashes'+bas_cil in g else B[5 if g.endswith('-eye') else 9 if 'lashes' in g else 8 if g!='body' else int(np.bincount([cls[i] for i in f]).argmax())]).append(f)
         for c,fs in B.items():
             if not fs or (photo and c in(5,8,9)): continue
-            ids=sorted({i for f in fs for i in f}); mp={i:k for k,i in enumerate(ids)}; s.__dict__.update(idv=ids) if c==7 else None; s.add(noms[c],X[ids],[[mp[i] for i in f] for f in fs],aux[ids],W[ids],{e:m[ids] for e,m in s.M.items()} if c in(7,8,9) else None)
+            ids=sorted({i for f in fs for i in f}); mp={i:k for k,i in enumerate(ids)}; s.__dict__.update(idv=ids) if c==7 else None; s.__dict__.setdefault('uvf',{})[noms[c]]=[[VT[k] for k in UVF[id(f)]] for f in fs]; s.add(noms[c],X[ids],[[mp[i] for i in f] for f in fs],aux[ids],W[ids],{e:m[ids] for e,m in s.M.items()} if c in(7,8,9) else None)
         s.parts.pop('cuir',None)
         for q in(-1,1):
             ids=np.array([i for i in np.where(boot)[0] if i<13380 and s.X[i,0]*q>0]); y=s.X0[ids,1]; za=s.X0[ids,2]; zc_=za[y>y.max()-.03].mean()
