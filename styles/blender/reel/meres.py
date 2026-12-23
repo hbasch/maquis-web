@@ -186,8 +186,8 @@ def mouvements(L):
         def base(n,a,b,**k):
             c=H.boucle(H.capture(h,n,a,b),**k); [c.doigts(q,(.35,.45)) for q in'LR']; return c
         # remuer la soupe, une main sur le bord du poêle
-        p=H.droit(base('18_08',2,12,mini=100,maxi=240),5); n=len(p.R); c=J[ID['footL']]; p.T[:]=p.T*[.6,1,.6]; p.tourner(ID['spine'],np.tile(rot((1,0,0),.13),(n,1,1))); p.jambe('L',np.array([.11,c[1],.03])); p.jambe('R',np.array([-.11,c[1],-.04])); t=np.arange(n)/n*2*math.pi*max(2,round(n/30/3.0))
-        ct=np.stack([-.06+.055*np.cos(t),np.full(n,1.13),.45+.050*np.sin(t)],1); p.ik('R',ct,(-.75,-.6,-.3),1,((.30,-.45,.85),(.8,-.35,-.25),(1.15,1.2))); p.tourner(ID['chest'],np.array([rot((0,1,0),a) for a in np.sin(t)*.04])); p.ik('L',np.array([.27,.93,.26]),(.9,-.2,-.5),1,((-.30,-.25,.9),(0,-1,0),(.45,.5))); p.tourner(ID['head'],np.tile(rot((1,0,0),.20),(n,1,1))); a={'remuer':H.clip(p)}
+        p=H.droit(base('18_08',2,14,mini=200,maxi=330),5); n=len(p.R); c=J[ID['footL']]; p.T[:]=p.T*[.6,1,.6]; p.tourner(ID['spine'],np.tile(rot((1,0,0),.13),(n,1,1))); p.jambe('L',np.array([.11,c[1],.03])); p.jambe('R',np.array([-.11,c[1],-.04])); s_=np.arange(n)/n; tr=max(2,round(n/30/2.4)); t=s_*2*math.pi*tr; am=.35+.65*(H.ss(.0,.10,s_)*H.ss(.80,.68,s_))   # elle tourne, puis ralentit et regarde cuire
+        ct=np.stack([-.075+.070*am*np.cos(t),1.085+.016*np.sin(2*t)*am+.02*(1-am),.375+.060*am*np.sin(t)],1); p.ik('R',ct,(-.75,-.6,-.3),1,((.30,-.45,.85),(.8,-.35,-.25),(1.15,1.2))); p.tourner(ID['chest'],np.array([rot((0,1,0),a) for a in np.sin(t)*.06*am])); p.ik('L',np.array([.27,.93,.26]),(.9,-.2,-.5),1,((-.30,-.25,.9),(0,-1,0),(.45,.5))); p.tourner(ID['head'],np.array([rot((1,0,0),a) for a in .14+.12*(1-am)])); a={'remuer':H.clip(p)}
         # attendre, les mains jointes sur le tablier
         p=H.droit(base(*H.CALME[h.nom],mini=105,maxi=240),4); n=len(p.R); c=J[ID['footL']]; p.T[:]=p.T*[.5,1,.5]; p.jambe('L',np.array([.095,c[1],.02])); p.jambe('R',np.array([-.095,c[1],-.03])); s=np.sin(np.arange(n)/n*2*math.pi*2)*.004; z=.262 if h.nom=='Odette' else .250
         P=p.fk(); o=P[:,0]*[1,0,1]
