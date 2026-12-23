@@ -1,4 +1,5 @@
 // L'accueil, la pause et les réglages. Les pages « commandes » et « réglages » servent aux deux menus.
+import { TableMenu } from './menu/table.js';
 const $ = i => document.getElementById(i), CLE = 'maquis-reglages';
 const DEFAUT = { q:0, v:.75, s:1, i:false, t:1, r:true };
 export const lire = () => { try { return { ...DEFAUT, ...JSON.parse(localStorage.getItem(CLE) || '{}') }; } catch { return { ...DEFAUT }; } };
@@ -10,6 +11,7 @@ export class Menu {
     lie('r-q', 'q', e => +e.value, (e, v) => { e.value = v; }); lie('r-v', 'v', e => +e.value, (e, v) => { e.value = v; }); lie('r-s', 's', e => +e.value, (e, v) => { e.value = v; }); lie('r-t', 't', e => +e.value, (e, v) => { e.value = v; }); lie('r-i', 'i', e => e.checked, (e, v) => { e.checked = v; }); lie('r-r', 'r', e => e.checked, (e, v) => { e.checked = v; });
     $('r-p').onchange = e => { if (e.target.checked) document.documentElement.requestFullscreen?.().catch(() => { e.target.checked = false; }); else if (document.fullscreenElement) document.exitFullscreen(); }; document.addEventListener('fullscreenchange', () => { $('r-p').checked = !!document.fullscreenElement; });
     sauve();
+    this.table = new TableMenu(); window.__table = this.table; this.table.ouvre().catch(e => console.error(e)); // la table aux photos, derrière l'accueil
     document.querySelectorAll('[data-va]').forEach(b => { b.onclick = () => this.enPause ? this.page(null) : this.va(b.dataset.va); });
     document.querySelectorAll('[data-pva]').forEach(b => { b.onclick = () => this.page(b.dataset.pva); });
     $('reprendre').onclick = () => this.pause(false);
