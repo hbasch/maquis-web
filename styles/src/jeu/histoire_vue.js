@@ -30,7 +30,7 @@ export class Histoire {
     const garder = new Set([S.sun, S.sun.target, S.hemi, S.feu, S.lampe, S.ciel, ...Object.values(j.hommes.h).map(h => h.g), ...this.cu.map(p => p.g)]);
     this.caches = S.sc.children.filter(o => !garder.has(o) && o.visible); for (const o of this.caches) o.visible = false; for (const p of this.cu) p.g.visible = true;
     this.obs0 = [j.obs, j.murs]; j.obs = [...this.cu[0].obs, ...this.cu[1].obs]; j.murs = j.obs.filter(o => o.haut); S.feuK = 0; j.feuK = 0;
-    j.regler('matin'); j.jk = 0; const i = this.ordre(), O = OFS[i]; j.c.poser(O.x + K.PTS.depart[0], O.z + K.PTS.depart[1], Math.PI); j.cy = j.c.ry; j.cp = .12; this.tLoc = 0;
+    j.regler('aube'); j.jk = 0; const i = this.ordre(), O = OFS[i]; j.c.poser(O.x + K.PTS.depart[0], O.z + K.PTS.depart[1], Math.PI); j.cy = j.c.ry; j.cp = .12; this.tLoc = 0;
   }
   desinstalle() {
     const j = this.j, S = j.S; if (!this.on) return; this.on = false; j.plan.h = this.garde.h; j.plan.hg = this.garde.hg; for (const o of this.caches) o.visible = true; for (const p of this.cu) p.g.visible = false; [j.obs, j.murs] = this.obs0; S.feuK = 1; this.papier(null);
@@ -85,7 +85,7 @@ export class Histoire {
         if (tient('g')) H.CLAIRIERE.feux.forEach((f, i) => { if (!G.o.some(o => o.k === 'g' && o.e === 'monte' && o.i === i)) add(f, 2, 'Monter le feu ici', () => j.fais('pose', f, .6, { a:'monte', i })); }); }
       return; }
     if (G.ph === 'para') {
-      if (Hs.etape !== 'attente') H.CLAIRIERE.feux.forEach((f, i) => { const on = Hs.feux[i]; if (Hs.etape === 'moteur' && !on) add(f, 2, 'Allumer le feu', () => j.fais('prend', f, .7, { a:'allume', i })); if (Hs.etape === 'largage' && on) add(f, 2, 'Éteindre le feu', () => j.fais('prend', f, .7, { a:'allume', i })); });
+      if (Hs.etape !== 'attente') H.CLAIRIERE.feux.forEach((f, i) => { const on = Hs.feux[i]; if (Hs.etape === 'moteur' && !on) add(f, 2, 'Allumer le feu', () => j.fais('prend', f, .7, { a:'allume', i })); if (Hs.etape === 'largage' && on && (G.o.filter(o => o.k === 'C' && o.e === 'cache').length >= 3 || Hs.tl > 90)) add(f, 2, 'Éteindre le feu', () => j.fais('prend', f, .7, { a:'allume', i })); });
       if (!main.length) for (const o of G.o) if (o.k === 'C' && (o.e === 'sol' || o.e === 'attend' && o.p !== id)) add([o.x, o.z], 2.3, o.e === 'attend' ? 'Prendre l’autre bout' : 'Prendre le container', () => j.envoie({ a:'saisir', id:o.id }));
       Hs.soie.forEach((s, i) => { if (!s.roule && !main.length && !G.o.some(o => o.e === 'tombe')) add([s.x, s.z], 1.8, 'Rouler la soie du parachute', () => j.fais('prend', [s.x, s.z], .6, { a:'soie', i })); });
       const S = G.o.find(o => o.k === 'S'); if (S && S.e === 'sol' && !main.length) add([S.x, S.z], 2, 'Prendre la Sten', () => j.envoie({ a:'saisir', id:950 }));
@@ -103,6 +103,7 @@ export class Histoire {
   clic(b) {
     const j = this.j, G = this.G, Hs = G.h; if (!Hs || !b) return false; const main = G.o.filter(o => o.p === this.moi);
     if (G.j === 1 && main.some(o => o.k === 'L') && Hs.lebel === 3) { j.envoie({ a:'culasse' }); return true; }
+    if (G.ph === 'convoi' && G.cv?.conv?.e === 'revient' && (G.cv.roles[this.moi] || '').includes('guetteur')) { j.envoie({ a:'lebel' }); return true; }
     if (main.some(o => o.k === 'S') && Hs.sten === 2) { j.envoie({ a:'arme' }); return true; }
     if (G.ph === 'fin7' && Hs.postes[this.moi] === 'sentier') { j.envoie({ a:'tir' }); return true; }
     return false;
@@ -180,12 +181,13 @@ export class Histoire {
   pas(dt) {
     const j = this.j, G = this.G, Hs = G.h; if (!Hs) return;
     if (this.pe && !this.pe.hidden) { this.pt -= dt; if (this.pt < 0) this.papier(null); }
+    if (G.ph === 'retour' && Hs.etape === 'ellipse' && this.ell !== Hs.t0) { this.ell = Hs.t0; j.quitte(); this.jr.noir(['Le carnet tourne ses pages.', '13 novembre 1943.', 'Le camp a tenu l’hiver, puis l’été. Deux camarades de plus.', 'À la radio de la ferme, le soir : « Nous irons visiter Marrakech. »', 'Baptiste : « C’est pour cette nuit. »'], () => j.regler('soir')); }
     if (G.ph === 'cuisine') { const c = this.cu?.[this.ordre()]; if (c) { c.tract.visible = Hs.t > 40; if (c.tract.visible && !this.tractVu) { this.tractVu = 1; j.son.page?.(); j.info('Un papier a glissé sous la porte d’entrée.'); } const m = Hs.cu[this.moi]?.m || []; for (const [k, o] of Object.entries(c.obj)) o.visible = !m.includes(k); } }
     // la Sten et le Lebel s'épaulent au clic droit
     const main = G.o.filter(o => o.p === this.moi);
     if (j.droit && !this.droitVu) { this.droitVu = 1; if (G.j === 1 && main.some(o => o.k === 'L') && Hs.lebel === 2) j.envoie({ a:'epaule' }); if (main.some(o => o.k === 'S') && Hs.sten === 1) j.envoie({ a:'chargeur' }); }
     if (!j.droit) this.droitVu = 0;
-    this.feux(dt); this.parachutes(dt); this.soldats(dt);
+    this.feux(dt); this.parachutes(dt); this.soldats(dt); this.convoyeur(dt);
     for (const f of this.fx) f.pas?.(dt, j.t); this.fx = this.fx.filter(f => !f.mort);
   }
   // ---------- la clairière : le tas de bois, les quatre feux
@@ -209,7 +211,12 @@ export class Histoire {
       s.position.set(x, j.haut(x, z), z); s.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]) + Math.PI; const bas = (Hs.plaque || 0) > 0 || Math.sin(j.t * 1.3 + i * 1.7) > .5; s.scale.y += ((bas ? .45 : 1) - s.scale.y) * (1 - Math.exp(-dt * 8));
       if (!bas && Math.random() < dt * .25) { this.fx.push(eclair(S, [x, j.haut(x, z) + 1.3, z])); this.s.boum?.(j.lieu(x, z, 1), 40); } }
   }
+  convoyeur(dt) {
+    const j = this.j, K = this.G.cv?.conv; if (!this.conv) { this.conv = soldat(j.S); this.conv.children[1].visible = this.conv.children[2].visible = false; j.S.sc.add(this.conv); }
+    const c = this.conv; c.visible = !!K && K.e !== 'loin' && this.G.ph === 'convoi'; if (!c.visible) return; if (K.e === 'fuit') { this.kx = (this.kx ?? K.x) - dt * 4; } else this.kx = K.x; const z = 10.9 + (K.e === 'fuit' ? (K.x - this.kx) * .4 : 0); c.position.set(this.kx, j.haut(this.kx, z), z); c.rotation.y = K.e === 'fuit' ? -Math.PI / 2 : Math.PI / 2; if (this.kx < -40) c.visible = false;
+  }
   evenement(m) {
+    if (m.e === 'lebel') { this.s.boum?.(this.j.lieu(m.x, m.z, 1), 25); this.j.info('[ Un coup de Lebel ]'); }
     const j = this.j, p = j.lieu(m.x ?? j.c.x, m.z ?? j.c.z, .5);
     if (m.e === 'frappe') { j.son.coup?.(p, true); j.info('On frappe à la porte d’entrée. « Gendarmerie ! Ouvrez ! »'); }
     if (m.e === 'sortie' && m.id === this.moi) { this.jr.noir(['Tu passes par le jardin, puis par le bois.', 'Derrière toi, la porte d’entrée cède.'], null); }

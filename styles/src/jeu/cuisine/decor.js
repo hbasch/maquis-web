@@ -7,8 +7,8 @@ import { forme } from '../forme.js';
 export const W = 6.4, P = 5.2, HT = 2.55; // largeur (x), profondeur (z), hauteur sous plafond
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const STYLES = {
-  ferme:{ sol:'planche', mur:'terre_cuite', table:'rondin', buffet:'brun', nappe:'linge' },
-  ouvrier:{ sol:'ardoise', mur:'linge', table:'planche', buffet:'bois_tonneau', nappe:'toile' },
+  ferme:{ sol:'planche', mur:'planche', table:'rondin', buffet:'brun', nappe:'linge' },
+  ouvrier:{ sol:'ardoise', mur:'pierre', table:'planche', buffet:'bois_tonneau', nappe:'toile' },
 };
 /** Les points utiles, dans le repère de la pièce (centre au sol). La porte de derrière est au fond (z négatif). */
 export const PTS = {

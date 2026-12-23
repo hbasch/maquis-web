@@ -50,6 +50,7 @@ export class Convoi {
   // ---------- le but du moment, selon son rôle
   but(main) {
     const j = this.j, V = this.V, r = this.role(), c = j.c, lieu = (x, z, n, h = 1.1, e = '') => ({ x, z, n, h, e }), pres = (p, d) => Math.hypot(c.x - p[0], c.z - p[1]) < d; if (!V || this.jr.seq) return null;
+    if (V.conv?.e === 'revient' && r.includes('guetteur') && this.G.h?.cart > 0) return { t:'Le chauffeur revient', s:`Clic gauche : un coup de Lebel pour le faire courir (${this.G.h.cart} cartouches).`, urgent:1, l:[lieu(V.conv.x, R.ROUTE + .9, 'Le chauffeur', 1.8)] };
     if (V.ph === 'plan') return { t:'Choisis ton rôle', s:'Touches 1, 2 ou 3. Un rôle par personne.' };
     if (V.ph === 'bilan') return null;
     if (V.ph === 'pillage') {

@@ -80,15 +80,15 @@ export function versConvoi(p) {
 export function retour(p) {
   const G = p.G, H = G.h; G.j = 9; G.ph = 'retour'; H.mo = 'retour'; H.t = 0; H.etape = 'souliers'; G.o = []; G.cv = null; G.av = null; G.feu = 1;
   const n = Math.max(0, G.c.butin); G.c.chausse = {}; G.c.tous = false;
-  if (n > 0) L.CAISSES.slice(0, Math.min(3, n)).forEach(([x, z], i) => G.o.push({ id:300 + i, k:'c', e:'sol', p:null, x, z, r:.4 + i * .9 }));
+  H.t0 = Math.random(); if (n > 0) L.CAISSES.slice(0, Math.min(3, n)).forEach(([x, z], i) => G.o.push({ id:300 + i, k:'c', e:'sol', p:null, x, z, r:.4 + i * .9 }));
   else H.etape = 'ellipse';
   p.dit('Baptiste', n > 0 ? `${n} caisse${n > 1 ? 's' : ''} de godillots. Venez au feu, il y en a pour chacun.` : 'Pas une paire. On fera avec nos semelles de carton.', 2.5);
   p.sale();
 }
 function retourPas(p, dt) {
   const G = p.G, H = G.h; H.t += dt;
-  if (H.etape === 'souliers' && (G.c.tous || H.t > 45)) { H.etape = 'ellipse'; H.te = 0; p.sale(); }
-  if (H.etape === 'ellipse') { H.te = (H.te || 0) + dt; if (H.te > 17) { H.etape = 'feux'; H.tas = 4; G.feu = 1;
+  if (H.etape === 'souliers' && (G.c.tous || H.t > 45)) { H.etape = 'ellipse'; H.te = 0; H.t0 = Math.random(); p.sale(); }
+  if (H.etape === 'ellipse') { H.te = (H.te || 0) + dt; if (H.te > 19) { H.etape = 'feux'; H.tas = 4; G.feu = 1;
     p.dit('Baptiste', 'Quatre feux dans la clairière, en L, comme sur le croquis. Le bois est au bord du camp. On ne les allume qu’au bruit du moteur.', 1);
     p.sale(); } }
   if (H.etape === 'feux' && G.o.filter(o => o.k === 'g' && o.e === 'monte').length >= 4) { H.te2 = (H.te2 || 0) + dt; if (H.te2 > 2) para(p); }
