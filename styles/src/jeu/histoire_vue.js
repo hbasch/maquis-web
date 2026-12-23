@@ -162,7 +162,7 @@ export class Histoire {
       if (B && B.e !== 'parti') return { t:'Le blessé, à deux', s:'Le dernier à partir. Il faut quelqu’un à chaque bout.', l:[lieu(B.x, B.z, 'Le blessé', .5)] };
       if (Hs.pret) return { t:'Siffle le décrochage', s:'Un long coup de sifflet (T) : ceux du sentier décrochent, et on part.', urgent:1 };
       return { t:'Pars', s:'Par le haut.', l:[lieu(...H.SORTIE, 'Par ici', 1)] }; }
-    return null;
+    return G.ph === 'convoi' ? undefined : null; // le convoi garde son propre guide
   }
   lignes() {
     const G = this.G, Hs = G.h, l = []; if (!Hs) return null;
@@ -251,13 +251,13 @@ export class Histoire {
     $('bilan').replaceChildren(
       lig('Les repérages', F.causes.length ? `${F.causes.length}` : 'Aucun', F.causes.length ? F.causes.join(' ; ') + '. Chaque repérage a coûté une minute d’avance.' : 'Ni fumée, ni feux, ni soie : ils ont mis du temps à trouver.', !F.causes.length),
       lig('Le camion', F.butin > 0 ? `${F.butin} caisse${F.butin > 1 ? 's' : ''}` : 'Rien', F.butin > 0 ? 'Des godillots : on a marché vite, même avec le blessé.' : 'Des semelles de carton dans la neige.', F.butin > 0),
-      lig('Le parachutage', `${F.recup} container${F.recup > 1 ? 's' : ''} sur 3`, 'Les Sten sont parties avec ceux qui sont partis.', F.recup >= 3),
+      lig('Le parachutage', `${F.recup} container${F.recup > 1 ? 's' : ''} sur 3`, F.recup ? 'Chacun est parti avec une Sten.' : 'Rien n’a été caché à temps.', F.recup >= 3),
       lig('Les papiers', F.papiers ? 'Brûlés' : 'Restés au camp', F.papiers ? 'Aucun nom n’est tombé entre leurs mains.' : 'Des noms et des adresses, sur la table.', !!F.papiers),
       lig('Le blessé', F.blesse ? 'Emporté' : 'Resté', F.blesse ? 'Porté à deux, jusqu’au ruisseau.' : 'On n’a pas pu.', !!F.blesse),
       ...(F.musette ? [lig('La musette', F.musette.map(k => H.MUSETTE[k].toLowerCase()).join(', ') || 'Vide', [F.musette.includes('pain') && 'Le pain partagé le premier soir.', F.chaud ? (F.musette.includes('chandail') ? 'Le chandail a passé la nuit de main en main.' : '') : 'Sans feu ni chandail, les mains gourdes au convoi.', F.musette.includes('couteau') ? 'Le couteau a coupé les suspentes.' : 'Sans couteau, la soie s’est roulée lentement.', F.photo && (F.papiers ? 'La photo brûlée avec les papiers.' : 'La photo, l’adresse au dos, restée au camp.')].filter(Boolean).join(' '), F.chaud && (!F.photo || F.papiers)),
-        lig('La partie', `${Math.round(F.duree / 60)} min`, (F.moments || []).map(([mo, t]) => `${{ cuisine:'Cuisine', camp:'Camp', convoi:'Convoi', retour:'Retour', para:'Parachutage', fin:'Les Allemands' }[mo] || mo} ${Math.max(1, Math.round(t / 60))} min`).join(' · '), null)] : []));
+        lig('La partie', `${Math.floor(F.duree / 60)} min ${String(F.duree % 60).padStart(2, '0')}`, (F.moments || []).map(([mo, t]) => `${{ cuisine:'Cuisine', camp:'Camp', convoi:'Convoi', retour:'Retour', para:'Parachutage', fin:'Les Allemands' }[mo] || mo} ${t < 60 ? t + ' s' : Math.round(t / 60) + ' min'}`).join(' · '), null)] : []));
     const appel = [...F.joueurs, ...H.CAMARADES, 'Marcel'].map(n => `${n} : ${F.pris.includes(n) ? 'pris' : 'parti'}`).join(' · ');
-    $('idee').textContent = `L’appel des noms. ${appel}. — Le premier parachutage d’armes du Vercors a lieu le 13 novembre 1943, à Darbounouse. Le 21 mars 1944, les Allemands attaquent une réception de parachutage au maquis d’Ornano. Le coup du camion s’inspire de celui d’Artemare (Ain), le 10 septembre 1943 : 6 000 paires de chaussures. Il est avancé ici en hiver.`;
+    $('idee').textContent = `L’appel des noms. ${appel}. Le premier parachutage d’armes du Vercors a lieu le 13 novembre 1943, à Darbounouse. Le 21 mars 1944, les Allemands attaquent une réception de parachutage au maquis d’Ornano. Le coup du camion s’inspire de celui d’Artemare (Ain), le 10 septembre 1943 : 6 000 paires de chaussures. Il est avancé ici en hiver.`;
     $('idee').hidden = $('bilan').hidden = false; $('reprise').textContent = 'Rejouer depuis le début';
   }
 }

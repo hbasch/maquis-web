@@ -7,7 +7,7 @@ export const SCIE = { x:.2, z:3.5, haut:.72, r:.112, recul:1.05 };
 export const coupeX = n => SCIE.x + (n + 1 - N_BILLETS / 2) * LONG; // où passe la lame pour la coupe n
 export const BILLOT = { x:1.75, z:1.35, haut:.46, px:2.93, pz:1.55 };
 export const HACHE = [BILLOT.x + .40, BILLOT.z + .16]; // la hache attend debout contre le billot
-export const POSTE = [BILLOT.x + .74, BILLOT.z + .10]; // où l'on se tient pour poser un billet dessus
+export const POSTE = [BILLOT.x + .74, BILLOT.z + .10]; // où l'on se tient pour poser un rondin dessus
 export const PILE = { p:abri(.42, .62), porte:abri(.35, -.45) };
 export const casePile = n => { const l = n < 5 ? 0 : 1, [x, z] = abri(.42 + ((n % 5) - 2 + l * .12) * .225, .62); return { x, z, y:.03 + l * .16 }; };
 export const ROULEAU = abri(1.95, -.72), DEROULE = [abri(1.95, -1.14), abri(1.95, -.70)], TOILE = { x0:1.0, x1:2.9, haut:2.12, bas:.42, y:-.10 };

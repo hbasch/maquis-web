@@ -80,9 +80,9 @@ export function soirFait(p) {
 export function versConvoi(p) {
   const G = p.G; G.j = 2; G.h.mo = 'convoi'; Convoi.debut(p); marque(p, 'convoi');
   // la nuit d'avant revient : sans feu ni chandail, on a les mains gourdes et on marche moins vite
-  G.c.mult = G.h.chaud ? 1 : .85;
+  G.h.chaud ??= aPris(G, 'chandail'); G.c.mult = G.h.chaud ? 1 : .85;
   if (!G.h.chaud) p.dit('Marcel', 'Je ne sens plus mes doigts. Personne n’a pris de chandail ?', 9); else if (G.choix !== 'feu') p.dit('Marcel', 'Sans feu, heureusement qu’il y avait ton chandail. On se l’est passé toute la nuit.', 9);
-  p.dit('Baptiste', 'Cette nuit, un camion de chaussures passe sur la route forestière. Avant le jour, on y sera.', 2);
+  p.dit('Baptiste', 'À l’aube, un camion de chaussures passe sur la route forestière. On y sera avant lui.', 2);
 }
 
 // ---------- 5. le retour : les godillots, puis l'ellipse et les quatre feux
