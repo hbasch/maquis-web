@@ -34,5 +34,8 @@ export class Post {
     let src = this.rt; this.m.forEach((m, i) => { this.dn.uniforms.t.value = src.texture; this.dn.uniforms.d.value.set(.5 / src.width, .5 / src.height); this.dn.uniforms.s.value = i ? 0 : .9; this.p(this.dn, m); src = m; });
     for (let i = this.m.length - 2; i >= 0; i--) { this.up.uniforms.t.value = src.texture; this.up.uniforms.b.value = this.m[i].texture; this.up.uniforms.d.value.set(1 / src.width, 1 / src.height); this.p(this.up, this.n[i]); src = this.n[i]; }
     const g = this.fin.uniforms; g.t.value = this.rt.texture; g.f.value = this.a.texture; g.b.value = src.texture; g.rc.value.copy(s.sun.color); g.ray.value = o.ray; g.exp0.value = o.exp; g.re.value = s.fw ? 0 : 1; g.nuit.value = o.nuit; if (o.ton) { g.om.value.copy(o.ton.om); g.cl.value.copy(o.ton.cl); }
-    rd.setRenderTarget(null); const pr = rd.getPixelRatio(); rd.setScissorTest(true); rd.setScissor(x / pr, 0, l / pr, h / pr); rd.setViewport(0, 0, w / pr, h / pr); this.q.material = this.fin; rd.render(this.s, this.c); rd.setScissorTest(false); }
+    rd.setRenderTarget(null); this.q.material = this.fin;
+    // image détournée vers une autre toile (rendu réaliste) : elle a son propre cadre, sans rapport avec l'échelle de l'écran
+    if (rd.getRenderTarget()) { rd.render(this.s, this.c); return; }
+    const pr = rd.getPixelRatio(); rd.setScissorTest(true); rd.setScissor(x / pr, 0, l / pr, h / pr); rd.setViewport(0, 0, w / pr, h / pr); rd.render(this.s, this.c); rd.setScissorTest(false); }
 }

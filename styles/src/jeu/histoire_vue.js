@@ -29,11 +29,11 @@ export class Histoire {
     this.garde = { h:plan.h, hg:plan.hg }; plan.h = { n:plan.h.n, ext:plan.h.ext }; plan.hg = new Float32Array(plan.h.n * plan.h.n);
     const garder = new Set([S.sun, S.sun.target, S.hemi, S.feu, S.lampe, S.ciel, ...Object.values(j.hommes.h).map(h => h.g), ...this.cu.map(p => p.g)]);
     this.caches = S.sc.children.filter(o => !garder.has(o) && o.visible); for (const o of this.caches) o.visible = false; for (const p of this.cu) p.g.visible = true;
-    this.obs0 = [j.obs, j.murs]; j.obs = [...this.cu[0].obs, ...this.cu[1].obs]; j.murs = j.obs.filter(o => o.haut); S.feuK = 0; j.feuK = 0;
+    this.obs0 = [j.obs, j.murs]; j.obs = [...this.cu[0].obs, ...this.cu[1].obs]; j.murs = j.obs.filter(o => o.haut); S.feuK = 0; j.feuK = 0; j.piece = { haut:(K.HT || 2.6) - .36 }; // la caméra reste sous les solives
     j.regler(K.HEURE || 'aube'); j.jk = 0; const i = this.ordre(), O = OFS[i]; j.c.poser(O.x + K.PTS.depart[0], O.z + K.PTS.depart[1], Math.PI); j.cy = j.c.ry; j.cp = .12; this.tLoc = 0;
   }
   desinstalle() {
-    const j = this.j, S = j.S; if (!this.on) return; this.on = false; j.plan.h = this.garde.h; j.plan.hg = this.garde.hg; for (const o of this.caches) o.visible = true; for (const p of this.cu) p.g.visible = false; [j.obs, j.murs] = this.obs0; S.feuK = 1; this.papier(null);
+    const j = this.j, S = j.S; if (!this.on) return; this.on = false; j.plan.h = this.garde.h; j.plan.hg = this.garde.hg; for (const o of this.caches) o.visible = true; for (const p of this.cu) p.g.visible = false; [j.obs, j.murs] = this.obs0; j.piece = null; j.ek = undefined; S.feuK = 1; this.papier(null);
   }
   /** Un papier lu à l'écran (convocation, tract) ; null le range. */
   papier(l) {

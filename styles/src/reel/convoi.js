@@ -4,12 +4,12 @@ const h2 = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; r
 const vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = ss(0, 1, x - i), v = ss(0, 1, y - j); return (h2(i, j) * (1 - u) + h2(i + 1, j) * u) * (1 - v) + (h2(i, j + 1) * (1 - u) + h2(i + 1, j + 1) * u) * v; };
 /** Rend { hauteur de neige au-dessus du relief, tassement, terre à nu } */
 function neige(x, z) {
-  const d = z - R.ROUTE, a = Math.abs(d), r = 1 - ss(1.45, 2.3, a + (vn(x * .7, z * .7) - .5) * .7), o = Math.exp(-(((a - .78 - .06 * Math.sin(x * .23)) / .17) ** 2));
+  const d = z - R.ROUTE, a = Math.abs(d), r = 1 - ss(1.45, 2.3, a + (vn(x * .7, z * .7) - .5) * .7), o = 1 - ss(.10, .23, Math.abs(a - .78 - .06 * Math.sin(x * .23)));
   const hors = .09 + .09 * (vn(x * .4, z * .4) - .5) + .05 * (vn(x * 1.3, z * 1.3) - .5) + .15 * Math.exp(-(((a - 2.35) / .42) ** 2)) * (.6 + .8 * vn(x * .9, z));
-  return [hors * (1 - r) + r * (.045 + .03 * (vn(x * 2.5, z * 3.5) - .5) - .055 * o), r * (.62 + .38 * o), r * o * (.35 + .75 * vn(x * .55 + 7, a > 0 ? d * .2 : 0))];
+  return [hors * (1 - r) + r * (.045 + .03 * (vn(x * 2.5, z * 3.5) - .5) - .085 * o + .035 * Math.exp(-(((Math.abs(a - .78 - .06 * Math.sin(x * .23)) - .30) / .09) ** 2))), r * (.55 + .45 * o), r * o * (.10 + .55 * vn(x * .35 + 7, d > 0 ? 3 : 8))];
 }
 function sol(haut) {
-  const nx = 420, nz = 300, n = nx * nz, P = new Float32Array(n * 3), A = new Float32Array(n * 3), U = new Float32Array(n * 2), I = new Uint32Array((nx - 1) * (nz - 1) * 6), H = new Float32Array(n), X = i => { const t = i / (nx - 1) * 2 - 1; return -4 + t * 38 + t ** 5 * 26; }, Z = j => { const t = j / (nz - 1) * 2 - 1; return R.ROUTE - 2 + t * 9 + t ** 3 * 47; };
+  const nx = 420, nz = 300, n = nx * nz, P = new Float32Array(n * 3), A = new Float32Array(n * 3), U = new Float32Array(n * 2), I = new Uint32Array((nx - 1) * (nz - 1) * 6), H = new Float32Array(n), X = i => { const t = i / (nx - 1) * 2 - 1; return -4 + t * 38 + t ** 5 * 26; }, Z = j => { const t = j / (nz - 1) * 2 - 1; return R.ROUTE - 2 + t * 7 + t ** 5 * 49; };
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i, x = X(i), z = Z(j), [e, t, u] = neige(x, z); H[k] = haut(x, z) + e; P.set([x, H[k], z], k * 3); A.set([1, t, u], k * 3); U.set([x, z], k * 2); }
   for (let j = 1; j < nz - 1; j++) for (let i = 1; i < nx - 1; i++) { const k = j * nx + i; A[k * 3] = Math.max(.5, Math.min(1, 1 - ((H[k - 1] + H[k + 1] + H[k - nx] + H[k + nx]) / 4 - H[k]) * 9)); }
   let o = 0; for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i; I.set([a, a + nx, a + 1, a + 1, a + nx, a + nx + 1], o); o += 6; }

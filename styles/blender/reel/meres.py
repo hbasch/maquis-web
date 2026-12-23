@@ -22,16 +22,16 @@ def pt(t,d,off):
         d=nrm(d)+[0,.09,0]
     return t.c+nrm(d)*.09
 # ---------- cheveux tirés : des nappes de mèches qui vont de la lisière au chignon, dessinées dans chev_lisse.webp
-def nappe(h,ep,bout,gonfle,n=112,m=16,dec=0.):
+def nappe(h,ep,bout,gonfle,n=128,m=20,dec=0.):
     """Nappe continue : chaque colonne part de la ligne de cheveux et suit le crâne jusqu'au point « bout » (repère de la tête)."""
     t=h.t; VV=[]; UV=[]; b=nrm(np.array(bout)-t.c)
     for i in range(n+1):
-        a=-180+360*i/n; la=3+5*ss(55,85,abs(a))*ss(178,150,abs(a)); y=sum(t.yl(180-abs(180-abs(a+k*la))) for k in range(-3,4))/7; r=math.radians(a); q=pt(t,np.array([math.sin(r),0,math.cos(r)]),0)
+        a=-180+360*i/n; la=3+5*ss(55,85,abs(a))*ss(178,150,abs(a)); ir=.0016*math.sin(a*1.9+dec*5)+.0014*math.sin(a*4.3+dec*9); y=ir+sum(t.yl(180-abs(180-abs(a+k*la))) for k in range(-3,4))/7; r=math.radians(a); q=pt(t,np.array([math.sin(r),0,math.cos(r)]),0)
         for _ in range(5): v=q-t.c; v[1]=y+.0015-t.c[1]; q=pt(t,v,0)
         d0=nrm(q-t.c); L=0.; pv=None; k=max(0,math.cos(r*.86))**.8; c_=nrm(d0*(1-.45*k)+b*(1-.45*k)+np.array([0,1.75*k+.02,0]))   # point d'appui : le devant passe par le dessus du crâne
         for j in range(m):
             u=j/(m-1); d=nrm(d0*(1-u)**2+c_*2*u*(1-u)+b*u*u)
-            e=.0012+ep*ss(0,.16,u)+gonfle*math.exp(-((u-.20)/.16)**2)*max(0,math.cos(r))**.7; e+=.0011*math.sin(a*.52+dec)*ss(0,.2,u)+.0007*math.sin(a*1.7+dec*3); p=pt(t,d,e); L+=np.linalg.norm(p-pv) if pv is not None else 0; pv=p; VV.append(p); UV.append(((i/n)*4+dec*.13,.02+.17*min(1,L/.013)+.78*min(1,max(0,L-.013)/.27)))
+            e=.0012+ep*ss(0,.16,u)+gonfle*math.exp(-((u-.20)/.16)**2)*max(0,math.cos(r))**.7; e+=.0011*math.sin(a*.52+dec)*ss(0,.2,u)+.0007*math.sin(a*1.7+dec*3); p=pt(t,d,e); L+=np.linalg.norm(p-pv) if pv is not None else 0; pv=p; VV.append(p); UV.append(((i/n)*6+dec*.13,.02+.17*min(1,L/.024)+.78*min(1,max(0,L-.024)/.26)))
     F=[(i*m+j,(i+1)*m+j,(i+1)*m+j+1,i*m+j+1) for i in range(n) for j in range(m-1)]; f=F[(n//4)*(m-1)+3]; q=np.array([VV[x] for x in f]); return VV,(F if np.cross(q[1]-q[0],q[3]-q[0])@(q.mean(0)-t.c)>0 else [f[::-1] for f in F]),UV
 def rouleau(P,R,tours=1.,k=16,u0=0.,plat=1.,dehors=None):
     """Cheveux enroulés le long d'une ligne : les mèches tournent autour du rouleau."""
@@ -46,7 +46,7 @@ def coiffure(h,c):
         V=np.array(V); f=F[len(F)//2]; g=V.mean(0); h.add('cheveux',V,F,A,'head'); h.uvf['cheveux']+=[[UV[i] for i in q] for q in F]
     if c['chignon']: bout=np.array([0,t.oeil[1]-.012,nuq-.012])
     else: bout=np.array([0,t.o0-.004,nuq+.004])
-    for ep,dec,go in((.0045,0.,.004),(.0075,1.7,.006)): pose(*nappe(h,ep,bout,go if c['chignon'] else go+.004,dec=dec))
+    for ep,dec,go in((.0040,0.,.004),(.0068,1.7,.006),(.0090,3.1,.0068)): pose(*nappe(h,ep,bout,go if c['chignon'] else go+.004,dec=dec))
     if c['chignon']:   # chignon bas : une torsade enroulée sur elle-même
         q=pt(t,bout-t.c,.004); d=nrm((bout-t.c)*[1,.4,1]); x=np.array([1.,0,0]); y=nrm(np.cross(d,x)); P=[];R=[];D_=[]
         for i in range(44): u=i/43; a=u*2*math.pi*2.35; r=.0255*(1-u*.86); P.append(q+d*(.006+.020*u)+(x*math.cos(a)+y*math.sin(a))*r); R.append(.0125*(1-.25*u)); D_.append(d)
@@ -102,7 +102,7 @@ def tablier(h,c,Tr,yt,TC):
         tp=h.J[ID['neck'],1]-.012
         for sg in(-1,1):   # brides : par-dessus l'épaule, croisées dans le dos
             P=[];Q=[]
-            for y in np.linspace(top-.012,tp-.05,6): u=(y-top)/(tp-top); x=sg*(.108-.012*u); g=TC.ray_cast(Vector((x,y,.7)),Vector((0,0,-1))); P.append(np.array(g[0])+[0,0,.008]); Q.append(np.array([0,0,1.]))
+            for y in np.linspace(top-.030,tp-.05,7): u=(y-top)/(tp-top); x=sg*(.108-.012*u); g=TC.ray_cast(Vector((x,y,.7)),Vector((0,0,-1))); P.append(np.array(g[0])+[0,0,.0065]); Q.append(np.array([0,0,1.]))
             for an in np.linspace(35,145,9): r=math.radians(an); d=np.array([0,math.sin(r),math.cos(r)]); o=np.array([sg*.096,tp-.06,-.01]); g=TC.ray_cast(Vector(o+d*.5),Vector(-d)); P.append(np.array(g[0])+d*.007); Q.append(d)
             for y in np.linspace(tp-.05,yt+.01,10): u=(tp-y)/(tp-yt); x=sg*(.096-.150*u); g=TC.ray_cast(Vector((x,y,-.7)),Vector((0,0,1))); P.append(np.array(g[0])-[0,0,.007]); Q.append(np.array([0,0,-1.]))
             P,Q=np.array(P),np.array(Q)
@@ -151,7 +151,7 @@ def habiller(h):
         U.V=T_.colle(T,U.V,cw*ss(1.16,1.04,y),.017,True); U.z=np.where(cw&(y<y[cw].min()+.045),.5,0)
     else:   # chemisier rentré dans la jupe
         U.V=T_.colle(T,U.V,cw*ss(yt-.005,yt-.045,y),.003); k=[max(y[i] for i in f)>yt-.07 or not cw[f[0]] for f in U.F]; mp=np.unique([j for a,f in enumerate(U.F) if k[a] for j in f]); z=U.z[mp]; U=U.faces(k); U.z=z
-    kc=U.V[:,1]<ny-.006-.022*np.clip((U.V[:,2]-h.J[ID['neck'],2])/.06,-.5,1)+.025*ss(.045,.075,np.abs(U.V[:,0])); k=[any(kc[i] for i in f) or abs(U.V[f[0],0])>.12 for f in U.F]; mp=np.unique([j for a,f in enumerate(U.F) if k[a] for j in f]); z=U.z[mp]; cw=cw[mp] if len(cw)==len(U.V) else cw; y=U.V[mp,1].copy(); U=U.faces(k); U.z=z
+    kc=U.V[:,1]<ny-(.006 if c.get('pull') else .034)-.022*np.clip((U.V[:,2]-h.J[ID['neck'],2])/.06,-.5,1)+.025*ss(.045,.075,np.abs(U.V[:,0])); k=[any(kc[i] for i in f) or abs(U.V[f[0],0])>.12 for f in U.F]; mp=np.unique([j for a,f in enumerate(U.F) if k[a] for j in f]); z=U.z[mp]; cw=cw[mp] if len(cw)==len(U.V) else cw; y=U.V[mp,1].copy(); U=U.faces(k); U.z=z
     if c.get('pull'): m=(cw*ss(yt+.03,yt-.03,y))[:,None]; U.W=U.W*(1-m)+poids_jupe(h,U.V)*m
     def pose(mt,V,F,UV,z,W): h.add(mt,V,F,np.c_[np.ones(len(V)),np.full(len(V),(h.sd*.37)%1),z],W); h.uvf.setdefault(mt,[]).extend(UV)
     pose('haut',U.V,U.F,U.UV,U.z,U.W); cj=H.w_('hips','spine','chest','legL','legR')>.6; SV,SF,SU=jupe(h,c,T_.arbre(X,[f for f in corps if all(cj[i] for i in f)]),yt)
@@ -174,7 +174,9 @@ def habiller(h):
         if c.get('manches'): T_.revers(h,T_.arbre(U.V,U.F),q,c['manches'])
     VC,FC=[],[]; n0=0
     for V,F_,*_ in h.parts['haut']+h.parts['jupe']: VC.append(V); FC+=[[i+n0 for i in f] for f in F_]; n0+=len(V)
-    TC=T_.arbre(np.concatenate(VC),FC) if c.get('pull') else h.tree; boutons(h,U,ny-.10,yt+.05,5); tablier(h,c,h.tree,yt,TC); coiffure(h,c); h.tree=T_.arbre(X,corps); T_.sourcils(h)
+    TC=T_.arbre(np.concatenate(VC),FC) if c.get('pull') else h.tree; None if c.get('pull') else boutons(h,U,ny-.10,yt+.05,5); tablier(h,c,h.tree,yt,TC); coiffure(h,c); h.tree=T_.arbre(X,corps); T_.sourcils(h)
+    # cils courts : chaque point revient vers la paupière
+    V0=h.parts['visage'][0][0]; h.parts['cils']=[(np.array([v+(V0[((V0-v)**2).sum(1).argmin()]-v)*.5 for v in V]),)+tuple(r) for V,*r in h.parts['cils']]
 # ---------- gestes
 H.CALME.update(Jeanne=('40_10',17,26),Odette=('18_08',3,14))
 def mouvements(L):
@@ -188,6 +190,9 @@ def mouvements(L):
         ct=np.stack([-.06+.055*np.cos(t),np.full(n,1.13),.45+.050*np.sin(t)],1); p.ik('R',ct,(-.75,-.6,-.3),1,((.30,-.45,.85),(.8,-.35,-.25),(1.15,1.2))); p.tourner(ID['chest'],np.array([rot((0,1,0),a) for a in np.sin(t)*.04])); p.ik('L',np.array([.27,.93,.26]),(.9,-.2,-.5),1,((-.30,-.25,.9),(0,-1,0),(.45,.5))); p.tourner(ID['head'],np.tile(rot((1,0,0),.20),(n,1,1))); a={'remuer':H.clip(p)}
         # attendre, les mains jointes sur le tablier
         p=H.droit(base(*H.CALME[h.nom],mini=105,maxi=240),4); n=len(p.R); c=J[ID['footL']]; p.T[:]=p.T*[.5,1,.5]; p.jambe('L',np.array([.095,c[1],.02])); p.jambe('R',np.array([-.095,c[1],-.03])); s=np.sin(np.arange(n)/n*2*math.pi*2)*.004; z=.262 if h.nom=='Odette' else .250
-        P=p.fk(); o=P[:,0]*[1,0,1]; p.ik('L',o+np.stack([np.full(n,.055),.985+s,np.full(n,z+.012)],1),(.9,-.5,-.35),1,((-.88,-.32,.22),(-.15,.10,-1),(.55,.6))); p.ik('R',o+np.stack([np.full(n,-.060),.965+s,np.full(n,z-.004)],1),(-.9,-.5,-.35),1,((.90,-.28,.18),(.15,.10,-1),(.60,.65))); a['attendre']=H.clip(p)
+        P=p.fk(); o=P[:,0]*[1,0,1]
+        if h.nom=='Odette':   # les mains serrées contre la poitrine
+            p.ik('L',o+np.stack([np.full(n,.050),1.150+s,np.full(n,.225)],1),(.8,-.75,-.25),1,((-.72,.62,.30),(-.25,-.10,-1),(.60,.70))); p.ik('R',o+np.stack([np.full(n,-.052),1.128+s,np.full(n,.222)],1),(-.8,-.75,-.25),1,((.74,.60,.28),(.25,-.10,-1),(.70,.80))); a['attendre']=H.clip(p)
+        else: p.ik('L',o+np.stack([np.full(n,.055),.985+s,np.full(n,z+.012)],1),(.9,-.5,-.35),1,((-.88,-.32,.22),(-.15,.10,-1),(.55,.6))); p.ik('R',o+np.stack([np.full(n,-.060),.965+s,np.full(n,z-.004)],1),(-.9,-.5,-.35),1,((.90,-.28,.18),(.15,.10,-1),(.60,.65))); a['attendre']=H.clip(p)
         p=H.calme(base('18_08',4,17.3,mini=100,maxi=260)); a['parler']=H.clip(H.retenu(p,.45)); A[h.nom]=a
     return A
