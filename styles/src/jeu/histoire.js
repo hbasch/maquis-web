@@ -89,7 +89,7 @@ export const soirFini = G => voteOuvert(G);
 export function soirFait(p) {
   const G = p.G; if (G.choix === 'feu') { G.h.feuGarde = 1; if (!G.r) repere(p, 'Le feu gardé la nuit : la fumée au petit matin'); else if (Rec.fume(G)) repere(p, 'Du bois trempé dans le feu : la fumée au petit matin'); }
   // ce qu'on a rapporté décide de la nuit : assez de bois sec, ou de vrais lits sous une toile fermée, ou un chandail
-  G.h.chaud = G.choix === 'feu' && Rec.assez(G) || Rec.lits(G) || aPris(G, 'chandail');
+  G.h.chaud = G.choix === 'feu' && Rec.assez(G) || Rec.lits(G) || aPris(G, 'chandail'); if (G.r) G.h.nuit = Rec.compte(G);
 }
 export function versConvoi(p) {
   const G = p.G; G.j = 2; G.h.mo = 'convoi'; Convoi.debut(p); marque(p, 'convoi');
@@ -191,7 +191,7 @@ function terminer(p, tous) {
   const G = p.G, H = G.h; if (H.fin) return; const J = p.joueurs();
   const partis = H.partis.filter(c => c.ok).map(c => c.n), pris = CAMARADES.filter(n => !partis.includes(n));
   const M = (H.marques || []).map(([mo, t], i, a) => [mo, Math.round(((a[i + 1]?.[1] ?? Date.now()) - t) / 1000)]);
-  H.fin = { net:H.net ?? 3, duree:Math.round((Date.now() - (H.debut || Date.now())) / 1000), moments:M, musette:[...new Set(Object.values(H.cu).flatMap(c => c.m))], photo:aPris(G, 'photo'), chaud:!!H.chaud, remplis:H.remplis || 0, sif:!!H.decroche, tous, partis, pris, blesse:!!H.blesse, papiers:!!H.papiers, joueurs:J.map(j => j.name), avance:H.av, causes:H.causes.slice(), recup:H.recup || 0, rechange:H.rechange || 0, butin:G.c.butin, cart:H.cart };
+  H.fin = { net:H.net ?? 3, duree:Math.round((Date.now() - (H.debut || Date.now())) / 1000), moments:M, musette:[...new Set(Object.values(H.cu).flatMap(c => c.m))], photo:aPris(G, 'photo'), chaud:!!H.chaud, nuit:H.nuit || null, remplis:H.remplis || 0, sif:!!H.decroche, tous, partis, pris, blesse:!!H.blesse, papiers:!!H.papiers, joueurs:J.map(j => j.name), avance:H.av, causes:H.causes.slice(), recup:H.recup || 0, rechange:H.rechange || 0, butin:G.c.butin, cart:H.cart };
   G.ph = 'noms'; H.mo = 'noms'; p.dit('Baptiste', tous ? 'Tout le monde est parti. On ne se retourne pas.' : 'Ils sont dans le camp. Ceux qui restent, on ne peut plus rien pour eux.', .2); p.sale();
 }
 

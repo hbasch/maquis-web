@@ -1,0 +1,4 @@
+// petit serveur de fichiers : sert un dossier comme le fait GitHub Pages (pas de compression des .gz)
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
+const [rac, port] = process.argv.slice(2); const T = { html:'text/html; charset=utf-8', js:'text/javascript; charset=utf-8', webp:'image/webp', jpg:'image/jpeg', gz:'application/gzip', son:'application/octet-stream' };
+http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = path.join(rac, u); if (!f.startsWith(rac) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } const b = fs.readFileSync(f); r.writeHead(200, { 'content-type':T[f.split('.').pop()] || 'application/octet-stream', 'content-length':b.length, 'cache-control':'max-age=600' }); r.end(b); }).listen(+port, '127.0.0.1', () => console.log('ouvert ' + port));

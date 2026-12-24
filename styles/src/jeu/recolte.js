@@ -9,7 +9,7 @@ export const PAR_SAPIN = 2; // brassées qu'on peut prendre sur un même arbre
 export const COUPS = 5; // bons coups de hache pour abattre
 export const CHUTE = 2.9; // secondes entre le dernier coup et le sol
 export const NUIT = { baisse:560, fin:680 }; // le jour baisse, puis on n'y voit plus : tout le monde au feu
-const besoins = n => n > 1 ? { m:14, r:6 } : { m:8, r:4 };
+const besoins = n => n > 1 ? { m:18, r:9 } : { m:12, r:6 }; // deux pleines brassées chacune seul, trois à deux
 const pres = (P, q, r) => P && Math.hypot(P[0] - q[0], P[1] - q[1]) < r;
 
 /** L'état de la récolte : besoins, branches prises, brassées par sapin, feu [sec, trempé], lits, sapin mort. */
@@ -27,15 +27,17 @@ export const assez = G => !G.r || bois(G.r) >= G.r.bes.m * .75 && pile(G) >= 6;
 export const fume = G => !!G.r && G.r.b[1] >= SEUIL;
 /** Des lits de sapin et une toile fermée gardent la chaleur, même sans feu. */
 export const lits = G => !!G.r && G.r.l >= G.r.bes.r && G.clous.every(c => c === 1);
+/** Ce que la première nuit a trouvé au camp, pour le bilan. */
+export const compte = G => ({ m:bois(G.r), t:G.r.b[1], l:G.r.l, b:pile(G), feu:G.choix === 'feu', tient:assez(G), fume:G.choix === 'feu' && fume(G), lits:lits(G) });
 export const hache = G => G.o.find(o => o.k === 'H');
 /** La hache est-elle au billot, libre pour fendre ? */
 export const hacheLibre = G => !hache(G);
 
 export function pas(p, dt) {
   const G = p.G, r = G.r; if (!r) return; r.t += dt; const a = r.a, H = hache(G);
-  if (a.e === 'tombe' && (p.chute = (p.chute || 0) + dt) > CHUTE) { a.e = 'sol'; const S = L.SAPIN; G.o.push({ id:711, k:'T', gros:1, e:'sol', p:null, x:S.bille[0], z:S.bille[1], r:S.ry }); p.ev('chute', { x:S.bille[0], z:S.bille[1] }); p.dit('Paulo', 'Sec comme un os. La bille au chevalet, à deux. Les branches, au feu.', 1.6); p.sale(); }
+  if (a.e === 'tombe' && (p.chute = (p.chute || 0) + dt) > CHUTE) { a.e = 'sol'; const S = L.SAPIN; G.o.push({ id:711, k:'T', gros:1, e:'sol', p:null, x:S.bille[0], z:S.bille[1], r:S.ry }); p.ev('chute', { x:S.bille[0], z:S.bille[1] }); p.dit('Paulo', 'Sec comme un os, il s’est brisé en tombant. La bille au chevalet, à deux. Les branches, au feu.', 1.6); p.sale(); }
   // une fois l'arbre à terre, la hache passe dans le dos ; elle retrouve le billot quand on revient au camp
-  if (H && a.e === 'sol' && H.e === 'main' && (p.dos = (p.dos || 0) + dt) > 1.2) { H.e = 'dos'; H.de = H.p; H.p = null; p.sale(); }
+  if (H && (a.e === 'sol' || a.e === 'chevalet') && H.e === 'main' && (p.dos = (p.dos || 0) + dt) > 1.2) { H.e = 'dos'; H.de = H.p; H.p = null; p.sale(); }
   if (H && H.e === 'dos') { const P = p.positions(H.de); if (!P || pres(P, [L.BILLOT.x, L.BILLOT.z], 3.4)) { G.o.splice(G.o.indexOf(H), 1); p.sale(); } }
   const T = G.o.find(o => o.k === 'T'); if (T && T.e === 'deux' && pres([T.x, T.z], [L.SCIE.x, L.SCIE.z], 1.75)) { G.o.splice(G.o.indexOf(T), 1); a.e = 'chevalet'; p.ev('bois', { x:L.SCIE.x, z:L.SCIE.z, n:3 }); p.dit('Paulo', 'Posée. Prends l’autre bout de la lame, on la débite.', .4); p.sale(); }
   if (r.t > NUIT.baisse && !r.bas && !G.av) { r.bas = 1; p.dit('Baptiste', 'Le jour baisse. Finissez ce que vous avez en main.', 0); p.sale(); }
@@ -56,19 +58,19 @@ export function act(p, m, id, main, P) {
   if (m.a === 'ramasse') { const q = B[m.i]; if (!q || !dispo(r, q, m.i) || !pres(P, [q.x, q.z], 1.9)) return; let f = main.find(o => o.k === 'm'); if (main.length && !f || f && f.n >= PLEIN.m) return; if (!f) { f = { id:p.nr = (p.nr || 720) + 1, k:'m', e:'main', p:id, n:0, h:0 }; G.o.push(f); } const n = Math.min(q.n || 1, PLEIN.m - f.n); f.n += n; if (!q.sec) f.h += n; r.sp.push(m.i); p.ev('ramasse', { x:q.x, z:q.z, id, n, h:q.sec ? 0 : 1 }); p.sale(); }
   if (m.a === 'casse') { const q = S[m.i]; if (!q || (r.sa[m.i] || 0) >= PAR_SAPIN || !pres(P, [q.x, q.z], q.r + 1.4)) return; let f = main.find(o => o.k === 'r'); if (main.length && !f || f && f.n >= PLEIN.r) return; if (!f) { f = { id:p.nr = (p.nr || 720) + 1, k:'r', e:'main', p:id, n:0 }; G.o.push(f); } f.n++; r.sa[m.i] = (r.sa[m.i] || 0) + 1; p.ev('casse', { x:P[0], z:P[1], id, i:m.i }); p.sale(); }
   if (m.a === 'nourrit') { const f = main.find(o => o.k === 'm'); if (!f || !pres(P, [L.FEU.x, L.FEU.z], 2.6)) return; const av = bois(r); r.b[0] += f.n - f.h; r.b[1] += f.h; G.o.splice(G.o.indexOf(f), 1); p.ev('nourrit', { x:L.FEU.x, z:L.FEU.z, n:f.n, h:f.h, id });
-    if (f.h) p.une('rm1', 'Marcel', 'Trempé, ton bois. Ça fume, et on nous voit de la vallée. Prends-le sous les sapins, il est sec.', .5);
+    if (f.h) p.une('rm1', 'Marcel', 'Ton bois est trempé. Il fume, et on nous voit de la vallée. Prends-le sous les sapins, il est sec.', .5);
     if (av < r.bes.m && bois(r) >= r.bes.m) p.une('rm2', 'Marcel', 'Avec ça, le feu tiendra jusqu’au matin.', f.h ? 5 : .6); p.sale(); }
-  if (m.a === 'etale') { const f = main.find(o => o.k === 'r'); if (!f || !pres(P, L.LITIERE.p, 2.6)) return; const av = r.l; r.l += f.n; G.o.splice(G.o.indexOf(f), 1); p.ev('etale', { x:L.LITIERE.p[0], z:L.LITIERE.p[1], n:f.n, id }); if (!av) p.une('rr1', 'Gaspard', 'Du sapin sous le dos. Par terre, on gèle.', .5); if (av < r.bes.r && r.l >= r.bes.r) p.une('rr2', 'Gaspard', 'Voilà de vrais lits. Même sans feu, on aura moins froid.', av ? .5 : 4); p.sale(); }
+  if (m.a === 'etale') { const f = main.find(o => o.k === 'r'); if (!f || !pres(P, L.LITIERE.p, 2.6)) return; const av = r.l; r.l += f.n; G.o.splice(G.o.indexOf(f), 1); p.ev('etale', { x:L.LITIERE.p[0], z:L.LITIERE.p[1], n:f.n, id }); if (!av) p.une('rr1', 'Gaspard', 'Du sapin sous le dos, c’est bien. Sur la terre, on gèle toute la nuit.', .5); if (av < r.bes.r && r.l >= r.bes.r) p.une('rr2', 'Gaspard', 'Voilà de vrais lits. Même sans feu, on ne gèlera pas cette nuit.', av ? .5 : 4); p.sale(); }
   if (m.a === 'hache' && a.e === 'debout' && !main.length && hacheLibre(G) && !G.o.some(o => o.e === 'billot')) { G.o.push({ id:710, k:'H', e:'main', p:id }); p.une('ra1', 'Paulo', 'Le sapin mort, au bord de la clairière. L’entaille est faite de l’autre côté : tape en face, toujours au même endroit.', .3); p.sale(); }
   if (m.a === 'abat' && a.e === 'debout' && main.some(o => o.k === 'H') && pres(P, L.SAPIN.pied, 1.2)) { const net = m.q > .78; a.n = Math.min(1, a.n + (net ? 1 : m.q * .45) / COUPS); if (a.n > .985) a.n = 1; p.ev('entaille', { x:L.SAPIN.x, z:L.SAPIN.z, net, id }); if (a.n >= 1) { a.e = 'tombe'; p.chute = 0; p.ev('craque', { x:L.SAPIN.x, z:L.SAPIN.z }); p.dit('Paulo', 'Il part ! Reculez !', .1); } else if (!net && m.q < .5) p.une('ra2', 'Paulo', 'Laisse la hache partir jusqu’au bout avant de frapper.', .3); p.sale(); }
-  if (m.a === 'saisir' && m.id === 711 && !main.length) { const T = G.o.find(o => o.k === 'T'); if (!T || !pres(P, [T.x, T.z], 2.6)) return; if (T.e === 'sol') { T.e = 'attend'; T.p = id; T.ta = 0; if (p.joueurs().length > 1) p.dit('Paulo', 'Trop lourde seul. Il faut quelqu’un à l’autre bout.', 0); } else if (T.e === 'attend' && T.p !== id) { T.e = 'deux'; T.p2 = id; } p.sale(); }
+  if (m.a === 'saisir' && m.id === 711 && main.every(o => 'mr'.includes(o.k))) { const T = G.o.find(o => o.k === 'T'); if (!T || !pres(P, [T.x, T.z], 2.6)) return; for (const o of main) pose(p, o, id); if (T.e === 'sol') { T.e = 'attend'; T.p = id; T.ta = 0; if (p.joueurs().length > 1) p.dit('Paulo', 'Trop lourde seul. Il faut quelqu’un à l’autre bout.', 0); } else if (T.e === 'attend' && T.p !== id) { T.e = 'deux'; T.p2 = id; } p.sale(); }
   if (m.a === 'reprend') { const q = G.o.find(o => o.id === m.id); if (!q || q.e !== 'sol' || main.length || !pres(P, [q.x, q.z], 2)) return; q.e = 'main'; q.p = id; p.sale(); }
 }
 /** On lâche ce qu'on tient : le bois et le sapin restent par terre, la hache retourne au billot, la bille reste où elle est. Rend vrai si c'est fait ici. */
 export function pose(p, o, id) {
   const G = p.G; if (!'mrHT'.includes(o.k)) return false;
   if (o.k === 'H') G.o.splice(G.o.indexOf(o), 1);
-  else if (o.k === 'T') { const P = p.positions(id); o.e = 'sol'; o.p = o.p2 = null; if (P) o.r = P[2]; }
+  else if (o.k === 'T') { const P = p.positions(o.p), Q = o.p2 && p.positions(o.p2); if (P && Q) o.r = Math.atan2(P[1] - Q[1], Q[0] - P[0]); else if (P) o.r = Math.atan2(P[1] - o.z, o.x - P[0]); o.e = 'sol'; o.p = o.p2 = null; } // dans l'axe des deux porteurs
   else { const P = p.positions(id) || [0, 2.4, 0]; Object.assign(o, { e:'sol', p:null, x:P[0] + Math.sin(P[2]) * .6, z:P[1] + Math.cos(P[2]) * .6, r:P[2] + 1.4 }); }
   p.sale(); return true;
 }

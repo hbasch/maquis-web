@@ -1,10 +1,11 @@
 // Le son du camp : de vrais enregistrements et les voix, placés dans l'espace. Rien ne sonne sans cause visible, aucune musique.
-import banque from '../../assets/son.json';
+import banque from '../../assets/son.json'; import { octets } from '../octets.js';
 const { voix, sons, boucles } = banque;
-const octets = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer;
+// une prise : écrite dans la page, ou un morceau du fichier des sons (outils/alleger.mjs)
+const prise = async s => { if (!s.startsWith('son:')) return octets(s); const [, o, n] = s.split(':').map(Number); return (await globalThis.__sons).slice(o, o + n); };
 export function creerSon() {
   let ac, sortie, vol = .75, fige = false, der = {}; const bus = {}, tampon = {}, lit = {};
-  const charge = (cle, s) => tampon[cle] ||= ac.decodeAudioData(octets(s)).then(b => (tampon[cle].b = b), () => null);
+  const charge = (cle, s) => tampon[cle] ||= prise(s).then(b => ac.decodeAudioData(b)).then(b => (tampon[cle].b = b), () => null);
   const gain = (v, vers) => { const g = ac.createGain(); g.gain.value = v; g.connect(vers); return g; };
   const pret = () => {
     if (!ac) {
