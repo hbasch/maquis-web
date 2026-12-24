@@ -11,7 +11,7 @@ vec3 brume(vec3 c, vec3 wp){ vec3 v=wp-cameraPosition; float d=length(v); float 
  a=min(1.,a+.20*smoothstep(7.,20.,d)*smoothstep(2.6,-.4,wp.y-d*.05)*(.6+.4*sin(wp.x*.35+uT*.12)*sin(wp.z*.28-uT*.09))); // nappe basse entre les troncs
  return mix(c,r+fSun*s*s*.16*t,a); }`;
 export const FOGRE = `uniform vec3 rFog,rSun,uSun; uniform vec2 rD;
-vec3 brume(vec3 c, vec3 wp){ vec3 v=wp-cameraPosition; float d=length(v); vec3 r=v/d; float h=max(.0,(1.-exp(-rD.y*max(wp.y+1.,.0)))/max(rD.y*max(wp.y+1.,.01),.01)); float T=exp(-pow(d*rD.x*mix(.55,1.,h),1.25));
+vec3 brume(vec3 c, vec3 wp){ vec3 v=wp-cameraPosition; float d=length(v); vec3 r=v/d; float h=max(.0,(1.-exp(-rD.y*max(wp.y+1.,.0)))/max(rD.y*max(wp.y+1.,.01),.01)); float T=exp(-pow(max(0.,d-9.)*rD.x*mix(.55,1.,h),1.25));
  float m=pow(max(dot(r,uSun),0.),6.); return c*T+(rFog+rSun*m)*(1.-T); }`;
 export const OMB = `uniform highp sampler2DShadow oH; uniform mat4 oM; uniform float oOn; float ombreH(vec3 w){ if(oOn<.5) return 1.; vec3 s=(oM*vec4(w,1.)).xyz*.5+.5; if(s.x<0.||s.x>1.||s.y<0.||s.y>1.) return 1.; float a=0.; for(int i=0;i<4;i++) a+=texture(oH,vec3(s.xy+(vec2(i&1,i>>1)-.5)*.0009,s.z-.0008)); return a*.25; }\n`;
 // liseré : le contour des formes accroche la couleur du lointain, comme une découpe posée devant la brume
