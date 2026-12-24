@@ -69,9 +69,26 @@ def revers(h,T,q,u0):
     h.add('haut',VV,[(i*n+j,(i+1)*n+j,(i+1)*n+(j+1)%n,i*n+(j+1)%n) for i in range(len(pr)-1) for j in range(n)],(1,.5,0),'for'+q)
 def cheveux(h,c,T,coiffe):
     q=Piece('hair',c['cheveux'],h.X0,H.W); ymax=h.X0[:13380,1].max()
+    if c['cheveux']=='short01':   # deux voiles de poils posés sur les tempes : de près, un peigne clair en travers de la tête
+        i=q.uv_ilots(); m=np.array([np.mean(u,0) for u in q.UV]); g={k:m[i==k].mean(0) for k in np.unique(i)}; q=q.faces([not((.03<g[k][0]<.20 or .50<g[k][0]<.68) and .39<g[k][1]<.55 and (i==k).sum()<60) for k in i])
+    q.V=colle(T,q.V,np.ones(len(q.V)),.0024,True)   # la racine des pattes et de la nuque ne passe plus sous la peau
     if coiffe=='arriere': m=1-np.array([1. if v[2]>h.t.c[2]+.030-(v[1]-h.t.c[1])*.25 or v[1]<h.t.oeil[1]+.02 else 0. for v in q.V]); q.V=colle(T,q.V,m,.002)
     elif coiffe: q.V=colle(T,q.V,ss(ymax-.088,ymax-.062,q.V[:,1]),.003); q.V=colle(T,q.V,np.ones(len(q.V))*.35*ss(ymax-.14,ymax-.09,q.V[:,1]),.005)
     return q
+def moustache(t):
+    """La moustache du vieux, poil par poil : un fond mince, puis des mèches plates couchées du nez vers les commissures. Chaque mèche suit la peau à sa racine."""
+    al=np.random.RandomState(11); t.moustache0(1.,.62); VV=[]; FF=[]; AA=[]; RR=[]
+    for k in range(620):
+        sg=1 if k%2 else -1; u=al.beta(1.05,1.25); v=al.uniform(0,1); x0=t.bl*1.02*u; y0=t.hl+.0030+.0150*v*(1-.45*u)-.0105*u**2; an=np.radians(14+50*u**.8+al.normal(0,7)); lo=(.0105+.0060*(1-v)*(1-u)+.0040*u)*al.uniform(.75,1.15); la=al.uniform(.00042,.00075); ro=al.normal(0,.5); ep=.0016+.0034*(1-v*.55)*math.sin(math.pi*min(1,.30+.55*(1-u)))+al.uniform(0,.0010); b=len(VV); n=5; P=[]; z0=t.h.surf((sg*x0,t.hl+.003-.0105*u**2,.6),(0,0,-1),0)[2]
+        for i in range(n):
+            s=i/(n-1); a=an+.55*s*(.4+u); x=sg*(x0+lo*s*math.sin(a)); y=y0-lo*s*math.cos(a); p=t.h.surf((x,y,.6),(0,0,-1),0); z=min(p[2],z0+.0035) if p is not None else (P[-1][2] if P else z0)   # sous le nez, on reste sur la lèvre
+            if P and z<P[-1][2]-.0022: z=P[-1][2]-.0022   # au bord de la lèvre la mèche passe devant, elle ne rentre pas dans la bouche
+            P.append(np.array([x,y,z]))
+        for i in range(n):
+            s=i/(n-1); d=H.nrm(P[min(i+1,n-1)]-P[max(i-1,0)]); c=H.nrm(np.cross(d,[0,0,1.])); w=la*(1 if s<.5 else 1-.80*(s-.5)*2); c=c*math.cos(ro)+np.array([0,0,1.])*math.sin(ro); z=ep*math.sin(math.pi*(.12+.60*s))
+            for q in(-1,1): VV.append(P[i]+c*w*q+[0,0,z]); AA.append((1,(k*.618)%1,0)); RR.append(P[0])
+        FF+=[(b+i*2,b+i*2+1,b+i*2+3,b+i*2+2)[::sg] for i in range(n-1)]
+    t.h.add('poil',VV,FF,np.array(AA),'head',morph=np.array(RR))
 def sourcils(h):
     """Une bande de peau par sourcil, qui suit le front ; les poils sont dans la texture (sourcils.webp, dessinée par habits_tex.py)."""
     ep,ang,ht=(*h.sc,0.)[:3]; h.uvf['sourcils']=[]; n=12

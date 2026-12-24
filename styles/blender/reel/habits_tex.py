@@ -29,7 +29,9 @@ for n,(force,neutre) in HAB.items():
     except FileNotFoundError: continue
     N,k=etale(N,m); N[k<.5]=(.5,.5,1); N[:40,:40]=(.5,.5,1); N[N.sum(-1)<.9]=(.5,.5,1); Image.fromarray((N*255).astype('u1')).save(f'{OUT}/hab_{n}_n.webp',quality=78)
 for n in('short01','short02','short04'):
-    i=Image.open(f'{MH}/hair/{n}/{n}_diffuse.png').convert('RGBA'); a=np.asarray(i,'f4')/255; L=a[...,:3]@np.array([.3,.5,.2]); m=(a[...,3]>.3)*1.; s=G(L*m,60)/np.maximum(G(m,60),.02); r=np.clip(L/np.maximum(s,.02)*.5,0,1); D=etale(r[...,None],m)[0][...,0]
+    i=Image.open(f'{MH}/hair/{n}/{n}_diffuse.png').convert('RGBA'); a=np.asarray(i,'f4')/255; L=a[...,:3]@np.array([.3,.5,.2]); m=(a[...,3]>.3)*1.; s=G(L*m,60)/np.maximum(G(m,60),.02); r=np.clip(L/np.maximum(s,.02)*.5,0,1)
+    if n=='short01': s=G(L*m,15)/np.maximum(G(m,15),.02); r2=np.clip((L+.05)/(s+.05)*.5,0,1); w=G((s<.62*G(L*m,60)/np.maximum(G(m,60),.02))*m,9)[...,None][...,0]; r=np.clip(.5+(r*(1-.55)+r2*.55-.5)*.82,0,1)*(1-w)+np.clip(.46+(r2-.5)*.75,0,1)*w   # les deux trous noirs peints aux tempes sont remplis
+    D=etale(r[...,None],m)[0][...,0]
     q=np.zeros(a.shape,'u1'); q[...,:3]=(D*255).astype('u1')[...,None]; q[...,3]=(a[...,3]*255).astype('u1'); Image.fromarray(q).resize((1024,1024),Image.LANCZOS).save(f'{OUT}/chev_{n}.webp',quality=82,exact=True)
 # sourcils : du nez (à gauche) vers la tempe, poils dressés puis couchés, plus rares sur les bords
 R=np.random.default_rng(4); K=4; i=Image.new('L',(512*K,160*K)); d=ImageDraw.Draw(i)

@@ -62,6 +62,9 @@ def casque(h):
         d=nrm(np.array([math.sin(t),-math.cos(t)*.95,.10*math.cos(t)])); g=h.tree.ray_cast(Vector(oc+d*.135),Vector(-d)); P.append(np.array(g[0])+d*.003 if g[0] else oc+d*.075); Q.append(d)
     P=np.array(P)
     for _ in range(4): P[1:-1]=(P[:-2]+2*P[1:-1]+P[2:])/4
+    for i,d in enumerate(Q):   # le lissage coupait à travers la joue : la sangle disparaissait sous la peau dès l'oreille
+        g=h.tree.ray_cast(Vector(oc+d*.135),Vector(-d)); r=(P[i]-oc)@d
+        if g[0] and r<(np.array(g[0])-oc)@d+.0026: P[i]=P[i]+d*((np.array(g[0])-oc)@d+.0026-r)
     h.bande('cuir',P,Q,.0065,.0016); v=h.parts['cuir'][-1]; w=np.zeros((len(v[0]),H.NJ)); w[:,ID['head']]=1; h.parts['cuir'][-1]=(v[0],v[1],v[2],w,v[4])
 def casquette43(h):
     X=h.X0[:13380]; ymax=X[:,1].max(); c,e=h.tetec(X[X[:,1]>h.J[ID['head'],1]],ymax,.62); K=48; a,b=e[0]+.010,e[2]+.011; o=np.array([0,ymax-.060,c[2]]); R=rot((1,0,0),.02)@rot((0,0,1),.04); VV=[]
@@ -101,11 +104,11 @@ def bande_tete(h,T):
             t=2*math.pi*i/40; d=np.array([math.sin(t),0,math.cos(t)]); o=np.array([0,ymax-.078+dy+pe*.09*math.sin(t+k),c[2]]); g=T.ray_cast(Vector(o+d*.3),Vector(-d)); P.append(np.array(g[0])+d*(.007+.0015*k)); Q.append(d)
         P=np.array(P); P[:-1]=(np.roll(P[:-1],1,0)+P[:-1]+np.roll(P[:-1],-1,0))/3; P[-1]=P[0]; h.bande('coiffe',P,Q,.021,.0025); v=h.parts['coiffe'][-1]; w=np.zeros((len(v[0]),H.NJ)); w[:,ID['head']]=1; h.parts['coiffe'][-1]=(v[0],v[1],v[2],w,v[4])
 def pan(h,V):
-    """Les pans de la capote suivent les cuisses : le drap reste par-dessus le genou quand l'homme s'agenouille."""
-    y=V[:,1]; hh=h.J[ID['legL'],1]; g=ss(-.07,.07,V[:,0]); k=ss(hh+.03,hh-.24,y)*.98; W=np.zeros((len(V),H.NJ)); yk=h.J[ID['shinL'],1]; b=ss(yk+.07,yk-.08,y)*.80*ss(-.06,.05,V[:,2]-h.J[ID['shinL'],2]); W[:,ID['legL']]=k*g*(1-b); W[:,ID['legR']]=k*(1-g)*(1-b); W[:,ID['shinL']]=k*g*b; W[:,ID['shinR']]=k*(1-g)*b; W[:,ID['hips']]=1-W.sum(1); sp=ss(hh+.10,hh+.24,y); W*=(1-sp)[:,None]; W[:,ID['spine']]+=sp; return W
+    """Les pans de la capote suivent les cuisses : le drap reste par-dessus le genou quand l'homme s'agenouille, et le mollet pousse le dos du pan au lieu de le traverser."""
+    y=V[:,1]; hh=h.J[ID['legL'],1]; g=ss(-.07,.07,V[:,0]); k=ss(hh+.03,hh-.24,y)*.98; W=np.zeros((len(V),H.NJ)); yk=h.J[ID['shinL'],1]; b=ss(yk+.07,yk-.08,y)*(.52+.28*ss(-.06,.05,V[:,2]-h.J[ID['shinL'],2])); W[:,ID['legL']]=k*g*(1-b); W[:,ID['legR']]=k*(1-g)*(1-b); W[:,ID['shinL']]=k*g*b; W[:,ID['shinR']]=k*(1-g)*b; W[:,ID['hips']]=1-W.sum(1); sp=ss(hh+.10,hh+.24,y); W*=(1-sp)[:,None]; W[:,ID['spine']]+=sp; return W
 def col(h,T,TC):
     """Grand col rabattu, fermé : il monte droit contre le cou, se retourne, et retombe en deux pointes sur la poitrine."""
-    ny,cz=h.J[ID['neck'],1],h.J[ID['neck'],2]; K=61; A=np.linspace(.012,2*math.pi-.012,K); D=np.stack([np.sin(A),0*A,np.cos(A)],1); av=np.clip(D[:,2],0,1); li=lambda v,k:[v:=np.r_[v[:1],(v[:-2]+2*v[1:-1]+v[2:])/4,v[-1:]] for _ in range(k)][-1]
+    ny,cz=h.J[ID['neck'],1],h.J[ID['neck'],2]; K=61; A=np.linspace(.0005,2*math.pi-.0005,K); D=np.stack([np.sin(A),0*A,np.cos(A)],1); av=np.clip(D[:,2],0,1); li=lambda v,k:[v:=np.r_[v[:1],(v[:-2]+2*v[1:-1]+v[2:])/4,v[-1:]] for _ in range(k)][-1]
     def ray(t,d,y,mx): o=np.array([0,y,cz]); g=t.ray_cast(Vector(o+d*.4),Vector(-d)); return min(mx,np.linalg.norm((np.array(g[0])-o)[[0,2]])) if g[0] else .06
     bas=ny-.012-.040*av; haut_=ny+.052-.030*av; R0=li(np.array([max(ray(T,d,y,.085) for y in(h_,(b+h_)/2)) for d,b,h_ in zip(D,bas,haut_)]),10)+.012; pt=np.clip(1-np.minimum(A,2*math.pi-A)/.62,0,1); rg=[]
     for u,e in((0,.004),(.5,.001),(.92,.001),(1.0,.004),(1.03,.009),(.98,.014)): rg.append(np.stack([D[:,0]*(R0+e),bas+(haut_-bas)*u,cz+D[:,2]*(R0+e)],1))

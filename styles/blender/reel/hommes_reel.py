@@ -15,7 +15,7 @@ def debut(t,*a):   # le noir de l'intérieur de la bouche ne déborde plus aux c
     _i(t,*a); t.levre[(t.levre>1)&(np.abs(t.X[:,0])>t.bl*.60)]=1
 TT.__init__=debut
 def note_sourcils(t,*a): t.h.sc=a
-TT.sourcils=note_sourcils; TT.coiffer=lambda t,*a: None   # remplacés par les cheveux et les sourcils de tenues.py
+TT.moustache0=TT.moustache; TT.moustache=tenues.moustache; TT.sourcils=note_sourcils; TT.coiffer=lambda t,*a: None   # remplacés par les cheveux et les sourcils de tenues.py
 class Vrai(H.Homme):
     def __init__(s,nom,cib,*a,**k):
         if nom in QUI: cib={c:(v if c in('age','femme','universal-female-old-averagemuscle-maxweight') else v*.62) for c,v in cib.items()}
@@ -62,6 +62,7 @@ for o in obs:
         for _ in range(4): t=np.bincount(E[:,0],r[E[:,1]],n)+np.bincount(E[:,1],r[E[:,0]],n); r=.4*r+.6*t/d
         a[0::4]=.62+.38*r
     if MERES and o.name.endswith('cheveux'): a[0::4]=.45+.55*a[0::4]
+    if SOLDATS and o.name.endswith('capote'): a[0::4]=.40+.60*a[0::4]   # sans cela le pied du col, enfermé sous ses pointes, est un trou noir
     b[0::4]*=a[0::4]; me.color_attributes['Col'].data.foreach_set('color',b); me.color_attributes.remove(me.color_attributes['AO']); me.color_attributes.active_color=me.color_attributes['Col']; me.color_attributes.render_color_index=0
     SI=np.zeros((n,4),'f4'); SW=np.zeros((n,4),'f4'); gi=[H.ID[g.name] for g in o.vertex_groups]
     for v in me.vertices:

@@ -166,7 +166,7 @@ class Homme:
         {'beret':s.beret,'casquette':s.casquette,'feutre':s.feutre,'arriere':s.chapeau_arriere}.get(coiffe,lambda *a:None)(np.array([0,0,0.]) ,ymax,h0,tt)
     def add(s,mt,V,F_,A,Wt=None,M_=None,morph=False):
         V=np.asarray(V,float); A=np.asarray(A,float); A=np.tile(A,(len(V),1)) if A.ndim==1 else A; A=np.c_[A,np.zeros((len(V),7-A.shape[1]))]
-        if morph: v=np.where(s.t.chev>0)[0]; v=v[(s.X[v,2]>s.t.c[2])&(v<13380)]; q=v[((V[:,None]-s.X[None,v])**2).sum(-1).argmin(1)]; M_={e:m[q] for e,m in s.M.items()}
+        if morph is not False: R=V if morph is True else np.asarray(morph); v=np.where(s.t.chev>0)[0]; v=v[(s.X[v,2]>s.t.c[2])&(v<13380)]; q=v[((R[:,None]-s.X[None,v])**2).sum(-1).argmin(1)]; M_={e:m[q] for e,m in s.M.items()}
         if Wt is None:
             d=((V[:,None]-s.X[None,::3])**2).sum(-1); Wt=W[::3][d.argmin(1)]
         elif isinstance(Wt,str): t=np.zeros((len(V),NJ)); t[:,ID[Wt]]=1; Wt=t
@@ -308,7 +308,7 @@ class Homme:
             if MM[0]:
                 ob.shape_key_add(name='Basis')
                 for e in EXPR: d=np.concatenate([m[e] for m in MM]); kb=ob.shape_key_add(name=e); kb.data.foreach_set('co',np.c_[VV[:,0]+d[:,0],-VV[:,2]-d[:,2],VV[:,1]+d[:,1]].astype('f4').ravel())
-            if len(FF)>900 and mt not in('visage','cheveux','peau')+ENTIERS: 
+            if len(FF)>900 and not MM[0] and mt not in('visage','cheveux','peau')+ENTIERS:   # ce qui suit les expressions reste entier 
                 md=ob.modifiers.new('d','DECIMATE'); md.ratio=.42; bpy.context.view_layer.objects.active=ob; bpy.ops.object.modifier_apply(modifier='d')
             out.append(ob)
         return out

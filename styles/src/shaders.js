@@ -31,7 +31,7 @@ const VW = `{ vec4 w=vec4(transformed,1.); vec3 n0=objectNormal;
  vWp=(modelMatrix*w).xyz; vWn=normalize(mat3(modelMatrix)*n0); vAux=aux; }`;
 // bruit : les fonctions vn et fb à lire dans une image (reel/bruit.js) au lieu de les calculer ; vnc reste le bruit calculé
 const H21 = 'float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);} ', VN = n => `float ${n}(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+1.),f.x),f.y);} `;
-export function patch(mat, {fw, head='', color='', normal='', rough='', direct='', end='', vent:vt=0, uniforms={}, bruit=''}){
+export function patch(mat, {fw, head='', color='', normal='', rough='', direct='', end='', vent:vt=0, uniforms={}, bruit='', creux=.08}){
   mat.defines = {...(mat.defines||{}), ...(vt?{VENT:vt.toFixed(4)}:{})};
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, G, fw?{...FW,...OH}:RE, uniforms);
@@ -41,7 +41,7 @@ export function patch(mat, {fw, head='', color='', normal='', rough='', direct='
     f = f.replace('#include <map_fragment>','#include <map_fragment>\n'+color);
     f = f.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+normal);
     f = f.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n'+rough);
-    f = f.replace('#include <aomap_fragment>','#include <aomap_fragment>\n'+(fw?'reflectedLight.indirectDiffuse*=mix(.45,1.,vAux.x);'+(mat.plat?'':LISERE):'{float ao=clamp(vAux.x*1.05,0.,1.);reflectedLight.indirectDiffuse*=ao;reflectedLight.indirectSpecular*=ao*ao;reflectedLight.directDiffuse*=mix(.6,1.,ao);}')+end);
+    f = f.replace('#include <aomap_fragment>','#include <aomap_fragment>\n'+(fw?'reflectedLight.indirectDiffuse*=mix(.45,1.,vAux.x);'+(mat.plat?'':LISERE):'{float ao=mix('+creux.toFixed(2)+',1.,clamp(vAux.x*1.05,0.,1.));reflectedLight.indirectDiffuse*=ao;reflectedLight.indirectSpecular*=ao*ao;reflectedLight.directDiffuse*=mix(.6,1.,ao);}')+end);
     if (fw) f = f.replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );','getDirectionalLightInfo( directionalLight, directLight ); directLight.color*=ombreH(vWp);'));
     if (direct) f = f.replace('#include <shadowmap_pars_fragment>', direct+'\n#include <shadowmap_pars_fragment>');
     f = f.replace('#include <fog_fragment>','gl_FragColor.rgb=brume(gl_FragColor.rgb,vWp);');

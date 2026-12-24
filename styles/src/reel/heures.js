@@ -1,7 +1,7 @@
 // Les moments de la journée jouable, en hiver. Matin et fin d'après-midi gardent le même soleil : la carte d'ombre de la forêt reste valable.
 const JOUR = { mode:0, sat:1.04, con:1.09, tb:[.98, 1.0, 1.04], th:[1.01, 1, .98] }, FEU = { mode:2, bandes:0, flou:.45, net:5.5, sat:.98, con:1.08, tb:[.90, 1.02, 1.06], th:[1.10, 1.0, .86] };
 export const HEURES = {
-  cuisine:{ el:15, az:.10, sun:'#ffc7a0', sunI:0, env:.13, hemi:0, cz:'#4f6ea0', ho:'#eac4b8', fog:'#a9adc4', fsun:'#000000', d:.0001, exp:1.62, feu:0, lampe:0, ray:0, loin:.85, nuage:.5, tir:{ mode:0, sat:1.04, con:1.06, tb:[.93, 1.0, 1.10], th:[1.05, 1.0, .93] } },
+  cuisine:{ el:15, az:.10, sun:'#ffc7a0', sunI:0, env:.30, hemi:0, cz:'#6a5c50', ho:'#c9ad97', fog:'#a9adc4', fsun:'#000000', d:.0001, exp:1.54, feu:0, lampe:0, ray:0, loin:.85, nuage:.5, tir:{ mode:0, sat:1.04, con:1.06, tb:[.99, 1.0, 1.02], th:[1.03, 1.0, .95] } },
   matin:{ el:27, az:.10, sun:'#ffe9cf', sunI:11.5, env:.80, hemi:0, cz:'#4f7aae', ho:'#d3dee6', fog:'#b3c1cd', fsun:'#6d6352', d:.0105, exp:1.12, feu:3.5, lampe:0, ray:.012, loin:.85, nuage:.35, tir:JOUR },
   dore:{ el:27, az:.10, sun:'#ffc58a', sunI:10.8, env:.66, hemi:0, cz:'#5a7fae', ho:'#f0d3ae', fog:'#c3b6b4', fsun:'#9a6f42', d:.0100, exp:1.16, feu:5, lampe:0, ray:.022, loin:.9, nuage:.5, tir:{ ...JOUR, tb:[.98, .99, 1.08], th:[1.05, 1.0, .94] } },
   pluie:{ el:27, az:.10, sun:'#c9d6e2', sunI:1.4, env:.62, hemi:0, cz:'#6f7f90', ho:'#a9b6c0', fog:'#8c9aa6', fsun:'#2c3136', d:.024, exp:1.20, feu:9, lampe:2, ray:.004, loin:.8, nuage:1, tir:{ ...JOUR, sat:.92 } },
