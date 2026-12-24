@@ -8,13 +8,28 @@ function neige(x, z) {
   const hors = .09 + .09 * (vn(x * .4, z * .4) - .5) + .05 * (vn(x * 1.3, z * 1.3) - .5) + .15 * Math.exp(-(((a - 2.35) / .42) ** 2)) * (.6 + .8 * vn(x * .9, z));
   return [hors * (1 - r) + r * (.045 + .03 * (vn(x * 2.5, z * 3.5) - .5) - .085 * o + .035 * Math.exp(-(((Math.abs(a - .78 - .06 * Math.sin(x * .23)) - .30) / .09) ** 2))), r * (.55 + .45 * o), r * o * (.10 + .55 * vn(x * .35 + 7, d > 0 ? 3 : 8))];
 }
+let GR = null; const TROU = 1.15;   // la grille de la route, pour y creuser le trou de la charge
 function sol(haut) {
   const nx = 420, nz = 300, n = nx * nz, P = new Float32Array(n * 3), A = new Float32Array(n * 3), U = new Float32Array(n * 2), I = new Uint32Array((nx - 1) * (nz - 1) * 6), H = new Float32Array(n), X = i => { const t = i / (nx - 1) * 2 - 1; return -4 + t * 38 + t ** 5 * 26; }, Z = j => { const t = j / (nz - 1) * 2 - 1; return R.ROUTE - 2 + t * 7 + t ** 5 * 49; };
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i, x = X(i), z = Z(j), [e, t, u] = neige(x, z); H[k] = haut(x, z) + e; P.set([x, H[k], z], k * 3); A.set([1, t, u], k * 3); U.set([x, z], k * 2); }
   for (let j = 1; j < nz - 1; j++) for (let i = 1; i < nx - 1; i++) { const k = j * nx + i; A[k * 3] = Math.max(.5, Math.min(1, 1 - ((H[k - 1] + H[k + 1] + H[k - nx] + H[k + nx]) / 4 - H[k]) * 9)); }
   let o = 0; for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i; I.set([a, a + nx, a + 1, a + 1, a + nx, a + nx + 1], o); o += 6; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('aux', new THREE.BufferAttribute(A, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeVertexNormals();
-  const m = carreler(g, matSol(), nx, nz); m.name = 'sol_route'; return m;
+  GR = { g, nx, nz, haut, garde:null }; const m = carreler(g, matSol(), nx, nz); m.name = 'sol_route'; return m;
+}
+/** Ce que la charge et le camion font à la route : un trou, son bourrelet, la terre rejetée en rayons, la neige raclée par le camion qui glisse au fossé. Rend le creux et la terre à nu. */
+function degats(x, z, cx) {
+  const dx = x - R.CH.x, dz = z - R.CH.z, a = Math.atan2(dz, dx), r = Math.hypot(dx, dz) * (1 + .10 * Math.sin(3 * a + 1) + .06 * Math.sin(7 * a + 2)), g = vn(x * 3.1 + 20, z * 3.1), rayon = ss(.35, .75, vn(a * 3.2 + 30, 2));
+  let h = (r < TROU ? -.24 * (1 - (r / TROU) ** 2) : 0) + .11 * Math.exp(-(((r - TROU - .12) / .24) ** 2)) * (.6 + .8 * g), t = 1 - ss(1.1, 1.9 + 1.7 * rayon, r + (g - .5) * .7);
+  if (cx !== null) { const u = 1 - ss(2.6, 3.3, Math.abs(x - cx + .3)), v = z - R.ROUTE; h += u * (-.07 * ss(.7, 1.1, v) * (1 - ss(2.1, 2.5, v)) + .17 * Math.exp(-(((v - 2.42 - .1 * g) / .20) ** 2)) * (.55 + .9 * vn(x * 1.7, 4))); t = Math.max(t, u * ss(.5, 1.0, v) * (1 - ss(2.0, 2.5, v)) * ss(.30, .62, vn(x * .9, z * 5)) * .8); }
+  return [h, t];
+}
+function cratere(on, cx = null) {
+  if (!GR) return; const { g, nx, nz } = GR, P = g.attributes.position, A = g.attributes.aux, N = g.attributes.normal; let j0 = 0, j1 = nz - 1; while (P.array[j0 * nx * 3 + 2] < R.CH.z - 4.2) j0++; while (P.array[j1 * nx * 3 + 2] > R.CH.z + 4.4) j1--; const d = j0 * nx * 3, f = (j1 + 1) * nx * 3;
+  if (GR.garde) { P.array.set(GR.garde[0], d); A.array.set(GR.garde[1], d); N.array.set(GR.garde[2], d); } else GR.garde = [P, A, N].map(a => a.array.slice(d, f));
+  if (on) { for (let k = d / 3; k < f / 3; k++) { const x = P.array[k * 3], z = P.array[k * 3 + 2]; if (Math.abs(x - R.CH.x) > 9) continue; const [h, t] = degats(x, z, cx); P.array[k * 3 + 1] += h; A.array[k * 3 + 1] = Math.max(A.array[k * 3 + 1], t); A.array[k * 3 + 2] = Math.max(A.array[k * 3 + 2], t); if (h < 0) A.array[k * 3] *= 1 + h * 1.6; }
+    for (let j = j0 + 1; j < j1; j++) for (let i = 1; i < nx - 1; i++) { const k = j * nx + i, x = P.array[k * 3]; if (Math.abs(x - R.CH.x) > 9) continue; const y = q => P.array[q * 3 + 1], gx = (y(k + 1) - y(k - 1)) / (P.array[k * 3 + 3] - P.array[k * 3 - 3]), gz = (y(k + nx) - y(k - nx)) / (P.array[(k + nx) * 3 + 2] - P.array[(k - nx) * 3 + 2]), l = Math.hypot(gx, gz, 1); N.array[k * 3] = -gx / l; N.array[k * 3 + 1] = 1 / l; N.array[k * 3 + 2] = -gz / l; } }
+  for (const a of [P, A, N]) { a.clearUpdateRanges(); a.addUpdateRange(d, f - d); a.needsUpdate = true; }
 }
 /** Un bloc de calcaire : grandes cassures, petites aspérités, arêtes usées. */
 function rocher(S, haut, p, [a, b0, c]) { const b = b0 * .84;
@@ -34,5 +49,6 @@ export function convoi({ S, FORETS, loin, pose }) {
     for (const [k, l] of Object.entries(L)) { const F = FORETS.find(f => f.k === k); if (!F || !l.length) continue; for (const t of l) t.m = pose(new THREE.Vector3(t.x, t.y, t.z), [t.p[0], t.a, t.p[1]], t.s);
       const faire = q => { if (!q) return null; const im = new THREE.InstancedMesh(q.geometry, q.material, l.length); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; g.add(im); return im; }, ms = F.ms.map(faire), mi = F.mi?.map(faire), lo = loin.ajoute(k, F.loin.morceaux, l.length, F.loin); g.add(lo.im); FORETS.push({ k:'route_' + k, l, ms, mi, loin:lo, g }); }
   };
+  S.solRoute = (x, z) => GR ? GR.haut(x, z) + neige(x, z)[0] : 0; S.cratere = cratere;
   S.convoi = { neige:(x, z) => neige(x, z)[0], sol, arbres, rocher:(haut, p, t) => rocher(S, haut, p, t) };
 }

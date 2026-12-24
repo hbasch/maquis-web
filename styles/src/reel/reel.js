@@ -3,7 +3,7 @@ import * as THREE from 'three'; import { mergeGeometries } from 'three/addons/ut
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'; import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { G, RE } from '../shaders.js'; import { Image5 } from './image.js'; import { Hommes } from './hommes.js'; import { plante, feuillesAuSol, air } from './saison.js'; import '../jeu/clairiere.js'; import plan from '../../assets/plan.json';
 import { mat, matSol, scan, NEIGE, SAISON, MOUV, attente, emballer } from './matieres.js'; import { Lointain } from './lointain.js'; import { hauteurNeige, grilleSol, carreler } from './sol.js'; import { feu, fumee } from './feu.js'; import { Jeu } from '#jeu'; import { equipe } from '#equipe'; import { HEURES, melange } from './heures.js'; import { trace, dessineTraces, effaceTraces } from './traces.js'; import { convoi } from './convoi.js'; import { pret as maillesPretes, allegee } from '../mailles.js'; import { puce, direPuce } from './puce.js';
-import { recolte } from './recolte.js';
+import { recolte } from './recolte.js'; import { boum } from './boum.js';
 import { octets } from '../octets.js'; import uCamp from '../../assets/reel/camp.glb?inline'; import uArbres from '../../assets/reel/arbres.glb?inline'; import uObjets from '../../assets/reel/objets.glb?inline'; import uPlantes from '../../assets/reel/plantes.glb?inline'; import uCiel from '../../assets/reel/ciel.hdr?inline';
 const $ = i => document.getElementById(i), Q = new URLSearchParams(location.search), STILL = Q.has('still'), canvas = $('c'), C = h => new THREE.Color(h);
 const buf = octets;
@@ -76,6 +76,7 @@ async function charger() { await maillesPretes;
   loin = new Lointain(rd); for (const f in P) { const l = P[f]; if (!l.length) continue; const g = G0[f], F0 = { l, ms:g.map(([geo, m]) => { const im = new THREE.InstancedMesh(geo, m, l.length); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.name = f; sc.add(im); return im; }) }; if (f === 'grand') F0.mi = g.map(([geo, m], i) => { if (m.name === 'rameaux') return null; F0.ms[i].geometry = allegee(geo, .002, { pres:true }); const im = new THREE.InstancedMesh(allegee(geo, .008), m, l.length); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.name = f; sc.add(im); return im; }); F0.loin = loin.ajoute(f, g, l.length); sc.add(F0.loin.im); F0.k = f; FORETS.push(F0); if (f.startsWith('hetre')) AUTOMNE.push(...F0.ms, F0.loin.im); for (const t of l) t.m = pose(V(t.x, t.y, t.z), [t.p[0], t.a, t.p[1]], t.s); }
   if (Jeu) convoi({ S, FORETS, loin, pose });
   if (Jeu) recolte({ S, FORETS, SEMIS, O, mx, haut, FLOC }); // ce qu'on rapporte à l'arrivée : branches, sapin mort, litière
+  if (Jeu) { S.FORETS = FORETS; boum({ S, hemi }); } // la charge du convoi, l'incendie du camion
   S.flammes = feu(sc, F); fumee(sc, [F[0], F[1] + .55, F[2]], 4.5, .24, FUM, AMP); fumee(sc, plan.tuyau, 7, .15, FUM, TUY);
 }
 // branches mortes courtes sur le bas des troncs, comme dans les bois serrés : fondues dans la maille des branches sèches, donc sans objet de plus à dessiner

@@ -7,6 +7,8 @@ import { sons } from './sons.js';
 const $ = i => document.getElementById(i), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lis = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const nom = r => r.split('+').map(q => R.ROLES[q].toLowerCase()).join(' et ');
 
+// d'où partent les flammes : le moteur, le réservoir et la bâche du camion couché (l'avant vers les x croissants, le dessous vers la route) ; une caisse
+const FOYERS = [[2.5, -.35, -.45, 3], [2.9, .15, -.30, 2], [2.0, .55, -.30, 2], [1.3, -.45, -.65, 2.6], [.7, .45, -.40, 1.8], [-.5, 1.25, .45, 1.2], [1.7, -.62, -1.05, 1.2]], CAISSE = [[-.22, -.05, 0, 1], [.22, -.05, .05, 1], [0, .15, -.05, 1.2]];
 export class Convoi {
   constructor(j, jours) { this.j = j; this.jr = jours; this.on = false; this.cx = R.DEPART; this.fx = []; this.s = sons(j.son); }
   get G() { return this.j.G; }
@@ -21,7 +23,7 @@ export class Convoi {
     this.obs0 = [j.obs, j.murs]; j.obs = this.monde.obs; j.murs = this.monde.murs; S.feuK = 0; j.feuK = 0; j.AMP.value = 0; j.TUY.value = 0;
     j.regler('matin'); j.jk = 0; j.G_wet = 0;
     const i = j.perso === 'Weygand' ? 0 : 1; j.c.poser(...R.ARRIVEE[i], 2.6); j.cy = j.c.ry; j.cp = .08; if (j.autre()) j.C[j.lui].poser(...R.ARRIVEE[1 - i], 2.6);
-    j.C.Marcel.geste = null; j.C.Marcel.poser(...R.ARRIVEE[2], 2.6); this.cx = R.DEPART; this.boum = null; this.feu = null; this.fini = false; this.fx.forEach(f => f.fin?.()); this.fx = []; this.camion = this.camion || D.camion(S); S.sc.add(this.camion); this.camion.visible = false;
+    j.C.Marcel.geste = null; j.C.Marcel.poser(...R.ARRIVEE[2], 2.6); this.cx = R.DEPART; this.boum = null; this.feu = null; this.tb = 0; this.fini = false; this.fx.forEach(f => f.fin?.()); this.fx = []; this.camion = this.camion || D.camion(S); S.sc.add(this.camion); this.camion.visible = false;
     this.ui(true);
   }
   desinstalle() {
@@ -90,17 +92,23 @@ export class Convoi {
     if (V.ph === 'plan') { const pris = V.roles, ids = Object.fromEntries(Object.entries(pris).map(([k, r]) => [r, k])), moi = j.net.self.id, a = j.autre();
       const k = JSON.stringify(pris); if (k !== this.kr) { this.kr = k; this.e.innerHTML = '<b style="font-size:1.25em">Le plan</b><br>On pose la charge sur la route, on s’abrite, on fait sauter le camion, on pille et on rentre.<br><br>' + ['chef', 'poseur', 'guetteur'].map((r, i) => `<div style="margin:.35em 0;opacity:${ids[r] && ids[r] !== moi ? .45 : 1}"><kbd>${i + 1}</kbd> <b>${R.ROLES[r]}</b> ${R.EXPLIQUE[r]}${ids[r] ? ` <i>(${ids[r] === moi ? 'toi' : a?.name || 'pris'})</i>` : ''}</div>`).join('') + '<br><small>Un rôle laissé libre : Marcel prend le guet.</small>'; } this.e.hidden = false; } else this.e.hidden = true;
     // la charge et le fil
-    m.charge(V.charge, h); m.fil(!!V.fil, h); m.manette(V.boum || V.res && V.ph !== 'bilan' ? 1 : 0);
+    m.charge(V.boum && j.S.boum ? 0 : V.charge, h); m.fil(!!V.fil, h); m.manette(V.boum || V.res && V.ph !== 'bilan' ? 1 : 0);
     // le camion : on avance à la vitesse reçue, on se recale doucement sur l'hôte
     const C = V.cam, T = this.camion; if (C.e === 'loin' || C.e === 'parti' && Math.abs(this.cx - R.DEPART) > 200) T.visible = false; else T.visible = true;
     if (C.e === 'roule' || C.e === 'recule') { this.cx += C.v * dt; this.cx += (C.x - this.cx) * Math.min(1, dt * 1.5); } else if (C.e === 'parti') this.cx += (C.v || R.VCAM) * dt; else this.cx = C.x;
-    if (C.e === 'couche') { T.position.set(this.cx, h(this.cx, R.ROUTE + 2.2) + .9, R.ROUTE + 2.0); T.rotation.set(1.35, 0, V.demi ? .25 : .08); }
+    if (C.e === 'couche') this.bascule(T, dt, V.demi);
     else { const y = h(this.cx, R.ROUTE), a = Math.atan2(h(this.cx + 2, R.ROUTE) - h(this.cx - 2, R.ROUTE), 4); T.position.set(this.cx, y, R.ROUTE - .3); T.rotation.set(0, 0, a); T.userData.roues?.forEach(r => { r.rotation.z -= C.v * dt / .45; }); }
     this.s.moteur(T.visible && C.e !== 'couche' ? [T.position.x, T.position.y + 1, T.position.z] : null, C.v, j);
     // les caisses qui brûlent, les feux
-    if (C.e === 'couche' && !this.feu) { this.feu = D.feu(j.S, [this.cx, h(this.cx, R.ROUTE + 2) + .6, R.ROUTE + 2]); this.fx.push(this.feu); }
+    if (C.e === 'couche' && !this.feu) { this.feu = D.feu(j.S, [this.cx, h(this.cx, R.ROUTE + 2) + .6, R.ROUTE + 2], 1, FOYERS); this.fx.push(this.feu); }
     for (const f of this.fx) f.pas?.(dt, j.t); this.fx = this.fx.filter(f => !f.mort);
     if (V.ph === 'bilan' && V.tb > 15 && !this.fini) { this.fini = true; }
+  }
+  /** Le camion soufflé par la charge : il se soulève, roule sur le flanc et retombe au fossé ; ses roues tournent encore un moment. */
+  bascule(T, dt, demi) {
+    const h = this.j.haut, S = this.j.S, a = this.tb, t = this.tb = a + dt, D_ = .95, u = Math.min(1, t / D_), k = u * u * (3 - 2 * u), r = u < 1 ? 0 : Math.exp(-(t - D_) * 5) * Math.sin((t - D_) * 15), y0 = h(this.cx, R.ROUTE), y1 = h(this.cx, R.ROUTE + 2.2) + .70;
+    T.position.set(this.cx + .35 * k, y0 + (y1 - y0) * k + 1.05 * Math.sin(Math.PI * u) * (1 - .4 * u) + .05 * Math.abs(r), R.ROUTE - .3 + 2.3 * k); T.rotation.set(1.38 * Math.pow(u, 1.35) + .045 * r, -.05 * k, (demi ? .25 : .08) * k); T.userData.roues?.forEach((q, i) => { q.rotation.z -= dt * (9 + 3 * (i % 2)) * Math.exp(-t * .55); });
+    if (a < D_ && t >= D_) { S.boum?.chute(this.cx, R.ROUTE + 2.4, 2.9); this.j.secoue = Math.max(this.j.secoue || 0, .03); }
   }
   evenement(m) {
     const j = this.j, s = this.s, p = j.lieu(m.x ?? j.c.x, m.z ?? j.c.z, .5);
@@ -108,6 +116,6 @@ export class Convoi {
     if (m.e === 'sifflet' && this.G.ph === 'convoi') j.info(m.n > 1 ? '[ Deux coups de sifflet courts : maintenant ! ]' : '[ Un long coup de sifflet : le camion arrive ]'); if (m.e === 'sifflet' && this.G.ph === 'convoi') s.sifflet(m.n, this.V?.roles.Marcel === 'guetteur' ? j.lieu(...R.ROCHER, 1.5) : null);
     if (m.e === 'moteur') this.cx = R.DEPART;
     if (m.e === 'boum') { s.boum(p, Math.hypot(j.c.x - R.CH.x, j.c.z - R.CH.z)); this.fx.push(D.explosion(j.S, p)); j.secoue = .08; }
-    if (m.e === 'flamme') this.fx.push(D.feu(j.S, [m.x, j.haut(m.x, m.z) + .3, m.z], .5));
+    if (m.e === 'flamme') this.fx.push(D.feu(j.S, [m.x, j.haut(m.x, m.z) + .3, m.z], .5, CAISSE));
   }
 }

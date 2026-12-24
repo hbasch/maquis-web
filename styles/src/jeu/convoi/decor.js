@@ -84,6 +84,7 @@ export function camion(S) {
 const lueur = (S, ...a) => S.lueur?.(...a) || new THREE.PointLight(...a);
 /** L'explosion : un éclair, une boule qui gonfle, des éclats, puis la fumée. */
 export function explosion(S, p) {
+  if (S.boum) return S.boum.explosion(p);
   const g = new THREE.Group(); S.sc.add(g); const flash = lueur(S, '#ffb35a', 0, 30, 1.6); flash.position.set(p[0], p[1] + 1.2, p[2]); g.add(flash);
   const boule = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), new THREE.MeshBasicMaterial({ color:'#ffd9a0', transparent:true, depthWrite:false })); boule.position.set(...p); g.add(boule);
   const eclats = Array.from({ length:16 }, (_, i) => { const m = forme(S, new THREE.BoxGeometry(.12 + .1 * hash(i, 1), .05, .1), i % 3 ? 'brun' : 'pierre'); m.position.set(...p); m.v = V((hash(i, 2) - .5) * 9, 5 + 7 * hash(i, 3), (hash(i, 4) - .5) * 9); g.add(m); return m; });
@@ -98,8 +99,9 @@ let SOL; function foyer(S, g, p) {
   for (let i = 0; i < 5; i++) { const b = forme(S, new THREE.CylinderGeometry(.045 + .02 * hash(i, 3), .05 + .02 * hash(i, 4), .78, 8).rotateZ(Math.PI / 2), 'rondin'); b.position.set(p[0], p[1] + .03 * i, p[2]); b.rotation.set(0, i * 1.05 + hash(i, 1) * .5, (hash(i, 2) - .5) * .35); g.add(b); }
   const br = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(.035, 0), new THREE.MeshBasicMaterial({ color:'#ff6a1c' }), 26), M = new THREE.Matrix4(); for (let i = 0; i < 26; i++) { const a = i * 2.4, r = .34 * Math.sqrt(i / 26); M.makeTranslation(p[0] + Math.cos(a) * r, p[1] + .0 + .03 * hash(i, 9), p[2] + Math.sin(a) * r); br.setMatrixAt(i, M); } g.add(br);
 }
-/** Un feu qui dure : flammes qui battent et une colonne de fumée. */
-export function feu(S, p, k = 1) {
+/** Un feu qui dure : flammes qui battent et une colonne de fumée. base : d'où il part, s'il ne brûle pas par terre sur ses bûches (le camion, une caisse). */
+export function feu(S, p, k = 1, base = null) {
+  if (S.boum && base) return S.boum.brasier(p, k, base);
   const g = new THREE.Group(); S.sc.add(g); const F = S.flammes?.[0], fl = []; // les flammes mêmes du feu de camp, plus grandes
   if (S.lueur && k < .6) foyer(S, g, p); for (let i = 0; i < 9; i++) { const f = F ? new THREE.Mesh(F.geometry, F.material) : new THREE.Mesh(new THREE.ConeGeometry(.35 * k, 1.4 * k, 6, 1, true), new THREE.MeshBasicMaterial({ color:'#ff9a3a' })); const s = (S.lueur && k < .6 ? .55 + 1.35 * hash(i, 7) ** 1.6 : 1.1 + .9 * hash(i, 7)) * k; f.scale.set(s, s * 1.3, 1); f.position.set(p[0] + (hash(i, 5) - .5) * (S.lueur && k < .6 ? 1.5 : 2.6) * k, p[1] - .1, p[2] + (hash(i, 6) - .5) * 1.4 * k); f.y0 = f.position.y; f.s0 = s; f.renderOrder = 6; f.frustumCulled = false; g.add(f); fl.push(f); }
   const l = lueur(S, '#ff8a3a', 8 * k, 14, 1.8); l.position.set(p[0], p[1] + 1.5, p[2]); g.add(l); const fumee = fum(g, [p[0], p[1] + 1, p[2]], k < .6 ? 24 : 14, Math.max(.45, k));
