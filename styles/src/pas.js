@@ -1,0 +1,131 @@
+// Les gestes : lus en douceur entre deux images, passages amortis de l'un à l'autre, et des pieds qui restent là où ils se posent.
+import * as THREE from 'three';
+const borne = (v, a, b) => v < a ? a : v > b ? b : v, lis = (a, b, x) => { const t = borne((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), HAUT = V(0, 1, 0), DEVANT = V(0, 0, 1);
+const TETE = 4, PIEDS = [[17, 18, 19, 20], [21, 22, 23, 24]], TALON = -.055;   // le talon : sous la cheville, cinq centimètres en arrière
+const COUCHE = /_assis$|^(lever|couche|genou|tomber)$/;   // gestes où les pieds ne portent pas le corps
+// où va le regard, en moyenne, dans chaque geste debout (radians vers le bas) : capturées telles quelles, les têtes regardaient en l'air
+const REGARD = { attendre:.05, parler:.02, marcher:.10, porter:.10, courir:.07, avancer:.10 };
+
+/** Un geste capturé : n images par os. En boucle, il passe de la dernière image à la première sans marquer d'arrêt. */
+export class Acte {
+  constructor(nom, c, brut, os) {
+    const N = os.length, n = c.n, q = this.q = Float32Array.from(brut, v => v / 32767); this.nom = nom; this.n = n; this.N = N; this.fps = c.fps; this.v = c.v || 0; this.time = 0; this.timeScale = 1; this.paused = false; this.t = Float32Array.from(c.t.flat()); this.debout = !COUCHE.test(nom);
+    if (N > TETE) this.nivelle(REGARD[nom]);
+    // toujours le plus court chemin d'une image à la suivante, et de la dernière à la première
+    const oppose = (a, b) => q[a] * q[b] + q[a + 1] * q[b + 1] + q[a + 2] * q[b + 2] + q[a + 3] * q[b + 3] < 0; for (let i = 1; i < n; i++) for (let j = 0; j < N; j++) { const a = (i * N + j) * 4; if (oppose(a, a - N * 4)) for (let k = 0; k < 4; k++) q[a + k] *= -1; }
+    this.tour = Int8Array.from({ length:N }, (_, j) => oppose(j * 4, ((n - 1) * N + j) * 4) ? -1 : 1); this.appuis(os); }
+  get duration() { return this.n / this.fps; }
+  getClip() { return this; }
+  /** Écrit dans q et p la pose à l'instant T : une courbe douce entre quatre images, au lieu de droites bout à bout. */
+  lit(T, q, p, boucle = true) {
+    const { n, N, q:K, t:D, tour } = this; let u = T * this.fps; if (!boucle) u = borne(u, 0, n - 1); const i = Math.floor(u), f = u - i, g = f * f, h = g * f, w = [(-f + 2 * g - h) / 2, 1 - 2.5 * g + 1.5 * h, (f + 4 * g - 3 * h) / 2, (h - g) / 2], im = [0, 0, 0, 0], de = [1, 1, 1, 1];
+    for (let k = 0; k < 4; k++) { const v = i + k - 1; if (boucle) { im[k] = (v % n + n) % n; de[k] = v < 0 || v >= n ? 0 : 1; } else im[k] = borne(v, 0, n - 1); }
+    for (let j = 0; j < N; j++) { const o = j * 4; let a = 0, b = 0, c = 0, d = 0; for (let k = 0; k < 4; k++) { const s = de[k] ? w[k] : w[k] * tour[j], r = (im[k] * N + j) * 4; a += K[r] * s; b += K[r + 1] * s; c += K[r + 2] * s; d += K[r + 3] * s; } const l = 1 / Math.sqrt(a * a + b * b + c * c + d * d); q[o] = a * l; q[o + 1] = b * l; q[o + 2] = c * l; q[o + 3] = d * l; }
+    for (let c = 0; c < 3; c++) p[c] = D[im[0] * 3 + c] * w[0] + D[im[1] * 3 + c] * w[1] + D[im[2] * 3 + c] * w[2] + D[im[3] * 3 + c] * w[3]; }
+  /** Remet la tête droite : la moyenne du regard à sa place, les coups d'œil un peu moins larges. Le cou prend sa part. */
+  nivelle(but) {
+    const { n, N, q } = this, lu = (i, j) => Q().fromArray(q, (i * N + j) * 4), E = [], e = () => new THREE.Euler(0, 0, 0, 'YXZ'); let mx = 0;
+    for (let i = 0; i < n; i++) { const T = lu(i, 0).multiply(lu(i, 1)).multiply(lu(i, 2)), C = T.clone().multiply(lu(i, 3)), H = C.clone().multiply(lu(i, 4)), a = e().setFromQuaternion(H), b = e().setFromQuaternion(T); E.push([T, C, H, a, b.y]); mx += a.x / n; }
+    if (but === undefined) { if (mx > -.12 || !this.debout) return; but = -.02; }
+    for (let i = 0; i < n; i++) { const [T, C, H, a, yb] = E[i], dy = Math.atan2(Math.sin(a.y - yb), Math.cos(a.y - yb)), S = Q().setFromEuler(new THREE.Euler(but + (a.x - mx) * .6, yb + .85 * Math.tanh(dy * .8 / .85), a.z * .7, 'YXZ')), D = Q().slerp(S.clone().multiply(H.clone().invert()), .45), C2 = D.multiply(C); T.invert().multiply(C2).toArray(q, (i * N + 3) * 4); C2.invert().multiply(S).toArray(q, (i * N + 4) * 4); } }
+  /** Quand chaque pied porte : 0 en l'air, 1 sur le talon, 2 sur la plante. Lu une fois dans la capture. */
+  appuis(os) {
+    const { n, N, q, v, fps } = this, lu = (i, j) => Q().fromArray(q, (i * N + j) * 4), P = (j, f) => os[f].clone().sub(os[j]); this.sol = PIEDS.map(([a, b, c, d]) => {
+      const L = []; for (let i = 0; i < n; i++) { const o = V().fromArray(this.t, i * 3), r = lu(i, 0); o.add(P(0, a).applyQuaternion(r)); r.multiply(lu(i, a)); o.add(P(a, b).applyQuaternion(r)); r.multiply(lu(i, b)); o.add(P(b, c).applyQuaternion(r)); r.multiply(lu(i, c)); L.push([V(0, -os[c].y, TALON).applyQuaternion(r).add(o), P(c, d).applyQuaternion(r).add(o)]); }
+      return Uint8Array.from(L, ([t, p], i) => { const A = L[(i + n - 1) % n], B = L[(i + 1) % n], vt = Math.abs((B[0].z - A[0].z) * fps / 2 + v), vp = Math.abs((B[1].z - A[1].z) * fps / 2 + v), ht = t.y, hp = p.y - os[d].y; if (!v) return hp < .04 || ht < .04 ? 2 : 0; return hp < .03 && vp < .45 ? (hp > .015 && ht < hp ? 1 : 2) : ht < .045 && vt < .6 ? 1 : 0; }); }); this.croise = [0, 1].map(k => { for (let i = 0; i < n; i++) if (this.sol[k][i] && !this.sol[1 - k][i] && this.sol[1 - k][(i + n - 1) % n]) return (i + Math.round(n * .09)) % n; return 0; }); }
+  /** L'instant où le pied k se met à porter seul et où l'autre quitte le sol : c'est là que commence une marche quand on part de l'arrêt. */
+  depart(k) { return this.croise[k] / this.fps; }
+  /** L'appui du pied k (0 gauche, 1 droit) à cet instant. */
+  appui(k) { return this.sol[k][((Math.round(this.time * this.fps) % this.n) + this.n) % this.n]; }
+}
+
+// ---------- passer d'un geste à l'autre
+// Un seul geste est lu à la fois. L'écart entre ce qu'on montrait et ce qu'on va montrer, avec sa vitesse, s'éteint comme un ressort amorti : pas d'arrêt, pas de saut,
+// même si un autre geste arrive au milieu du passage.
+const LENTEUR = i => i === TETE || i === 3 ? 1.35 : i >= 5 && i <= 16 || i > 24 ? 1.15 : i >= 17 ? .85 : 1;   // les jambes répondent d'abord, puis le buste, les bras, la tête
+const q0 = Q(), q1 = Q(), v0 = V();
+/** Vecteur rotation qui mène du quaternion b au quaternion a (les deux rangés à plat). */
+function ecart(a, i, b, j, o) { q0.fromArray(a, i); q1.fromArray(b, j).invert(); q0.multiply(q1); if (q0.w < 0) q0.set(-q0.x, -q0.y, -q0.z, -q0.w); const s = Math.hypot(q0.x, q0.y, q0.z), k = s < 1e-6 ? 2 : 2 * Math.atan2(s, q0.w) / s; return o.set(q0.x * k, q0.y * k, q0.z * k); }
+export class Passage {
+  constructor(N) { this.N = N; this.lu = new Float32Array(N * 4); this.p = new Float32Array(3); this.vu = new Float32Array(N * 4); this.vuP = new Float32Array(3); this.av = new Float32Array(N * 4); this.avP = new Float32Array(3); this.tmp = new Float32Array(N * 4); this.tmpP = new Float32Array(3);
+    this.x = new Float32Array(N * 3 + 3); this.v = new Float32Array(N * 3 + 3); this.len = Float32Array.from({ length:N + 1 }, (_, i) => i < N ? LENTEUR(i) : 1); this.reste = 0; this.dt = 0; this.dq = 0; this.neuf = null; }
+  /** Oublie tout : la prochaine pose est prise telle quelle. */
+  coupe() { this.reste = 0; this.dt = 0; this.neuf = null; }
+  avance(a, dt) {
+    if (dt <= 0 && this.dt > 0) return;   // rien n'a bougé depuis la dernière image
+    const { N, lu, p, vu, vuP, av, avP, x, v } = this, boucle = a.timeScale !== 0, d = a.paused ? 0 : dt * a.timeScale, T0 = a.time; if (boucle) { a.time = (a.time + d) % a.duration; if (a.time < 0) a.time += a.duration; } a.lit(a.time, lu, p, boucle);
+    if (this.neuf !== null && this.dt > 0 && dt > 0) { // un geste commence : d'où l'on vient, à quelle vitesse, et vers quoi
+      const { tmp, tmpP } = this; if (d) a.lit(T0, tmp, tmpP, boucle); else { tmp.set(lu); tmpP.set(p); } const VM = 9; this.reste = 1; this.dq = this.neuf * .29;
+      for (let i = 0; i < N; i++) { ecart(vu, i * 4, av, i * 4, v0).divideScalar(this.dt); const l = v0.length(); if (l > VM) v0.multiplyScalar(VM / l); const vx = v0.x, vy = v0.y, vz = v0.z; ecart(lu, i * 4, tmp, i * 4, v0).divideScalar(dt); const m = Math.min(1, VM / (v0.length() + 1e-6)); v[i * 3] = vx - v0.x * m; v[i * 3 + 1] = vy - v0.y * m; v[i * 3 + 2] = vz - v0.z * m;
+        ecart(vu, i * 4, lu, i * 4, v0); x[i * 3] = v0.x + vx * dt; x[i * 3 + 1] = v0.y + vy * dt; x[i * 3 + 2] = v0.z + vz * dt; }
+      for (let c = 0; c < 3; c++) { const w = borne((vuP[c] - avP[c]) / this.dt, -1.5, 1.5); v[N * 3 + c] = w - (p[c] - tmpP[c]) / dt; x[N * 3 + c] = vuP[c] + w * dt - p[c]; } }
+    else if (this.reste > 0 && dt > 0) { let m = 0; for (let i = 0; i <= N; i++) { const y = 1.386 / (this.dq * this.len[i]), e = Math.exp(-y * dt); for (let k = i * 3; k < i * 3 + 3; k++) { const j = v[k] + x[k] * y; x[k] = e * (x[k] + j * dt); v[k] = e * (v[k] - j * y * dt); m = Math.max(m, Math.abs(x[k]) + Math.abs(v[k]) * .05); } } if (m < 4e-4) this.reste = 0; }
+    this.neuf = null; av.set(vu); avP.set(vuP); this.dt = dt || this.dt;
+    if (this.reste) { for (let i = 0; i < N; i++) { v0.fromArray(x, i * 3); const l = v0.length(); q0.fromArray(lu, i * 4); if (l > 1e-5) q0.premultiply(q1.setFromAxisAngle(v0.divideScalar(l), l)); q0.toArray(vu, i * 4); } for (let c = 0; c < 3; c++) vuP[c] = p[c] + x[N * 3 + c]; }
+    else { vu.set(lu); vuP.set(p); } }
+}
+
+// ---------- les pieds
+const mB = new THREE.Matrix4(), mC = new THREE.Matrix4(), t1 = V(), t2 = V(), t3 = V(), qa = Q(), qb = Q(), qc = Q();
+const base = (m, u, n) => m.makeBasis(u, n, t3.crossVectors(u, n));   // u et n perpendiculaires, longueur 1
+const jambe = () => ({ a:V(), b:V(), c:V(), d:V(), t:V(), qa:Q(), qb:Q(), qc:Q(), but:V(), ox:0, oz:0, vx:0, vz:0, tw:0, tv:0, tx:0, tz:0, px:0, pz:0, sol:0, u:1, sx:0, sz:0, st:0, du:.28, lache:false, leve:0, bas:0, inc:0, ps:0, ht:0, mx:0, mz:0, y:0, vy:0 });
+const ressort = (x, v, dem, dt) => { const y = 1.386 / dem, e = Math.exp(-y * dt), j = v + x * y; return [e * (x + j * dt), e * (v - j * y * dt)]; };
+/** L'état des deux pieds d'un homme. poser(h, dt) se fait une fois le corps en place, avant les mains ; h.marque(x, z, angle) : un pied vient de se poser. */
+export class Pieds {
+  constructor() { this.j = [jambe(), jambe()]; this.neuf = true; this.x = this.z = this.a = 0; this.vx = this.vz = this.om = 0; this.fx = this.fz = 0; this.bas = this.y = 0; this.bv = 0; this.pen = 0; this.rou = 0; this.cote = 0; this.calme = 0; this.mene = 0; this.w = 1; this.mq = this.mv = 0; }
+  /** Le pied qui reste quand il se met en marche : le plus avancé des deux ; l'autre part. */
+  porteur() { const [g, d] = this.j; return this.neuf || g.c.z + this.avant(g) >= d.c.z + this.avant(d) ? 0 : 1; }
+  avant(j) { return Math.sin(this.a) * j.ox + Math.cos(this.a) * j.oz; }
+  poser(h, dt) {
+    const g = h.act, o = h.os, sol = h.sol; if (!g?.debout || !sol || h.niv > 1) { this.neuf = true; this.w = 0; return; }
+    const e = h.g.matrixWorld.elements, X = e[12], Z = e[14], si = e[8], co = e[10], an = Math.atan2(si, co), J = this.j; let da = an - this.a; da = Math.atan2(Math.sin(da), Math.cos(da));
+    if (Math.hypot(X - this.x, Z - this.z) > .6 || Math.abs(da) > 1.3) this.neuf = true; const debut = this.neuf, iv = dt > 0 ? 1 / dt : 0; this.w = Math.min(1, this.w + dt / .3); const w = lis(0, 1, this.w);
+    if (debut) { this.neuf = false; this.x = X; this.z = Z; this.a = an; da = 0; this.vx = this.vz = this.om = this.fx = this.fz = this.bv = this.pen = this.rou = this.cote = this.mene = 0; for (const j of J) { j.ox = j.oz = j.vx = j.vz = j.tw = j.tv = j.sol = 0; j.u = 1; j.lache = false; } }
+    // vitesse vraie du corps, dans son propre repère, puis ce qu'elle change
+    const wx = (X - this.x) * iv, wz = (Z - this.z) * iv, K = 1 - Math.exp(-dt * 16), lx = co * wx - si * wz, lz = si * wx + co * wz, ax = this.vx, az = this.vz; this.vx += (lx - this.vx) * K; this.vz += (lz - this.vz) * K; this.om += (da * iv - this.om) * K; this.x = X; this.z = Z; this.a = an;
+    const K2 = 1 - Math.exp(-dt * 7); this.fx += ((this.vx - ax) * iv - this.fx) * K2; this.fz += ((this.vz - az) * iv - this.fz) * K2; const va = Math.hypot(this.vx, this.vz); this.calme = va < .05 && Math.abs(this.om) < .25 ? this.calme + dt : 0;
+    const marche = g.v > 0, cs = marche ? g.v * Math.max(.05, g.timeScale) : 1, kz = marche ? borne(this.vz / cs, -.3, 1.4) : 1, kx = marche ? borne(this.vx / cs, -.5, .5) : 0;
+    const Ph = o[0].position, Qh = o[0].quaternion, y0 = sol(X, Z), monde = (x, z) => [X + co * x + si * z, Z - si * x + co * z];
+    for (let k = 0; k < 2; k++) {
+      const j = J[k], [A, B, C, D] = PIEDS[k]; // la jambe telle que le geste la montre
+      j.a.copy(o[A].position).applyQuaternion(Qh).add(Ph); j.qa.copy(Qh).multiply(o[A].quaternion); j.b.copy(o[B].position).applyQuaternion(j.qa).add(j.a); j.qb.copy(j.qa).multiply(o[B].quaternion); j.c.copy(o[C].position).applyQuaternion(j.qb).add(j.b); j.qc.copy(j.qb).multiply(o[C].quaternion); j.d.copy(o[D].position).applyQuaternion(j.qc).add(j.c); j.t.set(0, -h.j[C][1], TALON).applyQuaternion(j.qc).add(j.c);
+      const hp = j.d.y - h.j[D][1], ht = j.t.y; j.ht = Math.min(hp, ht);
+      // la foulée s'allonge ou raccourcit avec la vitesse vraie : le pied au sol recule exactement comme le corps avance
+      const zr = j.c.z - Ph.z, Km = debut ? 1 : 1 - Math.exp(-dt * 15), mx = j.mx += ((marche ? zr * kx : 0) - j.mx) * Km, mz = j.mz += ((marche ? zr * (kz - 1) : 0) - j.mz) * Km; j.leve += ((marche ? -Math.max(0, j.ht) * .35 * (1 - borne(kz, 0, 1)) : 0) - j.leve) * Km;
+      const [tx, tz] = monde(j.t.x + mx, j.t.z + mz), [px, pz] = monde(j.d.x + mx, j.d.z + mz);
+      let ap = marche ? g.appui(k) : j.ht < .045 ? 2 : 0; if (marche && j.ht > .075) ap = 0; if (!ap) j.lache = false; else if (j.lache && marche) ap = 0;
+      const dx = ap === 1 ? tx - j.tx : px - j.px, dz = ap === 1 ? tz - j.tz : pz - j.pz; if (!marche && ap && !j.sol && Math.hypot(dx, dz) * iv > .45) ap = 0; /* il descend encore vers sa place */
+      if (debut) { /* rien à tenir encore */ } else if (j.u < 1) { // un petit pas pour se replacer
+        j.u = Math.min(1, j.u + dt / j.du); const r = 1 - lis(0, 1, j.u); j.ox = j.sx * r; j.oz = j.sz * r; j.tw = j.st * r; j.vx = j.vz = j.tv = 0; ap = j.u < 1 ? 0 : 2; }
+      else if (ap && j.sol) { j.ox -= dx; j.oz -= dz; j.tw -= da; const l = Math.hypot(j.ox, j.oz), M = marche ? .32 : .42; j.vx = j.vz = j.tv = 0; if (l > M) { if (marche) { j.lache = true; ap = 0; } else { j.ox *= M / l; j.oz *= M / l; } } j.tw = borne(j.tw, -.85, .85); }
+      else if (!ap) { [j.ox, j.vx] = ressort(j.ox, j.vx, .065, dt); [j.oz, j.vz] = ressort(j.oz, j.vz, .065, dt); [j.tw, j.tv] = ressort(j.tw, j.tv, .065, dt); }
+      if (ap === 2 && j.sol !== 2 && !debut) { const a = Math.atan2(px - tx, pz - tz) + j.tw; h.marque?.((tx + px) / 2 + j.ox + Math.sin(a) * .03, (tz + pz) / 2 + j.oz + Math.cos(a) * .03, a); }
+      j.sol = ap; j.tx = tx; j.tz = tz; j.px = px; j.pz = pz; }
+    // en marche : la lecture du geste accélère ou ralentit un peu pour que son pied d'appui soit là où est le vrai (premiers pas courts, allure lente, reprise)
+    if (marche && !debut && !g.paused) { let r = 0, m = 0; for (const j of J) if (j.sol) { r += si * j.ox + co * j.oz; m++; } if (m) { const a = Math.abs(g.timeScale) * dt; g.time += borne(-r / m / g.v * dt * 9, -.45 * a, 1.1 * a); if (g.time >= g.duration) g.time -= g.duration; if (g.time < 0) g.time += g.duration; } }
+    // debout : un pied resté trop loin de sa place, ou trop tourné, y revient d'un pas ; l'autre attend
+    if (!marche && !debut) { const c = lis(.35, 1.5, this.calme), T = .15 - .09 * c, W = .55 - .3 * c, er = J.map(j => Math.max(Math.hypot(j.ox, j.oz) / T, Math.abs(j.tw) / W)), k = er[0] >= er[1] ? 0 : 1, j = J[k], q = J[1 - k]; if (er[k] > 1 && j.u >= 1 && j.sol && (q.u >= 1 || q.u > .7 && er[k] > 2)) { j.u = 0; j.sx = j.ox; j.sz = j.oz; j.st = j.tw; j.du = er[k] > 2.2 ? .20 : .27; } }
+    // le terrain sous chaque pied, puis le bassin, qui descend avec le pied le plus bas
+    for (const j of J) { const ex = tx => tx + j.ox, ez = tz => tz + j.oz, a = sol(ex(j.tx), ez(j.tz)) - y0, b = sol(ex(j.px), ez(j.pz)) - y0, p = 1 - lis(.05, .20, j.ht); const e = y0 + (a + (b - a) * .28) * w, q = borne(Math.atan2(b - a, .2), -.38, .38) * p * w; if (debut) { j.y = e; j.vy = 0; j.inc = q; } else { let d; [d, j.vy] = ressort(j.y - e, j.vy, .028, dt); j.y = e + d; j.inc += (q - j.inc) * (1 - Math.exp(-dt * 25)); } j.bas = j.y - y0; }
+    const but = y0 + borne(Math.min(J[0].bas, J[1].bas), -.30, .08); if (debut) { this.y = but; this.bv = 0; } else { let d; [d, this.bv] = ressort(this.y - but, this.bv, .075, dt); this.y = but + d; } this.bas = borne(this.y - y0, -.35, .22);
+    // le corps penche dans l'élan, au départ, à l'arrêt et dans les virages ; le poids passe sur le pied qui porte
+    const K3 = 1 - Math.exp(-dt * 9), enl = J[0].u < 1 ? -1 : J[1].u < 1 ? 1 : 0, u = enl < 0 ? J[0].u : J[1].u; this.pen += (borne(this.fz * .016, -.085, .10) - this.pen) * K3; this.rou += (borne(this.vz * this.om * .020, -.085, .085) - this.rou) * K3; this.cote += ((enl ? enl * .028 * Math.sin(Math.PI * u) : 0) - this.cote) * K3;
+    const H = t1.copy(Ph); qa.setFromAxisAngle(t2.set(1, 0, 0), this.pen).multiply(qb.setFromAxisAngle(t2.set(0, 0, 1), -this.rou)); H.applyQuaternion(qa); H.x += this.cote; H.y += this.bas; qc.copy(qa).multiply(Qh);
+    // les buts des chevilles, et ce que les jambes peuvent atteindre
+    let manque = 0; for (let k = 0; k < 2; k++) { const j = J[k], pi = j.sol === 1 ? j.t : j.d, l = Math.hypot(j.sx, j.sz), b = j.u < 1 ? Math.sin(Math.PI * j.u) : 0; j.inv = b ? .35 * Math.sin(2 * Math.PI * j.u) : 0; j.but.copy(j.c).sub(pi).applyAxisAngle(HAUT, j.tw).add(pi); j.but.x += j.mx + co * j.ox - si * j.oz; j.but.z += j.mz + si * j.ox + co * j.oz; j.but.y += j.bas + j.leve + b * (.045 + .10 * Math.min(.3, l));
+      const [A, B, C] = PIEDS[k]; j.l1 = o[B].position.length(); j.l2 = o[C].position.length(); j.h = (j.h ||= V()).copy(o[A].position).applyQuaternion(qc).add(H); if (j.sol) { const M = (j.l1 + j.l2) * .997, dh = (j.but.x - j.h.x) ** 2 + (j.but.z - j.h.z) ** 2; const q = dh < M * M ? j.but.y + Math.sqrt(M * M - dh) - j.h.y : -.2; if (marche && q < -.11) j.lache = true; manque = Math.min(manque, q); } } /* trop loin derrière : ce pied quitte le sol */
+    manque = Math.max(-.11, manque); if (debut) { this.mq = manque; this.mv = 0; } else { let d; [d, this.mv] = ressort(this.mq - manque, this.mv, manque < this.mq ? .022 : .06, dt); this.mq = manque + d; } manque = this.mq; H.y += manque; o[0].position.copy(H); o[0].quaternion.copy(qc);
+    // chaque jambe : la hanche et la cheville sont données, le genou reste dans son plan
+    for (let k = 0; k < 2; k++) { const j = J[k], [A, B, C] = PIEDS[k]; j.h.y += manque; const T0 = (j.w0 ||= V()).copy(j.c).sub(j.a).normalize(), U0 = (j.u0 ||= V()).copy(j.b).sub(j.a).normalize(), W0 = (j.v0 ||= V()).copy(j.c).sub(j.b).normalize(), av = (j.f ||= V()).copy(DEVANT).applyQuaternion(Qh); av.y = 0; av.normalize();
+      const p0 = (j.p0 ||= V()).copy(j.b).sub(j.a); p0.addScaledVector(T0, -p0.dot(T0)); const s = p0.dot(av); if (s < 0) p0.addScaledVector(av, -s); p0.addScaledVector(av, .03); p0.addScaledVector(T0, -p0.dot(T0)).normalize();
+      const T1 = (j.w1 ||= V()).copy(j.but).sub(j.h), L = j.l1 + j.l2; let d = T1.length(); T1.divideScalar(d); { const m = L * .985; if (d > m) d = m + (L * .9995 - m) * (1 - Math.exp(-(d - m) / (L * .0145))); } /* une jambe tendue arrive en douceur à sa longueur */ d = Math.max(d, Math.abs(j.l1 - j.l2) + .02);
+      const p1 = (j.p1 ||= V()).copy(p0).applyQuaternion(qa).applyAxisAngle(HAUT, j.tw * .5); p1.addScaledVector(T1, -p1.dot(T1)).normalize(); const ca = borne((j.l1 * j.l1 + d * d - j.l2 * j.l2) / (2 * j.l1 * d), -1, 1), ge = (j.g ||= V()).copy(j.h).addScaledVector(T1, j.l1 * ca).addScaledVector(p1, j.l1 * Math.sqrt(1 - ca * ca)), ch = (j.k ||= V()).copy(j.h).addScaledVector(T1, d);
+      const tourne = (d0, d1, q) => { const n0 = (j.n0 ||= V()).crossVectors(T0, p0), n1 = (j.n1 ||= V()).crossVectors(T1, p1); n0.addScaledVector(d0, -n0.dot(d0)).normalize(); n1.addScaledVector(d1, -n1.dot(d1)).normalize(); return q.premultiply(qb.setFromRotationMatrix(base(mB, d1, n1).multiply(base(mC, d0, n0).transpose()))); };
+      tourne(U0, t2.copy(ge).sub(j.h).normalize(), j.qa); tourne(W0, t2.copy(ch).sub(ge).normalize(), j.qb);
+      const f = t2.copy(DEVANT).applyQuaternion(j.qc.premultiply(qb.setFromAxisAngle(HAUT, j.tw))); f.y = 0; f.normalize(); if (j.inc || j.inv) j.qc.premultiply(qb.setFromAxisAngle(t3.set(f.z, 0, -f.x), j.inv - j.inc));
+      o[C].quaternion.copy(j.qb).invert().multiply(j.qc); o[B].quaternion.copy(j.qa).invert().multiply(j.qb); o[A].quaternion.copy(qc).invert().multiply(j.qa); }
+    // la tête et les épaules partent un peu avant le corps dans un virage
+    this.mene += (borne(this.om * .13, -.38, .38) * lis(.15, .8, va) - this.mene) * K3; if (Math.abs(this.mene) > .004) { o[2].quaternion.multiply(qb.setFromAxisAngle(HAUT, this.mene * .3)); o[TETE].quaternion.multiply(qb.setFromAxisAngle(HAUT, this.mene * .7)); }
+    o[0].updateMatrixWorld(true); }
+}
