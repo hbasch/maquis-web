@@ -658,5 +658,125 @@
   "Marcel",
   "Le coup ne part pas ! Le fusil est sale… Recommence !",
   0.5
+ ],
+ [
+  "rc_01",
+  "Baptiste",
+  "La nuit tombe vite, ici, et il ne reste plus rien à brûler. Du bois mort pour le feu, du sapin pour dormir dessus.",
+  0.5
+ ],
+ [
+  "rc_02",
+  "Baptiste",
+  "Il y a un sapin mort, au bord de la clairière. Prends la hache, près de la table. Et la toile est roulée devant l’abri.",
+  0.5
+ ],
+ [
+  "rc_03",
+  "Paulo",
+  "Le sapin mort, au bord de la clairière. L’entaille est faite de l’autre côté : tape en face, toujours au même endroit.",
+  0.5
+ ],
+ [
+  "rc_04",
+  "Paulo",
+  "Laisse la hache partir jusqu’au bout avant de frapper.",
+  0.5
+ ],
+ [
+  "rc_05",
+  "Paulo",
+  "Il part ! Reculez !",
+  0.5
+ ],
+ [
+  "rc_06",
+  "Paulo",
+  "Sec comme un os, il s’est brisé en tombant. La bille au chevalet, à deux. Les branches, au feu.",
+  0.5
+ ],
+ [
+  "rc_07",
+  "Paulo",
+  "Trop lourde seul. Il faut quelqu’un à l’autre bout.",
+  0.5
+ ],
+ [
+  "rc_08",
+  "Paulo",
+  "Posée. Prends l’autre bout de la lame, on la débite.",
+  0.5
+ ],
+ [
+  "rc_09",
+  "Marcel",
+  "Ton bois est trempé. Il fume, et on nous voit de la vallée. Prends-le sous les sapins, il est sec.",
+  0.5
+ ],
+ [
+  "rc_10",
+  "Marcel",
+  "Avec ça, le feu tiendra jusqu’au matin.",
+  0.5
+ ],
+ [
+  "rc_11",
+  "Gaspard",
+  "Du sapin sous le dos, c’est bien. Sur la terre, on gèle toute la nuit.",
+  0.5
+ ],
+ [
+  "rc_12",
+  "Gaspard",
+  "Ça, ce sont de bons lits. Même sans feu, on ne gèlera pas cette nuit.",
+  0.5
+ ],
+ [
+  "rc_13",
+  "Baptiste",
+  "Le jour baisse. Finissez ce que vous avez en main.",
+  0.5
+ ],
+ [
+  "rc_14",
+  "Baptiste",
+  "Il y a trop de bois trempé dans ce feu. Il va fumer toute la nuit.",
+  0.5
+ ],
+ [
+  "rc_15",
+  "Baptiste",
+  "On n’a pas rentré assez de bois. Il ne tiendra pas jusqu’au matin.",
+  0.5
+ ],
+ [
+  "rc_16",
+  "Baptiste",
+  "Le bois est sec, et il y en a assez. Vous avez bien travaillé.",
+  0.5
+ ],
+ [
+  "rc_17",
+  "Baptiste",
+  "Il manque encore du bois mort. Sous les arbres, il est resté sec.",
+  0.5
+ ],
+ [
+  "rc_18",
+  "Baptiste",
+  "Les lits sont posés sur la terre gelée. Il faut des branches de sapin dessous.",
+  0.5
+ ],
+ [
+  "rc_19",
+  "Baptiste",
+  "Le sapin mort est toujours debout. La hache est près de la table.",
+  0.5
+ ],
+ [
+  "rc_20",
+  "Baptiste",
+  "La bille est restée dans la neige. Elle se porte à deux.",
+  0.5
  ]
 ]
