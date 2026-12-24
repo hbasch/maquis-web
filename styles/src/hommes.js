@@ -61,9 +61,9 @@ export class Homme {
   /** Change de geste ; f : durée du passage ; dec : instant où le nouveau commence. */
   joue(n, f = .35, dec = 0) { const a = this.a[n]; if (this.act === a) return; if (a.v && this.act && !this.act.v) dec = a.depart(this.pieds.porteur()); a.time = dec; a.paused = false; if (this.act) this.passage.neuf = f; this.act = a; }
   /** Le squelette à l'image suivante ; cadence : vitesse de lecture, si le geste ne la règle pas lui-même. */
-  avance(dt, cadence) { const a = this.act, p = this.passage, o = this.os; if (!a) return; if (cadence !== undefined) a.timeScale = cadence; p.avance(a, dt); for (let i = 0; i < o.length; i++) o[i].quaternion.fromArray(p.vu, i * 4); o[0].position.fromArray(p.vuP); }
+  avance(dt, cadence) { const a = this.act, p = this.passage, o = this.os; if (!a) return; if (cadence !== undefined) a.timeScale = cadence; p.avance(a, dt); for (let i = 0; i < o.length; i++) o[i].quaternion.fromArray(p.vu, i * 4); o[0].position.fromArray(p.vuP); this.frais = true; }
   /** Une fois le corps en place, avant les mains : les pieds sur le sol. */
-  plante(dt) { this.pieds.poser(this, dt); }
+  plante(dt) { if (!this.frais) return; this.frais = false; this.pieds.poser(this, dt); }   // une seule fois par pose : la refaire abaisserait le bassin deux fois
   // visage vivant : clignements, sourcils, bouche qui parle, petits mouvements des yeux
   mimique(dt, t) { const e = this.cib, T = t + this.al; this.cl -= dt; if (this.cl < -.16) this.cl = 1.6 + Math.random() * 3.6; const cl = this.cl < 0 ? Math.sin(Math.PI * Math.min(1, -this.cl / .16)) : 0;
     const mot = this.parle ? Math.max(0, Math.sin(T * .9) + .55) : 0, syl = Math.pow(Math.abs(Math.sin(T * 8.3 + Math.sin(T * 3.1) * 1.4)), 1.4) * Math.min(1, mot); e.clin = cl; const vx = this.voix; e.ouvre = (vx != null ? vx * .62 : syl * .55) * (this.doux || 1); e.arrondi = this.parle ? Math.max(0, Math.sin(T * 5.1)) * .5 * (vx != null ? vx : Math.min(1, mot)) : 0; e.sourire = this.fixe ? .8 : (this.gai || 0) * (.45 + .4 * Math.sin(T * .37)) + this.reg * .35; e.leve = Math.max(0, Math.sin(T * .53 + 1) - .55) * 1.4 + this.reg * .3; e.fronce = Math.max(0, Math.sin(T * .31) - .5) * (this.dur || 0) * 2;

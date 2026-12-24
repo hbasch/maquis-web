@@ -8,7 +8,7 @@ const b = await chromium.launch({ args:['--use-angle=swiftshader','--enable-unsa
 const p = await b.newPage({ viewport:{ width:1280, height:720 } }); const ARRET = +(process.env.ARRET || 260); const errs = []; p.on('pageerror', e => errs.push('PAGE ' + e.message + ' ' + (e.stack || '').slice(0, 400))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 300)); });
 await p.goto((process.env.PAGE_URL || 'file://' + (process.env.PAGE_HTML || 'jour.html')) + '?still=1&test=1' + (process.env.SAUT ? '&saut=' + process.env.SAUT : '')); await p.waitForFunction(() => window.__b?.pret, null, { timeout:300000 });
 await p.evaluate(fs.readFileSync(new URL('./joueur_page.js', import.meta.url), 'utf8'));
-await p.evaluate(v => { window.__vote = v.vote; window.__mus = v.mus; window.__porte = [-1.2, -2.6]; window.__suivi = v.suivi; window.__libre = v.libre; document.getElementById('seul').click(); }, { vote:process.env.VOTE || 'feu', suivi:!!process.env.SUIVI, libre:!!process.env.LIBRE, mus:(process.env.MUS || 'pain,chandail,couteau').split(',') });
+await p.evaluate(v => { window.__vote = v.vote; window.__mus = v.mus; window.__porte = [-1.2, -2.6]; window.__suivi = v.suivi; window.__libre = v.libre; document.getElementById('seul').click(); for (const i of ['tflou', 'table', 'tleg']) document.getElementById(i)?.remove(); }, { vote:process.env.VOTE || 'feu', suivi:!!process.env.SUIVI, libre:!!process.env.LIBRE, mus:(process.env.MUS || 'pain,chandail,couteau').split(',') });
 let k = 0, fin = false; const vus = new Set();
 while (!fin) {
   const r = await p.evaluate(async () => await __tour()); // jusqu'à la prochaine nouvelle consigne, ou 40 s de jeu
