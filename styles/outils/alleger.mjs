@@ -26,7 +26,7 @@ const lire=async(u,compte)=>{for(let i=1;;i++){let ici=0;try{const r=await fetch
 const ouvre=async b=>{const t=new Uint8Array(await b.slice(0,2).arrayBuffer());return t[0]===31&&t[1]===139?new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():b.arrayBuffer()};
 try{const attendre=[...L.map(async([k,u])=>lot.set(k,await ouvre(await lire(u,1)))),...I.map(([u])=>lire(u,1)),fetch(J).then(r=>r.blob())];
 ${nomS ? `globalThis.__sons=lire('m/${nomS}').then(b=>b.arrayBuffer());globalThis.__sons.catch(()=>0);` : ''}
-await Promise.all(attendre);if(att)att.textContent=mot;await import('./'+J)}catch(e){console.error(e);if(att)att.textContent='Le chargement s’est arrêté. Recharge la page.'}`;
+await Promise.all(attendre);if(att)att.textContent=mot+' encore quelques secondes';await import('./'+J)}catch(e){console.error(e);if(att)att.textContent='Le chargement s’est arrêté. Recharge la page.'}`;
 html = html.slice(0, deb) + '<script type="module">' + lance + html.slice(fin);
 fs.writeFileSync(path.join(sortie, 'index.html'), html);
 // 4. ce qui ne sert plus s'en va, sauf la version d'avant : une page gardée en mémoire par un navigateur (dix minutes chez GitHub Pages) doit encore trouver ses fichiers

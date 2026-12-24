@@ -17,7 +17,7 @@
   const E = () => { if (T - etat.derE < .55) return; etat.derE = T; J.v2.touche('KeyE') || J.action(); };
   const dors = ms => new Promise(r => setTimeout(r, ms));
   // ce que le repère annonce, et le verbe qui doit s'afficher devant lui ; un autre verbe à cet endroit masque le bon
-  const VERBES = [[/^Du bois mort|^Encore une$/, /bois mort/], [/branches de sapin|Encore une brassée/, /branches de sapin/], [/^La hache|Prendre la hache/, /hache/], [/^Les lits/, /Étaler/], [/^La bille|L’autre bout/, /bille|bout/], [/Prendre la scie/, /scie/], [/Porter ce rondin/, /rondin/], [/Poser le rondin/, /billot/], [/bûche/i, /bûches|encore/], [/Empiler/, /Empiler/], [/Clouer|Tenir la toile/, /Clouer|Tenir/], [/^La toile|Dérouler/, /toile/], [/^Le sapin mort/, /Abattre/]];
+  const VERBES = [[/^Du bois mort|^Encore une$/, /bois mort/], [/branches vertes|branches de sapin|Encore une brassée/, /branches de sapin/], [/^La hache|Prendre la hache/, /hache/], [/^Les lits/, /Étaler/], [/^Le tronc|L’autre bout/, /tronc|bout/], [/Prendre la scie/, /scie/], [/Porter ce rondin/, /rondin/], [/Poser le rondin/, /billot/], [/bûche/i, /bûches|encore/], [/Empiler/, /Empiler/], [/Clouer|Tenir la toile/, /Clouer|Tenir/], [/^La toile|Dérouler/, /toile/], [/^Le sapin mort/, /Abattre/]];
   const convient = (n, v) => { const r = VERBES.find(([a]) => a.test(n)); return !r || r[1].test(v); };
   window.__tour = async (duree = 40) => {
     const t0 = T;
@@ -31,7 +31,7 @@
       if (etat.lu > 0) { etat.lu -= dt; stop(); pas(); continue; }
       const c = J.c, ordre = J.guide.og?.split('|')[0] || '', v = J.vise?.[1] || '', tx = B ? B.t + ' ' + B.s : '';
       // 1. un geste en cours : on suit la jauge
-      if (c.geste === 'scie' || c.geste === 'fend' || c.geste === 'cloue' || c.geste === 'abat') { stop(); if (!$('geste').hidden) { if (/^(Garde le clic|Tire)/.test(ordre) || ordre === 'Attends…') { if (!etat.clic) { etat.clic = 1; J.clic(true); } } else if (/^Lâche/.test(ordre)) { if (etat.clic) { etat.lache = (etat.lache || 0) + dt; if (etat.lache > .16) { etat.lache = 0; etat.clic = 0; J.clic(false); } } } else if (etat.clic) { etat.clic = 0; J.clic(false); } } else if (etat.clic) { etat.clic = 0; J.clic(false); }
+      if (c.geste === 'scie' || c.geste === 'fend' || c.geste === 'cloue' || c.geste === 'abat') { stop(); if (!$('geste').hidden) { if (/^(Garde le clic|Tire)/.test(ordre) || ordre === 'Attends…') { if (!etat.clic) { etat.clic = 1; J.clic(true); } } else if (/^(Rel|L)âche/.test(ordre)) { if (etat.clic) { etat.lache = (etat.lache || 0) + dt; if (etat.lache > .16) { etat.lache = 0; etat.clic = 0; J.clic(false); } } } else if (etat.clic) { etat.clic = 0; J.clic(false); } } else if (etat.clic) { etat.clic = 0; J.clic(false); }
         if (c.geste === 'fend' && v && /Poser|Ramasser|encore/.test(v) && !J.arme && !J.frappe) E(); // la hache en main, un verbe s'affiche
         if (c.geste === 'fend' && $('geste').hidden && B?.l?.[0] && Math.hypot(B.l[0].x - c.x, B.l[0].z - c.z) > 1.4) { J.key.KeyW = 1; } pas(); continue; }
       if (etat.clic) { etat.clic = 0; J.clic(false); }

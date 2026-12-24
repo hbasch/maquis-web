@@ -17,6 +17,8 @@ export class Recolte {
   mien(k) { return this.G.o.find(o => o.k === k && o.p === this.moi); }
   /** La hache en main ou dans le dos de ce joueur : 'main', 'dos' ou rien. */
   hache(id) { const h = id && this.r && R.hache(this.G); return h && (h.p === id && 'main' || h.de === id && 'dos') || null; }
+  /** Où est la hache quand personne ne la tient : dans la souche, sinon contre le billot (jeu.js). */
+  get souche() { const h = this.r && R.hache(this.G); return h?.e === 'souche' && this.d.plantee || null; }
   /** On ne scie que la bille posée sur le chevalet. */
   get scie() { return !this.actif || this.r.a.e === 'chevalet'; }
   get T() { return this.G.o.find(o => o.k === 'T'); }
@@ -40,12 +42,12 @@ export class Recolte {
     if (vide || m && m.n < R.PLEIN.m) d.branches.forEach((q, i) => { if ((manque || q.sec) && R.dispo(r, q, i)) add([q.x, q.z], !manque ? .95 : q.sec || m ? 1.5 : 1.15, q.sec ? 'Ramasser du bois mort, bien sec' : 'Ramasser du bois mort, trempé', () => { this.vers = q; j.fais('ramasse', [q.x, q.z], .42, { a:'ramasse', i }); }, (q.sec ? 0 : .5) + (manque ? vide ? .6 : 0 : 3)); });
     if (vide || s && s.n < R.PLEIN.r) d.sapins.forEach((q, i) => { if ((r.sa[i] || 0) < R.PAR_SAPIN) add([q.x, q.z], q.r + 1.15, this.couteau() ? 'Couper des branches de sapin au couteau' : 'Casser des branches de sapin', () => { this.arbre = q; j.fais('casse', [q.x, q.z], q.r + .42, { a:'casse', i }, null, null, this.couteau() ? .62 : 1); }); });
     if (vide) for (const o of G.o) if ((o.k === 'm' || o.k === 'r') && o.e === 'sol') add([o.x, o.z], 1.5, o.k === 'm' ? 'Reprendre le bois mort' : 'Reprendre les branches de sapin', () => { this.vers = o; j.fais('ramasse', [o.x, o.z], .42, { a:'reprend', id:o.id }); });
-    if (m) add([L.FEU.x, L.FEU.z], 2.5, `Nourrir le feu (${pl(m.n, 'branche')})`, () => { j.v2.vers = [...L.TAS, .22]; j.fais('range', [L.FEU.x, L.FEU.z], 1.12, { a:'nourrit' }, null, null); });
+    if (m) add([L.FEU.x, L.FEU.z], 2.5, `Nourrir le feu (${pl(m.n, 'branche')})`, () => { const F = [L.FEU.x, L.FEU.z], ou = j.autour(F, 1.12); j.v2.vers = [L.FEU.x + (L.TAS[0] - L.FEU.x) * .35, L.FEU.z + (L.TAS[1] - L.FEU.z) * .35, .16]; j.fais('range', ou || F, ou ? 0 : 1.12, { a:'nourrit' }, null, F); });
     if (s) add(L.LITIERE.p, 2.2, 'Étaler les branches de sapin', () => { const [x, z] = L.abri(-.3, 1.9); j.v2.vers = [x, z, .15]; j.fais('range', L.LITIERE.p, 0, { a:'etale' }, null, [x, z]); });
     if (vide && a.e === 'debout' && R.hacheLibre(G) && !G.o.some(o => o.e === 'billot')) add([L.BILLOT.x, L.BILLOT.z], 1.7, 'Prendre la hache pour abattre le sapin mort', () => j.fais('hache', L.POSTE, 0, { a:'hache' }, null, L.HACHE));
     if (h && a.e === 'debout') add([L.SAPIN.x, L.SAPIN.z], 2.2, 'Abattre le sapin mort', () => j.entre('abat'));
     // quelqu'un attend à l'autre bout : on y va même les bras pleins, le bois se pose à terre
-    if (T && (vide && T.e === 'sol' || T.e === 'attend' && T.p !== this.moi && main.every(o => 'mr'.includes(o.k)))) add([T.x, T.z], 2.1, T.e !== 'attend' ? 'Porter la bille, à deux' : vide ? 'Prendre l’autre bout' : 'Poser ton bois et prendre l’autre bout', () => j.envoie({ a:'saisir', id:711 }), -1);
+    if (T && (vide && T.e === 'sol' || T.e === 'attend' && T.p !== this.moi && main.every(o => 'mr'.includes(o.k)))) add([T.x, T.z], 2.1, T.e !== 'attend' ? 'Porter le tronc, à deux' : vide ? 'Prendre l’autre bout' : 'Poser ton bois et prendre l’autre bout', () => j.envoie({ a:'saisir', id:711 }), -1);
   }
   couteau() { return !!this.G.h?.cu?.[this.moi]?.m.includes('couteau'); }
   // ---------- ce qu'il faut faire
@@ -53,8 +55,8 @@ export class Recolte {
   but({ main, lieu, suite }) {
     const j = this.j, G = this.G, r = this.r, a = r.a, c = j.c, id = this.moi, nomA = j.autre()?.name || 'l’autre', T = this.T; if (main.some(o => 'bdL'.includes(o.k))) return null;
     const m = main.find(o => o.k === 'm'), s = main.find(o => o.k === 'r'), h = main.find(o => o.k === 'H'), S = L.SAPIN, feu = lieu(L.FEU.x, L.FEU.z, 'Le feu', .9);
-    if (T && T.e === 'deux' && (T.p === id || T.p2 === id)) return { t:'Porte la bille au chevalet', s:'Au même pas, à deux.', l:[lieu(L.SCIE.x, L.SCIE.z, 'Le chevalet', 1.1)] };
-    if (T && T.e === 'attend') return T.p === id ? { t:j.autre() ? `Attends ${nomA}` : 'Marcel arrive', s:'Il faut quelqu’un à l’autre bout.' } : { t:'Aide à porter la bille', s:`${nomA} tient l’autre bout.`, urgent:1, l:[lieu(T.x, T.z, 'L’autre bout', .5)] };
+    if (T && T.e === 'deux' && (T.p === id || T.p2 === id)) return { t:'Porte le tronc au chevalet', s:'Au même pas, à deux.', l:[lieu(L.SCIE.x, L.SCIE.z, 'Le chevalet', 1.1)] };
+    if (T && T.e === 'attend') return T.p === id ? { t:j.autre() ? `Attends ${nomA}` : 'Marcel arrive', s:'Il faut quelqu’un à l’autre bout.' } : { t:'Aide à porter le tronc', s:`${nomA} tient l’autre bout.`, urgent:1, l:[lieu(T.x, T.z, 'L’autre bout', .5)] };
     if (a.e === 'tombe') return { t:'Il tombe !', s:'Recule.', urgent:1 };
     if (h && a.e === 'debout') return { t:'Abats le sapin mort', s:'Cinq bons coups, toujours au même endroit.', p:[Math.floor(a.n * R.COUPS + .02), R.COUPS], l:[lieu(S.x, S.z, 'Le sapin mort', 1.7)] };
     if (m) { const q = this.but3 = m.n < R.PLEIN.m && R.bois(r) + m.n < r.bes.m ? this.garde(this.but3, () => this.proche(c, true, 5)) : null; return q ? { t:'Du bois mort pour le feu', s:`Tu en portes ${m.n} sur ${R.PLEIN.m}. Encore, ou rapporte-les au feu.`, l:[lieu(q.x, q.z, 'Encore une', .35), feu] } : { t:'Porte le bois mort au feu', s:m.h ? `${pl(m.h, 'branche')} trempée${m.h > 1 ? 's' : ''} : ça fumera.` : 'Il est sec. Il brûlera sans fumer.', l:[feu] }; }
@@ -71,14 +73,14 @@ export class Recolte {
     const fait = R.bois(r) >= r.bes.m, lits = r.l >= r.bes.r, pile = R.pile(G), clous = G.clous.filter(v => v >= 1).length, etape = a.e === 'chevalet' ? suite() : null;
     // le bois mort : la branche sèche la plus proche
     n.push(['Du bois mort pour le feu', Math.min(R.bois(r), r.bes.m), r.bes.m]); if (!fait) { const q = this.but1 = this.garde(this.but1, () => this.proche(c, true, 99)); if (q) l.push(lieu(q.x, q.z, 'Du bois mort', .4)); }
-    n.push(['Des branches de sapin pour les lits', Math.min(r.l, r.bes.r), r.bes.r]); if (!lits) { const q = this.but2 = this.garde2(this.but2, () => this.sapin(c, 99)); if (q) l.push(lieu(q.x, q.z, 'Des branches de sapin', 1.5)); }
+    n.push(['Des branches vertes pour les lits', Math.min(r.l, r.bes.r), r.bes.r]); if (!lits) { const q = this.but2 = this.garde2(this.but2, () => this.sapin(c, 99)); if (q) l.push(lieu(q.x, q.z, 'Des branches vertes', 1.5)); }
     // la chaîne du bois de nuit : une étape après l'autre
-    if (a.e === 'debout') { n.push(['Le sapin mort : l’abattre', 0, 0]); if (!autre) l.push(lieu(L.BILLOT.x, L.BILLOT.z, 'La hache', 1.2)); }
-    else if (T) { n.push(['Le sapin mort : porter la bille au chevalet', 0, 0]); l.push(lieu(T.x, T.z, 'La bille', .5)); }
-    else if (G.coupes < L.COUPES) n.push(['La bille : la débiter à la scie', G.coupes, L.COUPES]);
+    if (a.e === 'debout') { n.push(['Le sapin mort : l’abattre', 0, 0]); if (!autre) l.push(lieu(...L.HACHE, 'La hache', .85)); }
+    else if (T) { n.push(['Le sapin mort : porter le tronc au chevalet, à deux', 0, 0]); l.push(lieu(T.x, T.z, 'Le tronc', .5)); }
+    else if (G.coupes < L.COUPES) n.push(['Le tronc : le débiter à la scie', G.coupes, L.COUPES]);
     else if (D.length < L.N_BILLETS * 2) n.push(['Les rondins : les fendre', D.length / 2, L.N_BILLETS]);
     else n.push(['Les bûches : à l’abri, au sec', pile, L.N_BILLETS * 2]);
-    n.push(['La toile de l’abri : quatre clous', clous, 4]);
+    n.push(['La toile de l’abri : la clouer', clous, 4]);
     if (etape?.l) l.push(...etape.l); if (clous < 4 && (!etape?.l || !/toile|clou/i.test(etape.t))) l.push(G.toile ? lieu(...L.CLOUS[G.clous[0] < 1 || G.clous[2] < 1 ? 0 : 1].pied, 'Clouer la toile', 1.55) : lieu(...L.ROULEAU, 'La toile', .6));
     l.sort((p, q) => Math.hypot(p.x - c.x, p.z - c.z) - Math.hypot(q.x - c.x, q.z - c.z));
     if (n.every(([, f, t]) => t && f >= t)) return { t:'Le camp est prêt', s:'La nuit tombe. On se retrouve autour du feu.' };
@@ -89,13 +91,16 @@ export class Recolte {
   /** À pied, en contournant : la carte des distances ne se refait que si le joueur a bougé. */
   apied(c) { const a = this.ap; if (a && Math.hypot(a.x - c.x, a.z - c.z) < .8 && a.e === this.obsE) return a.f; this.ap = { x:c.x, z:c.z, e:this.obsE, f:L.apied(this.j.obs, [c.x, c.z]) }; return this.ap.f; }
   /** La branche à prendre la plus proche, sèche de préférence. */
-  proche(c, sec, max) { const f = this.apied(c); let m = max, b = null; this.d.branches.forEach((q, i) => { if (sec && !q.sec || !R.dispo(this.r, q, i)) return; const D = f(q.x, q.z); if (D < m) { m = D; b = q; } }); return b; }
+  proche(c, sec, max) { const f = this.apied(c); let m = max, b = null; this.d.branches.forEach((q, i) => { if (sec && !q.sec || !R.dispo(this.r, q, i)) return; const D = f(q.x, q.z); if (D < m && D + (this.derriere(c, q) ? 6 : 0) < m) { m = D + (this.derriere(c, q) ? 6 : 0); b = q; } }); return b; }
+  /** Un mur ou un tronc entre les deux. */
+  derriere(c, q) { const n = Math.ceil(Math.hypot(q.x - c.x, q.z - c.z) / .3); for (let i = 1; i < n; i++) if (!L.libre(this.j.murs, c.x + (q.x - c.x) * i / n, c.z + (q.z - c.z) * i / n, .03)) return true; return false; }
   sapin(c, max) { const f = this.apied(c); let m = max + 1, b = null; this.d.sapins.forEach((q, i) => { if ((this.r.sa[i] || 0) >= R.PAR_SAPIN) return; const D = f(q.x, q.z); if (D < m) { m = D; b = q; } }); return b; }
   // ---------- chaque image
   pas(dt) {
     const j = this.j, G = this.G, r = this.r, d = this.d, S = L.SAPIN; this.t += dt;
     // le décor suit l'état : branches prises, tas, litière ; tout cela reste jusqu'à la fin de la partie
-    const cle = r ? r.sp.length + '|' + r.a.e + '|' + bois0(r) + '|' + r.l + '|' + G.ph : 'x'; if (cle !== this.cle) { this.cle = cle; if (r) { d.branches.forEach((q, i) => { const la = R.dispo(r, q, i) && !(q.a && G.j !== 1); if (la !== q.la) { q.la = la; d.montre(i, la); } }); d.tas(Math.min(18, bois0(r)), r.b[1] / Math.max(1, bois0(r))); d.lits(cl(r.l / r.bes.r)); } }
+    const cle = r ? r.sp.length + '|' + r.a.e + '|' + bois0(r) + '|' + r.l + '|' + G.ph : 'x'; if (cle !== this.cle) { this.cle = cle; if (r) { d.branches.forEach((q, i) => { const la = R.dispo(r, q, i) && !(q.a && G.j !== 1); if (la !== q.la) { q.la = la; d.montre(i, la); } }); d.tas(Math.min(18, bois0(r)), r.b[1] / Math.max(1, bois0(r))); d.lits(cl(r.l / r.bes.r)); d.brasier?.(bois0(r) / r.bes.m); } }
+    d.veille?.(!!r && r.l >= r.bes.r && G.j === 1 && G.ph !== 'cuisine', dt);
     // le sapin mort : debout le premier jour, puis couché, puis brûlé avant le retour du convoi
     const A = r?.a, vu = !!r && G.j === 1; if (A) { if (A.e === 'tombe') this.ch = (this.ch || 0) + dt; else if (A.e === 'debout') this.ch = 0; else this.ch = 9; } const deb = vu && A.e === 'debout', k = !A ? 0 : A.e === 'debout' ? 0 : this.ch;
     this.frem = (this.frem || 0) * Math.exp(-dt * 5); d.arbre(vu, A ? A.n : 0, k ? angle(k) : this.frem * .012 * Math.sin(this.t * 38), k > 0 && this.ch >= R.CHUTE || A && A.e !== 'debout' && A.e !== 'tombe', !!G.o.find(o => o.k === 'T' && o.e !== 'sol') || A?.e === 'chevalet');
@@ -103,7 +108,7 @@ export class Recolte {
     if (A?.e === 'tombe' && this.ch > .25 && this.ch < R.CHUTE) { this.neige = (this.neige || 0) + dt * (20 + 90 * this.ch / R.CHUTE); const n = this.neige | 0; this.neige -= n; if (n) { const an = angle(this.ch), h = 2 + Math.random() * 6; d.grains.neige([S.x + S.f[0] * Math.sin(an) * h, j.haut(S.x, S.z) + S.entaille + Math.cos(an) * h, S.z + S.f[1] * Math.sin(an) * h], n, .5); } }
     d.grains.pas(dt);
     // le feu : des braises à l'arrivée, de vraies flammes quand on l'a nourri
-    const k0 = r ? cl(R.bois(r) / r.bes.m) : 1, but = !this.actif || G.ph !== 'travail' ? G.j === 1 && r ? .6 + .4 * k0 : 1 : .34 + .66 * k0; this.feu += (but - this.feu) * (1 - Math.exp(-dt * .8)); this.fumee = Math.max(0, (this.fumee || 0) - dt); this.fume = this.actif ? 2.4 * cl(this.fumee / 6) + .3 * r.b[1] : 0;
+    const k0 = r ? cl(R.bois(r) / r.bes.m) : 1, but = !this.actif || G.ph !== 'travail' ? G.j === 1 && r ? .45 + .75 * k0 ** .8 : 1 : .10 + 1.12 * k0 ** .8; this.feu += (but - this.feu) * (1 - Math.exp(-dt * .8)); this.fumee = Math.max(0, (this.fumee || 0) - dt); this.fume = this.actif ? 2.4 * cl(this.fumee / 6) + .3 * r.b[1] + (r.b[1] ? 0 : .35 - .85 * k0) : 0; // des braises qui fument à l'arrivée ; un feu de bois sec ne fume presque pas
     // sans progrès, les repères reviennent
     if (this.actif && G.ph === 'travail') { const p = JSON.stringify([r.sp.length, r.b, r.l, r.a.e, r.a.n, G.coupes, G.o.length, G.clous, G.o.filter(o => o.e === 'pile').length]); if (p !== this.pr) { this.pr = p; this.calme = 0; } this.calme += dt; }
   }
@@ -141,13 +146,14 @@ export class Recolte {
     if (m.e === 'nourrit') { s.bois(p, Math.min(3, m.n)); if (m.h) { this.fumee = 16; s.vapeur(p); } if (moi) this.gain('Le feu reprend'); }
     if (m.e === 'etale') { s.toile(p); }
     if (m.e === 'entaille') { this.frem = m.net ? 1 : .5; s.coup([S.x, y + .75, S.z], m.net, false); if (m.id === this.moi || !m.id) j.secoue = m.net ? .014 : .006; const n = [S.x - S.f[0] * .16, y + S.entaille, S.z - S.f[1] * .16]; g.eclats(n, m.net ? 12 : 4, [-S.f[0], .8, -S.f[1]]); g.neige([S.x, y + 4.5, S.z], m.net ? 26 : 8, 1.1); }
+    if (m.e === 'plante') { s.coup([S.x, y + .75, S.z], true, false); g.eclats([S.x, y + S.entaille, S.z], 3, [-S.f[0] * .4, .5, -S.f[1] * .4]); }
     if (m.e === 'craque') s.craque([S.x, y + 1, S.z]);
     if (m.e === 'chute') { s.chute(p); const D = Math.hypot(j.c.x - m.x, j.c.z - m.z); j.secoue = Math.max(j.secoue || 0, .10 * Math.exp(-D / 9)); for (let d = .6; d < 8; d += .7) { const [x, z] = L.auSol(d); g.neige([x, j.haut(x, z) + .15, z], 9, .7, 1.7); } }
   }
   /** Un mot bref près du verbe : ce qu'on vient de gagner. */
   gain(t, mouille) { let e = this.ge; if (!e) { e = this.ge = document.createElement('div'); e.id = 'gain'; e.className = 'vu jeu'; document.body.append(e); } const l = document.createElement('div'); l.textContent = t; if (mouille) l.className = 'm'; e.append(l); setTimeout(() => l.classList.add('va'), 30); setTimeout(() => l.remove(), 2600); while (e.children.length > 3) e.firstChild.remove(); }
   /** Le carnet, ce jour-là. */
-  lignes() { const G = this.G, r = this.r, a = r.a, D = G.o.filter(o => o.k === 'd'), P = R.pile(G), c = G.clous.filter(v => v >= 1).length; return [[`Du bois mort pour le feu : ${R.bois(r)} sur ${r.bes.m}${r.b[1] ? `, dont ${r.b[1]} trempé${r.b[1] > 1 ? 's' : ''}` : ''}`, R.bois(r) >= r.bes.m], [`Des branches de sapin pour les lits : ${r.l} sur ${r.bes.r}`, r.l >= r.bes.r], ['Abattre le sapin mort, porter la bille au chevalet', a.e === 'chevalet'], [`Débiter la bille : ${pl(G.coupes, 'coupe')} sur ${L.COUPES}`, G.coupes >= L.COUPES], [`Fendre les rondins : ${D.length / 2} sur ${L.N_BILLETS}`, D.length >= L.N_BILLETS * 2], [`Bûches au sec sous le toit : ${P} sur ${L.N_BILLETS * 2}`, P >= L.N_BILLETS * 2], [`Clouer la toile sur l’abri : ${c} clous sur 4`, c >= 4]]; }
+  lignes() { const G = this.G, r = this.r, a = r.a, D = G.o.filter(o => o.k === 'd'), P = R.pile(G), c = G.clous.filter(v => v >= 1).length; return [[`Du bois mort pour le feu : ${R.bois(r)} sur ${r.bes.m}${r.b[1] ? `, dont ${r.b[1]} trempé${r.b[1] > 1 ? 's' : ''}` : ''}`, R.bois(r) >= r.bes.m], [`Des branches vertes pour les lits : ${r.l} sur ${r.bes.r}`, r.l >= r.bes.r], ['Abattre le sapin mort, porter le tronc au chevalet', a.e === 'chevalet'], [`Débiter le tronc : ${pl(G.coupes, 'coupe')} sur ${L.COUPES}`, G.coupes >= L.COUPES], [`Fendre les rondins : ${D.length / 2} sur ${L.N_BILLETS}`, D.length >= L.N_BILLETS * 2], [`Bûches au sec sous le toit : ${P} sur ${L.N_BILLETS * 2}`, P >= L.N_BILLETS * 2], [`Clouer la toile sur l’abri : ${c} clous sur 4`, c >= 4]]; }
 }
 const bois0 = r => r.b[0] + r.b[1];
 /** L'arbre part lentement, puis tout d'un coup : l'angle à t secondes, couché à R.CHUTE. */
