@@ -5,6 +5,7 @@
 import * as L from './lieux.js';
 import { sousToit } from './guide.js';
 import * as Convoi from './convoi/regles.js';
+import * as Rec from './recolte.js';
 
 export const MUSETTE = { pain:'Le pain', couteau:'Le couteau', photo:'La photo', chandail:'Le chandail', souliers:'Les souliers de rechange' };
 export const CUI = { frappe:120, fuite:22, fin:170 }; // on frappe à 2 min ; après, on a 22 s pour sortir sans être vu
@@ -48,7 +49,7 @@ function sortir(p, id, force) {
 }
 /** On arrive au camp : la journée d'arrivée (règles de partie.js, sans l'averse). */
 function camp(p) {
-  const G = p.G; G.j = 1; G.ph = 'matin'; G.h.mo = 'camp'; G.h.t = 0; G.o = [];
+  const G = p.G; G.j = 1; G.ph = 'matin'; G.h.mo = 'camp'; G.h.t = 0; G.o = []; G.r = Rec.neuf(p.joueurs().length);
   for (const [id, c] of Object.entries(G.h.cu)) if (c.m.includes('souliers')) G.h.rechange = (G.h.rechange || 0) + 1;
   p.dits.delete('m1'); p.dits.delete('m2'); p.debut(); marque(p, 'camp');
   if (aPris(G, 'pain')) p.dit('Baptiste', 'Du pain de chez toi ? Garde-le pour ce soir. On le partagera.', 16);
@@ -60,7 +61,7 @@ function camp(p) {
 export function jour1(p, dt) {
   const G = p.G, H = G.h, D = G.o.filter(o => o.k === 'd');
   if (G.ph !== 'travail') return;
-  H.t += dt;
+  H.t += dt; deux(p, dt); // la bille du sapin mort se porte à deux
   // l'avion : quand le bois est coupé, ou au plus tard 5 minutes après l'arrivée
   if (!H.avion && (G.coupes >= L.COUPES && D.length >= 4 || H.t > 300)) { H.avion = 1; G.av = { t:0, vu:null }; G.feu = G.feu || 1; p.ev('sifflet', { n:2, x:L.FEU.x, z:L.FEU.z, qui:'Baptiste' }); p.dit('Baptiste', 'Deux coups courts : à couvert ! L’avion. Étouffez le feu, et collez-vous à un tronc. Plus un geste.', .2); p.dit('Baptiste', 'Il passe tous les jours. Il cherche la fumée, et ce qui bouge.', 5); p.sale(); }
   if (G.av) { const A = G.av; A.t += dt; if (A.t > 8 && G.feu === 1 && !H.cache) { H.cache = 1; G.feu = 2; p.ev('vapeur', { x:L.FEU.x, z:L.FEU.z }); p.dit('Baptiste', 'Je l’étouffe. La prochaine fois, c’est à vous.', .1); p.sale(); }
@@ -86,14 +87,15 @@ export const soirFini = G => voteOuvert(G);
 
 /** Le soir du jour 1 a voté : le feu gardé se paie, puis on part au convoi avant le jour. */
 export function soirFait(p) {
-  const G = p.G; if (G.choix === 'feu') { G.h.feuGarde = 1; repere(p, 'Le feu gardé la nuit : la fumée au petit matin'); }
-  G.h.chaud = G.choix === 'feu' || aPris(G, 'chandail');
+  const G = p.G; if (G.choix === 'feu') { G.h.feuGarde = 1; if (!G.r) repere(p, 'Le feu gardé la nuit : la fumée au petit matin'); else if (Rec.fume(G)) repere(p, 'Du bois trempé dans le feu : la fumée au petit matin'); }
+  // ce qu'on a rapporté décide de la nuit : assez de bois sec, ou de vrais lits sous une toile fermée, ou un chandail
+  G.h.chaud = G.choix === 'feu' && Rec.assez(G) || Rec.lits(G) || aPris(G, 'chandail');
 }
 export function versConvoi(p) {
   const G = p.G; G.j = 2; G.h.mo = 'convoi'; Convoi.debut(p); marque(p, 'convoi');
   // la nuit d'avant revient : sans feu ni chandail, on a les mains gourdes et on marche moins vite
   G.h.chaud ??= aPris(G, 'chandail'); G.c.mult = G.h.chaud ? 1 : .85;
-  if (!G.h.chaud) p.dit('Marcel', 'Je ne sens plus mes doigts. Personne n’a pris de chandail ?', 9); else if (G.choix !== 'feu') p.dit('Marcel', 'Sans feu, heureusement qu’il y avait ton chandail. On se l’est passé toute la nuit.', 9);
+  if (!G.h.chaud) p.dit('Marcel', 'Je ne sens plus mes doigts. Personne n’a pris de chandail ?', 9); else if (G.choix !== 'feu' && aPris(G, 'chandail')) p.dit('Marcel', 'Sans feu, heureusement qu’il y avait ton chandail. On se l’est passé toute la nuit.', 9);
   p.dit('Baptiste', 'À l’aube, un camion de chaussures passe sur la route forestière. On y sera avant lui.', 2);
 }
 
@@ -193,12 +195,14 @@ function terminer(p, tous) {
   G.ph = 'noms'; H.mo = 'noms'; p.dit('Baptiste', tous ? 'Tout le monde est parti. On ne se retourne pas.' : 'Ils sont dans le camp. Ceux qui restent, on ne peut plus rien pour eux.', .2); p.sale();
 }
 
-// ---------- porter à deux (containers, blessé) : seul, Marcel prend l'autre bout
+// ---------- porter à deux (bille, containers, blessé) : seul, un homme du camp prend l'autre bout ; à la fin Marcel tient le sentier, c'est donc Boby
+export const aide = (G, o) => o.k === 'B' ? 'Boby' : 'Marcel';
 function deux(p, dt) {
   const G = p.G, solo = p.joueurs().length === 1;
   for (const o of G.o) {
-    if (o.e === 'attend' && solo) { o.ta = (o.ta || 0) + dt; if (o.ta > 2.2) { o.e = 'deux'; o.p2 = 'Marcel'; p.dit('Marcel', 'Je prends l’autre bout.', 0); p.sale(); } }
-    if (o.e === 'deux') { const a = p.positions(o.p), b = o.p2 !== 'Marcel' ? p.positions(o.p2) : null; if (!a) { o.e = 'sol'; o.p = o.p2 = null; p.sale(); continue; } const m = b ? [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] : [a[0] - Math.sin(a[2]) * .7, a[1] - Math.cos(a[2]) * .7]; o.x = m[0]; o.z = m[1];
+    if (o.e === 'attend' && (o.gros || o.k === 'T') && !pres(p.positions(o.p), [o.x, o.z], 2.9)) { o.e = 'sol'; o.p = null; p.sale(); } // on s'est éloigné : elle retombe
+    if (o.e === 'attend' && solo) { const q = aide(G, o), M = p.positions(q); o.ta = (o.ta || 0) + dt; if (o.ta > 1.2 && (!M || pres(M, [o.x, o.z], 2.1)) || o.ta > 11) { o.e = 'deux'; o.p2 = q; if (q === 'Marcel') p.dit('Marcel', 'Je prends l’autre bout.', 0); p.sale(); } }
+    if (o.e === 'deux') { const a = p.positions(o.p), b = p.positions(o.p2); if (!a) { o.e = 'sol'; o.p = o.p2 = null; p.sale(); continue; } const m = b ? [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] : [a[0] - Math.sin(a[2]) * .7, a[1] - Math.cos(a[2]) * .7]; o.x = m[0]; o.z = m[1];
       if (o.k === 'C' && pres(m, CACHE, 2.2)) { o.e = 'cache'; o.p = o.p2 = null; p.ev('pose', { x:o.x, z:o.z }); p.dit('Baptiste', ['Un. Sous la toile.', 'Deux.', 'Trois. Tout est là.'][G.o.filter(q => q.k === 'C' && q.e === 'cache').length - 1] || '', .2); p.sale(); } }
   }
 }
@@ -216,7 +220,7 @@ export function act(p, m, id, main, P) {
     if (m.a === 'mere') { c.mere = 1; p.sale(); }
     if (m.a === 'sortir') sortir(p, id);
     return; }
-  if (G.j === 1 && m.a === 'saisir' && H.lebel >= 1) { const q = o(700); if (q && q.e === 'table' && !main.length) { q.e = 'main'; q.p = id; if (H.lebel < 2) H.lebel = 2; p.sale(); } return; }
+  if (G.j === 1 && m.a === 'saisir' && m.id === 700 && H.lebel >= 1) { const q = o(700); if (q && q.e === 'table' && !main.length) { q.e = 'main'; q.p = id; if (H.lebel < 2) H.lebel = 2; p.sale(); } return; }
   if (G.j === 1 && m.a === 'epaule' && H.lebel === 2) { H.lebel = 3; p.dit('Baptiste', 'La crosse au creux de l’épaule. La joue contre le bois.', .1); p.sale(); return; }
   if (G.j === 1 && m.a === 'culasse' && H.lebel === 3) { H.lebel = 4; const q = o(700); if (q) Object.assign(q, { e:'table', p:null, x:LEBEL[0], z:LEBEL[1] }); p.dit('Baptiste', 'Lève, tire, pousse, rabats. Voilà. Maintenant tu sais le charger. Repose-le.', .1); p.dit('Baptiste', 'On garde les cartouches pour le jour où il le faudra.', 4); p.dit('Baptiste', 'Et retiens le sifflet. Deux coups courts : à couvert. Un long : on décroche, on part. Touche T, ou Maj et T pour deux courts.', 4); p.ev('culasse', { x:P?.[0], z:P?.[1] }); p.sale(); return; }
   if (G.ph === 'soir' && m.a === 'ouvre' && main.some(q => q.k === 'L') && H.net === 0) { H.net = 1; p.ev('culasse', { x:P?.[0], z:P?.[1] }); p.sale(); return; }
@@ -269,8 +273,8 @@ export function saut(p, x) {
   const G = p.G; debut(p); if (x === 'cuisine') return;
   for (const c of Object.values(G.h.cu)) { c.parti = 1; c.m = ['pain', 'chandail', 'souliers']; }
   if (x === 'camp') return camp(p);
-  G.toile = 1; G.clous = [1, 1, 1, 1]; G.coupes = L.COUPES; G.h.lebel = 4; G.h.avion = 1; G.avFait = 1;
-  if (x === 'soir') { camp(p); G.ph = 'travail'; for (let i = 0; i < L.N_BILLETS * 2; i++) G.o.push({ id:10 + i, k:'d', e:'pile', p:null, m:0, n:i, ...L.casePile(i) }); return; }
+  G.toile = 1; G.clous = [1, 1, 1, 1]; G.coupes = L.COUPES; G.h.lebel = 4; G.h.avion = 1; G.avFait = 1; G.r = Rec.faite(p.joueurs().length);
+  if (x === 'soir') { camp(p); G.r = Rec.faite(p.joueurs().length); G.ph = 'travail'; for (let i = 0; i < L.N_BILLETS * 2; i++) G.o.push({ id:10 + i, k:'d', e:'pile', p:null, m:0, n:i, ...L.casePile(i) }); return; }
   if (x === 'convoi') return versConvoi(p);
   G.c.butin = 3; G.c.cv = { res:'Réussi', ramene:3, total:5, brule:2, blesses:0 };
   if (x === 'retour') return retour(p);

@@ -50,15 +50,16 @@ export class Jours {
   /** À chaque image, après les corps : où sont le seau, le pain, la fougère, le couteau, les caisses. */
   objets(dt, joueurs) {
     const G = this.G, vus = new Set(), h = this.j.haut, k = 1 - Math.exp(-dt * 10); this.deco.visible = G.ph !== 'convoi' && G.ph !== 'cuisine' && G.j > 1; if (this.marmite) this.marmite.visible = this.deco.visible;
-    for (const o of G.o) { if (o.k === 'b' || o.k === 'd') continue; const cle = o.id + (o.gros ? 'g' : ''); vus.add(cle); let v = this.v[cle]; if (!v) { v = this.v[cle] = this.objet(o); v.position.set(o.x ?? 0, h(o.x ?? 0, o.z ?? 0), o.z ?? 0); }
-      const but = V(), q = new THREE.Quaternion(); let ry = o.r || 0, haut = 0, mou = k;
+    for (const o of G.o) { if ('bdmrTH'.includes(o.k)) continue; /* le bois et la récolte ont leur propre dessin */ const cle = o.id + (o.gros ? 'g' : ''); vus.add(cle); let v = this.v[cle]; if (!v) { v = this.v[cle] = this.objet(o); v.position.set(o.x ?? 0, h(o.x ?? 0, o.z ?? 0), o.z ?? 0); }
+      const but = V(), q = new THREE.Quaternion(); let ry = o.r || 0, rz = 0, haut = 0, mou = k;
       if (o.e === 'dos') { const c = joueurs.find(j => j[0] === o.de)?.[1]; v.visible = !!c; if (c) bandouliere(v, c); continue; }
       if (o.e === 'main' || o.e === 'attend' && this.G.ph !== 'convoi' || o.e === 'deux') { const j = joueurs.find(j => j[0] === o.p), c = j?.[1]; if (!c) { v.visible = false; continue; } v.visible = true;
         if (v.userData.arme && this.j.S.tenir && o.e === 'main') { const moi = o.p === this.j.net.self.id; this.j.S.tenir(v, c, moi && this.j.droit, dt, moi ? this.j.cp - .12 : 0); continue; }
         if (o.k === 's') { const m = c.h.os[15].getWorldPosition(V()); but.copy(m).add(V(0, -.26, 0)); ry = c.ry; } // le seau pend à la main droite
-        else if ((o.k === 'c' || o.gros) && o.e === 'deux') { const b = joueurs.find(j => j[0] === o.p2)?.[1], m = b ? [(c.x + b.x) / 2, (c.z + b.z) / 2] : [c.x - Math.sin(c.ry) * .7, c.z - Math.cos(c.ry) * .7]; but.set(m[0], h(m[0], m[1]) + .78, m[1]); ry = c.ry + Math.PI / 2; }
+        else if ((o.k === 'c' || o.gros) && o.e === 'deux') { const b = joueurs.find(j => j[0] === o.p2)?.[1] || this.j.C[o.p2], m = b ? [(c.x + b.x) / 2, (c.z + b.z) / 2] : [c.x - Math.sin(c.ry) * .7, c.z - Math.cos(c.ry) * .7]; but.set(m[0], (b ? (h(c.x, c.z) + h(b.x, b.z)) / 2 : h(m[0], m[1])) + .66, m[1]); ry = b ? Math.atan2(b.z - c.z, c.x - b.x) : c.ry + Math.PI / 2; mou = 1 - Math.exp(-dt * 16); }
+        else if (o.gros && this.G.ph !== 'convoi') { rz = ((c.x - o.x) * Math.cos(ry) - (c.z - o.z) * Math.sin(ry) > 0 ? 1 : -1) * .27; but.set(o.x, h(o.x, o.z) + .30, o.z); } // seul : un bout levé, l'autre dans la neige
         else { but.copy(c.avant()).add(c.dir(0, o.k === 'c' ? .02 : .06, o.k === 'c' ? .08 : .02)); ry = c.ry + (o.k === 'f' ? Math.PI / 2 : 0); }
-        q.setFromEuler(new THREE.Euler(0, ry, 0)); }
+        q.setFromEuler(new THREE.Euler(0, ry, rz, 'YXZ')); }
       else { v.visible = !['repli', 'perdu', 'tombe', 'parti'].includes(o.e) || o.e === 'repli'; if (o.e === 'lit') { const [x, z] = L.LITS[o.l].b(o.n); but.set(x, h(x, z) + .10, z); ry = L.RY_ABRI; } else if (o.e === 'table') { but.set(o.x, h(o.x, o.z) + .80, o.z); ry = .4; } else { haut = o.k === 'c' ? (v.userData.h || .3) / 2 : o.k === 's' ? 0 : o.k === 'B' && Math.hypot(o.x - L.abri(1.2, 1.95)[0], o.z - L.abri(1.2, 1.95)[1]) < .3 ? .16 : .05; but.set(o.x, h(o.x, o.z) + haut, o.z); } if (o.e === 'feu') v.visible = false; q.setFromEuler(new THREE.Euler(0, ry, 0)); }
       v.position.lerp(but, mou); v.quaternion.slerp(q, mou); }
     for (const c in this.v) if (!vus.has(c)) { this.j.S.sc.remove(this.v[c]); delete this.v[c]; }

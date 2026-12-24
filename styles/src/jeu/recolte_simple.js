@@ -1,0 +1,12 @@
+// La récolte sans le rendu réaliste : des formes simples aux mêmes endroits, pour que la partie reste jouable partout.
+import * as THREE from 'three';
+import * as L from './lieux.js';
+import { forme } from './forme.js';
+export function secours(S, haut) {
+  const baton = (l = .8) => forme(S, new THREE.CylinderGeometry(.02, .028, l, 5).rotateZ(Math.PI / 2), 'rondin'), pose = (o, x, z, y, r) => { o.position.set(x, haut(x, z) + y, z); o.rotation.y = r; S.sc.add(o); return o; };
+  const branches = Array.from({ length:34 }, (_, i) => { const a = i * 2.4, r = 5 + (i * 1.7) % 7.5; return { x:Math.cos(a) * r, z:Math.sin(a) * r, sec:i % 3 !== 0, n:1 }; }).concat(L.CASSEES.map(([x, z]) => ({ x, z, sec:true, n:2, a:1 }))); for (const [i, b] of branches.entries()) { b.o = pose(baton(), b.x, b.z, .04, i); b.o.visible = !b.a; }
+  const sapins = [[7.2, -1.2], [-8.7, -.1], [5.9, -4.9], [-8.4, 5.9], [4.4, -7.6], [-1.2, -7.9]].map(([x, z]) => ({ x, z, r:.6 })), paquet = n => () => { const g = new THREE.Group(); for (let i = 0; i < n; i++) { const b = baton(); b.position.set(0, .06 * (i >> 1), .08 * (i % 2)); g.add(b); } g.userData.n = k => g.children.forEach((c, i) => { c.visible = i < k; }); return g; };
+  const bille = new THREE.Group(); bille.add(forme(S, new THREE.CylinderGeometry(L.SAPIN.r * .9, L.SAPIN.r, 2.1, 10).rotateZ(-Math.PI / 2), 'rondin')); bille.visible = false; S.sc.add(bille); const y0 = haut(L.SAPIN.x, L.SAPIN.z), tronc = new THREE.Group(), t = forme(S, new THREE.CylinderGeometry(.02, L.SAPIN.r, 8, 8), 'rondin'); t.position.y = 4; tronc.add(t); tronc.position.set(L.SAPIN.x, y0, L.SAPIN.z); S.sc.add(tronc); const axe = new THREE.Vector3(L.SAPIN.f[1], 0, -L.SAPIN.f[0]);
+  const tas = Array.from({ length:16 }, (_, i) => { const o = pose(baton(.9), L.TAS[0], L.TAS[1] + ((i % 5) - 2) * .1, .05 + .06 * (i / 5 | 0), .1 * (i % 3)); o.visible = false; return o; }), lit = Array.from({ length:12 }, (_, i) => { const [x, z] = L.abri(-2.4 + i * .42, 2); const o = pose(forme(S, new THREE.BoxGeometry(.5, .06, 1.1), 'fougere'), x, z, .05, L.RY_ABRI); o.visible = false; return o; });
+  return { branches, sapins, montre(i, la) { branches[i].o.visible = la; }, fagot:paquet(6), ramee:paquet(3), bille, tas:n => tas.forEach((o, i) => { o.visible = i < n; }), lits:f => lit.forEach((o, i) => { o.visible = i < f * 12; }), arbre(vu, n, a, couche) { tronc.visible = vu && !couche; tronc.quaternion.setFromAxisAngle(axe, a); }, grains:{ neige() {}, eclats() {}, pas() {} } };
+}
