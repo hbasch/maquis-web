@@ -302,7 +302,7 @@ export class Histoire {
     if (m.e === 'largage') j.info('Des corolles blanches dans le noir.');
     if (m.e === 'pose') j.son.bois(p, 2);
     if (m.e === 'rafale') this.se.tir(m);
-    if (m.e === 'flamme') this.fx.push(CD.feu(j.S, [p[0], p[1], p[2]], .4));
+    if (m.e === 'flamme' && this.G.ph !== 'convoi') this.fx.push(CD.feu(j.S, [p[0], p[1], p[2]], .4)); // au convoi, les caisses qui brûlent sont à convoi/vue.js
   }
   // ---------- la fin : combien sont partis, l'appel des noms, ce qui s'est passé
   noms() {

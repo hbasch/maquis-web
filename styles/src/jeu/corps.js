@@ -78,7 +78,7 @@ export class Corps {
     if (g === 'abat') { const t = mix(ABAT, f)[6] * R; this.incline(1, 0, 1, 0, -t * .55); this.incline(2, 0, 1, 0, -t * .45); }
     if (this.port > .05 && !g) { this.incline(1, 0, 0, 1, -.08 * this.port); this.incline(1, 1, 0, 0, (this.v > .3 ? .09 : .03) * this.port); this.incline(4, 0, 0, 1, -.10 * this.port); }
     if (this.brasse > .05 && this.v > .3) this.incline(1, 1, 0, 0, -.07 * this.brasse);
-    this.h.plante?.(dt);   // les pieds, une fois le corps en place et avant les mains
+    this.h.plante?.(dt, this.gw > .01 ? lis(0, 1, this.gw) : 0);   // les pieds, une fois le corps en place et avant les mains ; un genou en terre, ils ne portent plus
   }
   /** Après le mélangeur : mains et outil en main. o : ce que le jeu met à portée (scie, coupe, hache, bois, marteau, clou, coin, pris, rouleau, dt). */
   mains(o) {

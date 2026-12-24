@@ -10,6 +10,7 @@ const TENUES = { // haut, bas, coiffe, cheveux, peau, iris, force de barbe, roug
   Susz:['#7d94ad','#55463d','#8d7a5f','#4a3a30','#d59b74','#6f8a8c',.5,.3], Weygand:['#8b8a4e','#a88a5c','','#dba262','#efbd97','#5a86a8',0,.6], Leon:['#d08d3c','#3c4650','#4d3a30','#b09a8c','#d98f6c','#5d6a4a',.38,.9],
   Inconnu:['#9a9a78','#4b4a55','#2c2a30','#6a4630','#e2a680','#58707a',.15,.6] };
 const RIDES = { Robert:.45, Susz:.75, Leon:1 };
+const JAMBES = [0, 17, 18, 19, 20, 21, 22, 23, 24]; // le bassin et les deux jambes
 // un autre rendu peut fournir ses propres matières : { homme(nom, morceau, oeil, regard), buche, baton }
 export const HABITS = {};
 const mats = {};
@@ -63,7 +64,9 @@ export class Homme {
   /** Le squelette à l'image suivante ; cadence : vitesse de lecture, si le geste ne la règle pas lui-même. */
   avance(dt, cadence) { const a = this.act, p = this.passage, o = this.os; if (!a) return; if (cadence !== undefined) a.timeScale = cadence; p.avance(a, dt); for (let i = 0; i < o.length; i++) o[i].quaternion.fromArray(p.vu, i * 4); o[0].position.fromArray(p.vuP); this.frais = true; }
   /** Une fois le corps en place, avant les mains : les pieds sur le sol. */
-  plante(dt) { if (!this.frais) return; this.frais = false; this.pieds.poser(this, dt); }   // une seule fois par pose : la refaire abaisserait le bassin deux fois
+  /** Les pieds se posent, une seule fois par pose (la refaire abaisserait le bassin deux fois). libre : la part des jambes que ce geste-ci garde pour lui (1 : un genou en terre, les pieds ne portent plus). */
+  plante(dt, libre = 0) { if (!this.frais) return; this.frais = false; const p = this.pieds, o = this.os; if (libre > .998) { p.neuf = true; p.w = 0; return; } if (!libre) { p.poser(this, dt); return; }
+    const G = this.avantPieds ||= { p:new THREE.Vector3(), q:JAMBES.map(() => new THREE.Quaternion()) }; G.p.copy(o[0].position); JAMBES.forEach((i, k) => G.q[k].copy(o[i].quaternion)); p.poser(this, dt); o[0].position.lerp(G.p, libre); JAMBES.forEach((i, k) => o[i].quaternion.slerp(G.q[k], libre)); o[0].updateMatrixWorld(true); }
   // visage vivant : clignements, sourcils, bouche qui parle, petits mouvements des yeux
   mimique(dt, t) { const e = this.cib, T = t + this.al; this.cl -= dt; if (this.cl < -.16) this.cl = 1.6 + Math.random() * 3.6; const cl = this.cl < 0 ? Math.sin(Math.PI * Math.min(1, -this.cl / .16)) : 0;
     const mot = this.parle ? Math.max(0, Math.sin(T * .9) + .55) : 0, syl = Math.pow(Math.abs(Math.sin(T * 8.3 + Math.sin(T * 3.1) * 1.4)), 1.4) * Math.min(1, mot); e.clin = cl; const vx = this.voix; e.ouvre = (vx != null ? vx * .62 : syl * .55) * (this.doux || 1); e.arrondi = this.parle ? Math.max(0, Math.sin(T * 5.1)) * .5 * (vx != null ? vx : Math.min(1, mot)) : 0; e.sourire = this.fixe ? .8 : (this.gai || 0) * (.45 + .4 * Math.sin(T * .37)) + this.reg * .35; e.leve = Math.max(0, Math.sin(T * .53 + 1) - .55) * 1.4 + this.reg * .3; e.fronce = Math.max(0, Math.sin(T * .31) - .5) * (this.dur || 0) * 2;
