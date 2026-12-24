@@ -61,7 +61,8 @@ export class SentierVue {
     // les rondins en travers du sentier : montés pour l'automne, on les contourne
     if (S.barricade && vu !== this.vu) { this.vu = vu; S.barricade(vu); this.mur ||= { ax:Se.TRONC.p[0] - Se.AXE[1] * 1.7, az:Se.TRONC.p[1] + Se.AXE[0] * 1.7, bx:Se.TRONC.p[0] + Se.AXE[1] * 1.7, bz:Se.TRONC.p[1] - Se.AXE[0] * 1.7, r:.34 }; const i = j.obs.indexOf(this.mur); if (vu && i < 0) j.obs.push(this.mur); if (!vu && i >= 0) j.obs.splice(i, 1); delete j.obs.dur; }
     this.zoom += ((this.vise ? 1 : 0) - this.zoom) * (1 - Math.exp(-dt * 10)); if (this.zoom < .002) this.zoom = 0; this.recul *= Math.exp(-dt * 9); if (this.leve > .0005) { const r = this.leve * (1 - Math.exp(-dt * 5)); j.cp += r; this.leve -= r; } // l'arme retombe presque d'elle-même
-    if (!on) { for (const q of Object.values(j.C)) q.genou = false; if (this.lb) this.lb.visible = false; if (this.tm != null) { this.tm = null; h.s.moteur(null); } this.quitte = false; return; }
+    if (!on) { if (this.la) for (const q of Object.values(j.C)) q.genou = false; this.la = false; if (this.lb) this.lb.visible = false; if (this.tm != null) { this.tm = null; h.s.moteur(null); } this.quitte = false; return; }
+    this.la = true;
     // des moteurs dans la vallée, qui se taisent : ils continuent à pied
     { const t = this.tm = (this.tm || 0) + dt; if (t < 21) h.s.moteur([Se.POSTE[0] - 26 + t * .6, 2, Se.POSTE[1] + 74 - t * 1.6], 5); else if (!this.coupe) { this.coupe = 1; h.s.moteur(null); } }
     if (this.poste() === 'sentier') this.quitte = true;

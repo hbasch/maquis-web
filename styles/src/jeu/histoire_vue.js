@@ -207,26 +207,36 @@ export class Histoire {
   }
   // ---------- porter à deux
   /** Ce que je porte avec quelqu'un, ou que je tiens en attendant. */
-  charge2(id = this.moi) { return this.G.ph === 'convoi' ? null : this.G.o.find(o => (o.gros || o.k === 'T') && (o.e === 'attend' && o.p === id || o.e === 'deux' && (o.p === id || o.p2 === id))) || null; }
+  charge2(id = this.moi) { return this.G.o.find(o => (o.gros || o.k === 'T') && (o.e === 'attend' && o.p === id || o.e === 'deux' && (o.p === id || o.p2 === id))) || null; }
   /** Seul à un bout, on ne va nulle part ; à deux on avance, moins vite qu'à vide. */
-  get lourd() { const o = this.charge2(); return !o ? 1 : o.e === 'attend' ? .42 : .92; }
+  get lourd() { const o = this.charge2(); return !o ? 1 : o.e === 'attend' ? .42 : o.k === 'c' ? 1 : .92; }
+  /** Comment la caméra se place quand les mains sont prises. */
+  cadre() { const j = this.j; if (this.jr.cv.tient) return 'manette'; const o = this.charge2(), q = o?.k === 'c' && o.e === 'deux' && this.porteur(o.p === this.moi ? o.p2 : o.p); return q ? (q.x - j.c.x) * Math.cos(j.cy) - (q.z - j.c.z) * Math.sin(j.cy) > 0 ? 'caisseG' : 'caisseD' : null; }
   /** Les deux porteurs restent à la longueur de la charge : celui qui a pris l'autre bout suit comme une remorque. */
   attelage(dt) {
-    const j = this.j, G = this.G; for (const o of G.o) { if (o.e !== 'deux' || !(o.gros || o.k === 'T') || G.ph === 'convoi') continue; const A = this.porteur(o.p), B = this.porteur(o.p2), D = o.k === 'T' ? 1.55 : 2.25; if (!A || !B) continue;
+    const j = this.j, G = this.G; for (const o of G.o) { if (o.e !== 'deux' || !(o.gros || o.k === 'T')) continue; const A = this.porteur(o.p), B = this.porteur(o.p2), D = o.k === 'T' ? 1.55 : 2.25; if (!A || !B) continue; if (o.k === 'c') { this.cote(o, A, B, dt); continue; }
       const suit = B === j.c || !B.h.joueur ? B : null; if (suit) { const dx = B.x - A.x, dz = B.z - A.z, d = Math.hypot(dx, dz) || 1, pnj = !B.h.joueur; if (pnj && d > 3.2) { B.presse = true; j.marche(B, [A.x + dx / d * D, A.z + dz / d * D], dt); continue; } const m = (d - D) * (1 - Math.exp(-dt * (pnj ? 9 : 5))), [x, z] = L.pousse(j.obs, B.x - dx / d * m, B.z - dz / d * m, .2); if (pnj) { const v = Math.hypot(x - B.x, z - B.z) / Math.max(dt, .001); B.geste = null; B.v += (Math.min(1.8, v) - B.v) * (1 - Math.exp(-dt * 8)); B.tourne(Math.atan2(A.x - x, A.z - z), dt, 7); } B.x = x; B.z = z; }
       else if (A === j.c) { const dx = A.x - B.x, dz = A.z - B.z, d = Math.hypot(dx, dz) || 1; if (d > D + .45) { const m = (d - D - .45) * (1 - Math.exp(-dt * 6)); A.x -= dx / d * m; A.z -= dz / d * m; } } }
+  }
+  /** Une caisse à cordes se porte côte à côte, une poignée chacun : le second reste à la hauteur du premier, du côté où il est venu. */
+  cote(o, A, B, dt) {
+    const j = this.j, D = 1.56, pnj = !B.h.joueur, dx = B.x - A.x, dz = B.z - A.z, d = Math.hypot(dx, dz) || 1, tour = a => Math.atan2(Math.sin(a), Math.cos(a));
+    if (B !== j.c && !pnj) { if (A === j.c && d > D + .5) { const m = (d - D - .5) * (1 - Math.exp(-dt * 6)); A.x += dx / d * m; A.z += dz / d * m; } return; }
+    const a = Math.atan2(dx, dz), P = this.pair?.id === o.id ? this.pair : this.pair = { id:o.id, s:tour(a - A.ry) >= 0 ? 1 : -1 }; let w = tour(A.ry + P.s * Math.PI / 2 - a); if (Math.abs(w) > 2.5) { P.s = -P.s; w = tour(A.ry + P.s * Math.PI / 2 - a); }
+    const m = 2.0 * dt, b = a + Math.max(-m, Math.min(m, w)), e = d + (D - d) * (1 - Math.exp(-dt * (pnj ? 8 : 6))), [x, z] = L.pousse(j.obs, A.x + Math.sin(b) * e, A.z + Math.cos(b) * e, .2);
+    if (pnj) { const v = Math.hypot(x - B.x, z - B.z) / Math.max(dt, .001); B.geste = null; B.v += (Math.min(1.9, v) - B.v) * (1 - Math.exp(-dt * 8)); B.tourne(A.ry, dt, 6); } B.x = x; B.z = z;
   }
   porteur(id) { const j = this.j; return id === this.moi ? j.c : id && id === j.autre()?.id ? j.C[j.lui] : j.C[id] || j.C[NOMS[id]] || null; }
   /** Le paquet d'armes qu'un camarade emporte ; et celui qu'un joueur est en train de ramasser. */
   paquets(q) { return this.G.ph === 'fin7' ? this.G.o.filter(o => o.k === 'A' && NOMS[o.p] === q.h.nom) : []; }
-  ballot(q) { if (this.G.ph !== 'fin7') return null; const o = this.G.o.filter(o => o.k === 'A' && (o.e === 'sol' || q === this.j.c && o.p === this.moi)).map(o => [Math.hypot(o.x - q.x, o.z - q.z), o]).sort((a, b) => a[0] - b[0])[0]; return o && o[0] < 1.3 ? this.jr.v[o[1].id] || null : null; }
+  ballot(q) { const cv = this.G.ph === 'convoi'; if (!cv && this.G.ph !== 'fin7') return null; const o = this.G.o.filter(o => (cv ? o.k === 'c' && !o.gros : o.k === 'A') && (o.e === 'sol' || o.e === 'camion' || q === this.j.c && o.p === this.moi)).map(o => [Math.hypot(o.x - q.x, o.z - q.z), o]).sort((a, b) => a[0] - b[0])[0]; return o && o[0] < 1.3 ? this.jr.v[o[1].id] || null : null; }
   /** L'homme du camp qui vient au bout libre d'une charge ; vrai s'il s'en occupe. */
   vient(c, dt) {
     const j = this.j, o = !j.autre() && this.G.o.find(o => (o.gros || o.k === 'T') && (o.e === 'attend' || o.e === 'deux' && j.C[o.p2] === c) && j.C[H.aide(this.G, o)] === c); if (!o) return false; if (o.e === 'deux') return true; // l'attelage le mène
     const A = this.porteur(o.p); if (!A) return false; const dx = o.x - A.x, dz = o.z - A.z, d = Math.hypot(dx, dz) || 1; c.presse = true; j.marche(c, [+(o.x + dx / d * 1.1).toFixed(1), +(o.z + dz / d * 1.1).toFixed(1)], dt, Math.atan2(-dx, -dz)); return true;
   }
   /** Le bout d'un container ou du blessé que cet homme a en main, dans le monde ; null s'il n'en porte pas. */
-  bout(q, id) { const B = this.jr.cv.barre(q); if (B) return B; const o = this.charge2(id), v = o && o.k !== 'T' && this.jr.v[o.id + 'g']; if (!v) return null; const u = V(1, 0, 0).applyQuaternion(v.quaternion), s = (q.x - v.position.x) * u.x + (q.z - v.position.z) * u.z > 0 ? 1 : -1; return v.position.clone().addScaledVector(u, s * .84); }
+  bout(q, id) { const B = this.jr.cv.barre(q); if (B) return B; const o = this.charge2(id), v = o && o.k !== 'T' && this.jr.v[o.id + 'g']; if (!v) return null; const u = V(1, 0, 0).applyQuaternion(v.quaternion), s = (q.x - v.position.x) * u.x + (q.z - v.position.z) * u.z > 0 ? 1 : -1; if (o.k === 'c') { if (o.e !== 'deux') return null; const P = v.position.clone().addScaledVector(u, s * .545); P.y += .125; P.une = true; return P; } return v.position.clone().addScaledVector(u, s * .84); }
   pnj(dt) {
     const j = this.j, G = this.G, C = j.C, Hs = G.h; if (!Hs) return false; if (G.ph === 'cuisine') return true;
     if (G.j === 1 && G.ph === 'travail' && !C.Marcel.h.joueur) { // Marcel : près du feu, puis près de la bille quand le sapin est à terre
@@ -276,7 +286,8 @@ export class Histoire {
     const l = [...joueurs]; if (!l.some(([id]) => id === 'Marcel') && !joueurs[1]?.[0] && j.C.Marcel) l.push(['Marcel', j.C.Marcel]);
     for (const [id, c] of l) { if (!id || !c) continue; const poste = G.ph === 'fin7' ? Hs.postes?.[id] : null, k = G.ph === 'convoi' && (G.cv?.roles[id] || '').includes('guetteur') && Hs.cart > 0 ? 'L' : poste === 'sentier' || poste === 'remplit' ? Hs.arm?.[id]?.l ? 'L' : 'S' : null; if (!k || G.o.some(o => o.p === id && o.e === 'main' && o.k !== 'P')) continue;
       const cle = k + id, v = this.bras[cle] ||= S.arme(k); if (!v.parent) S.sc.add(v); vus.add(cle); if (c.geste === 'table') c.geste = null; // on se lève pour tenir l'arme
-      const moi = id === this.moi, pose = poste ? poste === 'sentier' && (moi ? this.se.vise || j.t - this.se.tt < .8 : Math.hypot(c.x - H.POSTE[0], c.z - H.POSTE[1]) < 2.4) : moi && j.droit || G.cv?.conv?.e === 'revient'; S.tenir(v, c, pose, dt, moi ? j.cp - (poste ? .02 : .12) : 0); }
+      if (this.charge2(id)?.e === 'deux') { v.visible = true; this.jr.enBandouliere(v, c); continue; } // les mains prises : le fusil passe dans le dos
+      const moi = id === this.moi, pose = poste ? poste === 'sentier' && (moi ? this.se.vise || j.t - this.se.tt < .8 : Math.hypot(c.x - H.POSTE[0], c.z - H.POSTE[1]) < 2.4) : moi && j.droit || !moi && c.v < .4 && G.cv?.conv?.e === 'revient'; S.tenir(v, c, pose, dt, moi ? j.cp - (poste ? .02 : .12) : 0); }
     for (const c in this.bras) if (!vus.has(c)) this.bras[c].visible = false;
   }
   convoyeur(dt) {
