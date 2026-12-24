@@ -73,6 +73,16 @@ function lebel(p) {
 /** La leçon est-elle faite ? Le soir n'arrive qu'après. */
 export const pretSoir = G => !G.h || G.h.lebel >= 4;
 
+// ---------- 3. le soir au feu : nettoyer le Lebel et compter les cartouches avant le vote
+export function soir(p, dt) {
+  const G = p.G, H = G.h; if (H.net == null) { H.net = 0; if (!G.o.some(o => o.k === 'L')) G.o.push({ id:700, k:'L', e:'table', p:null, x:LEBEL[0], z:LEBEL[1] }); p.dit('Baptiste', 'Avant de voter, le Lebel. Il a pris l’humidité : on le nettoie, et on compte les cartouches.', 2); p.sale(); }
+  H.ts = (H.ts || 0) + dt; if (H.net < 3 && !H.netPasse && H.ts > 100) { H.netPasse = 1; p.dit('Baptiste', 'Tant pis pour le fusil. On vote.', 0); p.sale(); }
+}
+/** Le vote n'apparaît qu'une fois le fusil nettoyé (ou laissé). */
+export const voteOuvert = G => !G.h || G.h.net == null || G.h.net >= 3 || !!G.h.netPasse;
+/** Le soir est-il fini ? On ne part au convoi qu'une fois le fusil nettoyé, ou au bout d'une minute. */
+export const soirFini = G => voteOuvert(G);
+
 /** Le soir du jour 1 a voté : le feu gardé se paie, puis on part au convoi avant le jour. */
 export function soirFait(p) {
   const G = p.G; if (G.choix === 'feu') { G.h.feuGarde = 1; repere(p, 'Le feu gardé la nuit : la fumée au petit matin'); }
@@ -163,7 +173,7 @@ function finPas(p, dt) {
   if (B && B.e === 'deux' && pres([B.x, B.z], SORTIE, 2.5)) { B.e = 'parti'; H.blesse = 1; p.sale(); }
   const tous = H.partis.filter(c => c.ok).length >= CAMARADES.length && H.papiers && H.blesse;
   // tout est fait : on attend le long coup de sifflet du décrochage (sinon, les soldats arrivent)
-  if (tous && !H.pret) { H.pret = 1; p.dit('Baptiste', 'Tout le monde est en route. Un long coup de sifflet, et ceux du sentier décrochent.', .3); p.sale(); }
+  if (tous && !H.pret) { H.pret = 1; p.dit('Baptiste', p.joueurs().length > 1 ? 'Tout le monde est en route. Un long coup de sifflet, et ceux du sentier décrochent.' : 'Tout le monde est en route. Va couvrir Marcel au sentier, et siffle : il décroche derrière toi.', .3); p.sale(); }
   if (tous && H.decroche || H.pas >= 1) terminer(p, tous);
   if (H.pas > .45 && !H.dit45) { H.dit45 = 1; p.dit('Baptiste', 'Ils sont à mi-pente. Faites vite.', 0); }
   if (H.pas > .8 && !H.dit80) { H.dit80 = 1; p.dit('Marcel', 'Je les vois entre les arbres ! Il faut partir, maintenant !', 0); }
@@ -178,7 +188,7 @@ function terminer(p, tous) {
   const G = p.G, H = G.h; if (H.fin) return; const J = p.joueurs();
   const partis = H.partis.filter(c => c.ok).map(c => c.n), pris = CAMARADES.filter(n => !partis.includes(n));
   const M = (H.marques || []).map(([mo, t], i, a) => [mo, Math.round(((a[i + 1]?.[1] ?? Date.now()) - t) / 1000)]);
-  H.fin = { duree:Math.round((Date.now() - (H.debut || Date.now())) / 1000), moments:M, musette:[...new Set(Object.values(H.cu).flatMap(c => c.m))], photo:aPris(G, 'photo'), chaud:!!H.chaud, remplis:H.remplis || 0, sif:!!H.decroche, tous, partis, pris, blesse:!!H.blesse, papiers:!!H.papiers, joueurs:J.map(j => j.name), avance:H.av, causes:H.causes.slice(), recup:H.recup || 0, rechange:H.rechange || 0, butin:G.c.butin, cart:H.cart };
+  H.fin = { net:H.net ?? 3, duree:Math.round((Date.now() - (H.debut || Date.now())) / 1000), moments:M, musette:[...new Set(Object.values(H.cu).flatMap(c => c.m))], photo:aPris(G, 'photo'), chaud:!!H.chaud, remplis:H.remplis || 0, sif:!!H.decroche, tous, partis, pris, blesse:!!H.blesse, papiers:!!H.papiers, joueurs:J.map(j => j.name), avance:H.av, causes:H.causes.slice(), recup:H.recup || 0, rechange:H.rechange || 0, butin:G.c.butin, cart:H.cart };
   G.ph = 'noms'; H.mo = 'noms'; p.dit('Baptiste', tous ? 'Tout le monde est parti. On ne se retourne pas.' : 'Ils sont dans le camp. Ceux qui restent, on ne peut plus rien pour eux.', .2); p.sale();
 }
 
@@ -196,7 +206,8 @@ function deux(p, dt) {
 export function act(p, m, id, main, P) {
   const G = p.G, H = G.h, o = i => G.o.find(q => q.id === i); if (!H) return;
   if (m.a === 'siffle') { p.ev('sifflet', { n:m.n || 1, x:P?.[0], z:P?.[1], qui:id });
-    if (G.ph === 'fin7' && (m.n || 1) === 1 && H.pret) { H.decroche = 1; p.sale(); }
+    if (G.ph === 'fin7' && (m.n || 1) === 1 && H.pret && (p.joueurs().length > 1 || pres(P, POSTE, 3))) { H.decroche = 1; p.sale(); }
+    else if (G.ph === 'fin7' && (m.n || 1) === 1 && H.pret) p.dit('Marcel', 'Pas encore ! Viens me couvrir au sentier, d’abord.', 0);
     return; }
   if (G.ph === 'cuisine') { const c = H.cu[id] ||= { m:[], parti:0, lu:0, mere:0 }; if (c.parti) return;
     if (m.a === 'musette' && MUSETTE[m.o] && !c.m.includes(m.o) && c.m.length < 3) { c.m.push(m.o); p.sale(); }
@@ -207,6 +218,9 @@ export function act(p, m, id, main, P) {
   if (G.j === 1 && m.a === 'saisir' && H.lebel >= 1) { const q = o(700); if (q && q.e === 'table' && !main.length) { q.e = 'main'; q.p = id; if (H.lebel < 2) H.lebel = 2; p.sale(); } return; }
   if (G.j === 1 && m.a === 'epaule' && H.lebel === 2) { H.lebel = 3; p.dit('Baptiste', 'La crosse au creux de l’épaule. La joue contre le bois.', .1); p.sale(); return; }
   if (G.j === 1 && m.a === 'culasse' && H.lebel === 3) { H.lebel = 4; const q = o(700); if (q) Object.assign(q, { e:'table', p:null, x:LEBEL[0], z:LEBEL[1] }); p.dit('Baptiste', 'Lève, tire, pousse, rabats. Voilà. Maintenant tu sais le charger. Repose-le.', .1); p.dit('Baptiste', 'On garde les cartouches pour le jour où il le faudra.', 4); p.dit('Baptiste', 'Et retiens le sifflet. Deux coups courts : à couvert. Un long : on décroche, on part. Touche T, ou Maj et T pour deux courts.', 4); p.ev('culasse', { x:P?.[0], z:P?.[1] }); p.sale(); return; }
+  if (G.ph === 'soir' && m.a === 'ouvre' && main.some(q => q.k === 'L') && H.net === 0) { H.net = 1; p.ev('culasse', { x:P?.[0], z:P?.[1] }); p.sale(); return; }
+  if (G.ph === 'soir' && m.a === 'ecouvillon' && main.some(q => q.k === 'L') && H.net === 1) { H.net = 2; Object.assign(main.find(q => q.k === 'L'), { e:'table', p:null, x:LEBEL[0], z:LEBEL[1] }); p.dit('Baptiste', 'Propre. Le canon brille. Maintenant, les cartouches.', .2); p.sale(); return; }
+  if (G.ph === 'soir' && m.a === 'compte' && H.net === 2) { H.net = 3; p.dit('Baptiste', `${['Aucune', 'Une', 'Deux', 'Trois', 'Quatre', 'Cinq'][H.cart ?? 5]}. Pas une de plus.`, .2); p.sale(); return; }
   if (G.j === 1 && m.a === 'pose' && main.some(q => q.k === 'L')) { const q = main.find(q => q.k === 'L'); Object.assign(q, { e:'table', p:null, x:LEBEL[0], z:LEBEL[1] }); p.sale(); return; }
   if (G.j === 1) return;
   if (m.a === 'saisir') { const q = o(m.id); if (!q || main.length) return;

@@ -610,5 +610,53 @@
   "Baptiste",
   "Des phares au bout de la route. On décroche !",
   0.5
+ ],
+ [
+  "v4_00",
+  "Baptiste",
+  "Avant de voter, le Lebel. Il a pris l’humidité : on le nettoie, et on compte les cartouches.",
+  0.5
+ ],
+ [
+  "v4_01",
+  "Baptiste",
+  "Tant pis pour le fusil. On vote.",
+  0.5
+ ],
+ [
+  "v4_02",
+  "Baptiste",
+  "Propre. Le canon brille. Maintenant, les cartouches.",
+  0.5
+ ],
+ [
+  "v4_03",
+  "Baptiste",
+  "Cinq. Pas une de plus.",
+  0.5
+ ],
+ [
+  "v4_04",
+  "Baptiste",
+  "Quatre. Pas une de plus.",
+  0.5
+ ],
+ [
+  "v4_05",
+  "Marcel",
+  "Pas encore ! Viens me couvrir au sentier, d’abord.",
+  0.5
+ ],
+ [
+  "v4_06",
+  "Baptiste",
+  "Tout le monde est en route. Va couvrir Marcel au sentier, et siffle : il décroche derrière toi.",
+  0.5
+ ],
+ [
+  "v4_07",
+  "Marcel",
+  "Le coup ne part pas ! Le fusil est sale… Recommence !",
+  0.5
  ]
 ]

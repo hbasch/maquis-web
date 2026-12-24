@@ -46,7 +46,9 @@ export function act(p, m, id, main, P) {
 }
 
 /** Le guetteur tire au Lebel sur le convoyeur qui revient : une cartouche de moins, il s'enfuit. */
-export function tireLebel(p, id) { const G = p.G, V = G.cv, K = V?.conv; if (!K || K.e !== 'revient' || !G.h || G.h.cart <= 0) return; G.h.cart--; K.e = 'fuit'; p.ev('lebel', { x:K.x, z:ROUTE, id }); p.dit('Marcel', id === 'Marcel' ? 'Je l’ai fait courir. Une cartouche de moins.' : 'Il court ! Une cartouche de moins, il en reste ' + G.h.cart + '.', .3); p.sale(); }
+export function tireLebel(p, id) { const G = p.G, V = G.cv, K = V?.conv; if (!K || K.e !== 'revient' || !G.h || G.h.cart <= 0) return;
+  // le Lebel pas nettoyé la veille : la culasse encrassée refuse le premier coup
+  if ((G.h.net ?? 3) < 2 && !G.h.rate) { G.h.rate = 1; K.t = Math.max(0, K.t - 3); p.ev('culasse', { x:K.x, z:ROUTE }); p.dit('Marcel', 'Le coup ne part pas ! Le fusil est sale… Recommence !', 0); p.sale(); return; } G.h.cart--; K.e = 'fuit'; p.ev('lebel', { x:K.x, z:ROUTE, id }); p.dit('Marcel', id === 'Marcel' ? 'Je l’ai fait courir. Une cartouche de moins.' : 'Il court ! Une cartouche de moins, il en reste ' + G.h.cart + '.', .3); p.sale(); }
 /** Le guetteur siffle : le premier coup, long, annonce le camion ; le second, deux coups courts, veut dire « maintenant ». */
 function siffle(p) { const V = p.G.cv; if (V.sif >= 2 || V.ph === 'pillage' || V.ph === 'bilan') return; V.sif++; p.ev('sifflet', { n:V.sif }); p.sale(); }
 

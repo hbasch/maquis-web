@@ -12,6 +12,7 @@ import { FW } from '../shaders.js';
 import * as L from './lieux.js';
 import { Jours } from './jours_vue.js';
 import { VOTES } from './jours.js';
+import * as Hi from './histoire.js';
 const $ = i => document.getElementById(i), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lis = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const NOM = { Baptiste:'Robert', Paulo:'Susz', Gaspard:'Leon', Marcel:'Marcel', Léon:'Inconnu' }, GESTES = [null, 'scie', 'fend', 'cloue', 'tient', 'prend', 'pose', 'range', 'hache', 'deroule', 'garde'];
 const q0 = new THREE.Quaternion();
@@ -84,7 +85,7 @@ export class Jeu {
   // ---------- ce qu'on peut faire ici
   cibles() {
     const G = this.G, c = this.c, id = this.net.self.id, l = [], main = G.o.filter(o => o.p === id), b = main.find(o => o.k === 'b'), d = main.filter(o => o.k === 'd').length, add = (p, r, verbe, fn) => { const q = Math.hypot(p[0] - c.x, p[1] - c.z); if (q < r) { const a = Math.atan2(p[0] - c.x, p[1] - c.z) - this.cy; l.push([q - .8 * Math.cos(a), verbe, fn]); } };
-    if (G.ph === 'soir') { if (!G.choix && this.tph > 10.5) { const Q = G.j > 1 && VOTES[G.j]; add(L.FEU.buche, 1.5, Q ? Q.a[1] : 'Remettre du bois : garder le feu', () => this.envoie({ a:'vote', v:Q ? Q.a[0] : 'feu' })); add(L.FEU.seau, 1.5, Q ? Q.b[1] : 'Verser le seau : éteindre le feu', () => this.envoie({ a:'vote', v:Q ? Q.b[0] : 'eau' })); } return l; }
+    if (G.ph === 'soir') { if (!G.choix && this.tph > 10.5 && Hi.voteOuvert(G)) { const Q = G.j > 1 && VOTES[G.j]; add(L.FEU.buche, 1.5, Q ? Q.a[1] : 'Remettre du bois : garder le feu', () => this.envoie({ a:'vote', v:Q ? Q.a[0] : 'feu' })); add(L.FEU.seau, 1.5, Q ? Q.b[1] : 'Verser le seau : éteindre le feu', () => this.envoie({ a:'vote', v:Q ? Q.b[0] : 'eau' })); } return l; }
     if (G.j > 1 || G.h) { this.v2.cibles(add, main); if (G.ph === 'convoi') return l; }
     if (G.ph !== 'travail' && G.ph !== 'pluie') return l;
     if (!main.length && G.coupes < L.COUPES) for (const e of ['g', 'd']) if (!G[e] || G[e] === 'Paulo') add([L.coupeX(G.coupes), L.SCIE.z + (e === 'g' ? -1 : 1) * L.SCIE.recul], e === 'd' && !this.autre() ? .01 : 1.15, 'Prendre la scie', () => { this.bout = e; this.envoie({ a:'scie', b:e }); this.entre('scie'); });
