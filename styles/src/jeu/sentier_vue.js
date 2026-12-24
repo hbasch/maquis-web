@@ -1,0 +1,98 @@
+// Tenir le sentier, à l'écran : un genou en terre derrière les rondins, épauler (clic droit), tirer court (clic gauche), recharger,
+// manœuvrer la culasse ; les soldats qui avancent par bonds et se couchent, leurs balles dans le bois ; la relève. Les règles sont dans sentier.js.
+import * as THREE from 'three';
+import * as Se from './sentier.js';
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), s_ = n => n > 1 ? 's' : '';
+
+export class SentierVue {
+  constructor(h) { this.h = h; this.j = h.j; this.zoom = 0; this.tt = -9; this.recul = 0; }
+  get Hs() { return this.j.G.h; }
+  get moi() { return this.j.net.self.id; }
+  get on() { return this.j.G.ph === 'fin7' && !!this.Hs; }
+  get a() { return this.Hs?.arm?.[this.moi] || null; }
+  poste(id = this.moi) { return this.on ? this.Hs.postes?.[id] : null; }
+  /** Je tiens le sentier, à ma place derrière les rondins. */
+  get tient() { const c = this.j.c; return this.poste() === 'sentier' && Math.hypot(c.x - Se.POSTE[0], c.z - Se.POSTE[1]) < Se.PORTEE; }
+  /** Clic droit tenu, avec une arme prête. */
+  get vise() { const a = this.a; return !!(a && this.j.droit && this.tient && !a.ej && !a.enr && (a.l ? !a.k && this.Hs.cart > 0 : a.b > 0)); }
+  get marche() { const k = this.j.key; return !!(k.KeyW || k.KeyS || k.KeyA || k.KeyD || k.ArrowUp || k.ArrowDown || k.ArrowLeft || k.ArrowRight); }
+  // ---------- ce qu'on peut faire
+  cibles(add) {
+    const j = this.j, Hs = this.Hs, E = Hs.ech, lui = j.autre(); if (Hs.perdu || this.poste() === 'sentier') return;
+    const pris = lui && this.poste(lui.id) === 'sentier', p = pris ? Se.RELAIS : Se.POSTE;
+    add(p, 2.2, E?.e === 'appel' ? lui ? 'Prendre la relève' : 'Remplacer Marcel' : !lui && Hs.postes.Marcel === 'sentier' ? 'Tenir le sentier avec Marcel' : 'Tenir le sentier', () => { j.quitte(); j.envoie({ a:'poste' }); this.glisse = { p, t:0 }; });
+  }
+  /** Clic gauche ; rend true s'il est pris ici. */
+  clic(b) {
+    const j = this.j, a = this.a; if (this.poste() !== 'sentier' || !a) return false; if (!b || !this.tient) return true;
+    if (a.enr === 2) { j.envoie({ a:'rearme' }); return true; } if (a.enr || a.ej) return true;
+    if (a.l ? a.k || !(this.Hs.cart > 0) : a.b <= 0) { j.son.clou?.(j.lieu(j.c.x, j.c.z, 1), false); return true; } // un déclic, rien d'autre
+    if (j.t - this.tt < .42) return true; this.tt = j.t; this.recul = 1;
+    j.envoie({ a:'tir', ...this.touche() }); { const k = a.l ? .060 : .028; j.cp = cl(j.cp - k, -1.25, .75); this.leve = (this.leve || 0) + k * .8; j.cy += (Math.random() - .45) * (a.l ? .02 : .012); } return true;
+  }
+  /** Clic droit, au moment où il s'enfonce : les gestes en deux temps de l'arme. */
+  droit() { const j = this.j, a = this.a; if (this.poste() !== 'sentier' || !a) return; if (a.ej) j.envoie({ a:'engage' }); else if (a.enr === 1) j.envoie({ a:'tape' }); else if (a.l && a.k) j.envoie({ a:'verrou' }); }
+  /** Qui est dans la ligne de mire, et où les balles arrivent. À l'épaule on vise ; à la hanche on arrose. */
+  touche() {
+    const j = this.j, cam = j.cam, d = cam.getWorldDirection(V()), epaule = this.zoom > .5; let m = null;
+    for (const [i, s] of (this.h.sol || []).entries()) { const p = s.userData.p || [s.position.x, s.position.z], y = j.haut(...p) + (this.Hs.plaque > 0 || s.userData.geste === 'genou' ? .60 : 1.15), w = V(p[0], y, p[1]).sub(cam.position), D = w.length(), a = w.angleTo(d); if (!m || a < m.a) m = { a, i, D, p }; }
+    const v = m && m.a < (epaule ? .028 + Math.atan(.45 / m.D) : .14) && (epaule || Math.random() < .34) ? 1 : 0; let c = m?.p || Se.lieu(12, 0);
+    if (!v) { const q = V(); for (let r = 3; r < 30; r += .4) { q.copy(cam.position).addScaledVector(d, r); if (q.y < j.haut(q.x, q.z) + .06) break; } c = [q.x, q.z]; }
+    return { v, i:m ? m.i : 0, c:c.map(n => +n.toFixed(2)) };
+  }
+  // ---------- le but du moment ; undefined : on n'est pas concerné par le sentier
+  but(lieu) {
+    const j = this.j, Hs = this.Hs, a = this.a, E = Hs.ech, lui = j.autre(), P = [lieu(...Se.POSTE, 'Le sentier', .9)]; if (Hs.perdu) return undefined;
+    if (this.poste() === 'sentier' && a && !Hs.pret) {
+      if (a.enr) return { t:'Enrayée', s:a.enr === 1 ? 'Clic droit : tape sous le chargeur.' : 'Clic gauche : tire la culasse, réarme.', urgent:1 };
+      if (a.ej) return { t:'Le chargeur plein', s:'Clic droit : engage-le sous le côté, jusqu’au déclic.', urgent:1 };
+      if (a.l) return Hs.cart > 0 || a.k ? a.k ? { t:'La culasse du Lebel', s:'Clic droit : lève, tire, pousse, rabats.', urgent:1 } : { t:'Tiens le sentier au Lebel', s:`Une cartouche à la fois, bien visée. Il en reste ${Hs.cart}.` } : { t:'Plus une cartouche', s:'Quitte le sentier, aide les autres à partir.', urgent:1 };
+      if (a.b <= 0) return a.c > 0 ? { t:'Vide', s:'R : retire le chargeur. Puis clic droit : engage le plein.', urgent:1 } : { t:'Plus une cartouche', s:'Quitte le sentier, aide les autres à partir.', urgent:1 };
+      const n = `${a.b} coups dans le chargeur${a.c ? `, ${a.c} plein${s_(a.c)} en réserve` : ''}.`;
+      if (E?.e === 'appel' && E.de === this.moi) return { t:'La relève arrive', s:`Tiens encore un peu. ${n}` };
+      return { t:E?.e === 'tient' ? 'Tiens à la place de Marcel' : 'Tiens le sentier', s:Hs.plaque > 2 ? `Ils sont couchés : garde tes cartouches. ${n}` : `Clic droit tenu : épaule. Clic gauche : une rafale courte. ${n}` }; }
+    if (E?.e === 'appel' && E.de !== this.moi && !Hs.pret) return { t:lui ? 'Prends la relève au sentier' : 'Remplace Marcel au sentier', s:lui ? 'L’autre a tenu son tour.' : 'Son chargeur est vide. Le temps qu’il en remplisse un.', urgent:1, l:P };
+    if (lui && !Hs.pret && this.h.ordre() === 0 && !E && !Object.values(Hs.postes || {}).includes('sentier') && !this.quitte) return { t:'Tiens le sentier', s:'Avec la Sten, derrière les rondins. L’autre vide le camp.', urgent:1, l:P };
+    return undefined;
+  }
+  // ---------- chaque image
+  pas(dt) {
+    const h = this.h, j = this.j, S = j.S, G = j.G, Hs = this.Hs, c = j.c, on = this.on, vu = on || G.ph === 'para' || G.ph === 'retour' && Hs?.etape === 'feux';
+    // les rondins en travers du sentier : montés pour l'automne, on les contourne
+    if (S.barricade && vu !== this.vu) { this.vu = vu; S.barricade(vu); this.mur ||= { ax:Se.TRONC.p[0] - Se.AXE[1] * 1.7, az:Se.TRONC.p[1] + Se.AXE[0] * 1.7, bx:Se.TRONC.p[0] + Se.AXE[1] * 1.7, bz:Se.TRONC.p[1] - Se.AXE[0] * 1.7, r:.34 }; const i = j.obs.indexOf(this.mur); if (vu && i < 0) j.obs.push(this.mur); if (!vu && i >= 0) j.obs.splice(i, 1); delete j.obs.dur; }
+    this.zoom += ((this.vise ? 1 : 0) - this.zoom) * (1 - Math.exp(-dt * 10)); if (this.zoom < .002) this.zoom = 0; this.recul *= Math.exp(-dt * 9); if (this.leve > .0005) { const r = this.leve * (1 - Math.exp(-dt * 5)); j.cp += r; this.leve -= r; } // l'arme retombe presque d'elle-même
+    if (!on) { for (const q of Object.values(j.C)) q.genou = false; if (this.lb) this.lb.visible = false; if (this.tm != null) { this.tm = null; h.s.moteur(null); } this.quitte = false; return; }
+    // des moteurs dans la vallée, qui se taisent : ils continuent à pied
+    { const t = this.tm = (this.tm || 0) + dt; if (t < 21) h.s.moteur([Se.POSTE[0] - 26 + t * .6, 2, Se.POSTE[1] + 74 - t * 1.6], 5); else if (!this.coupe) { this.coupe = 1; h.s.moteur(null); } }
+    if (this.poste() === 'sentier') this.quitte = true;
+    // on prend sa place derrière le bois, tourné vers le bas du sentier
+    if (this.glisse) { const g = this.glisse, k = 1 - Math.exp(-dt * 6); g.t += dt; if (this.marche && g.t > .25 || g.t > 1.1 || this.poste() !== 'sentier' && g.t > .6) this.glisse = null; else { c.x += (g.p[0] - c.x) * k; c.z += (g.p[1] - c.z) * k; j.cy += Math.atan2(Math.sin(Se.RY - j.cy), Math.cos(Se.RY - j.cy)) * k; j.cp += (.02 - j.cp) * k; } }
+    c.genou = this.tient && !this.marche; const M = j.C.Marcel; if (!M.h.joueur) M.genou = this.poste('Marcel') === 'sentier' && Math.hypot(M.x - Se.MARCEL[0], M.z - Se.MARCEL[1]) < .3 || this.poste('Marcel') === 'remplit' && Math.hypot(M.x - Se.REMPLIT[0], M.z - Se.REMPLIT[1]) < .3;
+    this.soldats(dt); this.lebel(); if (this.recul > .02 && this.tient) j.secoue = Math.max(j.secoue || 0, .012 * this.recul);
+  }
+  /** Le Lebel attend contre le rocher, tant que personne ne l'a pris et qu'il reste des cartouches. */
+  lebel() {
+    const j = this.j, S = j.S, Hs = this.Hs; if (!S.tenir || !(Hs.cart > 0)) { if (this.lb) this.lb.visible = false; return; }
+    if (!this.lb) { const v = this.lb = S.arme('L'); if (!v.parent) S.sc.add(v); const [x, z] = Se.LEBEL, dx = Se.ROCHER[0] - x, dz = Se.ROCHER[1] - z, l = Math.hypot(dx, dz) || 1, d = V(dx / l * .34, .94, dz / l * .34).normalize(), n = V(-dz / l, 0, dx / l), y = V().crossVectors(n, d); v.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(d, y, V().crossVectors(d, y))); v.position.set(x, j.haut(x, z), z).addScaledVector(d, .72); }
+    this.lb.visible = !Object.values(Hs.arm || {}).some(a => a.l);
+  }
+  /** Ils montent par bonds, chacun sur son bord du sentier ; couchés, ils ne bougent plus. Debout, ils tirent, et leurs balles entrent dans les rondins. */
+  soldats(dt) {
+    const h = this.h, j = this.j, S = j.S, Hs = this.Hs; if (!h.sol) return;
+    for (const [i, s] of h.sol.entries()) { const [x, z] = Se.voie(cl((Hs.pas || 0) - [0, .085, .03, .115][i] * (Hs.perdu ? .3 : 1) + .006 * Math.sin(j.t * .7 + i)), i), u = s.userData, bas = (Hs.plaque || 0) > 0; let tire = false, b;
+      if (u.maj) { u.maj(dt, j.t, [x, z], Se.POSTE, j.haut, bas); tire = u.tire; b = u.p || [x, z]; }
+      else { b = [x, z]; s.position.set(x, j.haut(x, z), z); s.rotation.y = Math.atan2(Se.POSTE[0] - x, Se.POSTE[1] - z); const k = bas || Math.sin(j.t * 1.3 + i * 1.7) > .5; u.b = (u.b || 0) + ((k ? 1 : 0) - (u.b || 0)) * (1 - Math.exp(-dt * 8)); s.position.y -= .62 * u.b; tire = !k; }
+      if (tire && !Hs.perdu && Math.random() < dt * .24) this.riposte(s, b); }
+  }
+  riposte(s, b) {
+    const h = this.h, j = this.j, S = j.S, m = s.userData.bouche?.() || V(b[0], j.haut(...b) + 1.3, b[1]); h.fx.push(S.eclair ? S.eclair(m) : h.eclair(m.toArray())); h.s.tir(m.toArray(), 'loin');
+    if (!this.tient && Math.random() < .5) return; // les balles vont au poste : dans le bois, ou dans la neige à côté
+    const l = (Math.random() - .5) * 3.2, bois = Math.random() < .55, [x, z] = Se.lieu(bois ? 1.12 : 1.5 + Math.random() * 2.5, l), y = j.haut(x, z) + (bois ? .25 + Math.random() * .4 : .05), g = S.recolte?.grains; setTimeout(() => { if (!this.on) return; h.s.balle([x, y, z], bois); if (bois) { g?.eclats([x, y, z], 7, [-Se.AXE[0] * .4, 0, -Se.AXE[1] * .4]); g?.neige([x, y + .25, z], 8, .18, .5); } else g?.neige([x, y, z], 16, .12, 1.7); if (this.tient) j.secoue = Math.max(j.secoue || 0, .010); }, 60);
+  }
+  /** Un tir, le mien ou celui d'un autre : l'éclair, le bruit, la neige qui saute là où il arrive. */
+  tir(m) {
+    const h = this.h, j = this.j, S = j.S, p = j.lieu(m.x, m.z, 1.05), L = !!m.l, v = h.bras?.[(L ? 'L' : 'S') + (m.id ?? 'Marcel')], g = S.recolte?.grains, bouche = () => v?.visible ? v.localToWorld(V(L ? .60 : .42, .03, 0)) : V(...p);
+    for (let i = 0; i < (L ? 1 : Se.RAFALE); i++) setTimeout(() => { const b = bouche(); h.s.tir(b.toArray(), L ? 'lebel' : 'sten'); if (i % 2 === 0) h.fx.push(S.eclair ? S.eclair(b) : h.eclair(b.toArray()));
+      const c = m.c || Se.lieu(12, 0), x = c[0] + (Math.random() - .5) * (m.v ? 1.1 : 1.6), z = c[1] - Math.random() * 1.2; setTimeout(() => g?.neige([x, j.haut(x, z) + .05, z], L ? 26 : 13, .14, L ? 2.3 : 1.6), 45); }, i * 105);
+  }
+}

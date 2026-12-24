@@ -32,6 +32,8 @@ const mix = (k, t) => { let i = 0; while (i < k.length - 2 && t > k[i + 1][0]) i
 const HACHE = [[0, .10, .84, .24, 62, .45, .40], [.12, .06, .95, .34, 58, .25, .42], [.28, .02, 1.25, .38, 80, .08, .40], [.42, 0, 1.62, .22, 138, 0, .30], [.5, 0, 1.70, .08, 168, 0, .20], [.55, 0, 1.70, .26, 120, 0, .16], [.60, 0, 1.40, .48, 52, 0, .14], [.64, 0, .985, .50, -3, 0, .13], [.74, 0, .985, .50, -3, 0, .13], [.90, .06, .89, .34, 36, .27, .14], [1, .10, .84, .24, 62, .45, .40]];
 // abattre : prise basse (x, y, z), manche vers la droite (0 = devant, 90 = à droite, 150 = derrière l'épaule), hauteur du manche, écart des mains, torsion du buste (vers la droite)
 const ABAT = [[0, .20, .90, .30, 38, 24, .36, 8], [.14, .10, .98, .31, 62, 30, .38, 18], [.32, -.16, 1.18, .27, 112, 40, .36, 36], [.5, -.30, 1.34, .15, 152, 46, .34, 48], [.55, -.18, 1.26, .27, 124, 32, .31, 37], [.60, .16, 1.02, .42, 78, 8, .24, 10], [.64, .40, .82, .46, 41, -7, .16, -14], [.74, .40, .82, .46, 41, -7, .16, -14], [.88, .28, .86, .36, 40, 10, .26, -2], [1, .20, .90, .30, 38, 24, .36, 8]];
+// un genou en terre derrière les rondins : le bassin et les jambes d'un tireur (le mouvement « genou » des soldats), le haut du corps reste à l'arme
+const GENOU = { y:.51, q:{ 0:[0, -.247, 0, .969], 1:[.044, 0, -.024, .999], 2:[.032, .05, -.025, .998], 17:[-.6, .13, .33, .717], 18:[.756, .116, -.252, .593], 19:[-.161, .091, .103, .977], 20:[0, 0, 0, 1], 21:[.026, .235, -.097, .967], 22:[.607, .017, .035, .794], 23:[-.223, .054, .002, .973], 24:[-.319, 0, 0, .948] } }; for (const k in GENOU.q) GENOU.q[k] = new THREE.Quaternion(...GENOU.q[k]).normalize();
 const R = Math.PI / 180, cl = v => Math.max(0, Math.min(1, v)), lis = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 /** Gestes joués d'un trait : durée, instant du contact, profondeur de la flexion. */
 export const TRAIT = { prend:{ d:1.5, c:.45, p:1 }, pose:{ d:1.45, c:.54, p:.42 }, range:{ d:1.3, c:.46, p:.74 }, hache:{ d:.95, c:.46, p:.30 }, deroule:{ d:2.5, c:.60, p:.92 }, leve:{ d:1.9, c:2, p:0 }, ramasse:{ d:.85, c:.42, p:.86 }, casse:{ d:2.4, c:.72, p:.10 } };
@@ -41,7 +43,7 @@ export class Corps {
   tourne(a, dt, k = 9) { let d = a - this.ry; d = Math.atan2(Math.sin(d), Math.cos(d)); const m = (this.net ? 6.5 : 3.8) * dt; this.ry += Math.max(-m, Math.min(m, d * (1 - Math.exp(-dt * k)))); return Math.abs(d); }
   /** Avant le mélangeur : choisit le clip. */
   anime(dt) {
-    const h = this.h, a = h.a, g = this.geste, f = this.f; h.g.position.set(this.x, this.haut(this.x, this.z), this.z); h.g.rotation.y = this.ry;
+    const h = this.h, a = h.a, g = this.geste, f = this.f; h.g.position.set(this.x, this.haut(this.x, this.z), this.z); h.g.rotation.y = this.ry; if (this.hy != null) { h.os[0].position.y = this.hy; this.hy = null; } // le bassin que le genou avait baissé
     const cale = (n, t, fondu = .25) => { if (h.act !== a[n]) h.joue(n, fondu); a[n].timeScale = 0; a[n].time = Math.max(0, Math.min(.999, t)) * a[n].getClip().duration; };
     if (g === 'scie' || g === 'fend') { cale(g === 'scie' ? 'scier' : 'fendre', f, .35); return; }
     if (g === 'abat') { cale('fendre', f < .5 ? f * .55 : f < .64 ? .275 + (f - .5) / .14 * .345 : f, .35); return; }
@@ -68,7 +70,8 @@ export class Corps {
   incline(os, x, y, z, a) { tourneMonde(this.h.os[os], q1.setFromAxisAngle(this.dir(x, y, z), a)); }
   /** Posture, avant les mains : corps de face pour un geste, dos qui compense une charge, jambes qui enjambent le banc. */
   redresse(dt) {
-    const o = this.h.os, g = this.geste, f = this.f; this.choc *= Math.exp(-dt * 14);
+    const o = this.h.os, g = this.geste, f = this.f; this.choc *= Math.exp(-dt * 14); this.gw = (this.gw || 0) + ((this.genou && !g && this.v < .35 ? 1 : 0) - (this.gw || 0)) * (1 - Math.exp(-dt * 6));
+    if (this.gw > .01) { const w = lis(0, 1, this.gw), b = o[0]; this.hy = b.position.y; b.position.y += (GENOU.y * this.h.j[0][1] - b.position.y) * w; for (const i in GENOU.q) o[i].quaternion.slerp(GENOU.q[i], w); b.updateMatrixWorld(true); this.vise(this.loc(0, 1.05, 14), .85 * w); } // les yeux sur le sentier
     if (g === 'leve') for (const [cuisse, a, b] of [[17, .46, .76], [21, .66, .98]]) { const u = Math.sin(Math.PI * cl((f - a) / (b - a))); if (u > .01) { this.incline(cuisse, 1, 0, 0, -1.15 * u); this.incline(cuisse + 1, 1, 0, 0, 1.75 * u); } }
     const face = g === 'cloue' || g === 'tient', fait = face || (!g && this.v < .3 && (this.port > .3 || this.brasse > .3 || this.bw > .3)) ? 1 : 0; this.dr = (this.dr || 0) + (fait - (this.dr || 0)) * (1 - Math.exp(-dt * 7)); const w = this.dr;
     if (w > .02) { const q = o[0].quaternion, y = 2 * Math.atan2(q.y, q.w); q.premultiply(q1.setFromAxisAngle(V(0, 1, 0), -Math.atan2(Math.sin(y), Math.cos(y)) * w)); const p = (face ? .03 : this.brasse > .3 ? -.02 : .02) - this.choc * .03; o[0].updateMatrixWorld(true); o[0].getWorldQuaternion(q2); o[1].quaternion.slerp(q2.invert().multiply(q1.setFromEuler(new THREE.Euler(p, this.ry, 0, 'YXZ'))), w * .9); for (const i of [2, 3]) o[i].quaternion.slerp(q1.setFromAxisAngle(X, p), w * .85); o[0].updateMatrixWorld(true); }
