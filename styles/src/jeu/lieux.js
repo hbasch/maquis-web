@@ -27,6 +27,8 @@ export function obstacles(plan) {
   for (const [k, L] of Object.entries(plan.inst)) { const r = { heros:.27, grand:.24, loin:.24, fond:.24, hetre:.17, jeune:.12 }[k.replace(/\d$/, '')]; if (r) for (const i of L) if (Math.hypot(i[0], i[2]) < 26) l.push({ ...seg([i[0], i[2]], [i[0], i[2]], r * i[4]), haut:1 }); if (k.startsWith('bloc')) for (const i of L) if (i[4] > .24 && Math.hypot(i[0], i[2]) < 20) l.push(seg([i[0], i[2]], [i[0], i[2]], i[4] * .9)); }
   return l;
 }
+/** La toile une fois clouée : elle n'arrête pas les pas (le bas reste ouvert par endroits), elle arrête la caméra. */
+export const obstacleToile = () => seg(abri(1.02, -.16), abri(2.88, -.16), .06);
 const pres = (o, x, z) => { const dx = o.bx - o.ax, dz = o.bz - o.az, q = dx * dx + dz * dz, t = q ? Math.max(0, Math.min(1, ((x - o.ax) * dx + (z - o.az) * dz) / q)) : 0; return [x - o.ax - dx * t, z - o.az - dz * t]; };
 export function pousse(l, x, z, r = .26) { for (let k = 0; k < 2; k++) for (const o of l) { const [dx, dz] = pres(o, x, z), d = Math.hypot(dx, dz), m = o.r + r; if (d < m && d > 1e-4) { x += dx / d * (m - d); z += dz / d * (m - d); } } const R = Math.hypot(x, z); if (l.borne) [x, z] = l.borne(x, z); else if (R > 15) { x *= 15 / R; z *= 15 / R; } return [x, z]; }
 export const libre = (l, x, z, r) => l.every(o => { const [dx, dz] = pres(o, x, z); return Math.hypot(dx, dz) > o.r + r; });

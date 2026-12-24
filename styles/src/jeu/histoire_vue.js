@@ -226,7 +226,7 @@ export class Histoire {
     const A = this.porteur(o.p); if (!A) return false; const dx = o.x - A.x, dz = o.z - A.z, d = Math.hypot(dx, dz) || 1; c.presse = true; j.marche(c, [+(o.x + dx / d * 1.1).toFixed(1), +(o.z + dz / d * 1.1).toFixed(1)], dt, Math.atan2(-dx, -dz)); return true;
   }
   /** Le bout d'un container ou du blessé que cet homme a en main, dans le monde ; null s'il n'en porte pas. */
-  bout(q, id) { const o = this.charge2(id), v = o && o.k !== 'T' && this.jr.v[o.id + 'g']; if (!v) return null; const u = V(1, 0, 0).applyQuaternion(v.quaternion), s = (q.x - v.position.x) * u.x + (q.z - v.position.z) * u.z > 0 ? 1 : -1; return v.position.clone().addScaledVector(u, s * .84); }
+  bout(q, id) { const B = this.jr.cv.barre(q); if (B) return B; const o = this.charge2(id), v = o && o.k !== 'T' && this.jr.v[o.id + 'g']; if (!v) return null; const u = V(1, 0, 0).applyQuaternion(v.quaternion), s = (q.x - v.position.x) * u.x + (q.z - v.position.z) * u.z > 0 ? 1 : -1; return v.position.clone().addScaledVector(u, s * .84); }
   pnj(dt) {
     const j = this.j, G = this.G, C = j.C, Hs = G.h; if (!Hs) return false; if (G.ph === 'cuisine') return true;
     if (G.j === 1 && G.ph === 'travail' && !C.Marcel.h.joueur) { // Marcel : près du feu, puis près de la bille quand le sapin est à terre

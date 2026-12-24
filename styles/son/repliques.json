@@ -898,5 +898,41 @@
   "Baptiste",
   "Je prends les armes et je passe devant. Suivez le ruisseau.",
   0.5
+ ],
+ [
+  "co_01",
+  "Marcel",
+  "Une charrette à bras. Ce n’est pas pour nous, laisse-la passer.",
+  0.5
+ ],
+ [
+  "co_02",
+  "Marcel",
+  "Non, pas encore ! Ce n’était pas le camion.",
+  0.5
+ ],
+ [
+  "co_03",
+  "Marcel",
+  "Attends ! Il y a un homme sur la route.",
+  0.5
+ ],
+ [
+  "co_04",
+  "Marcel",
+  "On rentre. Par le haut, et en silence.",
+  0.5
+ ],
+ [
+  "co_05",
+  "Baptiste",
+  "Trop tôt ! C’était une charrette, pas le camion. Toute la vallée a entendu.",
+  0.5
+ ],
+ [
+  "co_06",
+  "Marcel",
+  "Il nous a vus. Il ne dira rien.",
+  0.5
  ]
 ]

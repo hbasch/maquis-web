@@ -100,7 +100,7 @@ export class Recolte {
     const j = this.j, G = this.G, r = this.r, d = this.d, S = L.SAPIN; this.t += dt;
     // le décor suit l'état : branches prises, tas, litière ; tout cela reste jusqu'à la fin de la partie
     const cle = r ? r.sp.length + '|' + r.a.e + '|' + bois0(r) + '|' + r.l + '|' + G.ph : 'x'; if (cle !== this.cle) { this.cle = cle; if (r) { d.branches.forEach((q, i) => { const la = R.dispo(r, q, i) && !(q.a && G.j !== 1); if (la !== q.la) { q.la = la; d.montre(i, la); } }); d.tas(Math.min(18, bois0(r)), r.b[1] / Math.max(1, bois0(r))); d.lits(cl(r.l / r.bes.r)); d.brasier?.(bois0(r) / r.bes.m); } }
-    d.veille?.(!!r && r.l >= r.bes.r && G.j === 1 && G.ph !== 'cuisine', dt);
+    d.veille?.(!!r && r.l >= r.bes.r && G.j === 1 && G.ph !== 'cuisine' || G.ph === 'fin7', dt); // à la fin, on a veillé le blessé toute la nuit
     // le sapin mort : debout le premier jour, puis couché, puis brûlé avant le retour du convoi
     const A = r?.a, vu = !!r && G.j === 1; if (A) { if (A.e === 'tombe') this.ch = (this.ch || 0) + dt; else if (A.e === 'debout') this.ch = 0; else this.ch = 9; } const deb = vu && A.e === 'debout', k = !A ? 0 : A.e === 'debout' ? 0 : this.ch;
     this.frem = (this.frem || 0) * Math.exp(-dt * 5); d.arbre(vu, A ? A.n : 0, k ? angle(k) : this.frem * .012 * Math.sin(this.t * 38), k > 0 && this.ch >= R.CHUTE || A && A.e !== 'debout' && A.e !== 'tombe', !!G.o.find(o => o.k === 'T' && o.e !== 'sol') || A?.e === 'chevalet');

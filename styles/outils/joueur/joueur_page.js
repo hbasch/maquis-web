@@ -17,13 +17,14 @@
   const E = () => { if (T - etat.derE < .55) return; etat.derE = T; J.v2.touche('KeyE') || J.action(); };
   const dors = ms => new Promise(r => setTimeout(r, ms));
   // ce que le repère annonce, et le verbe qui doit s'afficher devant lui ; un autre verbe à cet endroit masque le bon
-  const VERBES = [[/^Du bois mort|^Encore une$/, /bois mort/], [/branches vertes|branches de sapin|Encore une brassée/, /branches de sapin/], [/^La hache|Prendre la hache/, /hache/], [/^Les lits/, /Étaler/], [/^Le tronc|L’autre bout/, /tronc|bout/], [/Prendre la scie/, /scie/], [/Porter ce rondin/, /rondin/], [/Poser le rondin/, /billot/], [/bûche/i, /bûches|encore/], [/Empiler/, /Empiler/], [/Clouer|Tenir la toile/, /Clouer|Tenir/], [/^La toile|Dérouler/, /toile/], [/^Le sapin mort/, /Abattre/]];
+  const VERBES = [[/^Les armes/, /Prendre un paquet/], [/^(Paulo|Baptiste|Gaspard)$/, /^(Donner|Dire)/], [/^Le blessé/, /blessé|bout/], [/^Le feu$/, /Brûler|feu/], [/^Les papiers$/, /papiers/], [/^Du bois mort|^Encore une$/, /bois mort/], [/branches vertes|branches de sapin|Encore une brassée/, /branches de sapin/], [/^La hache|Prendre la hache/, /hache/], [/^Les lits/, /Étaler/], [/^Le tronc|L’autre bout/, /tronc|bout/], [/Prendre la scie/, /scie/], [/Porter ce rondin/, /rondin/], [/Poser le rondin/, /billot/], [/bûche/i, /bûches|encore/], [/Empiler/, /Empiler/], [/Clouer|Tenir la toile/, /Clouer|Tenir/], [/^La toile|Dérouler/, /toile/], [/^Le sapin mort/, /Abattre/]];
   const convient = (n, v) => { const r = VERBES.find(([a]) => a.test(n)); return !r || r[1].test(v); };
   window.__tour = async (duree = 40) => {
     const t0 = T;
     while (T - t0 < duree) {
       const G = J.G, B = J.guide.b, S = B ? B.t : J.intro ? '(ouverture)' : J.v2.seq ? '(carton)' : '(rien)', cj = G.ph + '|' + S, cle = cj + (B?.n ? '|' + B.n.map(n => n[1]).join(',') : '');
       if (!jr.has(cj)) jr.set(cj, { n:S, s:0, ph:G.ph }); jr.get(cj).s += dt;
+      if (G.ph === 'noms' && $('fin').hidden && T - (etat.ap ||= T) < 100) { stop(); const i = document.querySelector('#appel .inv'); if (i && !i.hidden) { etat.rep = (etat.rep || 0) + dt; if (etat.rep > .9) { etat.rep = 0; J.v2.touche('KeyE'); } } pas(); continue; }
       if (G.ph === 'noms' || !$('fin').hidden) { stop(); for (let i = 0; i < 60; i++) pas(); return { nouveau:1, fin:1, T, ph:G.ph, t:'Bilan' }; }
       if (cle !== etat.cle) { etat.cle = cle; etat.depuis = 0; etat.lu = B ? B.urgent ? alea(.35, .7) : alea(1.2, 2.2) : 0; etat.alT = 0; etat.essais = 0; etat.choix = window.__libre && B?.doux ? Math.random() * Math.min(4, (B.l || []).length) | 0 : 0; pas(); return { nouveau:1, T, ph:G.ph, t:S + (B?.n ? ' [' + B.n.map(n => n[0].slice(0, 22) + ' ' + n[1] + '/' + n[2]).join(' ; ') + ']' : ''), s:B?.s, l:(B?.l || []).map(l => l.n).join(', ') }; }
       etat.depuis += dt; const lent = B ? 100 : 60; if (etat.depuis > lent * (1 + etat.alT)) { etat.alT++; const c = J.c; return { alerte:`${Math.round(etat.depuis)} s sur « ${S} » ; à ${B?.l?.[0] ? Math.hypot(B.l[0].x - c.x, B.l[0].z - c.z).toFixed(1) + ' m du repère' : 'aucun repère'} ; verbe : ${J.vise?.[1] || 'aucun'} ; geste : ${c.geste || '-'} ; position ${c.x.toFixed(1)}, ${c.z.toFixed(1)} ; essais ${etat.essais || 0}`, T, ph:G.ph, t:S }; }
@@ -38,9 +39,12 @@
       if (c.geste || J.va || J.v2.seq || J.intro || J.fondu) { stop(); if (J.intro && T > 3) J.passe(); pas(); continue; }
       // 2. la lampe : un trait, un point, un trait (temps réel, comme au doigt)
       if (/à la lampe/.test(S)) { stop(); const reste = '-.-'.slice((G.h.code || '').length); if (reste && T - (etat.lampe || -9) > .7) { etat.lampe = T; J.clic(true); await dors(reste[0] === '-' ? 480 : 90); J.clic(false); } pas(); continue; }
+      // le sentier : épauler, amener la mire sur un soldat, une rafale courte, puis attendre qu'ils se relèvent
+      if (/R : retire/.test(tx)) { stop(); J.droit = false; J.v2.touche('KeyR'); for (let i = 0; i < 20; i++) pas(); continue; }
+      if (/^(Tiens |La relève arrive)/.test(S) && !(B.l || []).length) { stop(); J.droit = true; const s = (J.v2.h.sol || []).map(s => s.userData.p || [s.position.x, s.position.z]).map(p => [Math.hypot(p[0] - c.x, p[1] - c.z), p]).sort((a, b) => a[0] - b[0])[0]; if (s) { const k = __b.cam.position, [x, z] = s[1], D = Math.hypot(x - k.x, z - k.z), a = Math.atan2(x - k.x, z - k.z), e = Math.atan2(Math.sin(a - J.cy), Math.cos(a - J.cy)), h = J.haut(x, z) + .8 - k.y, ep = -Math.atan2(h, D) - J.cp; J.cy += Math.max(-1.6 * dt, Math.min(1.6 * dt, e * .22)); J.cp += Math.max(-1.2 * dt, Math.min(1.2 * dt, ep * .22)); etat.tirs ||= 0; if (Math.abs(e) < .02 && Math.abs(ep) < .03 && !/couchés/.test(tx) && T - (etat.tir || -9) > .9) { etat.tir = T; etat.tirs++; J.clic(true); pas(); J.clic(false); } } pas(); continue; }
+      if (/^Plus une cartouche/.test(S)) { J.droit = false; J.key.KeyS = 1; for (let i = 0; i < 70; i++) pas(); J.key.KeyS = 0; pas(); continue; }
       // 3. les clics demandés par la consigne
       if (/clic droit/i.test(tx) && !/clic gauche/i.test(tx.split(/clic droit/i)[0])) { stop(); etat.dr = (etat.dr || 0) + dt; J.droit = etat.dr % 1.2 < .35; pas(); if (!/clic droit/i.test(J.guide.b ? J.guide.b.t + J.guide.b.s : '')) { J.droit = false; etat.dr = 0; } continue; } J.droit = false;
-      if (/R : retire/.test(tx)) { stop(); J.v2.touche('KeyR'); for (let i = 0; i < 20; i++) pas(); continue; }
       if (/clic gauche/i.test(tx)) { etat.cg = (etat.cg || 0) + dt; if (etat.cg > 1.1) { etat.cg = 0; J.clic(true); pas(); J.clic(false); } }
       if (/\(T\)/.test(tx) && !(B.l || []).length || /Siffle le décrochage|Décroche/.test(S)) { etat.t = (etat.t || 0) + dt; if (etat.t > 1.2) { etat.t = 0; J.v2.touche('KeyT'); } }
       // 4. la cuisine : trois objets, un mot à la mère, puis la porte
@@ -53,7 +57,7 @@
       if (/^(C’est au poseur|Hors de la route)/.test(S) && !(B.l || []).length) { stop(); pas(); continue; }
       if (/chauffeur revient/.test(S)) { stop(); J.clic(true); pas(); J.clic(false); for (let i = 0; i < 20; i++) pas(); continue; }
       // la manette : seulement au signal
-      if (G.ph === 'convoi' && /^(Attends le signal|Le camion arrive)/.test(S)) { stop(); pas(); continue; }
+      if (G.ph === 'convoi' && /^(Attends le signal|Le camion arrive|Quelqu’un passe)/.test(S)) { stop(); pas(); continue; }
       if (/^(Ne bouge plus|Attends|Marcel arrive|Écoute|Tout est caché|Regarde)/.test(S)) { stop(); pas(); continue; }
       // 7. sinon : on va au repère, et on appuie quand le verbe s'affiche
       let l = B?.l?.[0]; if (B?.doux && etat.choix) { if (!etat.vise || etat.viseC !== etat.cle) { etat.vise = B.l[etat.choix]?.n; etat.viseC = etat.cle; } l = B.l.find(q => q.n === etat.vise) || l; } if (l) { const D = Math.hypot(l.x - c.x, l.z - c.z); if (v && D < 1.1 && !convient(l.n, v)) { etat.masque = (etat.masque || 0) + dt; if (etat.masque > 1.5) { etat.masque = -30; pas(); return { alerte:`0 s : « ${v} » masque le repère « ${l.n} » à ${D.toFixed(1)} m`, T, ph:G.ph, t:S }; } } if (v && D < 2.9 && convient(l.n, v) && !/^(Quitter|Siffler le décrochage)/.test(v)) { stop(); etat.vu = (etat.vu || 0) + dt; if (etat.vu > .35) { etat.vu = 0; E(); } } else { etat.vu = 0; avance(l.x, l.z, .25); } }
