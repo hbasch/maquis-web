@@ -34,10 +34,19 @@ export const libre = (l, x, z, r) => l.every(o => { const [dx, dz] = pres(o, x, 
 const M = 88, PAS = .25, O = -11, ic = v => Math.max(0, Math.min(M - 1, Math.round((v - O) / PAS)));
 /** Ce que coûte chaque case : 1 libre, 30 dans un obstacle. On ne regarde que les cases autour de chacun. */
 function durete(l) { const g = new Uint8Array(M * M).fill(1); for (const o of l) { const m = o.r + .24, i0 = ic(Math.min(o.ax, o.bx) - m), i1 = ic(Math.max(o.ax, o.bx) + m), j0 = ic(Math.min(o.az, o.bz) - m), j1 = ic(Math.max(o.az, o.bz) + m); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const [dx, dz] = pres(o, O + i * PAS, O + j * PAS); if (dx * dx + dz * dz <= m * m) g[j * M + i] = 30; } } return g; }
-export function chemin(l, but) {
+/** Ce que coûte la marche depuis chaque case jusqu'à un point, en cases. */
+function champ(l, but) {
   const dur = l.dur ||= durete(l), N = M * M, D = new Float32Array(N).fill(1e9), file = new Int32Array(N), dedans = new Uint8Array(N), b = ic(but[1]) * M + ic(but[0]); let a = 0, n = 1; D[b] = 0; file[0] = b; dedans[b] = 1;
   while (n) { const i = file[a], x0 = i % M, z0 = i / M | 0, d = D[i]; a = (a + 1) % N; n--; dedans[i] = 0; for (let dz = -1; dz < 2; dz++) for (let dx = -1; dx < 2; dx++) { const x = x0 + dx, z = z0 + dz; if (x < 0 || z < 0 || x >= M || z >= M) continue; const j = z * M + x, c = d + (dx && dz ? Math.SQRT2 : 1) * dur[j]; if (c < D[j] - 1e-3) { D[j] = c; if (!dedans[j]) { dedans[j] = 1; file[(a + n++) % N] = j; } } } }
+  return D;
+}
+export function chemin(l, but) {
+  const D = champ(l, but);
   return (x, z) => { const X = ic(x), Z = ic(z); let m = 1e9, r = [x, z]; for (let dx = -2; dx < 3; dx++) for (let dz = -2; dz < 3; dz++) { const a = X + dx, c = Z + dz; if (a < 0 || c < 0 || a >= M || c >= M) continue; const v = D[c * M + a]; if (v < m) { m = v; r = [O + a * PAS, O + c * PAS]; } } return r; };
+}
+/** La distance à pied depuis un point, obstacles contournés, en mètres ; ce qui est hors d'atteinte paraît très loin. */
+export function apied(l, de) {
+  const D = champ(l, de); return (x, z) => { if (Math.abs(x) > -O || Math.abs(z) > -O) return 1e3; const X = ic(x), Z = ic(z); let m = 1e9; for (let dx = -3; dx < 4; dx++) for (let dz = -3; dz < 4; dz++) { const a = X + dx, c = Z + dz; if (a >= 0 && c >= 0 && a < M && c < M) m = Math.min(m, D[c * M + a]); } return m * PAS; };
 }
 // ---------- journées 2 et 3 : la ferme, la source, la fougère, les lits
 export const SENTIER = [-2.5, 12.2]; // le sentier qui descend vers la route forestière et la ferme d'Henry

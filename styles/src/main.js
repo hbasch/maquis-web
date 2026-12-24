@@ -6,7 +6,7 @@ import { HEURES } from './heures.js';
 import { Post } from './post.js';
 import { ambiance, AIR } from './ambiance.js';
 import { uAtlas, uAtlasN, TX, RE_ON, campB64, arbresB64 } from '#re'; import { Hommes } from '#hommes'; import { Jeu } from '#jeu'; import uModele from '../assets/photo_inconnu.jpg?inline'; import './jeu/clairiere.js'; import plan from '../assets/plan.json';
-import uCarte from '../assets/tex/carte.webp?inline'; import uPhoto from '../assets/tex/photo.webp?inline';
+import { octets } from './octets.js'; import uCarte from '../assets/tex/carte.webp?inline'; import uPhoto from '../assets/tex/photo.webp?inline';
 const $ = i => document.getElementById(i), Q = new URLSearchParams(location.search), STILL = Q.has('still');
 const canvas = $('c'); $('photo').firstElementChild.src = uPhoto;
 const rd = new THREE.WebGLRenderer({ canvas, antialias:false, powerPreference:'high-performance', preserveDrawingBuffer:STILL });
@@ -15,7 +15,7 @@ const cam = new THREE.PerspectiveCamera(55, 1, .1, 220);
 const imgs = []; const tl = new THREE.TextureLoader();
 const tex = (u, srgb, rep = true) => { let t; imgs.push(new Promise(r => { t = tl.load(u, r, undefined, r); })); if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
 const T = (n, k = 'diff') => TX[`../assets/tex/${n}_${k}.webp`]; const D = n => tex(T(n), true), N = n => tex(T(n, 'nor_gl'), false);
-const buf = u => { const b = atob(u.slice(u.indexOf(',') + 1)), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a.buffer; };
+const buf = octets;
 const C = h => new THREE.Color(h);
 
 // ---------- matériaux

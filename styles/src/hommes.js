@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OH, patch, DIRFW } from './shaders.js'; import { pret as maillesPretes, reduire, finesses, finesse } from './mailles.js'; import { Acte, Passage, Pieds } from './pas.js';
-import glb from '../assets/hommes.glb?inline'; import data from '../assets/hommes.json';
-const C = h => ({ value:new THREE.Color(h) }), octets = b => { const s = atob(b.slice(b.indexOf(',') + 1)), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a.buffer; };
+import { octets } from './octets.js'; import glb from '../assets/hommes.glb?inline'; import data from '../assets/hommes.json';
+const C = h => ({ value:new THREE.Color(h) });
 // haut, bas, coiffe, cheveux, peau : personne n'a deux fois la même tenue
 const TENUES = { // haut, bas, coiffe, cheveux, peau, iris, force de barbe, rougeur
   Robert:['#e9dcc0','#4a4d63','#2b2b3a','#33211a','#dd9c74','#5b3b22',.62,.55], Marcel:['#b23a2e','#6e5644','#3a2a26','#2c1d18','#e4ab84','#4a3222',.22,.45], Boby:['#3f6f78','#8a7350','','#b5652a','#f0bb98','#4d7f86',0,.8],

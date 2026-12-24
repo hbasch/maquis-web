@@ -16,13 +16,16 @@
     if (J.key.KeyW) { etat.bloque += dt; if (etat.bloque > 1.4) { const q = etat.pos; if (q && Math.hypot(q[0] - c.x, q[1] - c.z) < .35) { etat.cote *= -1; etat.evite = alea(.3, .8); etat.essais = (etat.essais || 0) + 1; etat.ch = null; } etat.pos = [c.x, c.z]; etat.bloque = 0; } } return D; };
   const E = () => { if (T - etat.derE < .55) return; etat.derE = T; J.v2.touche('KeyE') || J.action(); };
   const dors = ms => new Promise(r => setTimeout(r, ms));
-  window.__tour = async () => {
+  // ce que le repère annonce, et le verbe qui doit s'afficher devant lui ; un autre verbe à cet endroit masque le bon
+  const VERBES = [[/^Du bois mort|^Encore une$/, /bois mort/], [/branches de sapin|Encore une brassée/, /branches de sapin/], [/^La hache|Prendre la hache/, /hache/], [/^Les lits/, /Étaler/], [/^La bille|L’autre bout/, /bille|bout/], [/Prendre la scie/, /scie/], [/Porter ce rondin/, /rondin/], [/Poser le rondin/, /billot/], [/bûche/i, /bûches|encore/], [/Empiler/, /Empiler/], [/Clouer|Tenir la toile/, /Clouer|Tenir/], [/^La toile|Dérouler/, /toile/], [/^Le sapin mort/, /Abattre/]];
+  const convient = (n, v) => { const r = VERBES.find(([a]) => a.test(n)); return !r || r[1].test(v); };
+  window.__tour = async (duree = 40) => {
     const t0 = T;
-    while (T - t0 < 40) {
-      const G = J.G, B = J.guide.b, S = B ? B.t : J.intro ? '(ouverture)' : J.v2.seq ? '(carton)' : '(rien)', cle = G.ph + '|' + S;
-      if (!jr.has(cle)) jr.set(cle, { n:S, s:0, ph:G.ph }); jr.get(cle).s += dt;
+    while (T - t0 < duree) {
+      const G = J.G, B = J.guide.b, S = B ? B.t : J.intro ? '(ouverture)' : J.v2.seq ? '(carton)' : '(rien)', cj = G.ph + '|' + S, cle = cj + (B?.n ? '|' + B.n.map(n => n[1]).join(',') : '');
+      if (!jr.has(cj)) jr.set(cj, { n:S, s:0, ph:G.ph }); jr.get(cj).s += dt;
       if (G.ph === 'noms' || !$('fin').hidden) { stop(); for (let i = 0; i < 60; i++) pas(); return { nouveau:1, fin:1, T, ph:G.ph, t:'Bilan' }; }
-      if (cle !== etat.cle) { etat.cle = cle; etat.depuis = 0; etat.lu = B ? alea(1.2, 2.2) : 0; etat.alT = 0; etat.essais = 0; pas(); return { nouveau:1, T, ph:G.ph, t:S, s:B?.s, l:(B?.l || []).map(l => l.n).join(', ') }; }
+      if (cle !== etat.cle) { etat.cle = cle; etat.depuis = 0; etat.lu = B ? B.urgent ? alea(.35, .7) : alea(1.2, 2.2) : 0; etat.alT = 0; etat.essais = 0; etat.choix = window.__libre && B?.doux ? Math.random() * Math.min(4, (B.l || []).length) | 0 : 0; pas(); return { nouveau:1, T, ph:G.ph, t:S + (B?.n ? ' [' + B.n.map(n => n[0].slice(0, 22) + ' ' + n[1] + '/' + n[2]).join(' ; ') + ']' : ''), s:B?.s, l:(B?.l || []).map(l => l.n).join(', ') }; }
       etat.depuis += dt; const lent = B ? 100 : 60; if (etat.depuis > lent * (1 + etat.alT)) { etat.alT++; const c = J.c; return { alerte:`${Math.round(etat.depuis)} s sur « ${S} » ; à ${B?.l?.[0] ? Math.hypot(B.l[0].x - c.x, B.l[0].z - c.z).toFixed(1) + ' m du repère' : 'aucun repère'} ; verbe : ${J.vise?.[1] || 'aucun'} ; geste : ${c.geste || '-'} ; position ${c.x.toFixed(1)}, ${c.z.toFixed(1)} ; essais ${etat.essais || 0}`, T, ph:G.ph, t:S }; }
       // il lit la consigne avant d'agir
       if (etat.lu > 0) { etat.lu -= dt; stop(); pas(); continue; }
@@ -41,14 +44,19 @@
       if (/clic gauche/i.test(tx)) { etat.cg = (etat.cg || 0) + dt; if (etat.cg > 1.1) { etat.cg = 0; J.clic(true); pas(); J.clic(false); } }
       if (/\(T\)/.test(tx) && !(B.l || []).length || /Siffle le décrochage|Décroche/.test(S)) { etat.t = (etat.t || 0) + dt; if (etat.t > 1.2) { etat.t = 0; J.v2.touche('KeyT'); } }
       // 4. la cuisine : trois objets, un mot à la mère, puis la porte
-      if (G.ph === 'cuisine') { const cu = G.h.cu[J.net.self.id], K = J.v2.h.cu?.[0], O = K?.g.position; if (cu && !cu.parti) { const veut = __mus.filter(k => !cu.m.includes(k)); if (!cu.mere && !G.h.frappe) { const m = K.mere.position; if (v === 'Embrasser ta mère') { stop(); E(); } else avance(O.x + m.x, O.z + m.z, .9); } else if (veut.length && !G.h.frappe) { const o = K.obj[veut[0]].position; if (/^Prendre/.test(v) && v.includes({ pain:'le pain', chandail:'le chandail', couteau:'le couteau', photo:'la photo', souliers:'les souliers' }[veut[0]])) { stop(); E(); } else avance(O.x + o.x, O.z + o.z, .5); } else { const l = B?.l?.[0]; if (/^Sortir/.test(v)) { stop(); E(); } else if (l) avance(l.x, l.z, .3); else { const d = K.derriere || J.v2.h.porte || null; const Q = window.__porte; if (Q) avance(O.x + Q[0], O.z + Q[1] + .3, .3); else stop(); } } } else stop(); pas(); continue; }
+      if (G.ph === 'cuisine') { const cu = G.h.cu[J.net.self.id], K = J.v2.h.cu?.[J.v2.h.ordre()], O = K?.g.position; if (!K) { stop(); pas(); continue; } if (cu && !cu.parti) { const veut = __mus.filter(k => !cu.m.includes(k)); if (!cu.mere && !G.h.frappe) { const m = K.mere.position; if (v === 'Embrasser ta mère') { stop(); E(); } else avance(O.x + m.x, O.z + m.z, .9); } else if (veut.length && !G.h.frappe) { const o = K.obj[veut[0]].position; if (/^Prendre/.test(v) && v.includes({ pain:'le pain', chandail:'le chandail', couteau:'le couteau', photo:'la photo', souliers:'les souliers' }[veut[0]])) { stop(); E(); } else avance(O.x + o.x, O.z + o.z, .5); } else { const l = B?.l?.[0]; if (/^Sortir/.test(v)) { stop(); E(); } else if (l) avance(l.x, l.z, .3); else { const d = K.derriere || J.v2.h.porte || null; const Q = window.__porte; if (Q) avance(O.x + Q[0], O.z + Q[1] + .3, .3); else stop(); } } } else stop(); pas(); continue; }
       // 5. le vote : on va vers son choix
       if (/Décide/.test(S)) { const l = B.l.find(l => /Garder/.test(l.n) === (__vote === 'feu')); if (new RegExp(__vote === 'feu' ? 'garder le feu' : 'éteindre le feu').test(v)) { stop(); E(); } else avance(l.x, l.z, .6); pas(); continue; }
-      // 6. la manette : seulement au signal
+      // 6. le convoi à deux : les rôles, puis le guetteur qui siffle quand il voit le camion
+      if (/Choisis ton rôle/.test(S)) { stop(); J.v2.touche(__role); pas(); continue; }
+      if (/^(Guette le camion|Siffle quand son nez)/.test(S)) { stop(); const cx = G.cv?.cam?.x ?? -99, voit = /^Guette/.test(S) ? cx > -44 : cx + 3.2 >= 2 - 2.6; if (voit) { etat.sv = (etat.sv || 0) + dt; if (etat.sv > .3) { etat.sv = 0; J.v2.touche('KeyT'); } } else etat.sv = 0; pas(); continue; }
+      if (/^(C’est au poseur|Hors de la route)/.test(S) && !(B.l || []).length) { stop(); pas(); continue; }
+      if (/chauffeur revient/.test(S)) { stop(); J.clic(true); pas(); J.clic(false); for (let i = 0; i < 20; i++) pas(); continue; }
+      // la manette : seulement au signal
       if (G.ph === 'convoi' && /^(Attends le signal|Le camion arrive)/.test(S)) { stop(); pas(); continue; }
       if (/^(Ne bouge plus|Attends|Marcel arrive|Écoute|Tout est caché|Regarde)/.test(S)) { stop(); pas(); continue; }
       // 7. sinon : on va au repère, et on appuie quand le verbe s'affiche
-      const l = B?.l?.[0]; if (l) { const D = Math.hypot(l.x - c.x, l.z - c.z); if (v && D < 2.9 && !/^(Quitter|Siffler le décrochage)/.test(v)) { stop(); etat.vu = (etat.vu || 0) + dt; if (etat.vu > .35) { etat.vu = 0; E(); } } else { etat.vu = 0; avance(l.x, l.z, .25); } }
+      let l = B?.l?.[0]; if (B?.doux && etat.choix) { if (!etat.vise || etat.viseC !== etat.cle) { etat.vise = B.l[etat.choix]?.n; etat.viseC = etat.cle; } l = B.l.find(q => q.n === etat.vise) || l; } if (l) { const D = Math.hypot(l.x - c.x, l.z - c.z); if (v && D < 1.1 && !convient(l.n, v)) { etat.masque = (etat.masque || 0) + dt; if (etat.masque > 1.5) { etat.masque = -30; pas(); return { alerte:`0 s : « ${v} » masque le repère « ${l.n} » à ${D.toFixed(1)} m`, T, ph:G.ph, t:S }; } } if (v && D < 2.9 && convient(l.n, v) && !/^(Quitter|Siffler le décrochage)/.test(v)) { stop(); etat.vu = (etat.vu || 0) + dt; if (etat.vu > .35) { etat.vu = 0; E(); } } else { etat.vu = 0; avance(l.x, l.z, .25); } }
       else { stop(); if (/^Maintenant/.test(S) && v) E(); else if (/^Tiens le sentier/.test(S)) ; else if (v && B && etat.depuis > 6 && !/^(Quitter|Verser|Remettre)/.test(v)) E(); }
       pas();
     }
