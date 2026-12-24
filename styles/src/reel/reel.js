@@ -10,7 +10,7 @@ const rd = new THREE.WebGLRenderer({ canvas, antialias:false, powerPreference:'h
 rd.debug.checkShaderErrors = STILL || Q.has('test'); /* les relire un par un arrête la carte graphique au démarrage */ rd.shadowMap.enabled = true; rd.shadowMap.autoUpdate = false; rd.toneMapping = THREE.NoToneMapping; rd.outputColorSpace = THREE.LinearSRGBColorSpace; rd.info.autoReset = false; rd.autoClear = false;
 const cam = new THREE.PerspectiveCamera(55, 1, .1, 220), sc = new THREE.Scene(), sun = new THREE.DirectionalLight(0xffffff, 1), hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 0), foyer = new THREE.PointLight('#ff9f55', 1, 18, 1.45), lampe = new THREE.PointLight('#ffb765', 1, 11, 1.7);
 // ce qui est caché, ou posé une fois pour toutes, n'est pas recalculé à chaque image
-sc.updateMatrixWorld = function (force) { if (this.matrixAutoUpdate) this.updateMatrix(); for (const c of this.children) if (force || c.visible && !c.userData.fixe) { c.updateMatrixWorld(force); if (c.name === 'sol') c.userData.fixe = true; } };
+sc.updateMatrixWorld = function (force) { if (this.matrixAutoUpdate) this.updateMatrix(); for (const c of this.children) if (force || c.visible && !c.userData.fixe) { c.updateMatrixWorld(force || !c.matrixAutoUpdate); if (c.name === 'sol') c.userData.fixe = true; } };
 // la clairière du parachutage (arbres retirés par jeu/clairiere.js) : ni sapin à branches basses tout autour, ni gros rocher dedans
 const clair = (x, z, d = 0) => ((x - 4.7) / (4.4 + d)) ** 2 + ((z - 10.3) / (4.4 + d)) ** 2 < 1;
 if (Jeu) for (const k in plan.inst) if (k.startsWith('bloc')) plan.inst[k] = plan.inst[k].filter(i => !(i[4] > .15 && clair(i[0], i[2])));
