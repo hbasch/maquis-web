@@ -35,7 +35,7 @@ export class SentierVue {
   /** Qui est dans la ligne de mire, et où les balles arrivent. À l'épaule on vise ; à la hanche on arrose. */
   touche() {
     const j = this.j, cam = j.cam, d = cam.getWorldDirection(V()), epaule = this.zoom > .5; let m = null;
-    for (const [i, s] of (this.h.sol || []).entries()) { const p = s.userData.p || [s.position.x, s.position.z], y = j.haut(...p) + (this.Hs.plaque > 0 || s.userData.geste === 'genou' ? .60 : 1.15), w = V(p[0], y, p[1]).sub(cam.position), D = w.length(), a = w.angleTo(d); if (!m || a < m.a) m = { a, i, D, p }; }
+    for (const [i, s] of (this.h.sol || []).entries()) { const p = s.userData.p || [s.position.x, s.position.z], y = j.haut(...p) + ((s.userData.pc ?? (this.Hs.plaque > 0 ? 1 : 0)) > .5 ? .24 : s.userData.geste === 'genou' ? .60 : 1.15), w = V(p[0], y, p[1]).sub(cam.position), D = w.length(), a = w.angleTo(d); if (!m || a < m.a) m = { a, i, D, p }; }
     const v = m && m.a < (epaule ? .028 + Math.atan(.45 / m.D) : .14) && (epaule || Math.random() < .34) ? 1 : 0; let c = m?.p || Se.lieu(12, 0);
     if (!v) { const q = V(); for (let r = 3; r < 30; r += .4) { q.copy(cam.position).addScaledVector(d, r); if (q.y < j.haut(q.x, q.z) + .06) break; } c = [q.x, q.z]; }
     return { v, i:m ? m.i : 0, c:c.map(n => +n.toFixed(2)) };

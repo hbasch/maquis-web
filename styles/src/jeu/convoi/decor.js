@@ -8,11 +8,13 @@ const hash = (x, z) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453;
 const bruit = (x, z) => { const i = Math.floor(x), k = Math.floor(z), u = x - i, v = z - k, a = hash(i, k), b = hash(i + 1, k), c = hash(i, k + 1), d = hash(i + 1, k + 1), s = t => t * t * (3 - 2 * t); return a + (b - a) * s(u) + (c - a) * s(v) + (a - b - c + d) * s(u) * s(v); };
 let graine = 7; const alea = () => (graine = (graine * 16807) % 2147483647) / 2147483647;
 
+const Y_REPLI = Math.pow(R.ROUTE - R.REPLI[1], 1.25) * .16 + R.REPLI[0] * .012;
 /** Le relief : une route à flanc, un talus qui monte au nord (vers le repli), une pente qui descend au sud. */
 export function relief(x, z) {
   const d = z - R.ROUTE, n = (bruit(x * .08, z * .08) - .5) * 1.6 + (bruit(x * .25 + 9, z * .25) - .5) * .35;
-  const pente = d < 0 ? Math.pow(-d, 1.25) * .16 : -Math.pow(d, 1.2) * .10, plat = cl((Math.abs(d) - R.LARGE - .4) / 3);
-  return (pente + n) * plat + x * .012;
+  const pente = d < 0 ? Math.pow(-d, 1.25) * .16 : -Math.pow(d, 1.2) * .10, plat = cl((Math.abs(d) - R.LARGE - .4) / 3), y = (pente + n) * plat + x * .012;
+  // le replat du point de repli : le traîneau y tient à l'horizontale
+  const e = cl((4.4 - Math.hypot(x - R.REPLI[0], z - R.REPLI[1])) / 2.6), k = e * e * (3 - 2 * e); return y + (Y_REPLI - y) * k;
 }
 
 export function monde(S, plan, haut0) {
@@ -23,16 +25,16 @@ export function monde(S, plan, haut0) {
   const obs = [], murs = [];
   arbres(S, plan, haut, g, obs);
   for (const [p, t, k] of [[R.ABRI, [2.3, 1.9, 2.0], 1], [[R.ROCHER[0] + 1.3, R.ROCHER[1] + .9], [1.9, 1.5, 1.6], 1], [[-14, 13.6], [1.2, .7, 1.0], 0], [[9.5, 6.2], [1.5, 1.0, 1.3], 0], [[-25, 7.1], [1.6, 1.1, 1.4], 0], [[14, 14.2], [1.1, .7, .9], 0]]) { const r = rocher(S, haut, p, t); g.add(r); obs.push({ ax:p[0], az:p[1], bx:p[0], bz:p[1], r:t[0] * .85, haut:1 }); }
-  g.add(fanion(S, haut), repli(S, haut));
+  g.add(fanion(S, haut), repli(S, haut)); obs.push({ ax:R.REPLI[0] - .65, az:R.REPLI[1] + .15, bx:R.REPLI[0] + .65, bz:R.REPLI[1] - .15, r:.40 });
   const mn = manette(S, haut); g.add(mn);
-  const ch = new THREE.Group(); g.add(ch); const trou = forme(S, new THREE.CircleGeometry(.42, 14).rotateX(-Math.PI / 2), 'braise', { ombre:false }), boite = forme(S, new THREE.BoxGeometry(.32, .22, .26), 'bois_tonneau'), tas = forme(S, new THREE.SphereGeometry(.5, 12, 6, 0, 6.3, 0, 1.2).scale(1, .32, .8), 'brun', { ombre:false }); ch.add(trou, boite, tas);
+  const ch = new THREE.Group(); g.add(ch); const nv = (x, z) => haut(R.CH.x + x, R.CH.z + z) + (S.convoi?.neige(R.CH.x + x, R.CH.z + z) || 0), E = S.charge?.((x, z) => nv(x, z) - nv(0, 0)), { trou, boite, tas } = E || { trou:forme(S, new THREE.CircleGeometry(.42, 14).rotateX(-Math.PI / 2), 'braise', { ombre:false }), boite:forme(S, new THREE.BoxGeometry(.32, .22, .26), 'bois_tonneau'), tas:forme(S, new THREE.SphereGeometry(.5, 12, 6, 0, 6.3, 0, 1.2).scale(1, .32, .8), 'brun', { ombre:false }) }; ch.add(trou, boite, tas); if (E) ch.add(E.avant); // l'avant : la pelle qui attend, plantée dans la neige
   let fil = null;
   for (const o of obs) murs.push(o);
   obs.borne = (x, z) => [cl(x, -34, 26), cl(z, -16, 17)];
   return { g, h, hg, obs, murs,
-    charge(k, haut) { const y = haut(R.CH.x, R.CH.z); trou.visible = k >= 1; boite.visible = k === 2; tas.visible = k >= 3; trou.position.set(R.CH.x, y + .02, R.CH.z); boite.position.set(R.CH.x, y + .02, R.CH.z); tas.position.set(R.CH.x, y, R.CH.z); },
-    fil(on, haut) { if (!on) { if (fil) fil.visible = false; return; } if (!fil) { const pts = []; for (let i = 0; i <= 24; i++) { const t = i / 24, x = R.CH.x + (R.MANETTE[0] + .4 - R.CH.x) * t + Math.sin(t * 9) * .3, z = R.CH.z + (R.MANETTE[1] - R.CH.z) * t; pts.push(V(x, haut(x, z) + .03, z)); } fil = forme(S, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, .012, 4), 'fer', { ombre:false }); g.add(fil); } fil.visible = true; },
-    manette(k) { mn.userData.levier.rotation.z = k ? -1.0 : .5; } };
+    charge(k, haut) { const y = haut(R.CH.x, R.CH.z); if (E) { const e = nv(0, 0); for (const o of [trou, boite, tas, E.avant]) o.position.set(R.CH.x, e, R.CH.z); E.avant.visible = k < 1; trou.visible = k === 1 || k === 2; boite.visible = k === 2; tas.visible = k >= 3; return; } trou.visible = k >= 1; boite.visible = k === 2; tas.visible = k >= 3; trou.position.set(R.CH.x, y + .02, R.CH.z); boite.position.set(R.CH.x, y + .02, R.CH.z); tas.position.set(R.CH.x, y, R.CH.z); },
+    fil(on, haut) { if (!on) { if (fil) fil.visible = false; return; } if (!fil) { const pts = []; for (let i = 0; i <= 24; i++) { const t = i / 24, x = R.CH.x + (R.MANETTE[0] + .4 - R.CH.x) * t + Math.sin(t * 9) * .3, z = R.CH.z + (R.MANETTE[1] - R.CH.z) * t; pts.push(V(x, haut(x, z) + .03, z)); } fil = forme(S, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 90, .0065, 5), 'fer', { ombre:false }); g.add(fil); } fil.visible = true; },
+    manette(k) { if (mn.userData.presse) mn.userData.presse(k); else mn.userData.levier.rotation.z = k ? -1.0 : .5; } };
 }
 
 export function sol(S, haut, ext) {
@@ -59,10 +61,23 @@ export function arbres(S, plan, haut, g, obs) {
   planter('fougere1', 140, [-34, 26, -16, 18], 0); planter('fougere2', 90, [-34, 26, -16, 18], 0); planter('herbe1', 220, [-34, 26, -16, 18], 0); planter('herbe2', 120, [-34, 26, -16, 18], 0); planter('brindille', 120, [-30, 22, -14, 16], 0); planter('bloc1', 24, [-34, 26, -16, 18], 0); planter('bloc2', 16, [-34, 26, -16, 18], 0);
 }
 export function rocher(S, haut, p, [a, b, c]) { if (S.convoi) return S.convoi.rocher(haut, p, [a, b, c]); const geo = new THREE.DodecahedronGeometry(1, 1), q = geo.attributes.position; for (let i = 0; i < q.count; i++) { const v = V(q.getX(i), q.getY(i), q.getZ(i)), k = .85 + .3 * hash(v.x * 3, v.z * 3 + v.y); q.setXYZ(i, v.x * k, v.y * k, v.z * k); } geo.computeVertexNormals(); const r = forme(S, geo, 'pierre', { t:.5 }); r.scale.set(a, b, c); r.position.set(p[0], haut(...p) + b * .45, p[1]); r.rotation.y = p[0]; return r; }
-export function fanion(S, haut) { const x = R.CH.x + .25, z = R.ROUTE - R.LARGE - .35, g = new THREE.Group(), m = forme(S, new THREE.CylinderGeometry(.02, .025, 1.3, 5), 'rondin'), f = forme(S, new THREE.PlaneGeometry(.34, .2), 'tricot2', { ombre:false }); m.position.set(x, haut(x, z) + .62, z); f.position.set(x + .18, haut(x, z) + 1.12, z); f.material.side = THREE.DoubleSide; g.add(m, f); return g; }
-export function repli(S, haut) { const [x, z] = R.REPLI, g = new THREE.Group(), t = forme(S, new THREE.PlaneGeometry(2.4, 1.8, 6, 4).rotateX(-Math.PI / 2), 'toile', { ombre:false }); t.position.set(x, haut(x, z) + .04, z); t.rotation.y = .3; const l = forme(S, new THREE.CylinderGeometry(.18, .2, 3.2, 8).rotateZ(Math.PI / 2), 'rondin'); l.position.set(x + .4, haut(x, z) + .16, z + 1.4); l.rotation.y = .5; g.add(t, l); return g; }
-export function manette(S, haut) { const [x, z] = R.MANETTE, g = new THREE.Group(), b = forme(S, new THREE.BoxGeometry(.32, .22, .22), 'bois_tonneau'), l = new THREE.Group(), t = forme(S, new THREE.CylinderGeometry(.015, .015, .4, 5), 'fer'), p = forme(S, new THREE.CylinderGeometry(.02, .02, .22, 5).rotateX(Math.PI / 2), 'manche'); t.position.y = .2; p.position.y = .4; l.add(t, p); l.position.y = .11; l.rotation.z = .5; b.add(l); b.position.set(x + .45, haut(x + .45, z + .55) + .11, z + .55); b.rotation.y = .4; g.add(b); g.userData.levier = l; return g; }
+export function fanion(S, haut) { if (S.fanion) { const g = S.fanion(), x = R.CH.x + .25, z = R.ROUTE - R.LARGE - .35; g.position.set(x, haut(x, z) + .05, z); g.rotation.y = .5; return g; } const x = R.CH.x + .25, z = R.ROUTE - R.LARGE - .35, g = new THREE.Group(), m = forme(S, new THREE.CylinderGeometry(.02, .025, 1.3, 5), 'rondin'), f = forme(S, new THREE.PlaneGeometry(.34, .2), 'tricot2', { ombre:false }); m.position.set(x, haut(x, z) + .62, z); f.position.set(x + .18, haut(x, z) + 1.12, z); f.material.side = THREE.DoubleSide; g.add(m, f); return g; }
+/** Le point de repli : le traîneau qui attend les caisses, et un tronc couché qui le cache de la route. */
+export const R_TRAINEAU = .22, ENFONCE = .038; // tourné un peu, les patins dans la neige
+export function repli(S, haut) { const [x, z] = R.REPLI, g = new THREE.Group();
+  if (S.traineau) { const t = S.traineau(); t.position.set(x, haut(x, z) + (S.convoi?.neige(x, z) || 0) - ENFONCE, z); t.rotation.y = R_TRAINEAU; const A = [x - 3.1, z + .9], B = [x - .9, z + 2.9], l = forme(S, new THREE.CylinderGeometry(.17, .21, 3.1, 14, 6).rotateZ(Math.PI / 2), 'rondin'), y = p => haut(...p) + (S.convoi?.neige(...p) || 0) + .09, a = V(A[0], y(A), A[1]), b = V(B[0], y(B), B[1]); l.position.copy(a).add(b).multiplyScalar(.5); l.quaternion.setFromUnitVectors(V(1, 0, 0), b.sub(a).normalize()); g.add(t, l); return g; }
+  const t = forme(S, new THREE.PlaneGeometry(2.4, 1.8, 6, 4).rotateX(-Math.PI / 2), 'toile', { ombre:false }); t.position.set(x, haut(x, z) + .04, z); t.rotation.y = .3; const l = forme(S, new THREE.CylinderGeometry(.18, .2, 3.2, 8).rotateZ(Math.PI / 2), 'rondin'); l.position.set(x + .4, haut(x, z) + .16, z + 1.4); l.rotation.y = .5; g.add(t, l); return g; }
+export function manette(S, haut) { if (S.exploseur) { const [x, z] = R.MANETTE, g = new THREE.Group(), b = S.exploseur(); b.position.set(x + .45, haut(x + .45, z + .55) + (S.convoi?.neige(x + .45, z + .55) || 0) - .075, z + .55); b.rotation.y = -2.7; g.add(b); b.updateMatrixWorld(true); { const sol = (X, Z) => haut(X, Z) + (S.convoi?.neige(X, Z) || 0) + .028, F = [x + .4, z]; for (const s of [-1, 1]) { const p = b.localToWorld(V(s * .07, .222, .05)), q = b.localToWorld(V(s * .085, .215, .115)), r = b.localToWorld(V(s * .05, .06, .15)), m = [(r.x + F[0]) / 2 + s * .05, (r.z + F[1]) / 2]; g.add(forme(S, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([p, q, r, V(m[0], sol(...m), m[1]), V(F[0], sol(...F), F[1])]), 30, .0042, 5), 'fer')); } } g.userData.presse = b.userData.presse; return g; } const [x, z] = R.MANETTE, g = new THREE.Group(), b = forme(S, new THREE.BoxGeometry(.32, .22, .22), 'bois_tonneau'), l = new THREE.Group(), t = forme(S, new THREE.CylinderGeometry(.015, .015, .4, 5), 'fer'), p = forme(S, new THREE.CylinderGeometry(.02, .02, .22, 5).rotateX(Math.PI / 2), 'manche'); t.position.y = .2; p.position.y = .4; l.add(t, p); l.position.y = .11; l.rotation.z = .5; b.add(l); b.position.set(x + .45, haut(x + .45, z + .55) + .11, z + .55); b.rotation.y = .4; g.add(b); g.userData.levier = l; return g; }
 
+/** La charrette à bras de la fausse alerte : la barre que l'on pousse regarde les x croissants, l'essieu est à x = 0. */
+export const ESSIEU = .56, BARRE = [1.93, .985];
+export function charrette(S) {
+  if (S.charrette) return S.charrette();
+  const g = new THREE.Group(), add = (geo, mat, x, y, z, o) => { const m = forme(S, geo, mat, o); m.position.set(x, y, z); g.add(m); return m; };
+  add(new THREE.BoxGeometry(1.8, .07, .80), 'bois_tonneau', -.1, .73, 0); for (const s of [-1, 1]) add(new THREE.BoxGeometry(2.0, .06, .06), 'rondin', .95, .84, s * .37).rotation.z = .13;
+  add(new THREE.CylinderGeometry(.022, .022, .82, 8).rotateX(Math.PI / 2), 'rondin', BARRE[0], BARRE[1], 0); for (let i = 0; i < 5; i++) add(new THREE.CylinderGeometry(.13, .13, 1.3, 9).rotateZ(Math.PI / 2), 'rondin', -.1, i < 3 ? .90 : 1.12, i < 3 ? (i - 1) * .26 : (i - 3.5) * .26);
+  g.userData.roues = [-1, 1].map(s => add(new THREE.CylinderGeometry(ESSIEU, ESSIEU, .06, 18).rotateX(Math.PI / 2), 'rondin', 0, ESSIEU, s * .505)); return g;
+}
 /** Le camion : un Opel à plateau bâché, gris, phares ronds. L'avant regarde les x croissants. */
 export function camion(S) {
   if (S.camion) return S.camion();

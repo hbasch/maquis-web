@@ -9,12 +9,14 @@ const p = await b.newPage({ viewport:{ width:1280, height:720 } }); const ARRET 
 await p.goto((process.env.PAGE_URL || 'file://' + (process.env.PAGE_HTML || 'jour.html')) + '?still=1&test=1' + (process.env.SAUT ? '&saut=' + process.env.SAUT : '')); await p.waitForFunction(() => window.__b?.pret, null, { timeout:300000 });
 await p.evaluate(fs.readFileSync(new URL('./joueur_page.js', import.meta.url), 'utf8'));
 await p.evaluate(v => { window.__vote = v.vote; window.__mus = v.mus; window.__porte = [-1.2, -2.6]; window.__suivi = v.suivi; window.__libre = v.libre; document.getElementById('seul').click(); }, { vote:process.env.VOTE || 'feu', suivi:!!process.env.SUIVI, libre:!!process.env.LIBRE, mus:(process.env.MUS || 'pain,chandail,couteau').split(',') });
+const FILM = +(process.env.FILM || 0); let nf = 0; // FILM=5 : une image toutes les 5 s de jeu
 let k = 0, fin = false; const vus = new Set();
 while (!fin) {
-  const r = await p.evaluate(async () => await __tour()); // jusqu'à la prochaine nouvelle consigne, ou 40 s de jeu
+  const r = await p.evaluate(async d => await __tour(d), FILM || 40); // jusqu'à la prochaine nouvelle consigne, ou 40 s de jeu
   if (r.nouveau) { const T = `${(r.T / 60 | 0)}:${String(r.T % 60 | 0).padStart(2, '0')}`; console.log(T, r.ph, '|', r.t, '|', r.s || '', r.l ? '→ ' + r.l : ''); }
   if (r.alerte) { console.log('   !!', r.alerte); if (process.env.SUIVI && (!process.env.SUIVI_SUR || r.alerte.includes(process.env.SUIVI_SUR))) console.log(await p.evaluate(() => { const t = (window.__tr || []).slice(-45); window.__tr = []; return t.join('\n'); })); }
   if (CAPS && (r.nouveau || r.alerte)) { const cle = r.ph + r.t.split(' [')[0]; if (!vus.has(cle) || r.alerte) { vus.add(cle); await p.evaluate(() => __b.dessine(__b.jeu.__t || 1)); await p.screenshot({ path:`${process.env.CAP_DIR || '.'}/${PRE}_${String(++k).padStart(2, '0')}_${(r.ph + '_' + r.t).replace(/[^a-zA-Z0-9]+/g, '_').slice(0, 34)}${r.alerte ? '_ALERTE' : ''}.jpg`, type:'jpeg', quality:78 }); } }
+  if (FILM) { await p.evaluate(() => { __b.dessine(__b.jeu.__t || 1); }); await p.screenshot({ path:`${process.env.CAP_DIR || '.'}/${PRE}_f${String(++nf).padStart(3, '0')}.jpg`, type:'jpeg', quality:80 }); }
   if (r.fin || r.T > MAX || process.env.JUSQUA && r.ph === process.env.JUSQUA) fin = true; if (r.alerte && +r.alerte.split(' ')[0] > ARRET) { console.log('ABANDON : bloqué'); fin = true; }
 }
 const bil = await p.evaluate(() => ({ jr:__jr(), texte:document.getElementById('fin').innerText.slice(0, 1500), T:__T }));
