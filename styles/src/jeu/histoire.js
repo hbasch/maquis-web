@@ -52,7 +52,7 @@ function camp(p) {
   const G = p.G; G.j = 1; G.ph = 'matin'; G.h.mo = 'camp'; G.h.t = 0; G.o = []; G.r = Rec.neuf(p.joueurs().length);
   for (const [id, c] of Object.entries(G.h.cu)) if (c.m.includes('souliers')) G.h.rechange = (G.h.rechange || 0) + 1;
   p.dits.delete('m1'); p.dits.delete('m2'); p.debut(); marque(p, 'camp');
-  if (aPris(G, 'pain')) p.dit('Baptiste', 'Du pain de chez toi ? Garde-le pour ce soir. On le partagera.', 16);
+  if (aPris(G, 'pain')) p.dit('Baptiste', 'Du pain de chez toi ? Garde-le pour ce soir. On le partagera.', 16, { si:'calme' });
   p.sale();
 }
 
