@@ -1,7 +1,7 @@
 // Arbres lointains : chaque espèce est photographiée au chargement sous huit angles (couleur et normale), puis posée sur une image qui se tourne vers la caméra.
 import * as THREE from 'three';
 import { ram, ramN, NEIGE, RAMEAU, attente } from './matieres.js'; import { G, RE, FOGRE } from '../shaders.js';
-const NV = 8, HN = `float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);} float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+1.),f.x),f.y);} float fb(vec2 p){return vn(p)*.55+vn(p*2.1+7.)*.3+vn(p*4.3+3.)*.15;}`;
+const NV = 8, HN = `float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);} float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+1.),f.x),f.y);} float fb(vec2 p){return vn(p)*.55+vn(p*2.1+7.)*.3+vn(p*4.3+3.)*.15;} vec2 fv(vec2 p){return vec2(fb(p),vn(p));}`;
 export class Lointain {
   constructor(rd) { this.rd = rd; this.l = []; }
   ajoute(nom, morceaux, n, src) {   // src : la même espèce déjà photographiée, on partage ses images

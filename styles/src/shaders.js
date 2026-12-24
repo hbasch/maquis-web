@@ -29,14 +29,15 @@ const VW = `{ vec4 w=vec4(transformed,1.); vec3 n0=objectNormal;
  w=instanceMatrix*w; n0=mat3(instanceMatrix)*n0;
 #endif
  vWp=(modelMatrix*w).xyz; vWn=normalize(mat3(modelMatrix)*n0); vAux=aux; }`;
-export function patch(mat, {fw, head='', color='', normal='', rough='', direct='', end='', vent:vt=0, uniforms={}}){
+// bruit : les fonctions vn et fb à lire dans une image (reel/bruit.js) au lieu de les calculer ; vnc reste le bruit calculé
+const H21 = 'float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);} ', VN = n => `float ${n}(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+1.),f.x),f.y);} `;
+export function patch(mat, {fw, head='', color='', normal='', rough='', direct='', end='', vent:vt=0, uniforms={}, bruit=''}){
   mat.defines = {...(mat.defines||{}), ...(vt?{VENT:vt.toFixed(4)}:{})};
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, G, fw?{...FW,...OH}:RE, uniforms);
     s.vertexShader = VP + s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+vent).replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n'+VW);
     let f = s.fragmentShader;
-    f = f.replace('#include <common>', '#include <common>\nvarying vec3 vAux; varying vec3 vWp; varying vec3 vWn; uniform float uT,uLis;\n'+(fw?OMB+FOGFW:FOGRE)+`
-float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);} float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+1.),f.x),f.y);} float fb(vec2 p){return vn(p)*.55+vn(p*2.1+7.)*.3+vn(p*4.3+3.)*.15;}\n`+head);
+    f = f.replace('#include <common>', '#include <common>\nvarying vec3 vAux; varying vec3 vWp; varying vec3 vWn; uniform float uT,uLis;\n'+(fw?OMB+FOGFW:FOGRE)+'\n'+H21+(bruit?VN('vnc')+bruit:VN('vn')+'float fb(vec2 p){return vn(p)*.55+vn(p*2.1+7.)*.3+vn(p*4.3+3.)*.15;}\n')+head);
     f = f.replace('#include <map_fragment>','#include <map_fragment>\n'+color);
     f = f.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+normal);
     f = f.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n'+rough);

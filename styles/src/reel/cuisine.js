@@ -2,7 +2,7 @@
 // Une seule pièce, rhabillée deux fois. Ferme : dalles, chaux noircie, fourneau de fonte sous le manteau de la cheminée, marmite, fagotin.
 // Logement d'ouvrier : carreaux de ciment, murs peints, cuisinière émaillée, évier à un robinet, garde-manger, ampoule nue. Sources : references_cuisine/sources.md
 import * as THREE from 'three'; import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'; import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { P as pbr, tex } from './matieres.js'; import { PLI, RELIEF } from './peau.js'; import { Homme, ouvrir } from '../hommes.js'; import glb from '../../assets/reel/meres.glb?inline'; import data from '../../assets/reel/meres.json';
+import { P as pbr, tex } from './matieres.js'; import { PLI, RELIEF } from './peau.js'; import { lisse } from './bruit.js'; import { Homme, ouvrir } from '../hommes.js'; import glb from '../../assets/reel/meres.glb?inline'; import data from '../../assets/reel/meres.json';
 export const W = 6.4, P = 5.2, HT = 2.55, HEURE = 'cuisine'; // largeur (x), profondeur (z), hauteur sous plafond
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI;
 /** Les points utiles, dans le repère de la pièce (centre au sol). La porte de derrière est au fond (z négatif). */
@@ -14,7 +14,7 @@ export const PTS = {
 const F = { z:-.9, y0:1.02, y1:1.98, l:.96, e:.34 };   // la fenêtre, dans le mur de droite : milieu, bas, haut, largeur, épaisseur du mur
 // ---------- matières : aucune image, tout est calculé en mètres (coordonnées de texture ou position)
 const faites = {}, std = o => new THREE.MeshStandardMaterial(o);
-const M = (nom, o, color, force = 1) => faites[nom] ||= pbr(std(o), { neige:0, head:PLI + 'varying vec2 vU; varying vec3 vLp;', color:`{ hB=0.; ${color} }`, normal:force ? RELIEF.replace('FORCE', force.toFixed(1)).replaceAll('vWp', 'vLp') : '' });
+const M = (nom, o, color, force = 1) => faites[nom] ||= pbr(std(o), { neige:0, head:PLI + 'varying vec2 vU; varying vec3 vLp;', color:`{ hB=0.; ${lisse(color)} }`, normal:force ? RELIEF.replace('FORCE', force.toFixed(1)).replaceAll('vWp', 'vLp') : '' });
 const avecU = m => { if (m.avecU) return m; const f = m.onBeforeCompile; m.onBeforeCompile = s => { f(s); s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec2 vU; varying vec3 vLp;\nvoid main() {\nvU=uv; vLp=position;'); }; m.avecU = true; return m; };
 // vLp : position dans la pièce (la géométrie est posée une fois pour toutes), plus précise que la position dans le monde
 const VEINE = 'float ve=vn(vU*vec2(2.2,64.)+vAux.y*40.)*.6+vn(vU*vec2(5.,190.)+7.)*.4; float ond=sin((vU.y*42.+fb(vU*vec2(1.3,7.)+vAux.y*30.)*9.))*.5+.5; hB=.0006*ve+.0005*ond;';
@@ -22,7 +22,7 @@ const SOL = {
   bois:c => ['bois' + c, { color:c, roughness:.74 }, VEINE + 'diffuseColor.rgb*=mix(.62,1.18,ve)*mix(.82,1.06,ond)*mix(.80,1.15,vAux.y); diffuseColor.rgb*=.80+.35*fb(vLp.xz*3.+vLp.y*4.);', 1],
   peint:c => ['peint' + c, { color:c, roughness:.48 }, VEINE + 'hB*=.35; float us=smoothstep(.60,.74,fb(vU*vec2(6.,14.)+vAux.y*20.)); diffuseColor.rgb=mix(diffuseColor.rgb*(.84+.28*fb(vLp.xy*2.5+vLp.z)),vec3(.17,.115,.07)*(.7+.6*ve),us*.55); hB-=.0004*us;', 1],
   plafond:() => { const k = SOL.chaux(); return ['plafond', k[1], k[2].replace('vLp.xy*vec2(1.,1.)+vLp.zz*vec2(1.,0.)', 'vLp.xz'), ...k.slice(3)]; },
-  chaux:() => ['chaux', { color:'#b9b0a0', roughness:.95 }, `vec2 q=vLp.xy*vec2(1.,1.)+vLp.zz*vec2(1.,0.); float g=fb(q*3.2)*.6+fb(q*9.)*.3+vn(q*42.)*.1; hB=.016*g+.0014*vn(q*150.); float suie=smoothstep(3.6,.3,length(vec3(vLp.x-uPoele.x,(vLp.y-2.1)*.75,vLp.z-uPoele.z)));
+  chaux:() => ['chaux', { color:'#b9b0a0', roughness:.95 }, `vec2 q=vLp.xy*vec2(1.,1.)+vLp.zz*vec2(1.,0.); float g=fbl(q*3.2)*.6+fbl(q*9.)*.3+vn(q*42.)*.1; hB=.016*g+.0024*vn(q*150.); float suie=smoothstep(3.6,.3,length(vec3(vLp.x-uPoele.x,(vLp.y-2.1)*.75,vLp.z-uPoele.z)));
     diffuseColor.rgb*=.74+.42*fb(q*2.1+4.); diffuseColor.rgb*=mix(1.,.40,suie*(.55+.6*fb(q*1.7))); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.17,.135),smoothstep(.55,.0,vLp.y)*.5*(.4+fb(q*4.))); vec2 qe=q+.22*(vec2(fb(q*3.+1.),fb(q*3.+8.))-.5); float ec=smoothstep(.0,.035,fb(qe*2.2+11.)*.8+fb(q*13.)*.2-.60-.13*smoothstep(.15,1.1,vLp.y)); hB+=.0; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.27,.235,.19)*(.7+.6*vn(q*30.)),ec*.7); hB-=.004*ec;`, 1],
   mur2:() => ['mur2', { color:'#b7a98a', roughness:.72 }, `vec2 q=vLp.xy+vLp.zz*vec2(1.,0.); hB=.0035*fb(q*5.)+.0006*vn(q*90.); float bas=1.-smoothstep(1.155,1.157,vLp.y), fil=(1.-smoothstep(.009,.011,abs(vLp.y-1.165))); vec3 b=vec3(.115,.150,.135), h=diffuseColor.rgb; diffuseColor.rgb=mix(h,b,bas); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.075,.05,.035),fil);
     float suie=smoothstep(2.6,.2,length(vec3(vLp.x-uPoele.x,(vLp.y-2.0)*.8,vLp.z-uPoele.z))); diffuseColor.rgb*=(.80+.34*fb(q*1.8+3.))*mix(1.,.55,suie*(.4+.7*fb(q*2.))); vec2 qe=q+.20*(vec2(fb(q*4.+1.),fb(q*4.+8.))-.5); float ec=smoothstep(.0,.02,fb(qe*2.6+20.)*.8+fb(q*17.)*.2-.60-.16*smoothstep(.1,1.0,vLp.y)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.36,.32,.26),ec*.75); hB-=.0016*ec; diffuseColor.rgb*=1.-.28*smoothstep(.3,.0,vLp.y);`, 1],
@@ -43,7 +43,7 @@ const SOL = {
   suie:() => ['suie', { color:'#0d0b0a', roughness:1 }, 'hB=.006*fb(vLp.xy*20.+vLp.z*20.); diffuseColor.rgb*=.6+fb(vLp.xy*6.+vLp.z*6.);', 1],
   neigeD:() => ['neigeD', { color:'#c9d2de', roughness:.9 }, 'hB=.05*fb(vLp.xz*1.4)+.006*fb(vLp.xz*9.); diffuseColor.rgb*=.85+.2*fb(vLp.xz*.7);', 1],
 };
-const uPoele = { value:V() }; export const m = (n, ...a) => { const k = SOL[n](...a); const x = M(...k); if (!x.pret) { x.pret = 1; avecU(x); if (k[2].includes('uPoele')) { const f = x.onBeforeCompile; x.onBeforeCompile = s => { f(s); s.uniforms.uPoele = uPoele; s.fragmentShader = s.fragmentShader.replace('#include <common>', 'uniform vec3 uPoele;\n#include <common>'); }; } x.customProgramCacheKey = () => 'cui' + k[0]; } return x; };
+const uPoele = { value:V() }; export const m = (n, ...a) => { const k = SOL[n](...a); const x = M(...k); if (!x.pret) { x.pret = 1; avecU(x); if (k[2].includes('uPoele')) { const f = x.onBeforeCompile; x.onBeforeCompile = s => { f(s); s.uniforms.uPoele = uPoele; s.fragmentShader = s.fragmentShader.replace('#include <common>', 'uniform vec3 uPoele;\n#include <common>'); }; } } return x; };
 // ---------- formes : chaque pièce de bois a son fil dans la longueur et sa teinte ; tout est fondu par matière à la fin
 let graine = 1; const al = () => { graine = (graine * 16807) % 2147483647; return graine / 2147483647; };
 /** Un chantier de formes : on ajoute des géométries par matière, « finir » rend un groupe avec un seul maillage par matière. */

@@ -57,8 +57,8 @@ export class TableMenu {
     if (this.on) return; this.on = true; window.__tableOn = true;
     const cv = this.cv = document.createElement('canvas'); cv.id = 'table'; document.body.insertBefore(cv, $('accueil'));
     const flou = this.flou = document.createElement('div'); flou.id = 'tflou'; document.body.insertBefore(flou, $('accueil'));
-    const rd = this.rd = new THREE.WebGLRenderer({ canvas:cv, antialias:true, preserveDrawingBuffer:!!new URLSearchParams(location.search).get('still') });
-    rd.outputColorSpace = THREE.SRGBColorSpace; rd.toneMapping = THREE.ACESFilmicToneMapping; rd.toneMappingExposure = .9; rd.shadowMap.enabled = true; rd.shadowMap.type = THREE.PCFSoftShadowMap;
+    const rd = this.rd = new THREE.WebGLRenderer({ canvas:cv, antialias:true, powerPreference:'high-performance', preserveDrawingBuffer:!!new URLSearchParams(location.search).get('still') });
+    rd.outputColorSpace = THREE.SRGBColorSpace; rd.toneMapping = THREE.ACESFilmicToneMapping; rd.toneMappingExposure = .9; rd.shadowMap.enabled = true; rd.shadowMap.type = THREE.PCFSoftShadowMap; rd.shadowMap.autoUpdate = false; this.bouge = true;
     const S = this.S = new THREE.Scene(); S.background = new THREE.Color('#0b0806'); S.fog = new THREE.Fog('#0b0806', 1.4, 3.2);
     const cam = this.cam = new THREE.PerspectiveCamera(32, 16 / 9, .02, 10); cam.position.set(.27, .66, .36); cam.lookAt(.27, 0, -.02);
     const table = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.6).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map:bois(), roughness:.62, metalness:0 })); table.receiveShadow = true; S.add(table);
@@ -83,7 +83,8 @@ export class TableMenu {
     const [bp, bs] = lg.querySelectorAll('button'); bp.onclick = () => this.feuillette(-1); bs.onclick = () => this.feuillette(1);
     const cr = $('m-credits'); if (cr && !$('cr-photos')) { const q = document.createElement('p'); q.id = 'cr-photos'; const src = [...new Set(PHOTOS.map(p => p.source))]; q.textContent = 'Photos et documents de la table : ' + src.join(' ; ') + (PRIVE ? '. Droits réservés, page privée.' : '.'); cr.querySelector('h2').after(q); }
     this.legende(); this.prochain = PERIODE;
-    if (!new URLSearchParams(location.search).get('still')) { let t0 = performance.now(); const pas = now => { if (!this.on) return; const dt = Math.max(0, Math.min(.05, (now - t0) / 1000)); t0 = now; this.dessine(dt); requestAnimationFrame(pas); }; requestAnimationFrame(pas); }
+    if (!new URLSearchParams(location.search).get('still')) { // au repos, la flamme se contente de vingt-quatre images par seconde ; rien du tout tant que l'écran d'attente cache la table
+      let t0 = performance.now(), suite = 0; const pas = now => { if (!this.on) return; requestAnimationFrame(pas); if ($('att')) { t0 = now; return; } if (now < suite - 2) return; suite = Math.max(suite + 1000 / (this.photos.some(c => c.t0 >= 0) ? 60 : document.hasFocus() ? 24 : 12), now); const dt = Math.max(0, Math.min(.1, (now - t0) / 1000)); t0 = now; this.dessine(dt); }; requestAnimationFrame(pas); }
   }
   /** Où va chaque tirage : la pile à voir (le courant dessus), la pile des vus à côté. */
   placer(anime) {
@@ -108,12 +109,12 @@ export class TableMenu {
     if (!$('accueil') || $('accueil').hidden) { this.ferme(); return; }
     if (T >= this.prochain) this.feuillette(1);
     for (const c of this.photos) {
-      if (c.t0 < 0) continue; const a = Math.min(1, (T - c.t0) / GESTE), e = a < .5 ? 2 * a * a : 1 - (-2 * a + 2) ** 2 / 2, d = c.de, v = c.vers;
+      if (c.t0 < 0) continue; this.bouge = true; const a = Math.min(1, (T - c.t0) / GESTE), e = a < .5 ? 2 * a * a : 1 - (-2 * a + 2) ** 2 / 2, d = c.de, v = c.vers;
       c.m.position.set(d.x + (v.x - d.x) * e, d.y + (v.y - d.y) * e + (c.leve ? Math.sin(a * Math.PI) * .06 : 0), d.z + (v.z - d.z) * e);
       c.m.rotation.set(0, d.a + (v.a - d.a) * e, c.leve ? Math.sin(a * Math.PI) * .25 : 0); if (a >= 1) c.t0 = -1;
     }
     const f = 1 + Math.sin(T * 9.1) * .05 + Math.sin(T * 23.7) * .03; this.feu.intensity = 1.6 * f; this.lampe.intensity = 4.2 * (.97 + (f - 1) * .4); this.flamme.scale.y = f;
-    this.rd.render(this.S, this.cam);
+    this.rd.shadowMap.needsUpdate = this.bouge; this.bouge = false; this.rd.render(this.S, this.cam); // l'ombre des tirages n'est refaite que s'ils bougent
   }
   ferme() {
     if (!this.on) return; this.on = false; window.__tableOn = false; removeEventListener('resize', this.tz);
