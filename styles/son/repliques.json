@@ -778,5 +778,125 @@
   "Baptiste",
   "La bille est restée dans la neige. Elle se porte à deux.",
   0.5
+ ],
+ [
+  "fi_02",
+  "Marcel",
+  "C’est bon, je reprends. Retourne au camp, fais partir les autres.",
+  0.5
+ ],
+ [
+  "fi_03",
+  "Baptiste",
+  "Changez ! Que l’autre prenne le sentier.",
+  0.5
+ ],
+ [
+  "fi_04",
+  "Marcel",
+  "Vise, et tire court. Quand ils se couchent, attends.",
+  0.5
+ ],
+ [
+  "fi_05",
+  "Marcel",
+  "Le Lebel est contre le rocher. Prends-le, il reste des cartouches.",
+  0.5
+ ],
+ [
+  "fi_06",
+  "Marcel",
+  "Attention, ils se relèvent !",
+  0.5
+ ],
+ [
+  "fi_07",
+  "Baptiste",
+  "On se compte. Chacun dit son nom.",
+  0.5
+ ],
+ [
+  "fi_09",
+  "Baptiste",
+  "Baptiste, je suis là.",
+  0.5
+ ],
+ [
+  "fi_10",
+  "Paulo",
+  "Je suis là. C’est Paulo.",
+  0.5
+ ],
+ [
+  "fi_11",
+  "Gaspard",
+  "Gaspard, je suis là.",
+  0.5
+ ],
+ [
+  "fi_13",
+  "Marcel",
+  "Le blessé est avec nous. Il respire.",
+  0.5
+ ],
+ [
+  "fi_14",
+  "Marcel",
+  "Trop tard, je me débrouille seul. Continue !",
+  0.5
+ ],
+ [
+  "fi_15",
+  "Marcel",
+  "Plus une cartouche. On se replie !",
+  0.5
+ ],
+ [
+  "fi_16",
+  "Marcel",
+  "On se compte. Dites votre nom, l’un après l’autre.",
+  0.5
+ ],
+ [
+  "fi_17",
+  "Marcel",
+  "Ils arrivent sur nous ! On décroche, vite !",
+  0.5
+ ],
+ [
+  "fi_18",
+  "Marcel",
+  "Mon chargeur est vide ! Viens tenir le sentier, pendant que j’en remplis un autre.",
+  0.5
+ ],
+ [
+  "fi_20",
+  "Marcel",
+  "Je suis là. Marcel.",
+  0.5
+ ],
+ [
+  "fi_21",
+  "Baptiste",
+  "Maintenant, les Sten. Un paquet à chacun, et qu’ils partent.",
+  0.5
+ ],
+ [
+  "fi_22",
+  "Paulo",
+  "Donne. Je les porte jusqu’en haut.",
+  0.5
+ ],
+ [
+  "fi_23",
+  "Gaspard",
+  "Donne. J’ai porté plus lourd que ça.",
+  0.5
+ ],
+ [
+  "fi_24",
+  "Baptiste",
+  "Je prends les armes et je passe devant. Suivez le ruisseau.",
+  0.5
  ]
 ]
