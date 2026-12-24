@@ -128,4 +128,13 @@ export class Pieds {
     // la tête et les épaules partent un peu avant le corps dans un virage
     this.mene += (borne(this.om * .13, -.38, .38) * lis(.15, .8, va) - this.mene) * K3; if (Math.abs(this.mene) > .004) { o[2].quaternion.multiply(qb.setFromAxisAngle(HAUT, this.mene * .3)); o[TETE].quaternion.multiply(qb.setFromAxisAngle(HAUT, this.mene * .7)); }
     o[0].updateMatrixWorld(true); }
+  /** Un genou en terre : le genou et la pointe du pied arrière touchent la neige, le talon levé ; l'autre pied est à plat devant. w : de 0 (debout) à 1. */
+  agenou(h, w) {
+    const o = h.os, sol = h.sol, P = i => o[i].getWorldPosition(V()), tourne = (i, q) => { o[i].parent.getWorldQuaternion(qa); o[i].getWorldQuaternion(qb); o[i].quaternion.copy(qa.invert().multiply(q).multiply(qb)); o[i].updateMatrixWorld(true); }, vers = (i, u, v) => tourne(i, Q().slerp(qc.setFromUnitVectors(u.normalize(), v.normalize()), w));
+    const garde = (i, q) => { o[i].parent.getWorldQuaternion(qa); o[i].quaternion.copy(qa.invert().multiply(q)); o[i].updateMatrixWorld(true); }, pointe = (C, D, haut) => { const c = P(C), d = P(D), f = V(d.x - c.x, 0, d.z - c.z).normalize(), l = c.distanceTo(d), a = Math.asin(borne((sol(d.x, d.z) + haut - c.y) / l, -.95, .5)) - Math.asin(borne((d.y - c.y) / l, -1, 1)); tourne(C, Q().setFromAxisAngle(f.cross(HAUT), a * w)); };
+    if (!sol || w < .01) return; const k = P(18).y < P(22).y ? 0 : 1, [, B, C, D] = PIEDS[k], [E, F, G, H] = PIEDS[1 - k];
+    let g = P(B); o[0].position.y += borne(sol(g.x, g.z) + .07 - g.y, -.25, .25) * w; o[0].updateMatrixWorld(true);
+    { g = P(B); const u = P(C).sub(g), l = u.length(), q = o[C].getWorldQuaternion(Q()), n = V(u.x, 0, u.z).normalize(), s = borne((sol(g.x + n.x * l, g.z + n.z * l) + .165 - g.y) / l, -.4, .7); vers(B, u, n.multiplyScalar(Math.sqrt(1 - s * s)).setY(s)); garde(C, q); pointe(C, D, .035); }
+    { const a = P(E), b = P(F), c = P(G), q = o[G].getWorldQuaternion(Q()), l1 = a.distanceTo(b), l2 = b.distanceTo(c), t = V(c.x, sol(c.x, c.z) + h.j[G][1], c.z).sub(a), d = Math.min(t.length(), (l1 + l2) * .99), p = b.clone().sub(a); t.normalize(); p.addScaledVector(t, -p.dot(t)).normalize(); const ca = borne((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1);
+      const ge = a.clone().addScaledVector(t, l1 * ca).addScaledVector(p, l1 * Math.sqrt(1 - ca * ca)); vers(E, b.sub(a), ge.sub(a)); const b1 = P(F); vers(F, P(G).sub(b1), a.addScaledVector(t, d).sub(b1)); garde(G, q); pointe(G, H, h.j[H][1]); } }
 }

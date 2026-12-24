@@ -34,9 +34,11 @@ const HACHE = [[0, .10, .84, .24, 62, .45, .40], [.12, .06, .95, .34, 58, .25, .
 const ABAT = [[0, .20, .90, .30, 38, 24, .36, 8], [.14, .10, .98, .31, 62, 30, .38, 18], [.32, -.16, 1.18, .27, 112, 40, .36, 36], [.5, -.30, 1.34, .15, 152, 46, .34, 48], [.55, -.18, 1.26, .27, 124, 32, .31, 37], [.60, .16, 1.02, .42, 78, 8, .24, 10], [.64, .40, .82, .46, 41, -7, .16, -14], [.74, .40, .82, .46, 41, -7, .16, -14], [.88, .28, .86, .36, 40, 10, .26, -2], [1, .20, .90, .30, 38, 24, .36, 8]];
 // un genou en terre derrière les rondins : le bassin et les jambes d'un tireur (le mouvement « genou » des soldats), le haut du corps reste à l'arme
 const GENOU = { y:.51, q:{ 0:[0, -.247, 0, .969], 1:[.044, 0, -.024, .999], 2:[.032, .05, -.025, .998], 17:[-.6, .13, .33, .717], 18:[.756, .116, -.252, .593], 19:[-.161, .091, .103, .977], 20:[0, 0, 0, 1], 21:[.026, .235, -.097, .967], 22:[.607, .017, .035, .794], 23:[-.223, .054, .002, .973], 24:[-.319, 0, 0, .948] } }; for (const k in GENOU.q) GENOU.q[k] = new THREE.Quaternion(...GENOU.q[k]).normalize();
+// la pelle, un coup : où est le fer puis la poignée (vers le côté où l'on jette, hauteur, devant) : enfoncer, faire levier, soulever, jeter
+const PELLE = [[0, 0, .26, .82, -.10, .96, .06], [.20, 0, .05, .80, -.10, .97, .28], [.31, 0, -.12, .82, -.08, .82, .32], [.45, 0, -.02, 1.0, -.10, .62, .22], [.60, .16, .34, 1.02, -.12, .80, .10], [.73, .84, .60, .58, -.06, .97, .10], [.81, .92, .50, .46, -.04, .95, .12], [1, 0, .26, .82, -.10, .96, .06]];
 const R = Math.PI / 180, cl = v => Math.max(0, Math.min(1, v)), lis = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 /** Gestes joués d'un trait : durée, instant du contact, profondeur de la flexion. */
-export const TRAIT = { prend:{ d:1.5, c:.45, p:1 }, pose:{ d:1.45, c:.54, p:.42 }, range:{ d:1.3, c:.46, p:.74 }, hache:{ d:.95, c:.46, p:.30 }, deroule:{ d:2.5, c:.60, p:.92 }, leve:{ d:1.9, c:2, p:0 }, ramasse:{ d:.85, c:.42, p:.86 }, casse:{ d:2.4, c:.72, p:.10 } };
+export const TRAIT = { prend:{ d:1.5, c:.45, p:1 }, pose:{ d:1.45, c:.54, p:.42 }, range:{ d:1.3, c:.46, p:.74 }, hache:{ d:.95, c:.46, p:.30 }, deroule:{ d:2.5, c:.60, p:.92 }, leve:{ d:1.9, c:2, p:0 }, ramasse:{ d:.85, c:.42, p:.86 }, casse:{ d:2.4, c:.72, p:.10 }, pelle:{ d:3.5, c:.60, p:.4 } };
 export class Corps {
   constructor(h, haut) { this.h = h; this.haut = haut; this.x = h.g.position.x; this.z = h.g.position.z; this.ry = h.g.rotation.y; this.v = 0; this.geste = null; this.f = 0; this.port = 0; this.brasse = 0; this.vk = .95 + Math.random() * .10; this.mw = 0; this.choc = 0; this.vu = 0; this.vers = V(); this.bw = 0; this.bp = V(); }
   poser(x, z, ry) { this.x = x; this.z = z; if (ry != null) this.ry = ry; }
@@ -49,6 +51,7 @@ export class Corps {
     if (g === 'abat') { cale('fendre', f < .5 ? f * .55 : f < .64 ? .275 + (f - .5) / .14 * .345 : f, .35); return; }
     if (g === 'leve') { cale('lever', f / .42, .3); return; }
     if (g === 'table') return;
+    if (g === 'pelle') { const u = f * 2 % 1; cale('baisser', .5 * lis(0, .07, f) * (1 - lis(.93, 1, f)) * (.24 + .20 * lis(.08, .32, u) * (1 - lis(.50, .72, u)))); return; }
     if (TRAIT[g]) { // le clip « baisser » : debout, au plus bas au milieu, debout
       const p = TRAIT[g].p; cale('baisser', g === 'deroule' ? .5 * p * lis(0, .22, f) * (1 - lis(.28, .50, f)) + .10 * lis(.62, .90, f) * (1 - lis(.92, 1, f)) : p < 1 ? .5 * p * lis(0, .40, f) * (1 - lis(.60, 1, f)) : f < .40 ? .5 * f / .40 : Math.max(.5, f)); return; }
     if (this.v > .14) {
@@ -72,14 +75,19 @@ export class Corps {
   redresse(dt) {
     const o = this.h.os, g = this.geste, f = this.f; this.choc *= Math.exp(-dt * 14); this.gw = (this.gw || 0) + ((this.genou && !g && this.v < .35 ? 1 : 0) - (this.gw || 0)) * (1 - Math.exp(-dt * 6));
     if (this.gw > .01) { const w = lis(0, 1, this.gw), b = o[0]; this.hy = b.position.y; b.position.y += (GENOU.y * this.h.j[0][1] - b.position.y) * w; for (const i in GENOU.q) o[i].quaternion.slerp(GENOU.q[i], w); b.updateMatrixWorld(true); this.vise(this.loc(0, 1.05, 14), .85 * w); } // les yeux sur le sentier
+    if (this.mn > .01) { const w = this.mn, p = this.mp || 0; this.incline(1, 0, 1, 0, .26 * w); this.incline(2, 0, 1, 0, .20 * w); this.incline(1, 1, 0, 0, (.16 + .24 * p) * w); this.incline(2, 1, 0, 0, (.10 + .14 * p) * w); } // penché sur la manette, de face
     if (g === 'leve') for (const [cuisse, a, b] of [[17, .46, .76], [21, .66, .98]]) { const u = Math.sin(Math.PI * cl((f - a) / (b - a))); if (u > .01) { this.incline(cuisse, 1, 0, 0, -1.15 * u); this.incline(cuisse + 1, 1, 0, 0, 1.75 * u); } }
     const face = g === 'cloue' || g === 'tient', fait = face || (!g && this.v < .3 && (this.port > .3 || this.brasse > .3 || this.bw > .3)) ? 1 : 0; this.dr = (this.dr || 0) + (fait - (this.dr || 0)) * (1 - Math.exp(-dt * 7)); const w = this.dr;
     if (w > .02) { const q = o[0].quaternion, y = 2 * Math.atan2(q.y, q.w); q.premultiply(q1.setFromAxisAngle(V(0, 1, 0), -Math.atan2(Math.sin(y), Math.cos(y)) * w)); const p = (face ? .03 : this.brasse > .3 ? -.02 : .02) - this.choc * .03; o[0].updateMatrixWorld(true); o[0].getWorldQuaternion(q2); o[1].quaternion.slerp(q2.invert().multiply(q1.setFromEuler(new THREE.Euler(p, this.ry, 0, 'YXZ'))), w * .9); for (const i of [2, 3]) o[i].quaternion.slerp(q1.setFromAxisAngle(X, p), w * .85); o[0].updateMatrixWorld(true); }
+    if (g === 'pelle') { const u = f * 2 % 1, t = (lis(.50, .76, u) * (1 - lis(.84, 1, u)) * .62 - .10) * (this.ps || 1) * (this.pc ? -.6 : 1); this.incline(1, 0, 1, 0, t * .5); this.incline(2, 0, 1, 0, t * .5); }
     if (g === 'abat') { const t = mix(ABAT, f)[6] * R; this.incline(1, 0, 1, 0, -t * .55); this.incline(2, 0, 1, 0, -t * .45); }
     if (this.port > .05 && !g) { this.incline(1, 0, 0, 1, -.08 * this.port); this.incline(1, 1, 0, 0, (this.v > .3 ? .09 : .03) * this.port); this.incline(4, 0, 0, 1, -.10 * this.port); }
     if (this.brasse > .05 && this.v > .3) this.incline(1, 1, 0, 0, -.07 * this.brasse);
-    this.h.plante?.(dt, this.gw > .01 ? lis(0, 1, this.gw) : 0);   // les pieds, une fois le corps en place et avant les mains ; un genou en terre, ils ne portent plus
+    if (this.bu && this.bw > .05 && !g) { const s = this.flanc(); this.incline(1, 0, 0, 1, .09 * s * this.bw); this.incline(4, 0, 0, 1, -.07 * s * this.bw); } // le buste compense le poids qui tire d'un côté
+    this.h.plante?.(dt, this.gw > .01 ? lis(0, 1, this.gw) : 0); if (this.gw > .01) this.h.pieds?.agenou(this.h, lis(0, 1, this.gw));   // les pieds, une fois le corps en place et avant les mains ; un genou en terre, ils ne portent plus
   }
+  /** De quel côté est la poignée que l'on tient : 1 à gauche, -1 à droite. */
+  flanc() { return (this.bp.x - this.x) * Math.cos(this.ry) - (this.bp.z - this.z) * Math.sin(this.ry) > 0 ? 1 : -1; }
   /** Après le mélangeur : mains et outil en main. o : ce que le jeu met à portée (scie, coupe, hache, bois, marteau, clou, coin, pris, rouleau, dt). */
   mains(o) {
     const h = this.h, g = this.geste, f = this.f, dt = o.dt || .033; if (g !== this.gm) { this.gm = g; if (!this.outil) this.mw = 0; } this.mw = Math.min(1, this.mw + dt / .32);
@@ -92,15 +100,23 @@ export class Corps {
     if (g === 'abat' && o.hache) {
       const [x, y, z, az, el, ec] = mix(ABAT, f), k = h.j[4][1] / 1.55, p = this.loc(x, y * (.55 + .45 * k), z), d = this.dir(-Math.sin(az * R) * Math.cos(el * R), Math.sin(el * R), Math.cos(az * R) * Math.cos(el * R)).normalize();
       this.hp = Math.min(1, (this.hp || 0) + dt / .35); this.tenir(o.hache, p.clone().addScaledVector(d, -.07), d, this.hp, this.dir(.30, .95, 0).normalize()); main(h, 'L', p, this.dir(.9, -.75, .1), d, W); main(h, 'R', p.clone().addScaledVector(d, ec), this.dir(-.9, -.75, .1), d, W); poing(1.22); if (o.bois) this.vise(o.bois, .8 * W); }
+    // la pelle : une main sur la béquille, l'autre au milieu du manche ; en recouvrant, on prend au tas et on jette dans le trou
+    if (g === 'pelle' && o.pelle) {
+      const u = Math.min(.9999, f) * 2 % 1, s = this.ps || 1, [px, py, pz, hx, hy, hz] = mix(PELLE, u), k = .55 + .45 * h.j[4][1] / 1.55, X = this.pc ? v => s * (.60 - .66 * v) : v => s * v, P = this.loc(X(px), py, pz), d = this.loc(this.pc ? s * (.34 - .3 * px + hx) : s * hx, hy * k, hz).sub(P).normalize(), w = lis(0, .05, f) * (1 - lis(.95, 1, f));
+      const z = V(0, 1, 0).addScaledVector(d, -d.y).normalize().applyAxisAngle(d, (this.pc ? -1 : 1) * s * .95 * lis(.66, .78, u) * (1 - lis(.84, .96, u))), x = d.clone().cross(z); q1.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, d, z)); if (o.pelle.visible) { o.pelle.position.lerp(P, Math.max(w, .3)); o.pelle.quaternion.slerp(q1, Math.max(w, .3)); } else { o.pelle.visible = true; o.pelle.position.copy(P); o.pelle.quaternion.copy(q1); }
+      const A = o.pelle.position, D = V(0, 1, 0).applyQuaternion(o.pelle.quaternion), T = V(1, 0, 0).applyQuaternion(o.pelle.quaternion), [hq, bq] = s > 0 ? ['R', 'L'] : ['L', 'R'], c = hq === 'R' ? -1 : 1; main(h, hq, A.clone().addScaledVector(D, 1.06), this.dir(.7 * c, -.3, -.7), T, w); main(h, bq, A.clone().addScaledVector(D, .50), this.dir(-.8 * c, -.5, -.3), D, w); serre(h, hq, 1.25, 1.3, 1, w); serre(h, bq, 1.25, 1.3, 1, w); this.vise(P, .75 * w); }
     if (g === 'cloue' && o.marteau && o.clou) {
       const fw = this.dir(0, 0, 1), l = f < .5 ? f * 2 : 1 - (f - .5) * 2, an = l * 1.25, d = this.dir(.45, .86, 0).applyAxisAngle(this.dir(1, 0, 0), -an * .9).normalize(), p = o.clou.clone().addScaledVector(fw, -.055).addScaledVector(this.dir(.45, .86, 0).normalize(), -.29).addScaledVector(fw, -l * .24).add(V(0, l * .20, 0)).add(this.dir(-l * .11, 0, 0)); // charnière au poignet
       const m = o.marteau; m.visible = true; const ex = fw.clone().addScaledVector(d, -fw.dot(d)).normalize(); m.position.copy(p).addScaledVector(d, -.03); m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(ex, d, ex.clone().cross(d)));
       main(h, 'R', p, this.dir(-1, -.6, -.2), d, W); main(h, 'L', o.clou.clone().add(this.dir(.13, .06, .035)), this.dir(1, -.6, 0), this.dir(-1, 0, 0), W, this.dir(-.15, 1, .1).normalize()); poing(1.25, 'R'); serre(h, 'L', .55, .75, .85, W); this.vise(o.clou, .8 * W); }
     if (g === 'tient' && o.coin) for (const [c, s] of deux) { const w = c === 'L' ? lis(0, .7, this.mw) : lis(.3, 1, this.mw); main(h, c, o.coin.clone().add(this.dir(.13 * s, .14 * s, -.01)), this.dir(s, -.7, 0), this.dir(-s, 0, 0), w, this.dir(0, 1, .12).normalize()); serre(h, c, .10, .14, .25, w); }
     if (this.port > .02) { const e = this.epaule(), a = this.dir(0, 0, 1); main(h, 'R', e.clone().addScaledVector(a, .10).add(this.dir(-.06, .04, 0)), this.dir(-.35, -1, .5), null, this.port); serre(h, 'R', .75, .55, .35, this.port); }
-    if (this.brasse > .02) { const c = this.avant(); for (const [q, s] of deux) { main(h, q, c.clone().add(this.dir(.13 * s, -.085, .05)), this.dir(.7 * s, -.7, -.6), this.dir(s, .1, 0).normalize(), this.brasse, this.dir(-.2 * s, .22, 1).normalize()); serre(h, q, .55, .60, .30, this.brasse); } }
+    if (this.brasse > .02) { const c = this.avant(); for (const [q, s] of deux) { main(h, q, c.clone().add(this.bc ? this.dir(.245 * s, -.165, .06) : this.dir(.13 * s, -.085, .05)), this.dir(.7 * s, -.7, -.6), this.dir(s, .1, 0).normalize(), this.brasse, this.dir(-.2 * s, .22, 1).normalize()); serre(h, q, .55, .60, .30, this.brasse); } }
     // une charge portée à deux : les deux mains sur son bout, devant soi ou derrière
-    if (this.bw > .02 && !g) { const s0 = Math.sin(this.ry), k0 = Math.cos(this.ry), av = (this.bp.x - this.x) * s0 + (this.bp.z - this.z) * k0 > 0 ? 1 : -1; for (const [q, s] of deux) { main(h, q, this.bp.clone().add(this.dir(.20 * s, -.03, 0)), this.dir(.5 * s, -.3, -av), null, this.bw); serre(h, q, 1.1, 1.15, .9, this.bw); } }
+    if (this.bw > .02 && !g && this.bu) { const s = this.flanc(), q = s > 0 ? 'L' : 'R'; main(h, q, this.bp, this.dir(.35 * s, -.1, -1), this.dir(0, 0, 1), this.bw); serre(h, q, 1.3, 1.35, .9, this.bw); } // une poignée de corde, le bras tendu
+    else if (this.bw > .02 && !g) { const s0 = Math.sin(this.ry), k0 = Math.cos(this.ry), av = (this.bp.x - this.x) * s0 + (this.bp.z - this.z) * k0 > 0 ? 1 : -1; for (const [q, s] of deux) { main(h, q, this.bp.clone().add(this.dir(.20 * s, -.03, 0)), this.dir(.5 * s, -.3, -av), null, this.bw); serre(h, q, 1.1, 1.15, .9, this.bw); } }
+    // l'exploseur : les deux mains sur la barre
+    if (this.mn > .02 && this.mb && !g) for (const [q, s] of deux) { main(h, q, this.mb.clone().add(this.dir(.045 * s, 0, 0)), this.dir(.9 * s, -.15, -.5), this.dir(1, 0, 0), this.mn); serre(h, q, 1.25, 1.3, 1, this.mn); }
     // prendre et poser : les mains vont à l'objet lui-même, il ne part qu'avec elles
     if (g === 'prend' || g === 'pose') {
       const n = o.pris || [];
@@ -108,7 +124,7 @@ export class Corps {
         const v = n.length > 1 ? n[s > 0 ? 1 : 0] : n[0]; if (!v || (!v.b && q === 'L' && this.brasse > .5 && f < TRAIT[g].c)) continue;
         const w = !v.b ? lis(.10, .40, f) * (1 - lis(.58, .74, f)) : g === 'prend' ? lis(.10, .40, f) * (1 - (q === 'L' ? lis(.92, 1, f) : lis(.90, 1, f))) : (q === 'L' ? lis(.12, .28, f) : 1) * (1 - lis(.66, .84, f)); if (w < .02) continue;
         const a = V(1, 0, 0).applyQuaternion(v.o.quaternion), c = v.o.position.clone(); // les deux bouts du billet, ou une bûche dans chaque main
-        if (v.b || n.length < 2) { if (Math.abs(a.y) > .7) c.add(this.dir(s * .10, .02, 0)); else c.addScaledVector(a, (a.dot(this.dir(1, 0, 0)) * s < 0 ? -1 : 1) * .17).add(V(0, v.b ? -.05 : .02, 0)); }
+        if (v.b || n.length < 2) { if (Math.abs(a.y) > .7) c.add(this.dir(s * .10, .02, 0)); else c.addScaledVector(a, (a.dot(this.dir(1, 0, 0)) * s < 0 ? -1 : 1) * (v.l || .17)).add(V(0, v.b ? -(v.h || .05) : .02, 0)); }
         main(h, q, c, this.dir(s * .8, -.2, -.7), null, w); serre(h, q, .55, .65, .5, w); }
       if (n[0]) this.vise(n[0].o.position, .75 * lis(0, .15, f) * (1 - lis(.7, .95, f))); }
     if (g === 'range') this.vise(this.vers, .7 * lis(0, .15, f) * (1 - lis(.7, .95, f)));
