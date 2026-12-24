@@ -62,7 +62,7 @@ function tire(p, id) {
   if (d < -4) { c.e = 'recule'; return rate(p, 'Trop tôt : le souffle devant les phares. Le camion recule et repart.', 'Raté : trop tôt'); }
   if (d > 7.5) return rate(p, 'Trop tard : le camion est passé.', 'Raté : trop tard');
   c.e = 'couche'; c.v = 0; V.demi = d > 3.5 ? 1 : 0; V.ph = 'pillage'; V.tp = 0; p.cvT.feu = PAS_FEU;
-  CAISSES.forEach(([dx, gros, cote], i) => G.o.push({ id:600 + i, k:'c', gros, e:'camion', x:c.x + dx, z:ROUTE + (cote ? 2.4 : -2.3), r:.3 + i * .7, p:null }));
+  CAISSES.forEach(([dx, gros, cote], i) => G.o.push({ id:600 + i, k:'c', gros, e:'camion', x:c.x + dx, z:ROUTE + (cote ? 1.25 : -2.3), r:.3 + i * .7, p:null }));
   V.total = CAISSES.length; if (V.demi) { for (const q of G.o.slice(0, 2)) { q.e = 'feu'; V.brule++; } }
   p.dit('Baptiste', V.demi ? 'Seul l’arrière a sauté : la moitié du chargement brûle déjà. Le chauffeur s’enfuit. Vite !' : 'Le camion est couché dans le fossé. Le chauffeur s’enfuit dans les bois : il va donner l’alerte. Vite, aux caisses !', 2.2);
   p.dit('Marcel', 'Tout au point de repli, derrière les arbres. Petite caisse seul, grosse caisse à deux.', 5.5);

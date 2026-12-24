@@ -44,6 +44,7 @@ export class Jours {
     else if (o.k === 'p') g = groupe(forme(S, new THREE.SphereGeometry(.13, 10, 7).scale(1.35, .62, 1), 'patate', { t:.8 }));
     else if (o.k === 'f') { g = new THREE.Group(); for (let i = 0; i < 4; i++) { const f = this.fg ? new THREE.Mesh(this.fg.geometry, this.fg.material) : forme(S, new THREE.ConeGeometry(.12, .85, 4, 1, true), 'fougere'); f.rotation.set(0, i * 1.6, Math.PI / 2 + (i - 1.5) * .12); f.scale.setScalar(.9); f.position.x = -.25; g.add(f); } const l = forme(S, new THREE.TorusGeometry(.07, .015, 4, 8).rotateY(Math.PI / 2), 'linge'); l.position.x = .18; g.add(l); }
     else if (o.k === 'k') g = groupe(forme(S, new THREE.BoxGeometry(.13, .008, .025), 'acier'), (m => (m.position.set(-.11, 0, 0), m))(forme(S, new THREE.BoxGeometry(.1, .022, .03), 'manche')));
+    else if (o.k === 'c' && S.caisse) g = S.caisse(o.gros);
     else if (o.k === 'c') { const w = o.gros ? .95 : .6, H = o.gros ? .48 : .34, D = o.gros ? .55 : .4; g = groupe(forme(S, new THREE.BoxGeometry(w, H, D), 'planche', { t:.3 })); for (const s of [-1, 1]) { const b = forme(S, new THREE.BoxGeometry(.05, H + .02, D + .02), 'rondin'); b.position.x = s * (w / 2 - .06); g.add(b); } g.userData.h = H; }
     if (g.parent !== this.j.S.sc) this.j.S.sc.add(g); g.traverse(m => { if (m.isMesh) { m.layers.enable(1); m.receiveShadow = true; } }); return g;
   }
@@ -61,6 +62,7 @@ export class Jours {
         else { but.copy(c.avant()).add(c.dir(0, o.k === 'c' ? .02 : o.k === 'A' ? -.10 : .06, o.k === 'c' ? .08 : .02)); ry = c.ry + (o.k === 'f' ? Math.PI / 2 : 0); }
         q.setFromEuler(new THREE.Euler(0, ry, rz, 'YXZ')); }
       else { v.visible = !['repli', 'perdu', 'tombe', 'parti'].includes(o.e) || o.e === 'repli'; if (o.e === 'lit') { const [x, z] = L.LITS[o.l].b(o.n); but.set(x, h(x, z) + .10, z); ry = L.RY_ABRI; } else if (o.e === 'table') { but.set(o.x, h(o.x, o.z) + .80, o.z); ry = .4; } else { haut = o.k === 'c' ? (v.userData.h || .3) / 2 : o.k === 's' ? 0 : o.k === 'B' && Math.hypot(o.x - L.abri(1.2, 1.95)[0], o.z - L.abri(1.2, 1.95)[1]) < .3 ? .16 : .05; but.set(o.x, h(o.x, o.z) + haut + (o.h || 0), o.z); if ('AC'.includes(o.k) && v.children[1]) v.children[1].visible = !o.h; } if (o.e === 'feu') v.visible = false; q.setFromEuler(new THREE.Euler(0, ry, 0)); }
+      if (o.k === 'c' && this.cv.on && this.cv.caisse(o, v, but, q, dt)) continue; // soufflée du camion, ou en feu
       v.position.lerp(but, mou); v.quaternion.slerp(q, mou); }
     for (const c in this.v) if (!vus.has(c)) { this.j.S.sc.remove(this.v[c]); delete this.v[c]; }
     this.h?.armes(dt, joueurs);
