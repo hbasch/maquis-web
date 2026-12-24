@@ -22,8 +22,8 @@ export function obstacles(plan) {
   const l = [seg([0, -1.25], [0, 1.05], .62), seg([0, -1.35], [0, 1.25], .55), seg([-.88, -1.4], [-.88, 1.25], .20), seg([.88, -1.4], [.88, 1.25], .20),
     seg([FEU.x, FEU.z], [FEU.x, FEU.z], .74), seg([4.8, -1.4], [4.8, -1.4], .42), seg([5.35, -1.02], [5.35, -1.02], .18), seg([5.65, -.15], [5.95, -.15], .22), seg([BILLOT.x, BILLOT.z], [BILLOT.x, BILLOT.z], .34), seg([-2.15, 1.35], [-2.15, 1.35], .36), seg([-5, -1.5], [-5, -1.5], .34),
     seg([-3.75, -1.6], [-3.4, -1.55], .30), seg([-3.0, -2.0], [-3.0, -2.0], .36), seg([-5.72, -.35], [-5.72, -1.75], .36), seg([SCIE.x - .8, SCIE.z], [SCIE.x + .8, SCIE.z], .34),
-    ...[seg(abri(-2.9, 3), abri(2.9, 3), .15), seg(abri(-2.9, .1), abri(-2.9, 3), .15), seg(abri(2.9, .1), abri(2.9, 3), .15), seg(abri(-2.8, -.12), abri(-1.15, -.12), .34)].map(o => ({ ...o, haut:1 })), seg(abri(-.95, 0), abri(-.95, 0), .12), seg(abri(1.0, 0), abri(1.0, 0), .12), seg(abri(1.45, -.25), abri(2.6, -.25), .30),
-    seg(abri(-2, 1.5), abri(-2, 2.8), .42), seg(abri(1.2, 1.8), abri(1.2, 2.8), .42), seg([.6, -3.05], [6.3, -3.0], .55)];
+    ...[seg(abri(-2.9, 3), abri(2.9, 3), .15), seg(abri(-2.9, .1), abri(-2.9, 3), .15), seg(abri(2.9, .1), abri(2.9, 3), .15), seg(abri(-2.8, -.12), abri(-1.15, -.12), .34)].map(o => ({ ...o, haut:1 })), seg(abri(-.95, 0), abri(-.95, 0), .12), seg(abri(1.0, 0), abri(1.0, 0), .12), seg(abri(1.45, -.25), abri(2.6, -.25), .24),
+    seg(abri(-2, 1.5), abri(-2, 2.8), .36), seg(abri(1.2, 1.8), abri(1.2, 2.8), .34), seg([.6, -3.05], [6.3, -3.0], .55)];
   for (const [k, L] of Object.entries(plan.inst)) { const r = { heros:.27, grand:.24, loin:.24, fond:.24, hetre:.17, jeune:.12 }[k.replace(/\d$/, '')]; if (r) for (const i of L) if (Math.hypot(i[0], i[2]) < 26) l.push({ ...seg([i[0], i[2]], [i[0], i[2]], r * i[4]), haut:1 }); if (k.startsWith('bloc')) for (const i of L) if (i[4] > .24 && Math.hypot(i[0], i[2]) < 20) l.push(seg([i[0], i[2]], [i[0], i[2]], i[4] * .9)); }
   return l;
 }
@@ -32,9 +32,11 @@ export function pousse(l, x, z, r = .26) { for (let k = 0; k < 2; k++) for (cons
 export const libre = (l, x, z, r) => l.every(o => { const [dx, dz] = pres(o, x, z); return Math.hypot(dx, dz) > o.r + r; });
 /** Carte des chemins : distance au but, case par case ; chacun descend la pente en contournant les obstacles. */
 const M = 88, PAS = .25, O = -11, ic = v => Math.max(0, Math.min(M - 1, Math.round((v - O) / PAS)));
+/** Ce que coûte chaque case : 1 libre, 30 dans un obstacle. On ne regarde que les cases autour de chacun. */
+function durete(l) { const g = new Uint8Array(M * M).fill(1); for (const o of l) { const m = o.r + .24, i0 = ic(Math.min(o.ax, o.bx) - m), i1 = ic(Math.max(o.ax, o.bx) + m), j0 = ic(Math.min(o.az, o.bz) - m), j1 = ic(Math.max(o.az, o.bz) + m); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const [dx, dz] = pres(o, O + i * PAS, O + j * PAS); if (dx * dx + dz * dz <= m * m) g[j * M + i] = 30; } } return g; }
 export function chemin(l, but) {
-  l.dur ||= Uint8Array.from({ length:M * M }, (_, i) => libre(l, O + (i % M) * PAS, O + (i / M | 0) * PAS, .24) ? 1 : 30);
-  const D = new Float32Array(M * M).fill(1e9), b = ic(but[1]) * M + ic(but[0]); D[b] = 0; let f = [b]; while (f.length) { const n = new Set(); for (const i of f) for (let dx = -1; dx < 2; dx++) for (let dz = -1; dz < 2; dz++) { const x = i % M + dx, z = (i / M | 0) + dz; if (x < 0 || z < 0 || x >= M || z >= M) continue; const j = z * M + x, c = D[i] + Math.hypot(dx, dz) * l.dur[j]; if (c < D[j] - 1e-3) { D[j] = c; n.add(j); } } f = [...n]; }
+  const dur = l.dur ||= durete(l), N = M * M, D = new Float32Array(N).fill(1e9), file = new Int32Array(N), dedans = new Uint8Array(N), b = ic(but[1]) * M + ic(but[0]); let a = 0, n = 1; D[b] = 0; file[0] = b; dedans[b] = 1;
+  while (n) { const i = file[a], x0 = i % M, z0 = i / M | 0, d = D[i]; a = (a + 1) % N; n--; dedans[i] = 0; for (let dz = -1; dz < 2; dz++) for (let dx = -1; dx < 2; dx++) { const x = x0 + dx, z = z0 + dz; if (x < 0 || z < 0 || x >= M || z >= M) continue; const j = z * M + x, c = d + (dx && dz ? Math.SQRT2 : 1) * dur[j]; if (c < D[j] - 1e-3) { D[j] = c; if (!dedans[j]) { dedans[j] = 1; file[(a + n++) % N] = j; } } } }
   return (x, z) => { const X = ic(x), Z = ic(z); let m = 1e9, r = [x, z]; for (let dx = -2; dx < 3; dx++) for (let dz = -2; dz < 3; dz++) { const a = X + dx, c = Z + dz; if (a < 0 || c < 0 || a >= M || c >= M) continue; const v = D[c * M + a]; if (v < m) { m = v; r = [O + a * PAS, O + c * PAS]; } } return r; };
 }
 // ---------- journées 2 et 3 : la ferme, la source, la fougère, les lits
@@ -47,3 +49,10 @@ export const CAISSES = [[4.55, 1.25], [5.15, .55], [3.95, 1.75]];
 export const COUTEAU = [8.15, 4.35];
 export const BILLETS3 = [[2.75, 2.55], [3.15, 2.95]];
 export const PLACES = { matin:[[2.25, .85], [3.25, 1.0]] }; // où chacun se réveille
+// ---------- la récolte de l'arrivée : le sapin mort au bord de la clairière, la litière au fond de l'abri, le tas de bois derrière le feu
+const FX = .28, FZ = .96; // par où tombe l'arbre : en s'éloignant du camp et de celui qui frappe
+export const SAPIN = { x:3.3, z:8.4, f:[FX, FZ], a:Math.atan2(FX, FZ), ry:Math.atan2(-FZ, FX), haut:8.1, entaille:.74, r:.125, pied:[3.3 - FX * 1.0, 8.4 - FZ * 1.0], bille:[3.3 + FX * 1.32, 8.4 + FZ * 1.32], tete:[2.55, 7.6] };
+export const auSol = d => [SAPIN.x + FX * d, SAPIN.z + FZ * d]; // un point de l'arbre couché, à d mètres de la souche
+export const CASSEES = [[2.7, .75], [3.5, -.7], [4.3, .8], [5.1, -.75], [5.9, .6], [6.6, -.55]].map(([d, l]) => { const [x, z] = auSol(d); return [x + FZ * l, z - FX * l]; }); // ce qui casse en tombant
+export const LITIERE = { p:abri(-.4, .75), x0:-2.55, x1:2.45, y0:1.35, y1:2.75 };
+export const TAS = [3.1, -2.12];
