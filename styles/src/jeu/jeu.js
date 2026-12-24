@@ -85,7 +85,7 @@ export class Jeu {
   // ---------- ce qu'on peut faire ici
   cibles() {
     const G = this.G, c = this.c, id = this.net.self.id, l = [], main = G.o.filter(o => o.p === id), b = main.find(o => o.k === 'b'), d = main.filter(o => o.k === 'd').length, add = (p, r, verbe, fn) => { const q = Math.hypot(p[0] - c.x, p[1] - c.z); if (q < r) { const a = Math.atan2(p[0] - c.x, p[1] - c.z) - this.cy; l.push([q - .8 * Math.cos(a), verbe, fn]); } };
-    if (G.ph === 'soir') { if (!G.choix && this.tph > 10.5 && Hi.voteOuvert(G)) { const Q = G.j > 1 && VOTES[G.j]; add(L.FEU.buche, 1.5, Q ? Q.a[1] : 'Remettre du bois : garder le feu', () => this.envoie({ a:'vote', v:Q ? Q.a[0] : 'feu' })); add(L.FEU.seau, 1.5, Q ? Q.b[1] : 'Verser le seau : éteindre le feu', () => this.envoie({ a:'vote', v:Q ? Q.b[0] : 'eau' })); } return l; }
+    if (G.ph === 'soir') { if (G.h) this.v2.cibles(add, main); if (!G.choix && this.tph > 10.5 && Hi.voteOuvert(G)) { const Q = G.j > 1 && VOTES[G.j]; add(L.FEU.buche, 1.5, Q ? Q.a[1] : 'Remettre du bois : garder le feu', () => this.envoie({ a:'vote', v:Q ? Q.a[0] : 'feu' })); add(L.FEU.seau, 1.5, Q ? Q.b[1] : 'Verser le seau : éteindre le feu', () => this.envoie({ a:'vote', v:Q ? Q.b[0] : 'eau' })); } return l; }
     if (G.j > 1 || G.h) { this.v2.cibles(add, main); if (G.ph === 'convoi') return l; }
     if (G.ph !== 'travail' && G.ph !== 'pluie') return l;
     if (!main.length && G.coupes < L.COUPES) for (const e of ['g', 'd']) if (!G[e] || G[e] === 'Paulo') add([L.coupeX(G.coupes), L.SCIE.z + (e === 'g' ? -1 : 1) * L.SCIE.recul], e === 'd' && !this.autre() ? .01 : 1.15, 'Prendre la scie', () => { this.bout = e; this.envoie({ a:'scie', b:e }); this.entre('scie'); });

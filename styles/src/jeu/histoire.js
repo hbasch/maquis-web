@@ -13,8 +13,9 @@ export const CACHE = L.abri(-.6, 1.0); // sous la toile de l'abri : là où l'on
 export const POSTE = [-1.9, 8.6], SORTIE = [2.5, -13.5], PAPIERS = [.10, -.10]; // tenir le sentier ; par où l'on part ; les papiers sont sur la table
 export const ARRIVEE_ALL = [-4.6, 22]; // d'où montent les soldats (le bas du sentier)
 export const CAMARADES = ['Baptiste', 'Paulo', 'Gaspard'];
+export const NOEUDS = 2; // sans couteau, les suspentes de chaque parachute se défont à la main, en deux fois, avant de rouler la soie
 export const LETTRE = { l:'K', m:'-.-', dit:'trait, point, trait' }; // la lettre de code de la nuit, à la lampe
-const LEBEL = [.55, -.35]; // le fusil posé sur la table
+export const LEBEL = [.55, -.35]; // le fusil posé sur la table
 const AV = { dessus:27, fin:44 };
 
 const pres = (P, q, r) => P && Math.hypot(P[0] - q[0], P[1] - q[1]) < r;
@@ -124,7 +125,7 @@ function marcelPorte(p, dt) {
 
 // ---------- 6. le parachutage
 function para(p) {
-  const G = p.G, H = G.h; G.ph = 'para'; H.mo = 'para'; H.t = 0; H.etape = 'attente'; H.feux = [0, 0, 0, 0]; H.remplis = 0; H.code = ''; H.lampe = 0; H.faux = 0; G.o = G.o.filter(o => o.k === 'g'); marque(p, 'para'); p.sale();
+  const G = p.G, H = G.h; G.ph = 'para'; H.mo = 'para'; H.t = 0; H.etape = 'attente'; H.feux = [0, 0, 0, 0]; H.remplis = 0; H.code = ''; H.lampe = 0; H.faux = 0; G.o = G.o.filter(o => o.k === 'g' && o.e === 'monte'); marque(p, 'para'); p.sale();
   p.dit('Marcel', 'La nuit. On attend. Écoutez.', 3);
   p.dit('Baptiste', `Au moteur, les feux, et la lettre à la lampe : ${LETTRE.l}, ${LETTRE.dit}. Clic gauche tenu pour un trait, bref pour un point.`, 7);
 }
@@ -233,13 +234,13 @@ export function act(p, m, id, main, P) {
   if (m.a === 'tas' && H.etape === 'feux' && !main.length && pres(P, CLAIRIERE.tas, 2.2) && H.tas > 0) { H.tas--; G.o.push({ id:800 + H.tas, k:'g', e:'main', p:id }); p.sale(); }
   if (m.a === 'monte') { const q = main.find(q => q.k === 'g'), i = m.i; if (!q || G.o.some(r => r.k === 'g' && r.e === 'monte' && r.i === i) || !pres(P, CLAIRIERE.feux[i], 2)) return; Object.assign(q, { e:'monte', p:null, i, x:CLAIRIERE.feux[i][0], z:CLAIRIERE.feux[i][1] }); p.ev('bois', { x:q.x, z:q.z }); p.sale(); }
   if (m.a === 'allume' && G.ph === 'para' && H.etape !== 'attente' && pres(P, CLAIRIERE.feux[m.i], 2)) { H.feux[m.i] = H.etape === 'largage' ? 0 : 1; p.ev(H.feux[m.i] ? 'allume' : 'vapeur', { x:CLAIRIERE.feux[m.i][0], z:CLAIRIERE.feux[m.i][1], i:m.i }); p.sale(); }
-  if (m.a === 'soie' && G.ph === 'para') { const s = H.soie[m.i]; if (s && !s.roule && pres(P, [s.x, s.z], 2)) { s.roule = 1; p.sale(); } }
+  if (m.a === 'soie' && G.ph === 'para') { const s = H.soie[m.i]; if (s && !s.roule && pres(P, [s.x, s.z], 2)) { if (!H.cu[id]?.m.includes('couteau') && (s.n || 0) < NOEUDS) s.n = (s.n || 0) + 1; else s.roule = 1; p.sale(); } }
   if (m.a === 'signal' && G.ph === 'para' && H.etape === 'moteur' && H.lampe !== 1 && (m.s === '-' || m.s === '.')) { H.code += m.s; p.ev('signal', { s:m.s, x:P?.[0], z:P?.[1], qui:id });
     if (H.code.length >= LETTRE.m.length) { if (H.code === LETTRE.m) { H.lampe = 1; p.dit('Baptiste', `${LETTRE.l}. Il a vu : il bat des ailes.`, .4); } else { if (!H.faux) { H.faux = 1; repere(p, 'Une mauvaise lettre à la lampe : l’avion a fait un tour de plus'); } p.dit('Marcel', `Ce n’est pas la lettre ! Il tourne… Recommence : ${LETTRE.dit}.`, .3); } H.code = ''; }
     p.sale(); return; }
   if (m.a === 'remplit' && G.ph === 'para' && H.sten >= 3 && (H.remplis || 0) < 3 && pres(P, CACHE, 2.6)) { H.remplis = (H.remplis || 0) + 1; p.ev('culasse', { x:P[0], z:P[1] }); if (H.remplis === 1 && p.joueurs().length === 1) { H.remplis++; p.dit('Marcel', 'J’en remplis un aussi. Trente-deux cartouches, une à une.', .2); } p.sale(); }
   if (m.a === 'chargeur' && main.some(q => q.k === 'S') && H.sten === 1) { H.sten = 2; p.ev('culasse', { x:P[0], z:P[1] }); p.sale(); }
-  if (m.a === 'arme' && main.some(q => q.k === 'S') && H.sten === 2) { H.sten = 3; p.ev('culasse', { x:P[0], z:P[1] }); p.dit('Baptiste', 'Elle est armée. Le cran de sûreté : la culasse dans l’encoche. Ça tire par rafales, garde le doigt court.', .1); p.dit('Baptiste', 'On n’a le temps de remplir que deux chargeurs chacun. Puis on éteint tout, et on roule la soie.', 4.5); p.sale(); }
+  if (m.a === 'arme' && main.some(q => q.k === 'S') && H.sten === 2) { H.sten = 3; Object.assign(main.find(q => q.k === 'S'), { e:'dos', p:null, de:id }); p.ev('culasse', { x:P[0], z:P[1] }); p.dit('Baptiste', 'Elle est armée. Le cran de sûreté : la culasse dans l’encoche. Ça tire par rafales, garde le doigt court.', .1); p.dit('Baptiste', 'On n’a le temps de remplir que deux chargeurs chacun. Puis on éteint tout, et on roule la soie.', 4.5); p.sale(); }
   // la fin
   if (G.ph === 'fin7') {
     if (m.a === 'poste') { H.postes[id] = H.postes[id] === 'sentier' ? 'camp' : 'sentier'; p.sale(); }

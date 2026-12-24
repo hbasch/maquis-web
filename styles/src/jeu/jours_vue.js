@@ -12,6 +12,9 @@ const $ = i => document.getElementById(i), V = (x = 0, y = 0, z = 0) => new THRE
 const FERME = ['Une heure de marche par le bois, jusqu’à la ferme d’Henry.', 'Sa femme, sur le pas de la porte : « Henry n’est pas là. Il est descendu au village ce matin. »', '« Les gendarmes sont passés hier. Ils demandaient où sont les garçons qui ne sont pas partis en Allemagne. »', '« Le pain, je vous le donne. La paille, non : ils ont compté les bottes dans la grange. »', 'Une heure pour remonter, le pain sous le bras.'];
 
 const groupe = (...l) => { const g = new THREE.Group(); g.add(...l); return g; };
+const COU = 3; // le cou, dans l'ordre des os de hommes.json
+/** L'arme en bandoulière : en travers du dos, le canon vers l'épaule gauche. */
+function bandouliere(v, c) { const x = c.dir(.62, .78, -.04).normalize(), z = c.dir(0, .06, -1), y = V().crossVectors(z, x).normalize(); v.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, V().crossVectors(x, y))); v.position.copy(c.h.os[COU].getWorldPosition(V())).add(c.dir(.02, -.27, -.17)); }
 
 export class Jours {
   constructor(j) { this.j = j; window.maquisMoment = () => this.moment(); this.v = {}; this.lits = []; this.assis = {}; for (const [n, c] of Object.entries(j.C)) this.assis[n] = [c.x, c.z, c.ry, c.geste]; this.decor(); this.cv = new Convoi(j, this); this.h = new Histoire(j, this); }
@@ -49,6 +52,7 @@ export class Jours {
     const G = this.G, vus = new Set(), h = this.j.haut, k = 1 - Math.exp(-dt * 10); this.deco.visible = G.ph !== 'convoi' && G.ph !== 'cuisine' && G.j > 1; if (this.marmite) this.marmite.visible = this.deco.visible;
     for (const o of G.o) { if (o.k === 'b' || o.k === 'd') continue; const cle = o.id + (o.gros ? 'g' : ''); vus.add(cle); let v = this.v[cle]; if (!v) { v = this.v[cle] = this.objet(o); v.position.set(o.x ?? 0, h(o.x ?? 0, o.z ?? 0), o.z ?? 0); }
       const but = V(), q = new THREE.Quaternion(); let ry = o.r || 0, haut = 0, mou = k;
+      if (o.e === 'dos') { const c = joueurs.find(j => j[0] === o.de)?.[1]; v.visible = !!c; if (c) bandouliere(v, c); continue; }
       if (o.e === 'main' || o.e === 'attend' && this.G.ph !== 'convoi' || o.e === 'deux') { const j = joueurs.find(j => j[0] === o.p), c = j?.[1]; if (!c) { v.visible = false; continue; } v.visible = true;
         if (v.userData.arme && this.j.S.tenir && o.e === 'main') { const moi = o.p === this.j.net.self.id; this.j.S.tenir(v, c, moi && this.j.droit, dt, moi ? this.j.cp - .12 : 0); continue; }
         if (o.k === 's') { const m = c.h.os[15].getWorldPosition(V()); but.copy(m).add(V(0, -.26, 0)); ry = c.ry; } // le seau pend à la main droite
