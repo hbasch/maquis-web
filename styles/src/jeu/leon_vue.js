@@ -46,7 +46,7 @@ export class LeonVue {
   regards(dt) {
     const j = this.j, G = j.G, n = this.n, H = G.h, on = G.ph === 'para' && H.etape === 'largage' && n < 4, l = on ? G.o.filter(o => o.e === 'tombe') : [], p = this.mire ||= V(), but = this.but_ ||= V(); if (!on && !this.rg) return; this.rg = on;
     if (n >= 2) but.set(Le.TOMBE[0], j.haut(...Le.TOMBE) + .7, Le.TOMBE[1]); else if (l.length) but.copy(this.chute(l[l.length - 1])); p.lerp(but, 1 - Math.exp(-dt * 6)); const k = on && (n >= 2 || l.length) ? .85 : 0;
-    for (const q of ['Marcel', 'Susz', 'Leon', 'Robert', 'Inconnu']) { const c = j.C[q]; if (c.h.joueur || q === 'Inconnu' && n >= 2) { c.guette = null; continue; } const g = c.guette ||= { p, k:0 }; g.p = p; g.k += (k - g.k) * Math.min(1, dt * 3); if (!on) c.guette = null; }
+    for (const q of ['Marcel', 'Susz', 'Leon', 'Robert', 'Inconnu']) { const c = j.C[q]; if (c.guette?.bois) continue; /* il écoute la forêt (foret_vue.js) */ if (c.h.joueur || q === 'Inconnu' && n >= 2) { c.guette = null; continue; } const g = c.guette ||= { p, k:0 }; g.p = p; g.k += (k - g.k) * Math.min(1, dt * 3); if (!on) c.guette = null; }
   }
   /** Où est un container qui tombe : sous sa voile ; ou, si elle ne s'est pas ouverte, comme une pierre. */
   chute(o) { const j = this.j, t = Math.max(0, o.tt), y = j.haut(o.x, o.z); return o.to ? V(o.x - t * 1.1, y + .15 + t * 15, o.z + t * 5.2) : V(o.x - t * (o.id === 901 ? .35 : 1.05), y + 1.4 + t * 4.6, o.z + t * 2.6); } // les deux voiles ne descendent pas l'une derrière l'autre
