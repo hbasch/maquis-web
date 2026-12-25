@@ -87,7 +87,7 @@ function depart() {
   f.trace(m(8, 27, 1.15), 'encre', 1.2).trace(m(15.6, 26, .72) + m(18.4, 26.7, .72) + m(16.8, 23.9, .62), 'encre', .7).trace(trait([[23, 21.6], [17.6, 21.2], [13.2, 23.2], [12.6, 26.8], [14.2, 30]], { amp:.08 }) + trait([[23, 22.8], [18, 22.3], [14.4, 23.9], [13.8, 26.7], [15.4, 30]], { amp:.08 }), 'encre', .9);
   f.trace(fleche([[7.4, 24.2], [6.6, 20.6], [8.2, 18.4], [7.4, 15.8], [10.6, 13], [9.2, 9.6], [12.6, 8], [12.9, 5.6]], { amp:.16, t:.9 }), 'rouge', 1.5, ' stroke-dasharray="8 5"').trace(trait([[0, 12.7], [3, 12.9], [6, 11.9], [9.6, 12.3], [14, 11.2], [18, 11], [23, 9.6]], { amp:.14 }), 'bleu', 1);
   f.trace(trait([[11.1, 4.7], [12.9, 2.5], [14.7, 4.7]]) + trait([[12.9, 2.5], [12.9, 4.6]], { amp:.03 }) + flamme(16, 4.4, .8), 'encre', 1.2);
-  f.mot(8.6, 28.7, 'la maison').mot(17.9, 28.3, 'le village', { s:.92 }).mot(4.6, 25.2, 'le jardin', { a:'end', s:.92 }).mot(18.6, 20.4, 'les gendarmes', { c:'r' }).mot(1, 10.4, 'passer le ruisseau', { a:'start', s:.92 }).mot(12.8, 1.7, 'Baptiste', { s:1.15 });
+  f.mot(8.6, 28.7, 'la maison').mot(17.9, 28.3, 'le village', { s:.92 }).mot(4.6, 25.2, 'le jardin', { a:'end', s:.92 }).mot(18.6, 20.4, 'les gendarmes', { c:'r' }).mot(1, 10.6, 'le ruisseau', { a:'start', s:.92 }).mot(12.8, 1.7, 'Baptiste', { s:1.15 });
   return f;
 }
 
