@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { main, serre } from './corps.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), lis = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const VERS = [.865, .50], LOIN = .80, PRES = .315, COTE = .075; // d'où il vient, vu d'elle ; à quelle distance il s'arrête, puis la serre ; un peu de côté, pour que les têtes passent l'une à côté de l'autre
+const SOUS = .078; // sa tête à elle, sous la sienne : le menton arrive juste au-dessus de l'épaule
 export const DUREE = 6.2; // secondes ; les instants ci-dessous aussi
 const q1 = Q(), q2 = Q(), q3 = Q();
 /** Penche un os autour d'un axe du monde. */
@@ -23,7 +24,7 @@ export class Adieu {
     const t = this.t = j.c.f * DUREE; if (!this.f) { this.f = 1; j.filme(DUREE * (j.trait?.duree || 1) - .15, k => this.plan(k), true); } u.serre = 1;
     const w = lis(1.15, 1.95, t) * (1 - lis(4.05, 4.85, t)); [j.ou[0], j.ou[1]] = this.place(LOIN + (PRES - LOIN) * w, COTE * lis(1.15, 1.6, t) * (1 - lis(4.6, 5.2, t))); j.ou[2] = Math.atan2(this.u.x, this.u.z);
     this.w = lis(1.35, 2.05, t) * (1 - lis(4.05, 4.60, t)); /* ses bras à lui, et son dos qui se penche */ this.b = lis(1.30, 2.05, t) * (1 - lis(5.55, 5.95, t)); /* ses bras à elle : ils ne le quittent qu'à la fin */ this.k = lis(1.20, 1.80, t) * (1 - lis(4.45, 5.0, t)); // son visage à elle, contre l'épaule : elle ne le tourne vers lui qu'une fois reculée
-    if (u.h) { this.sol ??= u.h.g.position.y; u.h.g.position.y = this.sol + .055 * lis(1.25, 1.85, t) * (1 - lis(4.55, 5.05, t)); } // elle est plus petite : elle se hausse sur la pointe des pieds
+    if (!u.h) return; const Y = h => h.os[4].getWorldPosition(V()).y; if (this.ha == null && t > .9) this.ha = Math.max(-.06, Math.min(.09, Y(j.c.h) - Y(u.h) - SOUS)); this.sol ??= u.h.g.position.y; u.h.g.position.y = this.sol + (this.ha || 0) * lis(1.25, 1.85, t) * (1 - lis(4.55, 5.05, t)); // la petite se hausse sur la pointe des pieds, la grande plie un peu les genoux
   }
   /** Elle, une fois son corps en place : une main sur la nuque de son fils, l'autre dans son dos ; en se quittant, celle-ci fait le tour de son bras et vient sur sa joue. */
   elle() {
