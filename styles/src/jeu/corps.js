@@ -61,7 +61,7 @@ export class Corps {
     if (g === 'scie' || g === 'fend') { cale(g === 'scie' ? 'scier' : 'fendre', f, .35); return; }
     if (g === 'abat') { cale('fendre', f < .5 ? f * .55 : f < .64 ? .275 + (f - .5) / .14 * .345 : f, .35); return; }
     if (g === 'leve') { cale('lever', f / .42, .3); return; }
-    if (g === 'table') { if (this.auCoin()) { const n = h.parle && a.parler_assis ? 'parler_assis' : 'ecouter_assis'; if (h.act !== a[n]) h.joue(n, .5); } return; } // au feu, le soir, on ne parle avec les mains que quand on parle
+    if (g === 'table' || g === 'assis') { if (this.auCoin()) { const n = h.parle && a.parler_assis ? 'parler_assis' : 'ecouter_assis'; if (a[n] && h.act !== a[n]) h.joue(n, .5); } return; } // au feu, le soir, on ne parle avec les mains que quand on parle
     if (g === 'pelle') { const u = f * 2 % 1; cale('baisser', .5 * lis(0, .07, f) * (1 - lis(.93, 1, f)) * (.24 + .20 * lis(.08, .32, u) * (1 - lis(.50, .72, u)))); return; }
     if (TRAIT[g]) { // le clip « baisser » : debout, au plus bas au milieu, debout
       const p = TRAIT[g].p * (g === 'prend' && this.peu || 1); cale('baisser', g === 'deroule' ? .5 * p * lis(0, .22, f) * (1 - lis(.28, .50, f)) + .10 * lis(.62, .90, f) * (1 - lis(.92, 1, f)) : p < 1 ? .5 * p * lis(0, .40, f) * (1 - lis(.60, 1, f)) : f < .40 ? .5 * f / .40 : Math.max(.5, f)); return; }
@@ -73,14 +73,15 @@ export class Corps {
   }
   /** Il mange sa soupe : la gamelle calée sur la cuisse, tenue de la main gauche ; la droite plonge la cuillère, la porte aux lèvres, la repose. Au bout d'une minute et demie, il a fini : la cuillère reste dedans. */
   mange(bol, t, w, dt) {
-    const h = this.h, lo = this.dir(1, 0, 0), G = [17, 21].map(i => [h.os[i].getWorldPosition(V()), h.os[i + 1].getWorldPosition(V())]).sort((a, b) => b[1].dot(lo) - a[1].dot(lo))[0], b = G[0].lerp(G[1], .66).add(this.dir(-.035, .085, 0)), faim = t < 88, u = t / (5.1 + this.rg * .35) % 1, s = faim ? lis(.32, .50, u) * (1 - lis(.60, .80, u)) : 0;
-    this.incline(4, 1, 0, 0, .20 * s * w); const d = this.dir(-.50, .82, -.10).normalize().lerp(this.dir(-.62, -.18, .76).normalize(), s).normalize(), tour = faim ? .012 * Math.sin(t * 5) * (1 - s) : 0, p = b.clone().add(this.dir(-.012 + tour, .036, .012)).lerp(this.levres().add(this.dir(0, -.004, .006)), s).add(this.dir(-.02, 0, .07).multiplyScalar(Math.sin(Math.PI * s)));
+    const h = this.h, lo = this.dir(1, 0, 0), G = [17, 21].map(i => [h.os[i].getWorldPosition(V()), h.os[i + 1].getWorldPosition(V())]).sort((a, b) => b[1].dot(lo) - a[1].dot(lo))[0], b = G[0].lerp(G[1], .66).add(this.dir(-.035, .085, 0)), faim = t < 88 && (!bol.sol || t > 2.1), u = t / (5.1 + this.rg * .35) % 1, s = faim ? lis(.32, .50, u) * (1 - lis(.60, .80, u)) : 0;
+    if (bol.sol && t < 2.2) { const p = lis(.40, 1.0, t) * (1 - lis(1.2, 1.95, t)), g = b.clone().sub(bol.sol).dot(this.dir(1, 0, 0)) > 0 ? -1 : 1; this.incline(1, 1, 0, 0, .52 * p); this.incline(2, 1, 0, 0, .40 * p); this.incline(1, 0, 0, 1, -.22 * g * p); b.lerp(bol.sol, 1 - lis(1.05, 1.95, t)); } // elle l'attendait par terre
+    this.sm = s * w; this.incline(4, 1, 0, 0, .20 * s * w); const d = this.dir(-.50, .82, -.10).normalize().lerp(this.dir(-.62, -.18, .76).normalize(), s).normalize(), tour = faim ? .012 * Math.sin(t * 5) * (1 - s) : 0, p = b.clone().add(this.dir(-.012 + tour, .036, .012)).lerp(this.levres().add(this.dir(0, -.004, .006)), s).add(this.dir(-.02, 0, .07).multiplyScalar(Math.sin(Math.PI * s)));
     const z = V(0, 1, 0).addScaledVector(d, -d.y).normalize(); bol.g.position.copy(b); bol.g.rotation.y = this.ry; bol.cu.position.copy(p); bol.cu.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(d.clone().cross(z), d, z)); bol.g.visible = bol.cu.visible = h.g.visible; this.tenus?.push(bol.g, bol.cu);
     main(h, 'L', b.clone().add(this.dir(.081, .026, -.002)), this.dir(.22, -.80, -.55), this.dir(.50, .85, 0).normalize(), w, this.dir(-.30, -.05, .95).normalize()); serre(h, 'L', .50, .55, .35, w);
     const r = this.fr = (this.fr ?? 1) + ((faim || !h.parle ? 1 : 0) - (this.fr ?? 1)) * (1 - Math.exp(-dt * 2.6)); main(h, 'R', p.clone().addScaledVector(d, .125), this.dir(-.30 - .40 * s, -.80 + .20 * s, -.50 + .25 * s), d, w * r); serre(h, 'R', 1.0, 1.05, .8, w * r);
   }
-  /** Assis sur son rondin, au feu du soir (S.veillee donne la place, et le rang : 1 = mains jointes). */
-  auCoin() { return this.geste === 'table' && !!this.auFeu && Math.hypot(this.x - this.auFeu[0], this.z - this.auFeu[1]) < .05; }
+  /** Assis sur son rondin, au feu du soir (S.veillee donne la place, et le rang : 1 = mains jointes) ; un joueur : le geste « assis », voir siege.js. */
+  auCoin() { return this.geste === 'assis' || this.geste === 'table' && !!this.auFeu && Math.hypot(this.x - this.auFeu[0], this.z - this.auFeu[1]) < .05; }
   loc(x, y, z) { return V(x, y, z).applyAxisAngle(V(0, 1, 0), this.ry).add(this.h.g.position); }
   dir(x, y, z) { return V(x, y, z).applyAxisAngle(V(0, 1, 0), this.ry); }
   /** Comme dir, mais le long de son échine : ce qu'il porte dans le dos le suit quand il se penche. */
@@ -108,7 +109,7 @@ export class Corps {
     if (w > .02) { const q = o[0].quaternion, y = 2 * Math.atan2(q.y, q.w); q.premultiply(q1.setFromAxisAngle(V(0, 1, 0), -Math.atan2(Math.sin(y), Math.cos(y)) * w)); const p = (face ? .03 : this.brasse > .3 ? -.02 : .02) - this.choc * .03; o[0].updateMatrixWorld(true); o[0].getWorldQuaternion(q2); o[1].quaternion.slerp(q2.invert().multiply(q1.setFromEuler(new THREE.Euler(p, this.ry, 0, 'YXZ'))), w * .9); for (const i of [2, 3]) o[i].quaternion.slerp(q1.setFromAxisAngle(X, p), w * .85); o[0].updateMatrixWorld(true); }
     if (g === 'saisit' || g === 'rend') { const w = lis(.03, .38, f) * (1 - lis(.52, .94, f)), m = this.ml ? .12 * Math.min(1, this.bw * 3) : 0; this.incline(1, 1, 0, 0, (.34 + m) * w); this.incline(2, 1, 0, 0, (.24 + m) * w); this.incline(4, 1, 0, 0, -.22 * w); } // penché au-dessus de la table
     if (g === 'compte') { const w = lis(.02, .13, f) * (1 - lis(.86, .99, f)); this.incline(1, 1, 0, 0, .24 * w); this.incline(2, 1, 0, 0, .18 * w); this.incline(4, 1, 0, 0, .10 * w); }
-    { const w = this.fe = (this.fe || 0) + ((this.auCoin() ? 1 : 0) - (this.fe || 0)) * (1 - Math.exp(-dt * 3)), k = [.62, 1, 1, .86][this.rg || 0] * w; if (w > .01) { this.incline(1, 1, 0, 0, .26 * k); this.incline(2, 1, 0, 0, .20 * k); this.incline(4, 1, 0, 0, -.23 * k); } } // au coin du feu, on se penche vers lui
+    { const w = this.fe = (this.fe || 0) + ((this.auCoin() ? 1 : 0) - (this.fe || 0)) * (1 - Math.exp(-dt * 3)), k = [.62, 1, 1, .86, .50][this.rg || 0] * w; if (w > .01) { this.incline(1, 1, 0, 0, .26 * k); this.incline(2, 1, 0, 0, .20 * k); this.incline(4, 1, 0, 0, -.23 * k); } } // au coin du feu, on se penche vers lui ; un joueur (rang 4), moins : on voit ce qu'il a devant lui
     if (g === 'pelle') { const u = f * 2 % 1, t = (lis(.50, .76, u) * (1 - lis(.84, 1, u)) * .62 - .10) * (this.ps || 1) * (this.pc ? -.6 : 1); this.incline(1, 0, 1, 0, t * .5); this.incline(2, 0, 1, 0, t * .5); }
     if (g === 'abat') { const t = mix(ABAT, f)[6] * R; this.incline(1, 0, 1, 0, -t * .55); this.incline(2, 0, 1, 0, -t * .45); }
     if (this.port > .05 && !g) { this.incline(1, 0, 0, 1, -.08 * this.port); this.incline(1, 1, 0, 0, (this.v > .3 ? .09 : .03) * this.port); this.incline(4, 0, 0, 1, -.10 * this.port); }

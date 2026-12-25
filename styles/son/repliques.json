@@ -1756,5 +1756,113 @@
   "Marcel",
   "Venez près du feu. J’ai de la paille et du papier journal. Au fond du soulier, ça tient chaud.",
   0.5
+ ],
+ [
+  "pa_a",
+  "Marcel",
+  "Ton chandail est passé d’un tour de garde à l’autre, toute la nuit.",
+  0.5
+ ],
+ [
+  "pa_b",
+  "Marcel",
+  "Moi, je l’éteindrais. Même sans fumée, la lueur se voit de loin.",
+  0.5
+ ],
+ [
+  "pa_c",
+  "Marcel",
+  "La charge sous la route, et le camion au fossé. Toi, tu la poses et tu tiens la manette. Moi, je guette, du rocher.",
+  0.5
+ ],
+ [
+  "pa_d",
+  "Baptiste",
+  "Avec des lits pareils, on tiendrait même sans feu. Alors, on le garde ou on l’éteint ?",
+  0.5
+ ],
+ [
+  "pa_e",
+  "Baptiste",
+  "Des moteurs dans la vallée. Ils ont entendu l’avion. Ils montent.",
+  0.5
+ ],
+ [
+  "pa_f",
+  "Baptiste",
+  "Un container sous la toile. Il en reste deux.",
+  0.5
+ ],
+ [
+  "pa_g",
+  "Baptiste",
+  "Elle est armée. Pour la sûreté, la culasse dans l’encoche. Ça part en rafale : garde le doigt léger.",
+  0.5
+ ],
+ [
+  "pa_h",
+  "Baptiste",
+  "Les voilà ! Trois containers. À deux pour chacun : ça pèse le poids de deux hommes.",
+  0.5
+ ],
+ [
+  "pa_m",
+  "Baptiste",
+  "Demain, un camion de godillots passe par la route forestière. Il n’ira pas plus loin.",
+  0.5
+ ],
+ [
+  "pa_n",
+  "Baptiste",
+  "Debout. On a trois heures de marche, et il faut y être avant le camion.",
+  0.5
+ ],
+ [
+  "pa_i",
+  "Paulo",
+  "Son parachute ne s’ouvre pas ! Écarte-toi, Léon !",
+  0.5
+ ],
+ [
+  "pa_j",
+  "Paulo",
+  "Posée. Prends l’autre poignée de la scie, on débite la bille.",
+  0.5
+ ],
+ [
+  "pa_k",
+  "Paulo",
+  "Encore une coupe, et on a nos cinq rondins.",
+  0.5
+ ],
+ [
+  "pa_l",
+  "Paulo",
+  "On a nos cinq rondins. Au billot, maintenant : il faut les fendre.",
+  0.5
+ ],
+ [
+  "pa_o",
+  "Gaspard",
+  "L’avion repassera à l’aube. S’il reste de la fumée, il la verra.",
+  0.5
+ ],
+ [
+  "pb_a",
+  "Marcel",
+  "Regardez mes semelles : du carton. Sans souliers, dans la neige, on ne tiendra pas l’hiver.",
+  0.5
+ ],
+ [
+  "pb_b",
+  "Marcel",
+  "Allez, à la soupe ! Il reste de la place près du feu.",
+  0.5
+ ],
+ [
+  "pb_d",
+  "Paulo",
+  "Ici, au moins, on n’a froid que dans le dos.",
+  0.5
  ]
 ]
