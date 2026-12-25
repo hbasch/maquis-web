@@ -185,13 +185,13 @@ export class Jours {
     return false;
   }
   /** Un noir avec des cartons ; f() se fait quand l'image est noire. */
-  noir(l, f, vue) { this.seq = { t:0, l, f, vue, fait:false, d:vue ? vue.d : .9 + l.length * 3.4 }; } // vue : autre chose que des cartons sur ce noir (jeu/pages.js)
+  noir(l, f, vue) { const a = this.seq; if (a && !a.fait) { a.fait = true; a.f?.(); } /* un noir en chasse un autre : ce qu'il devait changer derrière lui se fait quand même */ this.seq = { t:0, l, f, vue, fait:false, d:vue ? vue.d : .9 + l.length * 3.4 }; } // vue : autre chose que des cartons sur ce noir (jeu/pages.js)
   /** Le moment, pour le décor : jour (1, 2, 3…), heure (décimale, 6.5 = 6 h 30), lieu (« refuge » ou « convoi »), phase.
    *  Lu par window.maquisMoment(), et annoncé par l'évènement « maquis-moment » sur window quand il change. */
   moment() {
     const j = this.j, G = this.G, p = G.ph, V = G.cv;
     const heure = p === 'cuisine' ? 7 : p === 'retour' ? 18.5 : p === 'para' ? 23 : p === 'fin7' ? 6 : p === 'noms' ? 7 : p === 'convoi' ? (V ? V.heure / 60 + V.t / 3600 * 12 : 7.7) : p === 'matin' ? 7.5 : p === 'travail' ? 8 + 9 * (j.jk || 0) : p === 'pluie' ? 16 : p === 'soir' ? 19 : p === 'aube' ? 6.5 : 19.5;
-    return { jour:G.j, heure:Math.round(heure * 100) / 100, lieu:p === 'convoi' ? 'convoi' : p === 'cuisine' ? 'cuisine' : 'refuge', phase:p, date:G.h && ['retour', 'para', 'fin7', 'noms'].includes(p) && G.h.etape !== 'souliers' ? '1943-11-13' : '1943-02' };
+    return { jour:G.j, heure:Math.round(heure * 100) / 100, lieu:p === 'convoi' ? 'convoi' : p === 'cuisine' ? 'cuisine' : 'refuge', phase:p, date:G.h && ['retour', 'para', 'fin7', 'noms'].includes(p) && !['souliers', 'bredouille'].includes(G.h.etape) ? '1943-11-13' : '1943-02' };
   }
   annonce() {
     const m = this.moment(), d = this.mDer;

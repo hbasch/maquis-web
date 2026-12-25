@@ -116,13 +116,14 @@ export function retour(p) {
   G.c.mult = G.c.butin > 0 ? 1.12 : H.rechange ? 1.06 : 1; // les godillots, ou les souliers de rechange de la cuisine : on marche plus vite jusqu'à la fin
   const n = Math.max(0, G.c.butin); G.c.chausse = {}; G.c.tous = false;
   H.t0 = Math.random(); if (n > 0) L.CAISSES.slice(0, Math.min(3, n)).forEach(([x, z], i) => G.o.push({ id:300 + i, k:'c', e:'sol', p:null, x, z, r:.4 + i * .9 }));
-  else H.etape = 'ellipse';
-  p.dit('Baptiste', n > 0 ? `${['Aucune', 'Une', 'Deux', 'Trois', 'Quatre', 'Cinq'][Math.min(5, n)]} caisse${n > 1 ? 's' : ''} de godillots. Venez au feu, il y en a pour chacun.` : 'Pas une paire. On fera avec nos semelles de carton.', 2.5);
+  else H.etape = 'bredouille'; // rentrés les mains vides : un moment autour du feu, et la même soirée passe
+  p.dit('Baptiste', n > 0 ? `${['Aucune', 'Une', 'Deux', 'Trois', 'Quatre', 'Cinq'][Math.min(5, n)]} caisse${n > 1 ? 's' : ''} de godillots. Venez au feu, il y en a pour chacun.` : 'Pas une paire. On fera avec nos semelles de carton.', n > 0 ? 2.5 : 8);
+  if (!n) p.dit('Marcel', 'Venez près du feu. J’ai de la paille et du papier journal. Au fond du soulier, ça tient chaud.', 12.4);
   p.sale();
 }
 function retourPas(p, dt) {
   const G = p.G, H = G.h; H.t += dt;
-  if (H.etape === 'souliers' && (G.c.tous || H.t > 45)) { H.etape = 'ellipse'; H.te = 0; H.t0 = Math.random(); p.sale(); }
+  if (H.etape === 'souliers' && (G.c.tous || H.t > 45) || H.etape === 'bredouille' && H.t > 21) { H.etape = 'ellipse'; H.te = 0; H.t0 = Math.random(); p.sale(); }
   if (H.etape === 'ellipse') { H.te = (H.te || 0) + dt; if (H.te > ELLIPSE) { H.etape = 'feux'; G.o = G.o.filter(o => o.k !== 'c'); /* neuf mois ont passé */ H.tas = 3; G.feu = 1; /* le quatrième fagot est déjà parti avec Léon */
     p.dit('Baptiste', 'Quatre feux dans la clairière, en L, comme sur le croquis. Le bois est au bord du camp. On ne les allume qu’au bruit du moteur.', 1);
     p.sale(); } }
