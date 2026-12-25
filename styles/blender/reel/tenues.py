@@ -152,7 +152,11 @@ def beret(h,ymax):
     n=13; F=[(i*K+k,i*K+(k+1)%K,(i+1)*K+(k+1)%K,(i+1)*K+k) for i in range(n-1) for k in range(K)]+[tuple((n-1)*K+k for k in range(K))]; h.add('coiffe',VV,F,(1,.5,0),'head'); q=o+R_@np.array([sg*.010,.066,-.008]); h.tube('coiffe',[q,q+R_@np.array([.001,.005,0])],.0020,5,(1,.5,0),'head')
 def bretelles(h,y0):
     """Deux bandes de cuir ; la bande entière, bords compris, est reposée sur la chemise après lissage : aucun bout ne passe dessous."""
-    top=h.J[ID['neck'],1]-.01; ax=h.J[ID['spine']]; T=h.tree; Q0=[]
+    top=h.J[ID['neck'],1]-.01; ax=h.J[ID['spine']]; T=h.tree; Q0=[]; Vh,Fh,Ah,Wh=h.parts['haut'][0][:4]
+    def suit(P):   # la bande suit la chemise qu'elle touche : poids des points voisins, les mêmes sur toute la largeur, adoucis le long
+        P=np.asarray(P); d=((P[:,None]-Vh[None])**2).sum(2); i=np.argsort(d,1)[:,:6]; w=1/(np.take_along_axis(d,i,1)+1e-5); W=(Wh[i]*w[:,:,None]).sum(1)/w.sum(1)[:,None]
+        for _ in range(4): W[1:-1]=(W[:-2]+2*W[1:-1]+W[2:])/4
+        return np.repeat(W/W.sum(1,keepdims=True),4,0)
     def pose(p,d,e):   # p : un point proche ; d : vers l'extérieur
         g=T.ray_cast(Vector(p+d*.12),Vector(-d)); return np.array(g[0])+d*e if g[0] and g[3]<.2 else p
     for sg in(-1,1):
@@ -166,12 +170,12 @@ def bretelles(h,y0):
         for i in range(n):
             t=nrm(P[min(i+1,n-1)]-P[max(i-1,0)]); d=nrm(P[i]-np.array([P[i][0]*.8,min(P[i][1],top-.07),ax[2]])); d=nrm(d-t*(d@t)); w=nrm(np.cross(t,d))*.0125
             m=max((pose(P[i]+w*k,d,0)-P[i])@d for k in(-1,-.5,0,.5,1)); VV+=[P[i]+w*k+d*(m+z) for k,z in((-1,.0),(-.9,.0055),(.9,.0055),(1,.0))]
-        h.add('cuir',VV,[(i*4+j,(i+1)*4+j,(i+1)*4+j+1,i*4+j+1) for i in range(n-1) for j in range(3)],(1,.5,0)); Q0.append(VV[-4:])
+        h.add('cuir',VV,[(i*4+j,(i+1)*4+j,(i+1)*4+j+1,i*4+j+1) for i in range(n-1) for j in range(3)],(1,.5,0),suit(P)); Q0.append(VV[-4:])
     # patte de cuir en bas du dos, puis une seule bande jusqu'à la ceinture
     VV=[];Y=np.linspace(y0+.150,y0-.01,12)
     for i,y in enumerate(Y):
         l=np.interp(y,[y0+.085,y0+.115,y0+.150],[.013,.026,.022]); z=[h.surf((x,y,-.6),(0,0,1),.0) for x in(-l,0,l)]; z=min(q[2] for q in z if q is not None); VV+=[[-l,y,z],[-l*.94,y,z-.0085],[l*.94,y,z-.0085],[l,y,z]]
-    F=[(i*4+j,(i+1)*4+j,(i+1)*4+j+1,i*4+j+1) for i in range(11) for j in range(3)]; VV=np.array(VV); a=VV[F[1][1]]-VV[F[1][0]]; b=VV[F[1][2]]-VV[F[1][1]]; F=F if np.cross(a,b)[2]<0 else [f[::-1] for f in F]; h.add('cuir',VV,F,(1,.5,0))
+    F=[(i*4+j,(i+1)*4+j,(i+1)*4+j+1,i*4+j+1) for i in range(11) for j in range(3)]; VV=np.array(VV); a=VV[F[1][1]]-VV[F[1][0]]; b=VV[F[1][2]]-VV[F[1][1]]; F=F if np.cross(a,b)[2]<0 else [f[::-1] for f in F]; h.add('cuir',VV,F,(1,.5,0),suit(VV.reshape(-1,4,3).mean(1)))
 def echarpe(h,T,Tv):
     """Écharpe claire enroulée deux fois et rentrée dans la veste (photo v06)."""
     n=h.J[ID['neck']]; c0=np.array([0,n[1]+.002,n[2]+.004]); K=48
@@ -197,7 +201,7 @@ def habiller(h,coiffe):
     for m in('haut','bas','cheveux','cuir','metal','foulard','chaussette','peau'): h.parts.pop(m,None)
     h.uvf={'visage':h.uvf['visage']}
     def pose(mt,p,z=None,M=None): z=np.zeros(len(p.V)) if z is None else z; h.add(mt,p.V,p.F,np.c_[np.ones(len(p.V)),np.full(len(p.V),(h.sd*.37)%1),z],p.W,M); h.uvf.setdefault(mt,[]).extend(p.UV)
-    P=pantalon(h,c,T); U,cache=haut(h,c,T)
+    P=pantalon(h,c,T); U,cache=haut(h,c,T); U=plis.tombe(U,c['haut'][0],'haut'); U.V=colle(T,U.V,(U.z<.5)*1.,.0075,True)   # aucun pli ne rentre dans la peau
     if c.get('manches'): U=manche_roulee(h,U,c['manches'])
     U.V=colle(T,U.V,ss(h.J[ID['neck'],1]-.10,h.J[ID['neck'],1]-.05,U.V[:,1])*(np.abs(U.V[:,0])<.12),.0075,True)   # le col ne touche pas la peau
     yt=P.V[:,1].max(); y=U.V[:,1]; cw=U.W[:,[ID[k] for k in('hips','spine','chest','legL','legR')]].sum(1)>.6
@@ -208,7 +212,7 @@ def habiller(h,coiffe):
         if c.get('pull'):   # côtes serrées à la taille, un peu de tissu qui retombe au-dessus
             b=y[cw].min(); U.V=colle(T,U.V,cw*ss(b+.050,b+.030,y)*.8,.016); s=cw*np.exp(-((y-b-.085)/.03)**2); U.V+=U.normales()*s[:,None]*.010
     if c.get('pull'): b=y[cw].min(); U.z=np.where((cw&(U.V[:,1]<b+.055)),.5,0)
-    pose('bas',P); pose('haut',U,U.z)
+    pose('bas',P); pose('haut',U,U.z); h.id0=U.id0
     # peau visible : ce que les habits ne cachent pas
     cache=cache.copy(); yy=X[:,1]; av=H.w_('forL','forR','handL','handR','fingL','fingR','tipL','tipR','pouL','pouR','pobL','pobR')>.5
     if c.get('manches'):
