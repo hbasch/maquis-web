@@ -11,7 +11,7 @@ const COURSE = .085, TIRE = .095, BAGUETTE = .80; // la culasse du Lebel recule,
 export function manie(v, c, dt, bruit) {
   const u = v.userData, m = c.man, M = m && MANIE[m.g], r = { R:null, L:null, pret:0, debout:0 }; let f = 0;
   if (m?.g === 'ecouvillon' && c.v > .4 && m.f < .82) m.f = .82; // il s'en va : la baguette sort, l'arme remonte
-  if (M) { const f0 = m.f; f = m.f = Math.min(1, m.f + dt / M.d); for (const [t, n] of M.s) if (f0 < t && f >= t) bruit?.(n); r.pret = lis(0, .30 / M.d, f) * (1 - lis(1 - .32 / M.d, 1, f)); if (f >= 1) c.man = null; }
+  if (M) { m.vu = 1; const f0 = m.f; f = m.f = Math.min(1, m.f + dt / M.d); for (const [t, n] of M.s) if (f0 < t && f >= t) bruit?.(n); r.pret = lis(0, .30 / M.d, f) * (1 - lis(1 - .32 / M.d, 1, f)); if (f >= 1) c.man = null; }
   const est = g => !!M && m.g === g;
   if (u.culasse) { // le levier se lève, la culasse recule ; puis l'inverse
     let a = u.ouvert ? 1 : 0, s = a, w = 0;
