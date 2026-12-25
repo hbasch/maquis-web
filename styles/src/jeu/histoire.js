@@ -23,6 +23,7 @@ const PRENDS = { Baptiste:'Je prends les armes et je passe devant. Suivez le rui
 export const POIGNEE = 8; // cartouches poussées à chaque geste, quand on garnit un chargeur de Sten
 export const NOEUDS = 2; // sans couteau, les suspentes de chaque parachute se défont à la main, en deux fois, avant de rouler la soie
 export const LETTRE = { l:'K', m:'-.-', dit:'trait, point, trait' }; // la lettre de code de la nuit, à la lampe
+const AILES = 5.6, DEMI_TOUR = 4.2; // l'avion : le temps de passer en battant des ailes ; puis, les feux allumés, de revenir au-dessus
 export const { LEBEL, BORD } = Arr, PAIN = [0, .41], BALLES = [-.12, 1.43]; // le fusil posé en travers du bout de la table, et d'où on l'atteint ; la miche, plus loin ; la boîte de cartouches, au bord
 export const AV = { annonce:0, dessus:17, fin:29 }; // l'avion du jour : on l'entend aussitôt, il est au-dessus à 17 s, il est loin à 29 s
 const ELLIPSE = 30.3; // le temps que le carnet tourne ses pages, de février à novembre (jeu/pages.js)
@@ -143,8 +144,10 @@ function paraPas(p, dt) {
   if (H.etape === 'moteur') { H.tm += dt; Le.moteur(p, CLAIRIERE.feux);
     // seul, Marcel allume les feux pendant que le joueur fait la lettre
     if (p.joueurs().length === 1) { H.mf = (H.mf || 0) + dt; if (H.mf > 6) { H.mf = 0; const i = H.feux.findIndex(f => !f); if (i >= 0) { H.feux[i] = 1; p.ev('allume', { x:CLAIRIERE.feux[i][0], z:CLAIRIERE.feux[i][1], i }); if (!H.mfDit) { H.mfDit = 1; p.dit('Marcel', 'Je m’occupe des feux. Toi, la lampe !', 0); } p.sale(); } } }
-    if (H.feux.every(Boolean) && H.lampe === 1 || H.tm > 45) { if (!H.feux.every(Boolean) || H.lampe !== 1) { repere(p, H.lampe !== 1 ? 'Pas de lettre à la lampe : l’avion a dû repasser' : 'Les feux allumés trop tard : l’avion a dû repasser'); p.dit('Marcel', 'Trop tard, il n’a pas eu le signal. Il fait un tour de plus… on l’entend jusqu’à la vallée.', .2); }
-      H.etape = 'largage'; H.tl = 0; H.lt = 0; H.le ??= 0; p.ev('largage'); p.dit('Baptiste', 'Les voilà ! Trois containers. À deux par container : ils pèsent le poids d’un homme et demi.', 2);
+    // il a vu la lettre : il passe en battant des ailes (jeu/halifax.js), il fait demi-tour, il revient larguer dans l'axe des feux
+    if (H.ta != null) H.ta += dt; const pret = H.feux.every(Boolean) && H.lampe === 1, passe = H.ta != null && H.ta < AILES;
+    if (H.tr == null && !passe && (pret || H.tm > 45)) { H.tr = 0; p.ev('revient'); if (!pret) { repere(p, H.lampe !== 1 ? 'Pas de lettre à la lampe : l’avion a dû repasser' : 'Les feux allumés trop tard : l’avion a dû repasser'); p.dit('Marcel', 'Trop tard, il n’a pas eu le signal. Il fait un tour de plus… on l’entend jusqu’à la vallée.', .2); } p.sale(); }
+    if (H.tr != null && (H.tr += dt) > DEMI_TOUR) { H.etape = 'largage'; H.tl = 0; H.lt = 0; H.le ??= 0; p.ev('largage'); p.dit('Baptiste', 'Les voilà ! Trois containers. À deux par container : ils pèsent le poids d’un homme et demi.', 2);
       [[4.6, 9.2], [6.6, 11.0]].forEach(([x, z], i) => { G.o.push({ id:900 + i, k:'C', gros:1, e:'tombe', p:null, x, z, r:.3 + i, tt:5.2 + i }); H.soie.push({ x:x + .9, z:z - .4, roule:0 }); });
       p.sale(); } }
   for (const o of G.o) if (o.e === 'tombe') { o.tt -= dt; if (o.tt <= 0) { o.e = 'sol'; p.ev('pose', { x:o.x, z:o.z }); p.sale(); } }
@@ -250,8 +253,8 @@ export function act(p, m, id, main, P) {
   if (m.a === 'allume' && G.ph === 'para' && H.etape !== 'attente' && pres(P, CLAIRIERE.feux[m.i], 2)) { H.feux[m.i] = H.etape === 'largage' ? 0 : 1; p.ev(H.feux[m.i] ? 'allume' : 'vapeur', { x:CLAIRIERE.feux[m.i][0], z:CLAIRIERE.feux[m.i][1], i:m.i }); p.sale(); }
   if (G.ph === 'para' && Le.act(p, m, P)) return;
   if (m.a === 'soie' && G.ph === 'para') { const s = H.soie[m.i]; if (s && !s.roule && pres(P, [s.x, s.z], 2)) { if (!H.cu[id]?.m.includes('couteau') && (s.n || 0) < NOEUDS) s.n = (s.n || 0) + 1; else s.roule = 1; p.sale(); } }
-  if (m.a === 'signal' && G.ph === 'para' && H.etape === 'moteur' && H.lampe !== 1 && (m.s === '-' || m.s === '.')) { H.code += m.s; p.ev('signal', { s:m.s, x:P?.[0], z:P?.[1], qui:id });
-    if (H.code.length >= LETTRE.m.length) { if (H.code === LETTRE.m) { H.lampe = 1; p.dit('Baptiste', `${LETTRE.l}. Il a vu : il bat des ailes.`, .4); } else { if (!H.faux) { H.faux = 1; repere(p, 'Une mauvaise lettre à la lampe : l’avion a fait un tour de plus'); } p.dit('Marcel', `Ce n’est pas la lettre ! Il tourne… Recommence : ${LETTRE.dit}.`, .3); } H.code = ''; }
+  if (m.a === 'signal' && G.ph === 'para' && H.etape === 'moteur' && H.lampe !== 1 && H.tr == null && (m.s === '-' || m.s === '.')) { H.code += m.s; p.ev('signal', { s:m.s, x:P?.[0], z:P?.[1], qui:id });
+    if (H.code.length >= LETTRE.m.length) { if (H.code === LETTRE.m) { H.lampe = 1; H.ta = 0; p.ev('ailes', { qui:id }); p.dit('Baptiste', `${LETTRE.l}. Il a vu : il bat des ailes.`, .4, { u:1 }); } else { if (!H.faux) { H.faux = 1; repere(p, 'Une mauvaise lettre à la lampe : l’avion a fait un tour de plus'); } p.dit('Marcel', `Ce n’est pas la lettre ! Il tourne… Recommence : ${LETTRE.dit}.`, .3); } H.code = ''; }
     p.sale(); return; }
   if (m.a === 'remplit' && G.ph === 'para' && H.sten >= 3 && (H.remplis || 0) < 3 && pres(P, CACHE, 2.6)) { const g = H.garni ||= {}; g[id] = (g[id] || 0) + POIGNEE; if (g[id] === POIGNEE && !H.remplis && !H.gm && p.joueurs().length === 1) { H.gm = 1; p.dit('Marcel', 'J’en remplis un aussi. Trente-deux cartouches, une à une.', .2); }
     if (g[id] >= Sentier.PLEIN) { g[id] = 0; H.remplis = (H.remplis || 0) + 1; if (H.gm === 1) { H.gm = 2; H.remplis++; } p.ev('culasse', { x:P[0], z:P[1] }); } p.sale(); }

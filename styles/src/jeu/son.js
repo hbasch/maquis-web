@@ -53,7 +53,7 @@ export function creerSon() {
     chute(p) { joue('hache2', { p, v:1, r:.36, coupe:520, pres:6 }); joue('bois1', { p, v:.9, r:.45, coupe:900, dt:.03, pres:6 }); joue('toile', { p, v:.8, r:.55, dt:.02, pres:6 }); [.12, .26, .5].forEach((dt, i) => joue('bois' + [2, 4, 1][i], { p, v:.4 - i * .1, r:1.3 + i * .2, dt, pres:5 })); },
     toile(p) { joue('toile', { p, v:.8, pres:3 }); }, vapeur(p) { joue('seau', { p, v:.8, pres:3 }); },
     /** L'avion : le sommet du passage tombe quinze secondes après l'appel. */
-    avion(p, saut = 0) { lit.avion?.stop?.(); lit.avion = joue('avion', { p, b:'avion', v:1, pres:40, perte:.6, saut }); },
+    avion(p, saut = 0, r = 1) { const a = lit.avion; if (a?.g && !a.fini) { va(a.g, 0, .3); a.stop(ac.currentTime + 1.5); } lit.avion = joue('avion', { p, r, b:'avion', v:saut ? 0 : 1, pres:40, perte:.6, saut }); if (saut && lit.avion) va(lit.avion.g, 1, .4); }, // s'il passait déjà, l'un fond dans l'autre ; r : plus bas, quatre gros moteurs
     /** À chaque image. lame = vitesse signée, feu et pluie de 0 à 1, abrite = sous le toit, avion = force du passage, heure = qui chante. */
     fond(dt, { lame = 0, scie, feu = 0, pfeu, pluie = 0, abrite = 0, toile, avion = 0, pavion, heure, moi }) {
       if (!ac || fige) return; const V = parle?.s && !parle.s.fini ? 1 : 0, A = Math.min(1, avion * 1.3); va(bus.fond.gain, (1 - .35 * V) * (1 - .65 * A), .25); va(bus.geste.gain, (1 - .25 * V) * (1 - .4 * A), .2); va(bus.avion.gain, 1 - .35 * V, .2);

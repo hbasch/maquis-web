@@ -237,7 +237,7 @@ export class Jeu {
     const c = this.c, G = this.G, p = G.ph, S = this.son, f = this.cam.getWorldDirection(V()), loin = !this.lancee || this.intro; S.ecoute(loin ? this.cam.position : V(c.x, this.haut(c.x, c.z) + 1.6, c.z), f); const A = this.avion.position;
     if (p === 'aube' && this.tph > 3.65 && !this.avSon) { this.avSon = true; S.avion([A.x, 30, A.z], Math.max(0, this.tph - 3.65)); } // on l'entend avant de le voir ; il est au plus près à 18,65 s
     const heure = !this.lancee ? null : p === 'soir' ? (G.choix || this.tph > 9 ? 'soir' : null) : p === 'aube' ? (this.tph > 1.6 ? 'aube' : null) : p === 'fin' ? 'aube' : (this.jk || 0) < .35 ? 'matin' : 'jour';
-    S.fond(dt, { lame, scie:this.lieu(L.SCIE.x, L.SCIE.z, .8), feu:Math.max(this.feuK, G.choix === 'eau' ? .10 : 0), pfeu:this.lieu(L.FEU.x, L.FEU.z, .3), pluie, abrite:sousToit(c.x, c.z), toile:G.toile && this.lieu(...L.abri(1.95, .3), 2), avion:p === 'aube' && this.tph > 3 && this.tph < 28 || G.av ? Math.max(avion, .05) : 0, pavion:this.avion.visible && [A.x, A.y, A.z], heure, moi:c });
+    S.fond(dt, { lame, scie:this.lieu(L.SCIE.x, L.SCIE.z, .8), feu:Math.max(this.feuK, G.choix === 'eau' ? .10 : 0), pfeu:this.lieu(L.FEU.x, L.FEU.z, .3), pluie, abrite:sousToit(c.x, c.z), toile:G.toile && this.lieu(...L.abri(1.95, .3), 2), avion:p === 'aube' && this.tph > 3 && this.tph < 28 || G.av ? Math.max(avion, .05) : this.v2.h?.hal.fort || 0, pavion:this.avion.visible ? [A.x, A.y, A.z] : this.v2.h?.hal.ou, heure, moi:c });
   }
   uM(v) { const u = this.G_ ||= this.Gsh; if (u) u.uM.value = Math.max(v, this.G_wet || 0); }
   // ---------- caméra au-dessus de l'épaule

@@ -1,6 +1,6 @@
 // Un joueur qui ne connaît pas le jeu : il ne lit que l'écran (consigne, repères, verbe, jauge), marche avec les touches,
 // tourne avec la souris, et appuie sur E ou clique. Aucun raccourci dans les règles. Il note le temps passé sur chaque consigne.
-// usage : PAGE_HTML=… PRE=… SAUT=… CAPS=1 node joueur.mjs ; DPR=2 : images deux fois plus fines ; QUOI='blessé|Sten' : seulement ces consignes
+// usage : PAGE_HTML=… PRE=… SAUT=… CAPS=1 node joueur.mjs ; DPR=2 : images deux fois plus fines ; TEXTE=1 : tout ce qui se dit, dans un fichier ; QUOI='blessé|Sten' : seulement ces consignes
 import { chromium } from 'playwright';
 import fs from 'node:fs';
 const QUOI = process.env.QUOI && new RegExp(process.env.QUOI), PRE = process.env.PRE || 'jo', CAPS = process.env.CAPS !== '0', MAX = +(process.env.MAX || 55) * 60;
@@ -21,4 +21,6 @@ while (!fin) {
 }
 const bil = await p.evaluate(() => ({ jr:__jr(), texte:document.getElementById('fin').innerText.slice(0, 1500), T:__T }));
 console.log('\n--- temps par consigne (s)'); for (const [n, s, e] of bil.jr) console.log(String(Math.round(s)).padStart(5), e.padEnd(9), n);
-console.log('\n--- total', (bil.T / 60).toFixed(1), 'min'); console.log(bil.texte); const sv = await p.evaluate(() => [...(window.__sans || [])]); console.log('SANS VOIX', sv.length, sv.map(t => '\n   ' + t).join('')); console.log('ERREURS', errs.length, errs.slice(0, 8).join('\n')); await b.close();
+console.log('\n--- total', (bil.T / 60).toFixed(1), 'min'); console.log(bil.texte); const sv = await p.evaluate(() => [...(window.__sans || [])]); console.log('SANS VOIX', sv.length, sv.map(t => '\n   ' + t).join('')); console.log('ERREURS', errs.length, errs.slice(0, 8).join('\n'));
+if (process.env.TEXTE) fs.writeFileSync(`${process.env.CAP_DIR || '.'}/${PRE}_texte.txt`, (await p.evaluate(() => window.__texte || [])).map(([t, ph, q, s]) => `${t / 60 | 0}:${String(t % 60 | 0).padStart(2, '0')} ${ph} | ${q} : ${s}`).join('\n')); // tout ce qui se dit, à quel moment
+await b.close();

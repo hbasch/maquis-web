@@ -49,7 +49,7 @@ export class LeonVue {
     for (const q of ['Marcel', 'Susz', 'Leon', 'Robert', 'Inconnu']) { const c = j.C[q]; if (c.h.joueur || q === 'Inconnu' && n >= 2) { c.guette = null; continue; } const g = c.guette ||= { p, k:0 }; g.p = p; g.k += (k - g.k) * Math.min(1, dt * 3); if (!on) c.guette = null; }
   }
   /** Où est un container qui tombe : sous sa voile ; ou, si elle ne s'est pas ouverte, comme une pierre. */
-  chute(o) { const j = this.j, t = Math.max(0, o.tt), y = j.haut(o.x, o.z); return o.to ? V(o.x - t * 1.1, y + .15 + t * 15, o.z + t * 5.2) : V(o.x - t * .7, y + 1.4 + t * 4.6, o.z + t * 2.6); }
+  chute(o) { const j = this.j, t = Math.max(0, o.tt), y = j.haut(o.x, o.z); return o.to ? V(o.x - t * 1.1, y + .15 + t * 15, o.z + t * 5.2) : V(o.x - t * (o.id === 901 ? .35 : 1.05), y + 1.4 + t * 4.6, o.z + t * 2.6); } // les deux voiles ne descendent pas l'une derrière l'autre
   voile(o, v) { const j = this.j; v.position.copy(this.chute(o)); if (!v.userData.mou) return; if (o.to) { v.children[1]?.scale.set(.15, 1.35, .15); v.rotation.set(-.33 + .07 * Math.sin(j.t * 9), j.t * 3.1, .07 * Math.cos(j.t * 7.3)); } else v.rotation.set(.055 * Math.sin(j.t * 1.15 + o.id), o.id, .05 * Math.cos(j.t * .95 + o.id)); }
   // ---------- ce qui arrive
   evenement(m) {
