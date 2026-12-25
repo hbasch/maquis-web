@@ -1380,12 +1380,6 @@
   0.5
  ],
  [
-  "pl_01",
-  "Paulo",
-  "Toi, la hache. Moi, je t’apporte les rondins.",
-  0.5
- ],
- [
   "li_01",
   "Gaspard",
   "J’ai posé un collet, hier, au bout des traces de lièvre. Va voir s’il a pris.",
@@ -1407,6 +1401,12 @@
   "vl_01",
   "Baptiste",
   "Regardez. Ce matin, il n’y avait que des braises.",
+  0.5
+ ],
+ [
+  "pl_02",
+  "Paulo",
+  "Toi, tu fends. Moi, je t’apporte les rondins.",
   0.5
  ]
 ]

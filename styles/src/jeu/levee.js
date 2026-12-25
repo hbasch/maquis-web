@@ -52,12 +52,14 @@ export class Levee {
   /** Du sol à la hanche, puis à l'épaule (ou tournés vers le chemin). P : les deux prises, sur la ligne du milieu. */
   leve(u, dt) {
     const j = this.j, S = u.S, [ux, uz] = u.u, H = j.haut, B = u.B; if (u.h === 1) { u.P = null; return; }
-    if (B) { const [x, z] = this.place(u, 1, V(u.x - ux * S.g, 0, u.z - uz * S.g), 0, 0), loin = Math.hypot(B.x - x, B.z - z); if (!u.tb && B !== j.c && !B.h.joueur && loin > .7) { B.presse = true; j.marche(B, [+x.toFixed(2), +z.toFixed(2)], dt, u.vers[1]); } else u.tb += dt; }
+    if (B) { const [x, z] = this.place(u, 1, V(u.x - ux * S.g, 0, u.z - uz * S.g), 0, 0), loin = Math.hypot(B.x - x, B.z - z); if (!u.tb && B !== j.c && !B.h.joueur && loin > .7) { B.presse = true; if (loin < (u.dm ?? 99) - .05) { u.dm = loin; u.im = 0; } else u.im += dt; if (u.im > 3) this.droit(B, x, z, loin, dt); else j.marche(B, [+x.toFixed(2), +z.toFixed(2)], dt, u.vers[1]); } else u.tb += dt; }
     const a = lis(0, .62, u.ta), b = lis(0, .62, u.tb), h = u.h = lis(...S.h, u.tb), F = V(u.x - ux * S.t, 0, u.z - uz * S.t), P = V(u.x + ux * S.g, 0, u.z + uz * S.g), hP = H(P.x, P.z); F.y = H(F.x, F.z) + S.e; P.y = hP + mi(S.e, S.un, a);
     const n = P.sub(F).normalize(), A = F.clone().addScaledVector(n, S.t + S.g), C = F.addScaledVector(n, S.t - S.g); // seul, l'autre bout reste dans la neige
     if (b) { A.lerp(V(u.x + ux * S.g, hP + S.deux, u.z + uz * S.g), b); const x = u.x - ux * S.g, z = u.z - uz * S.g; C.lerp(V(x, H(x, z) + S.deux, z), b); } u.P = [A, C]; u.k = [a, b];
     [u.A, u.tb ? B : null].forEach((c, i) => { if (!c || c !== j.c && c.h.joueur || h >= 1) return; const p = this.place(u, i, u.P[i], u.k[i], h); this.mene(c, p, dt); if (c === j.c && u.o.k === 'T' && h > 0) this.regarde(p[2], dt); });
   }
+  /** Il n'avance plus vers sa place, quoi que ce soit qui l'arrête : il y va tout droit, sinon la charge resterait là et le joueur avec elle. */
+  droit(c, x, z, loin, dt) { c.v += (1.3 - c.v) * Math.min(1, dt * 5); const m = Math.min(loin, c.v * dt); c.tourne(Math.atan2(x - c.x, z - c.z), dt, 6); c.x += (x - c.x) / loin * m; c.z += (z - c.z) / loin * m; }
   /** Où se tient l'homme du bout i : de côté pour le tronc, au bout pour le reste. */
   place(u, i, p, k, h) { const l = u.S.loin, d = mi(mi(l[0], l[1], k), l[2], h), [x, z] = u.w || (i ? [-u.u[0], -u.u[1]] : u.u); return [p.x + x * d, p.z + z * d, u.vers[i] + tour(u.face[i] - u.vers[i]) * h]; }
   mene(c, p, dt) { const m = 1 - Math.exp(-dt * 10); c.mene = true; c.v = 0; c.x += (p[0] - c.x) * m; c.z += (p[1] - c.z) * m; c.ry += tour(p[2] - c.ry) * m; if (c === this.j.c && c.geste) this.j.ou = p; }

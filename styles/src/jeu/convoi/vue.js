@@ -185,7 +185,8 @@ export class Convoi {
   /** Ce que tiennent les mains pendant le départ : la corde sur l'épaule de Baptiste, l'arrière des caisses pour ceux qui poussent. */
   prise(q) {
     if (!this.emporte || !this.tr.on) return null; const t = this.monde.traineau; if (q === this.j.C.Robert) { const P = q.avant(); P.hale = 1; P.penche = .52; return P; }
-    if (!(q === this.j.c ? this.pousse : this.aide(q))) return null; const [, z] = this.place(q), gros = this.G.o.filter(o => o.e === 'repli' && o.gros).length, cote = Math.abs(z) > .6, P = t.localToWorld(cote ? V(-.35, gros ? .88 : .74, .30) : V(-.90, gros > 1 ? 1.02 : gros ? .80 : .62, z)); P.paume = 1; P.penche = cote ? .12 : gros ? .42 : .60; if (cote) P.une = true; return P;
+    if (!(q === this.j.c ? this.pousse : this.aide(q))) return null; const [, z] = this.place(q), gros = this.G.o.filter(o => o.e === 'repli' && o.gros).length, cote = Math.abs(z) > .6, P = t.localToWorld(cote ? V(-.35, gros ? .88 : .74, .30) : gros ? V(-.90, gros > 1 ? 1.02 : .80, Math.sign(z) * .15) : V(-.94, .41, z)); /* deux de front : chacun ses deux mains sur sa moitié de caisse ; sans grosse caisse à l'arrière, on pousse le bois du traîneau, plus bas */
+    P.paume = cote ? 1 : gros ? .085 : .15; P.penche = cote ? .12 : gros ? .42 : .95; if (cote) P.une = true; return P;
   }
   traine(dt) {
     const j = this.j, T = this.tr, t = this.monde.traineau; if (!T) return; const B = j.C.Robert;

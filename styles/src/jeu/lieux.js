@@ -33,7 +33,7 @@ export function obstacles(plan) {
 }
 /** La toile une fois clouée : elle n'arrête pas les pas (le bas reste ouvert par endroits), elle arrête la caméra. */
 /** Le blessé de la dernière nuit, sur son brancard le long de la table : la tête vers le bas du camp, les pieds vers le haut du bois, par où l'on part. */
-export const BRANCARD = { x:-1.95, z:-.50, r:-Math.PI / 2 }, DEMI = 1.125;
+export const BRANCARD = { x:-1.95, z:-.50, r:-Math.PI / 2 }, DEMI = 1.125, ECART = { B:2.5, C:2.25, c:2.25 }; // ECART : d'un porteur à l'autre ; au brancard, la tête du blessé ne touche pas celui qui suit
 /** Où se mettre aux deux bouts d'une charge longue, posée ou tenue : d'abord le bout de la tête. Une grosse caisse est plus courte. */
 export const bouts = o => [1, -1].map(k => [o.x + Math.cos(o.r || 0) * (o.k === 'c' ? .86 : DEMI) * k, o.z - Math.sin(o.r || 0) * (o.k === 'c' ? .86 : DEMI) * k]);
 /** Le tronc posé se prend de côté, à PRISE du milieu : l'un devant, l'autre derrière, du même bord. Il ira sur l'épaule droite, et l'on aura le chevalet devant soi. d : vers où l'on ira ; w : du tronc vers les hommes ; vers, face : où l'on regarde en se baissant, puis debout. */
@@ -67,7 +67,7 @@ function champ(l, but) {
 }
 export function chemin(l, but) {
   const D = champ(l, but);
-  return (x, z) => { const X = ic(x), Z = ic(z); let m = 1e9, r = [x, z]; for (let dx = -2; dx < 3; dx++) for (let dz = -2; dz < 3; dz++) { const a = X + dx, c = Z + dz; if (a < 0 || c < 0 || a >= M || c >= M) continue; const v = D[c * M + a]; if (v < m) { m = v; r = [O + a * PAS, O + c * PAS]; } } return r; };
+  return (x, z) => { const X = ic(x), Z = ic(z); let m = 1e9, r = [x, z]; for (let dx = -2; dx < 3; dx++) for (let dz = -2; dz < 3; dz++) { const a = X + dx, c = Z + dz; if (a < 0 || c < 0 || a >= M || c >= M) continue; const v = D[c * M + a]; if (v < m) { m = v; r = [O + a * PAS, O + c * PAS]; } } return m ? r : but; }; // arrivé à sa case, droit au but : il peut être hors de la carte des pas, comme le bout du dernier container
 }
 /** La distance à pied depuis un point, obstacles contournés, en mètres ; ce qui est hors d'atteinte paraît très loin. */
 export function apied(l, de) {
