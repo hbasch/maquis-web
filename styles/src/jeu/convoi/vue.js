@@ -31,7 +31,7 @@ export class Convoi {
     this.obs0 = [j.obs, j.murs]; j.obs = this.monde.obs; j.murs = this.monde.murs; S.feuK = 0; j.feuK = 0; j.AMP.value = 0; j.TUY.value = 0;
     j.regler('matin'); j.jk = 0; j.G_wet = 0;
     const i = j.perso === 'Weygand' ? 0 : 1; j.c.poser(...R.ARRIVEE[i], VERS); j.cy = j.c.ry; j.cp = .08; if (j.autre()) j.C[j.lui].poser(...R.ARRIVEE[1 - i], VERS);
-    for (const [c, p] of [[j.C.Marcel, R.ARRIVEE[2]], [j.C.Robert, [-11.2, -9.6]]]) if (!c.h.joueur) { c.geste = null; c.poser(...p, VERS); } this.tient = false; this.pm = 0; this.pousse = false; this.monde.fanion.visible = true; if (this.monde.traineau) { this.tr = { x:R.REPLI[0], z:R.REPLI[1], a:D.R_TRAINEAU, v:0, i:0, on:0 }; this.pose_(); } this.cx = R.DEPART; this.boum = null; this.feu = null; this.tb = 0; this.br = {}; this.fini = false; this.fx.forEach(f => f.fin?.()); this.fx = []; this.camion = this.camion || D.camion(S); S.sc.add(this.camion); this.camion.visible = false; this.char ||= D.charrette(S); S.sc.add(this.char); this.char.visible = false; this.px = null;
+    for (const [c, p] of [[j.C.Marcel, R.ARRIVEE[2]], [j.C.Robert, [-11.2, -9.6]]]) if (!c.h.joueur) { c.geste = null; c.poser(...p, VERS); } this.tient = false; this.pm = 0; this.pousse = false; this.cs = 1; this.monde.fanion.visible = true; if (this.monde.traineau) { this.tr = { x:R.REPLI[0], z:R.REPLI[1], a:D.R_TRAINEAU, v:0, i:0, on:0 }; this.pose_(); } this.cx = R.DEPART; this.boum = null; this.feu = null; this.tb = 0; this.br = {}; this.fini = false; this.fx.forEach(f => f.fin?.()); this.fx = []; this.camion = this.camion || D.camion(S); S.sc.add(this.camion); this.camion.visible = false; this.char ||= D.charrette(S); S.sc.add(this.char); this.char.visible = false; this.px = null;
     this.charge ||= CHARGE.map(([x, y, z, gros, ry]) => { const v = this.jr.objet({ k:'c', gros }); v.position.set(x, y, z); v.rotation.y = ry; this.camion.add(v); return v; });
     this.ui(true);
   }
@@ -108,14 +108,16 @@ export class Convoi {
       const cache = !fini && !vide && (V.fa?.e === 'passe' || V.fil), p = fini ? [-9.0, -11.6] : cache ? D.TRONC : [-12.1, -5.0], q = vide && !j.c.geste && Math.hypot(j.c.x - B.x, j.c.z - B.z) < 5 ? j.c : null;
       this.va(B, p, dt, fini ? 2.9 : q ? Math.atan2(q.x - B.x, q.z - B.z) : .85, vide || fini ? 2.2 : 1.4); B.genou = cache && Math.hypot(p[0] - B.x, p[1] - B.z) < .5; }
     if (M.h.joueur || M.mene || vide && this.jr.h.vient(M, dt, (c, p, t, a) => this.va(c, p, t, a, 3.1))) return; // les mains prises, il suit celui qui mène
-    if (this.emporte) { const T = this.tr, p = this.auTraineau(...this.place(M)), a = Math.PI / 2 + T.a; if (T.on && this.aide(M)) { const k = 1 - Math.exp(-dt * 9); M.x += (p[0] - M.x) * k; M.z += (p[1] - M.z) * k; M.v = T.v; M.tourne(a, dt, 7); } else this.va(M, p, dt, a, 3.1); return; }
+    if (this.emporte) { // il pousse avec moi : il arrive par son côté, et passe derrière moi si je suis entre lui et sa place
+      const T = this.tr, dx = M.x - T.x, dz = M.z - T.z, lx = dx * Math.cos(T.a) - dz * Math.sin(T.a), lz = dx * Math.sin(T.a) + dz * Math.cos(T.a); if (!this.pousse && !j.autre() && Math.abs(lz) > .5) this.cs = Math.sign(lz);
+      const P = this.place(M), tour = this.pousse && P[0] < -1 && lx > -2.75 - 1 && lz * P[1] < .02, p = this.auTraineau(...(tour ? lx > -2.6 ? [-2.95, Math.sign(lz) * Math.max(.9, Math.abs(lz))] : [-2.95, P[1] * 1.3] : P)), a = Math.PI / 2 + T.a; if (T.on && this.aide(M)) { const k = 1 - Math.exp(-dt * 9); M.x += (p[0] - M.x) * k; M.z += (p[1] - M.z) * k; M.v = T.v; M.tourne(a, dt, 7); } else this.va(M, p, dt, a, 3.1, T.v); return; }
     const guet = V.roles.Marcel === 'guetteur', but = fini ? R.ARRIVEE[2] : guet ? vide ? R.COUVRE : R.ROCHER : R.GARDE, ry = fini ? 2.9 : guet ? K?.e === 'revient' ? Math.atan2(K.x - M.x, R.ROUTE + .9 - M.z) : -1.45 : .7;
     this.va(M, but, dt, ry, vide ? 3.1 : 2.2);
   }
-  /** Tout droit, en glissant le long de ce qui gêne ; vrai une fois arrivé. */
-  va(c, but, dt, ry, vm = 1.4) {
-    but = cede(this.j.C, this.j.obs, c, but); const dx = but[0] - c.x, dz = but[1] - c.z, d = Math.hypot(dx, dz); if (d < .15 || c.cale && d < .8) { c.v *= .8; c.tourne(ry, dt, 5); return true; }
-    c.tourne(Math.atan2(dx, dz), dt, 6); c.v += (Math.min(vm, d * 1.8 + .2) - c.v) * Math.min(1, dt * 5); const m = Math.min(d, c.v * dt), X = c.x + Math.sin(c.ry) * m, Z = c.z + Math.cos(c.ry) * m, [x, z] = L.pousse(this.j.obs, X, Z, .2); c.cale = d < .8 && Math.hypot(x - X, z - Z) > .004; c.x = x; c.z = z; return false;
+  /** Tout droit, en glissant le long de ce qui gêne ; vrai une fois arrivé. suit : la vitesse de ce qu'il rejoint, où une place l'attend tout contre quelqu'un. */
+  va(c, but, dt, ry, vm = 1.4, suit = null) {
+    if (suit == null) but = cede(this.j.C, this.j.obs, c, but); const dx = but[0] - c.x, dz = but[1] - c.z, d = Math.hypot(dx, dz); if (d < .15 || c.cale && d < .8) { c.v *= .8; c.tourne(ry, dt, 5); return true; }
+    c.tourne(Math.atan2(dx, dz), dt, 6); c.v += (Math.min(vm, d * 1.8 + .2 + (suit || 0)) - c.v) * Math.min(1, dt * 5); const m = Math.min(d, c.v * dt), X = c.x + Math.sin(c.ry) * m, Z = c.z + Math.cos(c.ry) * m, [x, z] = L.pousse(this.j.obs, X, Z, .2); c.cale = d < .8 && Math.hypot(x - X, z - Z) > .004; c.x = x; c.z = z; return false;
   }
   /** Quelqu'un pellette : la terre part du côté du tas ; à chaque coup le fer crisse, puis les mottes retombent. */
   pelle(q, o) {
@@ -173,10 +175,13 @@ export class Convoi {
   get emporte() { const V = this.V; return !!this.tr && V?.ph === 'bilan' && V.ramene > 0; }
   /** Un point du traîneau (x vers l'avant), au sol, dans le monde. */
   auTraineau(x, z) { const { x:X, z:Z, a } = this.tr, c = Math.cos(a), s = Math.sin(a); return [X + x * c + z * s, Z - x * s + z * c]; }
-  /** Où je pousse : à deux joueurs, chacun son coin ; seul, Marcel prend l'autre. */
-  place(q = this.j.c) { const j = this.j, duo = !!j.autre(); return q === j.C.Marcel && !q.h.joueur ? POUSSE[duo ? 2 : 1] : POUSSE[duo && (q === j.c) !== (j.perso === 'Weygand') ? 1 : 0]; }
+  /** Où je pousse : à deux joueurs, chacun son coin ; seul, Marcel prend l'autre (cs : le côté par où il arrive, pour ne pas buter sur moi). */
+  place(q = this.j.c) { const j = this.j, duo = !!j.autre(), [x, z] = q === j.C.Marcel && !q.h.joueur ? POUSSE[duo ? 2 : 1] : POUSSE[duo && (q === j.c) !== (j.perso === 'Weygand') ? 1 : 0]; return [x, duo ? z : z * (this.cs || 1)]; }
+  get grosses() { return this.G.o.filter(o => o.e === 'repli' && o.gros).length; }
+  /** 0 sur le plat, 1 dans la côte. */
+  get raide() { return cl(((this.monde.traineau?.rotation.z || 0) - .30) / .35); }
   /** Celui-là est à sa place derrière le traîneau. */
-  aide(q) { const p = this.auTraineau(...this.place(q)); return q.h.g.visible && !q.geste && Math.hypot(q.x - p[0], q.z - p[1]) < .42; }
+  aide(q) { const p = this.auTraineau(...this.place(q)); return !q.geste && Math.hypot(q.x - p[0], q.z - p[1]) < .42; }
   /** Le traîneau épouse la pente, sous ses deux bouts. */
   pose_() {
     const T = this.tr, t = this.monde.traineau, m = this.monde.mt, sol = ([x, z]) => this.j.haut(x, z) + (this.j.S.convoi?.neige(x, z) || 0), ya = sol(this.auTraineau(.72, 0)), yb = sol(this.auTraineau(-.86, 0));
@@ -185,8 +190,15 @@ export class Convoi {
   /** Ce que tiennent les mains pendant le départ : la corde sur l'épaule de Baptiste, l'arrière des caisses pour ceux qui poussent. */
   prise(q) {
     if (!this.emporte || !this.tr.on) return null; const t = this.monde.traineau; if (q === this.j.C.Robert) { const P = q.avant(); P.hale = 1; P.penche = .30; P.effort = .30; return P; }
-    if (!(q === this.j.c ? this.pousse : this.aide(q))) return null; const [, z] = this.place(q), gros = this.G.o.filter(o => o.e === 'repli' && o.gros).length, cote = Math.abs(z) > .6, P = t.localToWorld(cote ? V(-.35, gros ? .88 : .74, .30) : gros ? V(-.90, gros > 1 ? 1.02 : .80, Math.sign(z) * .15) : V(-.94, .41, z)); /* deux de front : chacun ses deux mains sur sa moitié de caisse ; sans grosse caisse à l'arrière, on pousse le bois du traîneau, plus bas */
-    P.paume = cote ? 1 : gros ? .085 : .15; P.penche = cote ? .12 : gros ? .30 : .62; P.effort = cote ? .10 : .32; /* les pieds loin derrière, les bras presque tendus */ if (cote) P.une = true; return P;
+    if (!(q === this.j.c ? this.pousse : this.aide(q))) return null; const [, z] = this.place(q), s = Math.sign(z), gros = this.grosses, cote = Math.abs(z) > .6; if (cote && !gros) return null; // rien à tenir de ce côté : il marche à hauteur, le fusil en main
+    let y = gros > 1 ? 1.02 : .80, P = t.localToWorld(cote ? V(-.35, .88, .30) : gros ? V(-.90, y, s * .15) : V(-.90, .395, s * .20)); const trop = P.y - this.j.haut(q.x, q.z) - 1.15; if (!cote && gros && trop > 0) P = t.localToWorld(V(-.90, y = Math.max(.47, y - trop / Math.cos(t.rotation.z)), s * .15)); /* deux de front : chacun ses deux mains sur sa moitié, jamais plus haut que l'épaule ; sans grosse caisse à l'arrière, on pousse le bois du traîneau, plus bas */
+    P.paume = cote ? 1 : gros ? .085 : -.12; P.incl = t.rotation.z; /* négatif : posées sur le bois, les doigts devant */ P.effort = cote ? .10 : .33 - .13 * this.raide; P.penche = cote ? .12 : this.penche(q, P, gros ? .30 * (1 - this.raide) : 0); /* les pieds loin derrière, les bras presque tendus */ if (cote) P.une = true; return P;
+  }
+  /** De combien il plie le dos pour que ses mains arrivent là, les bras presque tendus : beaucoup sur le plat, peu quand le traîneau est au-dessus de lui dans la côte. */
+  penche(q, P, min = 0) {
+    const e = P.effort, x = (P.x - q.x) * Math.sin(q.ry) + (P.z - q.z) * Math.cos(q.ry), y = P.y - this.j.haut(q.x, q.z); let b = min, m = 9; // l'épaule : la hanche à .92 du pied, genoux pliés, puis le buste, mesurés sur le corps en marche
+    for (let a = min; a < .96; a += .05) { const u = e + .27 + .63 * a, d = Math.abs(Math.hypot(x - .92 * Math.sin(e) - .48 * Math.sin(u), y - .74 - .48 * Math.cos(u)) - .50); if (d < m - .004) { m = d; b = a; } }
+    return q.pl = (q.pl ?? b) + (b - (q.pl ?? b)) * .12;
   }
   traine(dt) {
     const j = this.j, T = this.tr, t = this.monde.traineau; if (!T) return; const B = j.C.Robert;
@@ -201,6 +213,8 @@ export class Convoi {
         this.trace = (this.trace || 0) + T.v * dt; if (this.trace > .55) { this.trace = 0; this.s.glisse?.([T.x, t.position.y, T.z], T.v); } }
       this.pose_();
     }
+    // l'autre joueur pousse aussi : ce qu'on reçoit de lui a un peu de retard, on le garde à sa place, les mains au traîneau, tant qu'il suit
+    { const q = j.autre() && j.C[j.lui], p = q && j.autre().pos; if (p) { const [x, z] = this.auTraineau(...this.place(q)), d = Math.hypot(p[0] - x, p[1] - z); this.li = p[3] < .1 && T.v > .3 ? (this.li || 0) + dt : 0; this.lp = !!this.emporte && !!T.on && !q.geste && this.li < .5 && (d < (this.lp ? 1.6 : .42) || d < 1.2 && T.v > .3 && Math.abs(p[3] - T.v) < .3 && Math.cos(p[2] - Math.PI / 2 - T.a) > .8); this.lk = cl((this.lk || 0) + (this.lp ? dt : -dt) / .35); if (this.lk) { q.x += (x - q.x) * this.lk; q.z += (z - q.z) * this.lk; if (this.lp) q.tourne(Math.PI / 2 + T.a, dt, 11); } } }
     if (this.pousse) { // moi, derrière : je colle au traîneau, je le lâche en reculant
       if (!this.emporte || j.key.KeyS || j.c.geste) this.pousse = false; else { const c = j.c, [x, z] = this.auTraineau(...this.place()), k = 1 - Math.exp(-dt * 9), a = Math.PI / 2 + T.a; c.x += (x - c.x) * k; c.z += (z - c.z) * k; c.tourne(a, dt, 8); c.v = T.on ? T.v : 0; j.cy += Math.atan2(Math.sin(a - j.cy), Math.cos(a - j.cy)) * (1 - Math.exp(-dt * 1.2)); } }
   }

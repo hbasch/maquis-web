@@ -164,7 +164,7 @@ export class Recolte {
   /** La main qui tient le lièvre : le bras un peu plié, pour que les oreilles ne traînent pas dans la neige. */
   tient(q, id) { if (!this.r || this.G.j !== 1 || !this.G.o.some(o => o.k === 'h' && o.e === 'main' && o.p === id)) return null; const P = q.dir(-.31, 0, .13); P.add(V(q.x, this.j.haut(q.x, q.z) + .93, q.z)); if (q.geste === 'rend') { const [x, z] = L.LIEVRE.pose, T = V(q.x + (x - q.x) * .62, this.j.haut(x, z) + 1.12 - .16 * lis(.30, .50, q.f), q.z + (z - q.z) * .62); P.lerp(T, lis(.04, .40, q.f)); } P.une = true; return P; }
   /** La hache portée dans le dos : en travers, le fer vers l'épaule droite. */
-  dos(v, c) { const y = c.dir(-.55, .83, -.05).normalize(), z = c.dir(0, .06, -1), x = V().crossVectors(y, z).normalize(); v.quaternion.setFromRotationMatrix(M0.makeBasis(x, y, V().crossVectors(x, y))); v.position.copy(c.h.os[3].getWorldPosition(V())).add(c.dir(.20, -.52, -.17)); v.visible = true; }
+  dos(v, c) { const d = c.dos(), y = d(-.55, .83, -.05).normalize(), z = d(0, .06, -1), x = V().crossVectors(y, z).normalize(); v.quaternion.setFromRotationMatrix(M0.makeBasis(x, y, V().crossVectors(x, y))); v.position.copy(c.h.os[3].getWorldPosition(V())).add(d(.20, -.52, -.17)); v.visible = true; }
   // ---------- ce qu'on entend, ce qu'on gagne
   evenement(m) {
     const j = this.j, s = j.son, g = this.d.grains, moi = m.id === this.moi, p = j.lieu(m.x ?? j.c.x, m.z ?? j.c.z, .5), S = L.SAPIN, y = j.haut(S.x, S.z);

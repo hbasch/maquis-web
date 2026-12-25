@@ -12,10 +12,10 @@ import * as Sentier from './sentier.js';
 import { SentierVue } from './sentier_vue.js';
 import { Appel, compte } from './appel.js';
 import { Levee } from './levee.js';
-import { compteur } from './corps.js';
+import { compteur, paume } from './corps.js';
 import { Foyer } from './foyer.js';
 import { Pages, annee } from './pages.js';
-const $ = i => document.getElementById(i), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const $ = i => document.getElementById(i), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lis = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const CONVOC = ['ÉTAT FRANÇAIS — SERVICE DU TRAVAIL OBLIGATOIRE', 'Loi du 16 février 1943.', 'Les jeunes gens nés en 1920, 1921 et 1922 sont requis.', 'Vous êtes convoqué à la gare, le 1er mars 1943 à 7 heures, avec une valise et des vivres pour deux jours.', 'Tout requis qui ne se présente pas s’expose aux sanctions prévues, et sa famille avec lui.'];
 const TRACT = ['JEUNES DE LA CLASSE 42 !', 'Ne partez pas travailler pour l’ennemi. Les montagnes vous attendent.', 'Rendez-vous : la scierie du Pont, la nuit de jeudi. Un homme vous mènera.', 'Le mot de passe : « Le Vercors est loin ? » Réponse : « Pas pour qui marche. »'];
 // l'état d'une arme qui change, et la manœuvre qu'on voit (reel/manie.js). l : la leçon du Lebel ; n : son nettoyage ; s : la Sten au parachutage ; e et j : la Sten au sentier, enrayée ou sans chargeur ; k : la culasse du Lebel au sentier
@@ -24,6 +24,8 @@ const MANOEUVRE = { 'l3>l4':'culasse', 'n0>n1':'ouvre', 'n1>n2':'ecouvillon', 's
 const PAUME = V(0, 0, 0), TIENT = new THREE.Quaternion(), v1 = V(), v2 = V(), v3 = V(), q1 = new THREE.Quaternion(); // le quignon dans la main droite
 const OFS = [V(0, 0, -200), V(40, 0, -200)]; // les deux cuisines, loin du camp ; la seconde pour le second joueur
 const SALUT = ['La porte de derrière donne sur le jardin, puis sur le bois.'];
+const MICHE = 1.20; // du milieu de la table à celui qui y pose la miche, les genoux contre le banc
+const PLACES_NUIT = [[5.4, 7.2], [4.4, 6.55]]; // où chacun attend l'avion : côte à côte, pas l'un dans l'autre
 
 export class Histoire {
   constructor(j, jours) { this.j = j; this.jr = jours; this.v = {}; this.s = sons(j.son); this.fx = []; this.etat = {}; this.se = new SentierVue(this); this.lv = new Levee(this); }
@@ -67,7 +69,7 @@ export class Histoire {
   }
   /** Dessiner une fois, minuscules, sur le noir, des objets qui viendront plus tard : la carte graphique les a prêts. */
   essuie() { const S = this.j.S, l = this.mie(), c = this.j.c; for (const o of l) { o.scale.setScalar(.001); o.position.set(c.x, this.j.haut(c.x, c.z) + 1, c.z); S.sc.add(o); } setTimeout(() => { for (const o of l) { o.scale.setScalar(1); o.removeFromParent(); } }, 900); }
-  placeNuit() { const j = this.j; j.c.poser(5.4, 7.2, Math.atan2(3.4 - 5.4, 10.1 - 7.2)); j.cy = j.c.ry; }
+  placeNuit() { const j = this.j, [x, z] = L.pousse(j.obs, ...PLACES_NUIT[j.perso === 'Weygand' ? 0 : 1]); j.c.poser(x, z, Math.atan2(3.4 - x, 10.1 - z)); j.cy = j.c.ry; }
   // ---------- les objets à dessiner
   objet(o) {
     const S = this.j.S;
@@ -101,7 +103,7 @@ export class Histoire {
       const va = () => j.fais('saisit', H.BORD, 0, { a:'saisir', id:700 }, null, [fusil.x, fusil.z]), prend = () => { const c = j.c; if (main.length) j.fais('pose', [c.x + Math.sin(c.ry) * .6, c.z + Math.cos(c.ry) * .6], .6, { a:'lache' }, va); else va(); }, pose = main.length ? 'Poser ton bois et prendre le Lebel' : 'Prendre le Lebel';
       if (fusil && fusil.e === 'table' && Hs.lebel >= 1 && Hs.lebel < 4) add([fusil.x, fusil.z], 1.6, pose, prend);
       if (G.ph === 'soir' && fusil && fusil.e === 'table' && Hs.net === 0) add([fusil.x, fusil.z], 1.6, main.length ? pose : 'Prendre le Lebel pour le nettoyer', prend);
-      if (G.ph === 'soir' && Hs.pain === 0 && !main.length && Hs.cu[id]?.m.includes('pain')) add(H.PAIN, 1.9, 'Partager ton pain', () => j.fais('range', H.PAIN, .95, { a:'pain' }, null, H.PAIN));
+      if (G.ph === 'soir' && Hs.pain === 0 && !main.length && Hs.cu[id]?.m.includes('pain')) add(H.PAIN, 1.9, 'Partager ton pain', () => j.fais('rend', [j.c.x < 0 ? -MICHE : MICHE, H.PAIN[1]], 0, { a:'pain' }, null, H.PAIN, 1.5));
       if (G.ph === 'soir' && fusil && Hs.net === 2) add([fusil.x, fusil.z], 1.6, 'Compter les cartouches de la boîte', () => j.fais('compte', H.BORD, 0, { a:'compte' }, null, H.BALLES));
       return; }
     if (G.ph === 'retour') {
@@ -115,7 +117,7 @@ export class Histoire {
       const cou = Hs.cu?.[id]?.m.includes('couteau');
       Hs.soie.forEach((s, i) => { if (!s.roule && !main.length && !G.o.some(o => o.e === 'tombe')) add([s.x, s.z], 1.8, cou ? 'Couper les suspentes au couteau et rouler la soie' : (s.n || 0) < H.NOEUDS ? `Défaire les suspentes à la main, sans couteau (${s.n || 0} sur ${H.NOEUDS})` : 'Rouler la soie', () => j.fais('prend', [s.x, s.z], .6, { a:'soie', i })); });
       if (Hs.sten >= 3 && (Hs.remplis || 0) < 3 && !main.some(o => o.k === 'C')) add(H.CACHE, 2.4, Hs.garni?.[id] ? `Pousser d’autres cartouches (${Hs.garni[id]} sur ${Sentier.PLEIN})` : `Garnir un chargeur de Sten (${Hs.remplis || 0} plein${(Hs.remplis || 0) > 1 ? 's' : ''})`, () => j.fais('garnit', H.CACHE, 2.4, { a:'remplit' }));
-      const S = G.o.find(o => o.k === 'S'); if (S && S.e === 'sol' && !main.length) add([S.x, S.z], 2, 'Prendre la Sten', () => j.fais('prend', [S.x, S.z], .48, { a:'saisir', id:950 }));
+      const S = G.o.find(o => o.k === 'S'); if (S && S.e === 'sol' && !main.length) add([S.x, S.z], 2, 'Prendre la Sten', () => S.h ? j.fais('prend', H.AU_LIT, 0, { a:'saisir', id:950 }, null, [S.x, S.z]) : j.fais('prend', [S.x, S.z], .48, { a:'saisir', id:950 }));
       return; }
     if (G.ph === 'fin7') { if (Hs.fuite) return;
       this.se.cibles(add); if (this.se.poste() === 'sentier') return;
@@ -278,7 +280,7 @@ export class Histoire {
     c.v = 0; c.x += (x - c.x) * Math.min(1, dt * 6); c.z += (z - c.z) * Math.min(1, dt * 6); if (c.tourne(a, dt, 7) < .25) { c.geste = 'prend'; c.f = 0; c.pour = o.id; } return true;
   }
   /** Le bout d'un container ou du blessé que cet homme a en main, dans le monde ; null s'il n'en porte pas. */
-  bout(q, id) { const B = this.jr.cv.barre(q) || this.lv.prise(q) || this.j.rec.tient(q, id); if (B) return B; const o = this.charge2(id), v = o && o.k !== 'T' && this.jr.v[o.id + 'g']; if (!v || q.geste === 'prend' && o.k === 'B') return null; const u = V(1, 0, 0).applyQuaternion(v.quaternion), s = (q.x - v.position.x) * u.x + (q.z - v.position.z) * u.z > 0 ? 1 : -1; if (o.k === 'c') { if (o.e !== 'deux') return null; const P = v.position.clone().addScaledVector(u, s * .545); P.y += .125; P.une = true; return P; } if (o.k === 'B') { const P = v.position.clone().addScaledVector(u, s * POIGNEE); P.bras = true; return P; } return v.position.clone().addScaledVector(u, s * .84); }
+  bout(q, id) { const B = this.jr.cv.barre(q) || this.lv.prise(q) || this.j.rec.tient(q, id) || this.miche(q); if (B) return B; const o = this.charge2(id), v = o && o.k !== 'T' && this.jr.v[o.id + 'g']; if (!v || q.geste === 'prend' && o.k === 'B') return null; const u = V(1, 0, 0).applyQuaternion(v.quaternion), s = (q.x - v.position.x) * u.x + (q.z - v.position.z) * u.z > 0 ? 1 : -1; if (o.k === 'c') { if (o.e !== 'deux') return null; const P = v.position.clone().addScaledVector(u, s * .545); P.y += .125; P.une = true; return P; } if (o.k === 'B') { const P = v.position.clone().addScaledVector(u, s * POIGNEE); P.bras = true; return P; } return v.position.clone().addScaledVector(u, s * .84); }
   pnj(dt) {
     const j = this.j, G = this.G, C = j.C, Hs = G.h; if (!C.Marcel.h.joueur) C.Marcel.garnit = false; if (!Hs) return false; if (G.ph === 'cuisine') return true;
     if (G.j === 1 && G.ph === 'travail' && !C.Marcel.h.joueur) { // Marcel : près du feu, puis près de la bille quand le sapin est à terre
@@ -324,7 +326,13 @@ export class Histoire {
   }
   /** Le pain de la maison : la miche posée sur la table, puis un bout dans la main de chacun. Fait sur le noir de l'arrivée au camp, dessiné une fois tout petit, pour que rien ne se prépare au moment du partage. */
   mie() { return this.mi ||= [K.objet(this.j.S, 'pain'), ...[0, 1, 2, 3, 4].map(() => K.objet(this.j.S, 'quignon'))].map(o => { o.traverse(m => { m.frustumCulled = false; }); return o; }); }
+  /** Celui qui partage son pain le sort de la musette, à deux mains, se penche par-dessus le banc et le pousse sur la table. Où est la miche ; null pour tout autre geste. */
+  miche(q) {
+    if (this.G.ph !== 'soir' || this.G.h.pain !== 0 || q.geste !== 'rend' || Math.hypot(Math.abs(q.x) - MICHE, q.z - H.PAIN[1]) > .35) return null;
+    const [x, z] = H.PAIN, P = q.avant().add(q.dir(0, -.06, .02)), T = V(q.x + (x - q.x) * .58, this.j.haut(x, z) + .86, q.z + (z - q.z) * .58); P.add(q.dir(.17, -.24, -.10).multiplyScalar(1 - lis(.06, .26, q.f))).lerp(T, lis(.24, .47, q.f)); P.miche = true; return P;
+  }
   quignons(dt) {
+    { const q = Object.values(this.j.C).find(c => c.h.g.visible && c.f > .08 && this.miche(c)), o = q && this.mie()[0]; if (o) { if (!o.parent) this.j.S.sc.add(o); o.visible = true; o.position.copy(paume(q.h, 'L')).add(paume(q.h, 'R')).multiplyScalar(.5).add(v3.set(0, -.03, 0)); o.rotation.set(0, q.ry, 0); this.tMain = this.j.t; } }
     const j = this.j, Hs = this.G.h, on = this.G.ph === 'soir' && Hs.pain === 1; if (!on && !this.tMi) return; this.tMi = on ? (this.tMi || 0) + dt : 0;
     ['Robert', 'Marcel', 'Boby', 'Susz', 'Leon'].forEach((n, i) => { const o = this.mie()[i + 1], c = j.C[n]; if (!o.parent) j.S.sc.add(o); o.visible = on && c.h.g.visible && !c.h.joueur && this.tMi > 1.2 + i * .7; if (!o.visible) return; const A = c.h.os[14], B = c.h.os[15], q = A.getWorldQuaternion(q1), a = A.getWorldPosition(v1), b = B.getWorldPosition(v2); o.position.copy(a).lerp(b, 1.05).add(v3.copy(PAUME).applyQuaternion(q)); o.quaternion.copy(q).multiply(TIENT); });
   }

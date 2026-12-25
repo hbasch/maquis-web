@@ -1,18 +1,21 @@
 // Deux joueurs reliés, chacun dans sa page : le même robot des deux côtés (il ne lit que l'écran, marche aux touches, vise à la souris).
+// FILM='traîneau|pain' : tant qu'une consigne contient ce texte, on avance par pas de .1 s (le retard d'un vrai réseau) et on prend une image des deux écrans toutes les FPAS secondes, NFILM fois au plus.
 // usage : (serveur de mise en relation : npm peer, ExpressPeerServer sur 127.0.0.1:9000) puis PAGE_HTML=… PRE=… SAUT=… JUSQUA=… node joueur2.mjs
 import { chromium } from 'playwright'; import fs from 'node:fs';
 const PRE = process.env.PRE || 'jd', CAPS = process.env.CAPS !== '0', MAX = +(process.env.MAX || 55) * 60, ARRET = +(process.env.ARRET || 200), PAS = +(process.env.PAS || .5);
 const b = await chromium.launch({ args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--autoplay-policy=no-user-gesture-required'] });
-const U = (process.env.PAGE_URL || 'file://' + (process.env.PAGE_HTML || 'jour.html')) + '?still=1&test=1&peer=127.0.0.1:9000', errs = [], robot = fs.readFileSync(new URL('./joueur_page.js', import.meta.url), 'utf8'), sl = ms => new Promise(r => setTimeout(r, ms));
+const U = (process.env.PAGE_URL || 'file://' + (process.env.PAGE_HTML || 'jour.html')) + '?still=1&test=1&q=2&peer=127.0.0.1:9000', errs = [], robot = fs.readFileSync(new URL('./joueur_page.js', import.meta.url), 'utf8'), sl = ms => new Promise(r => setTimeout(r, ms));
 async function page(t, x = '') { const p = await (await b.newContext({ viewport:{ width:1280, height:720 } })).newPage(); p.on('pageerror', e => errs.push(t + ' ' + e.message + ' ' + (e.stack || '').slice(0, 300))); p.on('console', m => { if (m.type() === 'error') errs.push(t + ' ' + m.text().slice(0, 200)); }); await p.goto(U + x); await p.waitForFunction(() => window.__b?.pret, null, { timeout:280000 }); await p.evaluate(robot); return p; }
 const [H, C] = await Promise.all([page('H', process.env.SAUT ? '&saut=' + process.env.SAUT : ''), page('C')]);
 await H.evaluate(() => { document.getElementById('nom').value = 'Ana'; document.getElementById('creer').click(); }); await H.waitForFunction(() => document.getElementById('codeaff').textContent.length === 4, null, { timeout:20000 }); const code = await H.evaluate(() => document.getElementById('codeaff').textContent);
 await C.evaluate(c => { document.getElementById('nom').value = 'Bo'; document.getElementById('code').value = c; document.getElementById('joindre').click(); }, code); await C.waitForFunction(() => __b.jeu.net.self.status === 'connecté', null, { timeout:20000 });
 const J = [['H', H, 'Digit3', process.env.MUS || 'pain,chandail,couteau'], ['C', C, 'Digit2', process.env.MUS2 || 'photo,souliers,pain']]; for (const [, p, r, m] of J) await p.evaluate(v => { window.__vote = v.vote; window.__film = v.film; window.__mus = v.mus; window.__porte = [-1.2, -2.6]; window.__role = v.role; window.__suivi = v.suivi; window.__libre = v.libre; }, { film:CAPS, vote:process.env.VOTE || 'feu', mus:m.split(','), role:r, suivi:!!process.env.SUIVI, libre:!!process.env.LIBRE });
-await H.evaluate(() => document.getElementById('partir').click()); await sl(400);
+await H.evaluate(() => document.getElementById('partir').click()); await sl(400); for (const [, p] of J) await p.evaluate(() => { for (const i of ['tflou', 'table', 'tleg']) document.getElementById(i)?.remove(); }); // la table aux photos du menu ne se ferme pas seule quand la page est à l'arrêt
+const FILM = process.env.FILM && new RegExp(process.env.FILM), NF = +(process.env.NFILM || 10), FPAS = +(process.env.FPAS || .7); let film = false, nf = 0, tf = 0;
 let fin = 0, k = 0; const vus = new Set(), d0 = Date.now();
 while (fin < 2 && (Date.now() - d0) / 1000 < +(process.env.TEMPS || 900)) {
-  fin = 0; const R = await Promise.all(J.map(([, p]) => p.evaluate(d => __tour(d), PAS))); await sl(12);
+  fin = 0; const R = await Promise.all(J.map(([, p]) => p.evaluate(d => __tour(d), film ? .1 : PAS))); await sl(film ? 4 : 12);
+  if (FILM) { const but = await Promise.all(J.map(([, p]) => p.evaluate(() => document.getElementById('but')?.textContent || ''))); film = nf < NF && but.some(t => FILM.test(t)); if (film && (tf += .1) >= FPAS) { tf = 0; nf++; for (const [t, p] of J) { await p.evaluate(() => __b.dessine(__b.jeu.__t || 1)); await p.screenshot({ path:`${process.env.CAP_DIR || '.'}/${PRE}_film${String(nf).padStart(2, '0')}_${t}.jpg`, type:'jpeg', quality:80 }); } } }
   for (const [i, r] of R.entries()) { const [t, p] = J[i];
     if (r.nouveau) console.log(`${t} ${(r.T / 60 | 0)}:${String(r.T % 60 | 0).padStart(2, '0')}`, r.ph, '|', r.t, '|', r.s || '', r.l ? '→ ' + r.l : '');
     if (r.alerte) { console.log('   !!', t, r.alerte); if (process.env.SUIVI) console.log(await p.evaluate(() => { const l = (window.__tr || []).slice(-40); window.__tr = []; return l.join('\n'); })); if (+r.alerte.split(' ')[0] > ARRET) { console.log('ABANDON : bloqué'); fin = 9; } }
