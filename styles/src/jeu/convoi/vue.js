@@ -20,7 +20,8 @@ const CHEMIN = [[-8.4, -6.3], [-8.5, -8.6], [-9.0, -14.6]], POUSSE = [[-1.90, -.
 export class Convoi {
   constructor(j, jours) { this.j = j; this.jr = jours; this.on = false; this.cx = R.DEPART; this.fx = []; this.s = sons(j.son); }
   get G() { return this.j.G; }
-  get V() { return this.j.G.cv; }
+  /** L'état de l'embuscade. Au départ, l'hôte l'efface et l'écran se noircit : on garde le dernier connu, on tire et on pousse jusqu'au noir. */
+  get V() { const G = this.j.G; return G.ph === 'convoi' ? this.V0 = G.cv : this.on ? this.V0 : null; }
   // ---------- entrer dans la mission, en sortir
   installe() {
     const j = this.j, S = j.S, plan = j.plan; if (this.on) return; this.on = true;
@@ -46,7 +47,7 @@ export class Convoi {
     e.hidden = !o;
   }
   touche(code) {
-    const V = this.V; if (!this.on || !V) return false;
+    const V = this.V; if (!this.on || !V || this.G.ph !== 'convoi') return false;
     if (V.ph === 'plan' && /Digit[123]|Numpad[123]/.test(code)) { this.j.envoie({ a:'role', r:['chef', 'poseur', 'guetteur'][+code.slice(-1) - 1] }); return true; }
     if (code === 'KeyT' && V.ph === 'pillage' && this.role().includes('chef')) { // le chef siffle le départ, du repli et les mains vides : un long coup, le même qu'à la fin
       const j = this.j, id = j.net.self.id; if (this.G.o.some(o => o.p === id || o.p2 === id)) j.info('Pose d’abord ta caisse.'); else if (Math.hypot(j.c.x - R.REPLI[0], j.c.z - R.REPLI[1]) > R.LA) j.info('Au repli d’abord : c’est de là qu’on part, tous ensemble.'); else j.envoie({ a:'decroche' }); return true; }
@@ -178,7 +179,9 @@ export class Convoi {
   auTraineau(x, z) { const { x:X, z:Z, a } = this.tr, c = Math.cos(a), s = Math.sin(a); return [X + x * c + z * s, Z - x * s + z * c]; }
   /** Où je pousse : à deux joueurs, chacun son coin ; seul, Marcel prend l'autre (cs : le côté par où il arrive, pour ne pas buter sur moi). */
   place(q = this.j.c) { const j = this.j, duo = !!j.autre(), [x, z] = q === j.C.Marcel && !q.h.joueur ? POUSSE[duo ? 2 : 1] : POUSSE[duo && (q === j.c) !== (j.perso === 'Weygand') ? 1 : 0]; return [x, duo ? z : z * (this.cs || 1)]; }
-  get grosses() { return this.G.o.filter(o => o.e === 'repli' && o.gros).length; }
+  get grosses() { return this.G.ph === 'convoi' ? this.ng = this.G.o.filter(o => o.e === 'repli' && o.gros).length : this.ng || 0; }
+  /** Au noir, les règles n'ont plus de caisses : celles du traîneau avancent encore avec lui. */
+  arrime(l) { const t = this.monde.traineau; if (!t || !this.tr?.on) return; for (const v of Object.values(l)) { const u = v.userData; if (!u.rang) continue; u.lie ||= { p:t.worldToLocal(v.position.clone()), q:t.quaternion.clone().invert().multiply(v.quaternion) }; t.localToWorld(v.position.copy(u.lie.p)); v.quaternion.copy(t.quaternion).multiply(u.lie.q); } }
   /** 0 sur le plat, 1 dans la côte. */
   get raide() { return cl(((this.monde.traineau?.rotation.z || 0) - .30) / .35); }
   /** Celui-là est à sa place derrière le traîneau. */
