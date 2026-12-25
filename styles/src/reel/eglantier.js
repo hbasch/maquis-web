@@ -3,6 +3,8 @@
 import * as THREE from 'three'; import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { dehors } from './armee.js'; import * as L from '../jeu/lieux.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), HAUT = V(0, 1, 0);
+// la caméra passe parfois au milieu d'un buisson : à moins d'un mètre et demi elle voit au travers, sinon trois baies couvrent l'écran
+const AU_TRAVERS = 'if(length(vViewPosition)<mix(.8,1.6,fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))))discard;', perce = m => { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + AU_TRAVERS); }; m.customProgramCacheKey = () => 'eglantier'; return m; };
 
 /** Une tige qui s'affine le long de points donnés. */
 function tige(pts, r0, r1, n, m) {
@@ -17,8 +19,8 @@ function tige(pts, r0, r1, n, m) {
 
 export function eglantiers({ S, haut }) {
   const alea = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(1943), h = () => alea() - .5, groupe = new THREE.Group(); groupe.name = 'eglantiers';
-  const ecorce = dehors('eglantier', { color:'#8a6449', roughness:.80 }, 'float ve=vn(vU*vec2(4.,60.)); hB=.0004*ve; diffuseColor.rgb*=.72+.50*ve; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.25,.11),smoothstep(.40,.75,fb(vLp.xz*2.+vLp.y*1.5))*.65);', { neige:.6 });
-  const neige = new THREE.MeshStandardMaterial({ color:'#e4ebf4', roughness:.95 }), rouge = new THREE.MeshStandardMaterial({ color:'#ffffff', roughness:.30, emissive:'#3a0402', emissiveIntensity:.12 }), fruit = new THREE.SphereGeometry(1, 5, 4).scale(.0072, .0104, .0072), teinte = new THREE.Color(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler();
+  const ecorce = dehors('eglantier', { color:'#8a6449', roughness:.80 }, AU_TRAVERS + 'float ve=vn(vU*vec2(4.,60.)); hB=.0004*ve; diffuseColor.rgb*=.72+.50*ve; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.25,.11),smoothstep(.40,.75,fb(vLp.xz*2.+vLp.y*1.5))*.65);', { neige:.6 });
+  const neige = perce(new THREE.MeshStandardMaterial({ color:'#e4ebf4', roughness:.95 })), rouge = perce(new THREE.MeshStandardMaterial({ color:'#ffffff', roughness:.30, emissive:'#3a0402', emissiveIntensity:.12 })), fruit = new THREE.SphereGeometry(1, 5, 4).scale(.0072, .0104, .0072), teinte = new THREE.Color(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler();
   const l = L.EGLANTIERS.map(([x, z], n) => {
     const g = new THREE.Group(), bois = [], fins = [], blanc = [], baies = [], y = haut(x, z); g.position.set(x, y - .04, z);
     // de grands arceaux qui retombent, des pousses plus droites au milieu, quelques jeunes tiges basses : un fouillis, pas une étoile

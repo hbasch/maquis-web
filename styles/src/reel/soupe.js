@@ -14,9 +14,22 @@ function gamelle(plein) {
 }
 /** La cuillère : le bout en 0, le manche vers +y, le creux vers +z. */
 function cuillere() { const t = new Tas(); t.add(new THREE.SphereGeometry(1, 18, 9, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).rotateX(Math.PI / 2).scale(.0195, .029, .011), metal(), 0, .029, 0); t.add(new THREE.CylinderGeometry(.0062, .0036, .130, 10).scale(1, 1, .36), metal(), 0, .118, -.001); return t.finir(); }
+/** L'harmonica de Paulo : un peigne de poirier entre deux capots de laiton nickelé, bombés, ouverts derrière. x : la longueur ; les lèvres sont du côté des z négatifs. */
+function harmonica() {
+  const t = new Tas(), nickel = dehors('nickel', { color:'#7d7a74', roughness:.30, metalness:.62, side:2 }, 'float us=fb(vLp.xz*vec2(60.,140.)),gr=smoothstep(.5,.62,sin(vLp.x*420.)*.5+.5)*smoothstep(.030,.022,abs(vLp.x))*smoothstep(.006,.003,abs(vLp.z-.001)); hB=-.00025*gr; diffuseColor.rgb*=.70+.50*us; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.26,.17,.07),smoothstep(.60,.80,fb(vLp.xz*45.+3.))*.55);');
+  const poirier = dehors('poirier', { color:'#4a2c1a', roughness:.62 }, 'diffuseColor.rgb*=.72+.5*fb(vLp.xz*vec2(40.,160.));'), creux = dehors('anches', { color:'#0d0b09', roughness:.9 }, '');
+  t.boite(.100, .0066, .0262, poirier, 0, 0, 0, undefined, .0012); t.boite(.090, .0128, .0180, creux, 0, 0, .0020, undefined, .001);
+  const N = 18, Z = [-.0125, -.0100, -.0060, -.0010, .0045, .0095, .0128], Y = [.0036, .0064, .0086, .0096, .0098, .0092, .0084];
+  for (const s of [-1, 1]) {
+    const P = [], U = [], I = []; for (let i = 0; i <= N; i++) { const x = -.0490 + .098 * i / N, b = Math.min(1, (.0490 - Math.abs(x)) / .0050), e = .12 + .88 * Math.sqrt(b * (2 - b)); Z.forEach((z, j) => { P.push(x, s * (.0034 + (Y[j] - .0034) * e), z); U.push(x, z); }); }
+    const m = Z.length; for (let i = 0; i < N; i++) for (let j = 0; j < m - 1; j++) { const a = i * m + j, b = a + m; I.push(...(s > 0 ? [a, a + 1, b, b, a + 1, b + 1] : [a, b, a + 1, b, b + 1, a + 1])); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); t.add(g, nickel);
+  }
+  return t.finir();
+}
 /** S.gamelles[rang] : { g, cu } pour ceux qui mangent (1 et 3), puis pour les joueurs (4 et 5, menées par jeu/siege.js). montre(vrai) : la vaisselle du soir paraît ou disparaît. */
 export function soupe(S, F, haut) {
-  const l = []; S.gamelles = [null, null, null, null]; S.gamelles.vides = [];
+  { const h = harmonica(); h.visible = false; S.sc.add(h); S.harmonica = () => h; } /* prêt au chargement, comme le reste */ const l = []; S.gamelles = [null, null, null, null]; S.gamelles.vides = [];
   for (const i of [1, 3, 4, 5]) { const g = gamelle(true), cu = cuillere(); S.sc.add(g, cu); S.gamelles[i] = { g, cu }; if (i < 4) l.push(g, cu); else g.visible = cu.visible = false; }
   for (const [i, u, v] of [[0, .30, .30], [2, -.30, .30]]) { const [x, z] = RONDINS[i], a = Math.atan2(F[0] - x, F[2] - z), X = x + Math.cos(a) * u + Math.sin(a) * v, Z = z - Math.sin(a) * u + Math.cos(a) * v, g = gamelle(false), cu = cuillere(); cu.position.set(.030, .018, .010); cu.rotation.set(-.20, .6, -.98); g.add(cu); g.position.set(X, haut(X, Z) - .008, Z); g.rotation.set(.07, i * 2.1, -.05); S.sc.add(g); l.push(g); S.gamelles.vides.push(g); }
   const montre = on => { for (const o of l) o.visible = on; }; montre(false); return montre;

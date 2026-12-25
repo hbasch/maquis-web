@@ -45,18 +45,26 @@ const GENOU = { y:.51, q:{ 0:[0, -.247, 0, .969], 1:[.044, 0, -.024, .999], 2:[.
 const TERRE = { y:.150, q:{ 0:[-34, 0, 0], 1:[12, 0, 0], 2:[14, 0, 0], 17:[-54, 4, 0], 18:[7, 0, 0], 19:[-4, 0, 0], 20:[0, 0, 0], 21:[-95, -8, 0], 22:[108, 0, 0], 23:[12, 0, 0], 24:[0, 0, 0] } }; for (const k in TERRE.q) TERRE.q[k] = new THREE.Quaternion().setFromEuler(new THREE.Euler(...TERRE.q[k].map(a => a * Math.PI / 180)));
 // la pelle, un coup : où est le fer puis la poignée (vers le côté où l'on jette, hauteur, devant) : enfoncer, faire levier, soulever, jeter
 const PELLE = [[0, 0, .26, .82, -.10, .96, .06], [.20, 0, .05, .80, -.10, .97, .28], [.31, 0, -.12, .82, -.08, .82, .32], [.45, 0, -.02, 1.0, -.10, .62, .22], [.60, .16, .34, 1.02, -.12, .80, .10], [.73, .84, .60, .58, -.06, .97, .10], [.81, .92, .50, .46, -.04, .95, .12], [1, 0, .26, .82, -.10, .96, .06]];
-const R = Math.PI / 180, cl = v => Math.max(0, Math.min(1, v)), lis = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const tour = a => Math.atan2(Math.sin(a), Math.cos(a)), R = Math.PI / 180, cl = v => Math.max(0, Math.min(1, v)), lis = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 /** Gestes joués d'un trait : durée, instant du contact, profondeur de la flexion. */
 export const TRAIT = { prend:{ d:1.5, c:.45, p:1 }, pose:{ d:1.45, c:.54, p:.42 }, range:{ d:1.3, c:.46, p:.74 }, hache:{ d:.95, c:.46, p:.30 }, deroule:{ d:2.5, c:.60, p:.92 }, leve:{ d:1.9, c:2, p:0 }, ramasse:{ d:.85, c:.42, p:.86 }, casse:{ d:2.4, c:.72, p:.10 }, pelle:{ d:3.5, c:.60, p:.4 }, garnit:{ d:1.9, c:.90, p:0 }, saisit:{ d:1.25, c:.45, p:.14 }, rend:{ d:1.25, c:.50, p:.14 }, compte:{ d:3.4, c:.84, p:.10 }, verse:{ d:2.8, c:.50, p:.14 } }; // saisit, rend, compte : à hauteur de table, sans se baisser
 /** Compter n cartouches pendant le geste (f de 0 à 1) : k, celle qu'on tient ; e, où en est la main, de la rangée à la boîte (0 à .46) puis de la boîte à la rangée. */
 export const compteur = (f, n) => { const u = cl((f - .14) / .70) * n, k = Math.min(n - 1, Math.floor(u)); return { k, e:u - k }; };
 export class Corps {
-  constructor(h, haut) { this.h = h; this.haut = haut; this.x = h.g.position.x; this.z = h.g.position.z; this.ry = h.g.rotation.y; this.v = 0; this.geste = null; this.f = 0; this.port = 0; this.brasse = 0; this.vk = .95 + Math.random() * .10; this.mw = 0; this.choc = 0; this.vu = 0; this.vers = V(); this.bw = 0; this.bp = V(); }
+  constructor(h, haut) { this.h = h; this.haut = haut; this.x = h.g.position.x; this.z = h.g.position.z; this.ry = h.g.rotation.y; this.v = 0; this.geste = null; this.f = 0; this.port = 0; this.brasse = 0; this.vk = .95 + Math.random() * .10; this.mw = 0; this.choc = 0; this.vu = 0; this.vers = V(); this.bw = 0; this.bp = V(); this.axe = null; this.face = false; this.biais = 0; }
   poser(x, z, ry) { this.x = x; this.z = z; if (ry != null) this.ry = ry; }
+  /** Le cap du corps qu'on voit. Entre les bras d'un brancard, ou un tronc sur l'épaule, on ne tourne pas sur soi-même : il reste dans l'axe de la charge (axe : de l'autre porteur vers lui), à vingt-cinq degrés près, même quand les pas partent de côté. */
+  get cap() { return this.ry + this.biais; }
+  aligne(dt) {
+    let w = 0; if (this.axe != null) { const e = () => tour(this.ry - this.axe - (this.face ? Math.PI : 0)); if (Math.abs(e()) > 1.85) this.face = !this.face; const d = e(); w = Math.max(-.44, Math.min(.44, d)) - d; } // face : il regarde la charge, il ne lui tourne pas le dos
+    const m = 4.6 * dt, d = tour(w - this.biais) * (1 - Math.exp(-dt * 10)); this.biais += Math.max(-m, Math.min(m, d));
+  }
+  /** La droite (-1) ou la gauche (1) de ce qu'on porte à deux ; sans charge, celle du corps. */
+  long(x, z) { const a = this.axe == null ? this.cap : this.axe + (this.face ? Math.PI : 0); return V(x, 0, z).applyAxisAngle(V(0, 1, 0), a); }
   tourne(a, dt, k = 9) { let d = a - this.ry; d = Math.atan2(Math.sin(d), Math.cos(d)); const m = (this.net ? 6.5 : 3.8) * dt; this.ry += Math.max(-m, Math.min(m, d * (1 - Math.exp(-dt * k)))); return Math.abs(d); }
   /** Avant le mélangeur : choisit le clip. */
   anime(dt) {
-    const h = this.h, a = h.a, g = this.geste, f = this.f; h.g.position.set(this.x, this.haut(this.x, this.z), this.z); h.g.rotation.y = this.ry; if (this.hy != null) { h.os[0].position.y = this.hy; this.hy = null; } // le bassin que le genou avait baissé
+    this.aligne(dt); const h = this.h, a = h.a, g = this.geste, f = this.f; h.g.position.set(this.x, this.haut(this.x, this.z), this.z); h.g.rotation.y = this.cap; if (this.hy != null) { h.os[0].position.y = this.hy; this.hy = null; } // le bassin que le genou avait baissé
     const cale = (n, t, fondu = .25) => { if (h.act !== a[n]) h.joue(n, fondu); a[n].timeScale = 0; a[n].time = Math.max(0, Math.min(.999, t)) * a[n].getClip().duration; };
     if (g === 'scie' || g === 'fend') { cale(g === 'scie' ? 'scier' : 'fendre', f, .35); return; }
     if (g === 'abat') { cale('fendre', f < .5 ? f * .55 : f < .64 ? .275 + (f - .5) / .14 * .345 : f, .35); return; }
@@ -82,8 +90,8 @@ export class Corps {
   }
   /** Assis sur son rondin, au feu du soir (S.veillee donne la place, et le rang : 1 = mains jointes) ; un joueur : le geste « assis », voir siege.js. */
   auCoin() { return this.geste === 'assis' || this.geste === 'table' && !!this.auFeu && Math.hypot(this.x - this.auFeu[0], this.z - this.auFeu[1]) < .05; }
-  loc(x, y, z) { return V(x, y, z).applyAxisAngle(V(0, 1, 0), this.ry).add(this.h.g.position); }
-  dir(x, y, z) { return V(x, y, z).applyAxisAngle(V(0, 1, 0), this.ry); }
+  loc(x, y, z) { return V(x, y, z).applyAxisAngle(V(0, 1, 0), this.cap).add(this.h.g.position); }
+  dir(x, y, z) { return V(x, y, z).applyAxisAngle(V(0, 1, 0), this.cap); }
   /** Comme dir, mais le long de son échine : ce qu'il porte dans le dos le suit quand il se penche. */
   dos() { const g = this.dir(1, 0, 0), k = this.bf ?? 1, u = this.h.os[3].getWorldPosition(V()).sub(this.h.os[0].getWorldPosition(V())).normalize(), a = V().crossVectors(g, u).normalize(); return (x, y, z) => V().addScaledVector(g, x * k).addScaledVector(u, y).addScaledVector(a, z); }
   epaule() { const j = this.h.j, o = this.h.os; return V(j[12][0] - .070, j[12][1] + .135, .02).sub(V(...j[2])).applyMatrix4(o[2].matrixWorld); }
@@ -94,8 +102,8 @@ export class Corps {
   /** Tourne la tête vers un point, sans dépasser ce qu'un cou permet. */
   vise(p, w) {
     const t = this.h.os[4], d = p.clone().sub(t.getWorldPosition(V())), l = d.length(); if (w < .02 || l < .05) return;
-    const y = Math.max(-1, Math.min(1, Math.atan2(Math.sin(Math.atan2(d.x, d.z) - this.ry), Math.cos(Math.atan2(d.x, d.z) - this.ry)))), x = Math.max(-.5, Math.min(.85, -Math.asin(d.y / l)));
-    q1.setFromEuler(new THREE.Euler(x, this.ry + y, 0, 'YXZ')); t.parent.getWorldQuaternion(q2); t.quaternion.slerp(q2.invert().multiply(q1), w); t.updateMatrixWorld(true);
+    const y = Math.max(-1, Math.min(1, tour(Math.atan2(d.x, d.z) - this.cap))), x = Math.max(-.5, Math.min(.85, -Math.asin(d.y / l)));
+    q1.setFromEuler(new THREE.Euler(x, this.cap + y, 0, 'YXZ')); t.parent.getWorldQuaternion(q2); t.quaternion.slerp(q2.invert().multiply(q1), w); t.updateMatrixWorld(true);
   }
   incline(os, x, y, z, a) { tourneMonde(this.h.os[os], q1.setFromAxisAngle(this.dir(x, y, z), a)); }
   /** Posture, avant les mains : corps de face pour un geste, dos qui compense une charge, jambes qui enjambent le banc. */
@@ -106,7 +114,7 @@ export class Corps {
     if (this.mn > .01) { const w = this.mn, p = this.mp || 0; this.incline(1, 0, 1, 0, .26 * w); this.incline(2, 0, 1, 0, .20 * w); this.incline(1, 1, 0, 0, (.16 + .24 * p) * w); this.incline(2, 1, 0, 0, (.10 + .14 * p) * w); } // penché sur la manette, de face
     if (g === 'leve') for (const [cuisse, a, b] of [[17, .46, .76], [21, .66, .98]]) { const u = Math.sin(Math.PI * cl((f - a) / (b - a))); if (u > .01) { this.incline(cuisse, 1, 0, 0, -1.15 * u); this.incline(cuisse + 1, 1, 0, 0, 1.75 * u); } }
     const face = g === 'cloue' || g === 'tient', fait = face || (!g && this.v < .3 && (this.port > .3 || this.brasse > .3 || this.bw > .3)) ? 1 : 0; this.dr = (this.dr || 0) + (fait - (this.dr || 0)) * (1 - Math.exp(-dt * 7)); const w = this.dr;
-    if (w > .02) { const q = o[0].quaternion, y = 2 * Math.atan2(q.y, q.w); q.premultiply(q1.setFromAxisAngle(V(0, 1, 0), -Math.atan2(Math.sin(y), Math.cos(y)) * w)); const p = (face ? .03 : this.brasse > .3 ? -.02 : .02) - this.choc * .03; o[0].updateMatrixWorld(true); o[0].getWorldQuaternion(q2); o[1].quaternion.slerp(q2.invert().multiply(q1.setFromEuler(new THREE.Euler(p, this.ry, 0, 'YXZ'))), w * .9); for (const i of [2, 3]) o[i].quaternion.slerp(q1.setFromAxisAngle(X, p), w * .85); o[0].updateMatrixWorld(true); }
+    if (w > .02) { const q = o[0].quaternion, y = 2 * Math.atan2(q.y, q.w); q.premultiply(q1.setFromAxisAngle(V(0, 1, 0), -Math.atan2(Math.sin(y), Math.cos(y)) * w)); const p = (face ? .03 : this.brasse > .3 ? -.02 : .02) - this.choc * .03; o[0].updateMatrixWorld(true); o[0].getWorldQuaternion(q2); o[1].quaternion.slerp(q2.invert().multiply(q1.setFromEuler(new THREE.Euler(p, this.cap, 0, 'YXZ'))), w * .9); for (const i of [2, 3]) o[i].quaternion.slerp(q1.setFromAxisAngle(X, p), w * .85); o[0].updateMatrixWorld(true); }
     if (g === 'saisit' || g === 'rend') { const w = lis(.03, .38, f) * (1 - lis(.52, .94, f)), m = this.ml ? .12 * Math.min(1, this.bw * 3) : 0; this.incline(1, 1, 0, 0, (.34 + m) * w); this.incline(2, 1, 0, 0, (.24 + m) * w); this.incline(4, 1, 0, 0, -.22 * w); } // penché au-dessus de la table
     if (g === 'verse') { const w = lis(.30, .52, f) * (1 - lis(.70, .90, f)); this.incline(1, 1, 0, 0, .16 * w); this.incline(2, 1, 0, 0, .10 * w); }
     if (g === 'compte') { const w = lis(.02, .13, f) * (1 - lis(.86, .99, f)); this.incline(1, 1, 0, 0, .24 * w); this.incline(2, 1, 0, 0, .18 * w); this.incline(4, 1, 0, 0, .10 * w); }
@@ -121,7 +129,7 @@ export class Corps {
     { const s = Math.max(this.gw, this.tw); this.h.plante?.(dt, s > .01 ? lis(0, 1, s) : 0); } if (this.gw > .01) this.h.pieds?.agenou(this.h, lis(0, 1, this.gw));   // les pieds, une fois le corps en place et avant les mains ; un genou en terre, ils ne portent plus
   }
   /** De quel côté est la poignée que l'on tient : 1 à gauche, -1 à droite. */
-  flanc() { return (this.bp.x - this.x) * Math.cos(this.ry) - (this.bp.z - this.z) * Math.sin(this.ry) > 0 ? 1 : -1; }
+  flanc() { return (this.bp.x - this.x) * Math.cos(this.cap) - (this.bp.z - this.z) * Math.sin(this.cap) > 0 ? 1 : -1; }
   /** Après le mélangeur : mains et outil en main. o : ce que le jeu met à portée (scie, coupe, hache, bois, marteau, clou, coin, pris, rouleau, dt). */
   mains(o) {
     const h = this.h, g = this.geste, f = this.f, dt = o.dt || .033; let tenu = null; if (g !== this.gm) { this.gm = g; if (!this.outil) this.mw = 0; } this.mw = Math.min(1, this.mw + dt / .32);
@@ -150,7 +158,7 @@ export class Corps {
       else if (this.rg) { const c = h.os[18].getWorldPosition(V()).add(h.os[22].getWorldPosition(V())).multiplyScalar(.5).add(this.dir(0, .075 + .004 * Math.sin(t * .9), -.02)); for (const [q, s] of deux) { main(h, q, c.clone().add(this.dir(.022 * s, s * .012, 0)), this.dir(.8 * s, -.6, -.2), this.dir(.15 * s, .9, .35).normalize(), w, this.dir(-.42 * s, -.30, .85).normalize()); serre(h, q, .75, .85, .55, w); } }
       else { const u = t % 11, r = lis(6.6, 7.3, u) * (1 - lis(9.3, 10.1, u)), k = Math.sin(t * 13) * r, y = .80 + .015 * Math.sin(t * .7) - .03 * r; for (const [q, s] of deux) { main(h, q, this.loc((.105 - .082 * r) * s, y, .56 - .10 * r + .028 * k * s), this.dir(.75 * s, -.65, -.1), this.dir(-s * (1 - r) - .1 * s, r, 0).normalize(), w, this.dir(-.10 * s, .74 - .46 * r, .66).normalize()); serre(h, q, .16, .20, .15, w); } }
     } else this.fm = 0;
-    if (this.port > .02) { const e = this.epaule(), a = this.dir(0, 0, 1); main(h, 'R', e.clone().addScaledVector(a, .10).add(this.dir(-.06, .04, 0)), this.dir(-.35, -1, .5), null, this.port); serre(h, 'R', .75, .55, .35, this.port); }
+    if (this.port > .02) { main(h, 'R', this.epaule().add(this.dir(-.096, .116, .13)), this.dir(-.75, -1, .5), this.dir(0, 0, -1), this.port, this.dir(.77, .62, .12).normalize()); serre(h, 'R', .45, .50, .35, this.port); } // le bras passe devant la bûche, la main dessus la retient contre le cou
     if (this.brasse > .02 && this.bc === 3) { const c = this.avant(); for (const [q, s] of deux) { main(h, q, c.clone().add(this.dir(.165 * s, -.050, .090)), this.dir(.70 * s, -.60, -.70), this.dir(s, .05, 0).normalize(), this.brasse, this.dir(-.10 * s, .55, .83).normalize()); serre(h, q, .62, .72, .45, this.brasse); } } // un paquet d'armes : couché sur les avant-bras, les doigts remontent devant
     else if (this.brasse > .02 && this.bc === 5) { const c = this.avant(), k = this.brasse; main(h, 'R', c.clone().add(this.dir(-.05, -.40, .02)), this.dir(-.9, -.35, -.25), this.dir(-.60, 0, .75).normalize(), k, this.dir(.75, .05, .60).normalize()); main(h, 'L', c.clone().add(this.dir(.06, -.17, .165)), this.dir(.9, -.45, .10), this.dir(.10, 1, 0).normalize(), k, this.dir(-1, -.10, .02).normalize()); serre(h, 'R', .35, .40, .30, k); serre(h, 'L', .42, .50, .35, k); } // un sac : une main dessous, l'autre bras autour
     else if (this.brasse > .02) { const c = this.avant(); for (const [q, s] of deux) { main(h, q, c.clone().add(this.bc === 2 ? this.dir(.150 * s, -.095, .035) : this.bc === 1 ? this.dir(.245 * s, -.165, .06) : this.dir(.13 * s - (this.bc === 4 ? .10 : 0), -.085, .05)), this.dir(.7 * s, -.7, -.6), this.dir(s, .1, 0).normalize(), this.brasse, this.dir(-.2 * s, .22, 1).normalize()); serre(h, q, .55, .60, .30, this.brasse); } }
@@ -162,7 +170,7 @@ export class Corps {
     else if (this.bw > .02 && this.ml) for (const [q, s] of deux) { main(h, q, this.bp.clone().add(this.dir(.155 * s, .02, 0)), this.dir(.7 * s, -.5, -.6), V(0, 1, 0), this.bw, this.dir(-.12 * s, -.25, 1).normalize()); serre(h, q, .30, .40, .35, this.bw); } // une miche, entre les deux paumes
     else if (this.bw > .02 && (!g || this.auCoin()) && this.vt) { this.vise(this.loc(.10, 1.20, 1.7), .95 * this.bw); const l = this.levres(); this.vt(l); for (const [q, s] of deux) { main(h, q, l.clone().add(this.dir(.052 * s, -.030, .010)), this.dir(.70 * s, -1, 0), this.dir(.15 * s, .90, -.40).normalize(), this.bw, this.dir(-.75 * s, .30, .60).normalize()); serre(h, q, s > 0 ? .75 : .45, s > 0 ? .80 : .50, .6, this.bw); } } // l'harmonica : la gauche le tient, la droite se referme autour
     else if (this.bw > .02 && (!g || g === 'rend') && this.bu) { const s = this.flanc(), q = s > 0 ? 'L' : 'R'; main(h, q, this.bp, this.dir(.35 * s, -.1, -1), this.dir(0, 0, 1), this.bw); serre(h, q, 1.3, 1.35, .9, this.bw); } // une poignée de corde, le bras tendu
-    else if (this.bw > .02 && !g) { const s0 = Math.sin(this.ry), k0 = Math.cos(this.ry), av = (this.bp.x - this.x) * s0 + (this.bp.z - this.z) * k0 > 0 ? 1 : -1; for (const [q, s] of deux) { main(h, q, this.bp.clone().add(this.br ? this.dir(.27 * s, .02, 0) : this.dir(.20 * s, -.03, 0)), this.br ? this.dir(.35 * s, -.15, -1) : this.dir(.5 * s, -.3, -av), this.br ? this.dir(0, 0, 1) : null, this.bw); serre(h, q, this.br ? 1.3 : 1.1, this.br ? 1.35 : 1.15, .9, this.bw); } } // entre les poignées du brancard, elles passent le long des hanches
+    else if (this.bw > .02 && !g) { const s0 = Math.sin(this.cap), k0 = Math.cos(this.cap), av = (this.bp.x - this.x) * s0 + (this.bp.z - this.z) * k0 > 0 ? 1 : -1, w = this.bw * (this.axe == null ? 1 : lis(.30, .75, this.long(0, 1).dot(this.dir(0, 0, 1)))) /* le temps de se retourner, il lâche */; for (const [q, s] of deux) { main(h, q, this.bp.clone().add(this.br ? this.long(.27 * s, 0) : this.long(.20 * s, 0)).add(V(0, this.br ? .02 : -.03, 0)), this.br ? this.dir(.35 * s, -.15, -1) : this.dir(.5 * s, -.3, -av), this.br ? this.long(0, 1) : null, w); serre(h, q, this.br ? 1.3 : 1.1, this.br ? 1.35 : 1.15, .9, this.bw); } } // entre les poignées du brancard, elles passent le long des hanches
     // garnir un chargeur : la gauche le tient debout devant soi, la droite prend une poignée de cartouches à la musette et les pousse du pouce, l'une après l'autre
     this.gn = (this.gn || 0) + ((g === 'garnit' || this.garnit ? 1 : 0) - (this.gn || 0)) * (1 - Math.exp(-dt * 7)); if (this.gn > .02 && o.chargeur) {
       if (g === 'garnit' && f < .05) this.gu = 0; const w = lis(0, 1, this.gn), u = this.gu = ((this.gu || 0) + dt / 1.9) % 1, a = lis(.05, .24, u) * (1 - lis(.93, 1, u)), n = (u - .26) / .66 * 5, e = n > 0 && n < 5 ? n % 1 : 0, b = lis(.15, .45, e) * (1 - lis(.60, .95, e)), d = this.dir(.10, .92, .34).normalize(), p = this.avant().add(this.dir(.03, -.07, -.05)).addScaledVector(d, -.010 * b), x = this.dir(1, 0, 0).addScaledVector(d, -this.dir(1, 0, 0).dot(d)).normalize(), T = p.clone().addScaledVector(d, .162 - .028 * b), M = o.chargeur;
