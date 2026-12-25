@@ -141,7 +141,7 @@ const SOLCOULEUR = `vec2 p=vWp.xz, gx=dFdx(p), gy=dFdy(p); mat2 I=mat2(1.,0.,0.,
  // chaque neige n'est lue que là où elle se voit : fraîche, tassée ou terre à nu
  float br=b3.x, tas=smoothstep(.10,.62,vAux.y+.30*(br-.5)), sale=smoothstep(.45,1.05,vAux.y+.55*(b2.x-.5))*.55+vAux.z*.6*(1.-uM), nu=0., ns=0., za=vAux.z; vec3 f=vec3(0.),tr=f,terre=f,S=f; vec2 n1=vec2(0.),n2=n1,n3=n1;
  // novembre : la première neige ne tient que dans les trouées, par plaques ; sous les sapins elle n'est guère tombée, sur les chemins du camp on l'a usée, et un pas la traverse
- if(uM>.01) za=max(za,uM*clamp(.40+.44*vCo+1.25*(BR(p+61.,.21).y*.40+BR(p+17.,.62).y*.36+b3.y*.24-.5)+.34*smoothstep(.15,.9,vAux.y+.7*(b2.y-.5))+.55*smoothstep(.2,.7,gTr.x),0.,1.));
+ if(uM>.01) za=max(za,uM*clamp(.40+.44*vCo+1.25*(BR(p+61.,.21).y*.40+BR(p+17.,.62).y*.36+b3.y*.24-.5)+.34*smoothstep(.15,.9,vAux.y+.7*(b2.y-.5))+.60*smoothstep(.03,.12,gTr.x),0.,1.));
  bool bas=za>.04;
  // la terre d'abord : là où elle est toute nue, on ne lit aucune neige
  if(bas){ float sec=abrite(vWp); vec3 A=vec3(0.),B=A; float s3=mix(s1,smoothstep(.40,.60,s1),uM); if(s3<.996) A=TX(t3,I,.55,0.).rgb; if(s3>.004) B=TX(t3,Q,.48,.3).rgb; S=mix(A,B,s3); ns=dot(S,vec3(.33))*(1.-sec); nu=max(sec,smoothstep(.35+.06*uM,.62-.06*uM,za+.34*(br-.5)+mix(.35,.55,uM)*(mix(.32,.40,uM)-ns)));

@@ -24,9 +24,11 @@ function couche(g, x, z, a, R, sur) {
   const y = sur(x, z) - .018, d = [Math.sin(a), Math.cos(a)], touche = t => { for (let s = .5; s <= 2; s += .1) for (const w of [-.6, 0, .6]) { const l = w * Math.sqrt(Math.max(0, 1 - (s - 1) ** 2)) * R, r = s * R * Math.cos(t); if (sur(x + d[0] * r + d[1] * l, z + d[1] * r - d[0] * l) > y + s * R * Math.sin(t) + .006) return true; } return false; };
   let t = 1.25; while (t > .1 && !touche(t)) t -= .015; const M = new THREE.Matrix4(), V = (...v) => new THREE.Vector3(...v), u = V(d[0] * Math.cos(t), Math.sin(t), d[1] * Math.cos(t)), n = V(-d[0] * Math.sin(t), Math.cos(t), -d[1] * Math.sin(t));
   M.makeBasis(V().crossVectors(n, u), n, u); g.quaternion.setFromRotationMatrix(M); g.position.set(x, y, z).addScaledVector(u, R); g.rotateY(.7); return g; }
-export function couvercles(sc, sur) {
+/** sur, surNov : la hauteur de la neige en février, en novembre. */
+export function couvercles(sc, sur, surNov) {
   const [bx, bz, br, bh] = [3.52, -2.66, .185, .40], y = sur(bx, bz) + .31, b = new THREE.CylinderGeometry(br, br + .015, bh, 18); b.setAttribute('aux', new THREE.BufferAttribute(new Float32Array(b.attributes.position.count * 3).fill(.8), 3));
   const billot = new THREE.Mesh(b, [mat('rondin'), mat('bout'), mat('bout')]); billot.position.set(bx, y - bh / 2, bz); billot.castShadow = billot.receiveShadow = true;
   const A = couvercle([[.300, 0], [.304, .004], [.301, .009], [.262, .017], [.246, .021], [.240, .031], [.231, .035], [.150, .056], [.075, .066], [.0005, .069]], noir(), .046); A.position.set(bx + .012, y + .001, bz - .008); A.rotation.set(.03, .5, -.045);
-  const B = couche(couvercle([[.360, .002], [.3635, .006], [.362, .011], [.355, .0135], [.345, .012], [.335, .008], [.326, .011], [.316, .018], [.215, .031], [.208, .0345], [.201, .0325], [.110, .0390], [.0005, .0415]], etame(), .044), 5.40, -2.16, Math.PI + .25, .36, sur);
+  const B = couvercle([[.360, .002], [.3635, .006], [.362, .011], [.355, .0135], [.345, .012], [.335, .008], [.326, .011], [.316, .018], [.215, .031], [.208, .0345], [.201, .0325], [.110, .0390], [.0005, .0415]], etame(), .044), pose = h => { couche(B, 5.40, -2.16, Math.PI + .25, .36, h); return { p:B.position.clone(), q:B.quaternion.clone() }; };
+  B.userData.nov = pose(surNov); B.rotation.set(0, 0, 0); pose(sur); A.userData.sur = billot;   // en novembre le talus a fondu : le grand se couche plus bas ; le noir suit son billot
   sc.add(billot, A, B); return { billot, A, B }; }

@@ -9,7 +9,7 @@ const hasard = n => { const s = Math.sin(n * 127.1 + 3.7) * 43758.5453; return s
 
 /** Une seule pièce, faite au chargement et gardée cachée. Rend une fonction : le tas est là, ou pas ; vrai si quelque chose a changé. */
 export function bucher(j) {
-  const tas = new THREE.Group(); tas.name = 'bucher'; tas.visible = false; j.S.sc.add(tas);
+  const tas = new THREE.Group(); tas.name = 'bucher'; tas.visible = false; tas.userData.sur = j.S.sc.getObjectByName('reserve_bois'); j.S.sc.add(tas);
   const pose = (g, nom) => { const o = new THREE.Mesh(g, j.S.get(nom)); o.castShadow = o.receiveShadow = true; o.layers.enable(1); tas.add(o); };
   if (j.T.tas) { const [x, z] = L.abri(0, 0); tas.position.set(x, 0, z); tas.rotation.y = L.RY_ABRI; for (const [g, nom] of j.T.tas) pose(g, nom); } // tombé dans un calcul de chocs, dans le repère de l'abri (blender/reel/buches.py)
   else empile(j, pose);

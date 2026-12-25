@@ -54,7 +54,7 @@ export class Jours {
   /** À chaque image, après les corps : où sont le seau, le pain, la fougère, le couteau, les caisses. */
   objets(dt, joueurs) {
     if (this.cv.on && this.G.ph !== 'convoi') { this.cv.arrime(this.v); this.cv.corde(); this.h?.armes(dt, joueurs); return; } // on quitte la route, l'écran se noircit : on tire, on pousse et on porte jusqu'au noir
-    const G = this.G, vus = new Set(), h = this.j.haut, k = 1 - Math.exp(-dt * 10); this.deco.visible = G.ph !== 'convoi' && G.ph !== 'cuisine' && G.j > 1; if (this.marmite) this.marmite.visible = this.deco.visible;
+    const G = this.G, vus = new Set(), h = this.j.haut, k = 1 - Math.exp(-dt * 10); this.deco.visible = G.ph !== 'convoi' && G.ph !== 'cuisine' && G.j > 1 && !G.h; if (this.marmite) this.marmite.visible = this.deco.visible;
     for (const o of G.o) { if ('bdmrTHhw'.includes(o.k)) continue; /* le bois et la récolte ont leur propre dessin */ const cle = o.id + (o.gros ? 'g' : ''); vus.add(cle); let v = this.v[cle]; if (!v) { v = this.v[cle] = this.objet(o); if (o.k !== 'p') v.position.set(o.x ?? 0, h(o.x ?? 0, o.z ?? 0), o.z ?? 0); else if (!(this.j.t - this.h.tMain < 1)) v.position.set(o.x ?? 0, h(o.x ?? 0, o.z ?? 0) + (o.e === 'table' ? .795 : 0), o.z ?? 0); if (o.k === 'L') this.h.arr?.pose(v); } // la miche part des mains qui la posent, le Lebel de celles de Baptiste
       v.userData.fagot?.(o, this.G.ph === 'para' && !!this.h.Hs?.feux?.[o.i], dt, joueurs); if ('LS'.includes(o.k) && this.j.S.tenir && this.arme(o, v, joueurs, dt)) continue;
       if (o.gros && this.h.lv.dessine(o, v, dt)) { v.visible = true; if (o.k === 'C' && v.children[1]) v.children[1].visible = false; continue; } // on la lève
