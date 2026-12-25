@@ -11,7 +11,7 @@ import * as Sentier from './sentier.js';
 export const MUSETTE = { pain:'Le pain', couteau:'Le couteau', photo:'La photo', chandail:'Le chandail', souliers:'Les souliers de rechange' };
 export const CUI = { frappe:120, fuite:22, fin:170 }; // on frappe à 2 min ; après, on a 22 s pour sortir sans être vu
 export const CLAIRIERE = { feux:[[3.4, 7.6], [3.4, 10.1], [3.4, 12.6], [6.2, 12.6]], tas:[1.2, 5.2], centre:[5, 10] };
-export const CACHE = L.abri(-.6, 1.0), STEN = L.abri(-.4, 1.58); // sous la toile de l'abri : là où l'on cache les containers ; la première Sten est posée sur le lit du milieu, sous la lanterne
+export const CACHE = L.abri(-.6, 1.0), STEN = L.abri(-.4, 1.58), AU_LIT = L.abri(-.36, .92); // sous la toile de l'abri : là où l'on cache les containers ; la première Sten est posée sur le lit du milieu, sous la lanterne ; on la prend du pied du lit
 /** Une fois sous la toile, chacun a sa place ; à l'aube on en sort les armes, un paquet par container, contre le muret. */
 export const RANG = [[1.95, .34, 0], [1.95, .78, 0], [1.90, .56, .40]].map(([x, z, h]) => [...L.abri(x, z), h]), PAQUETS = [0, 1, 2].map(i => L.abri(1.05 + i * .36, -.98));
 export const POSTE = Sentier.POSTE, SORTIE = [2.5, -13.5], LOIN = [4.6, -25], PAPIERS = [.14, 1.26]; // tenir le sentier ; par où l'on part, et plus haut dans le bois ; les papiers sont sur la table

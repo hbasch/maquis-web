@@ -16,7 +16,8 @@ const FERME = ['Une heure de marche par le bois, jusqu’à la ferme d’Henry.'
 const groupe = (...l) => { const g = new THREE.Group(); g.add(...l); return g; };
 const COU = 3; // le cou, dans l'ordre des os de hommes.json
 /** L'arme en bandoulière : en travers du dos, le canon vers l'épaule gauche. */
-function bandouliere(v, c) { const x = c.dir(.62, .78, -.04).normalize(), z = c.dir(0, .06, -1), y = V().crossVectors(z, x).normalize(); v.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, V().crossVectors(x, y))); v.position.copy(c.h.os[COU].getWorldPosition(V())).add(c.dir(.02, -.27, -.17)); }
+function bandouliere(v, c) { // contre le dos : l'arme suit l'échine quand l'homme se penche
+  const d = c.dos(), x = d(.62, .78, -.04).normalize(), z = d(0, .06, -1), y = V().crossVectors(z, x).normalize(); v.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, V().crossVectors(x, y))); v.position.copy(c.h.os[COU].getWorldPosition(V())).add(d(.02, -.27, -.17)); }
 
 export class Jours {
   constructor(j) { this.j = j; window.maquisMoment = () => this.moment(); this.v = {}; this.lits = []; this.assis = {}; for (const [n, c] of Object.entries(j.C)) this.assis[n] = [c.x, c.z, c.ry, c.geste, Object.keys(c.h.a).find(k => c.h.a[k] === c.h.act)] /* sa place, et ce qu'il y fait */; this.decor(); this.cv = new Convoi(j, this); this.h = new Histoire(j, this); }
@@ -56,7 +57,7 @@ export class Jours {
   objets(dt, joueurs) {
     if (this.cv.on && this.G.ph !== 'convoi') { this.cv.corde(); return; } // on quitte la route, l'écran se noircit : les caisses restent sur le traîneau jusqu'au noir
     const G = this.G, vus = new Set(), h = this.j.haut, k = 1 - Math.exp(-dt * 10); for (const c of Object.values(this.j.C)) (c.tenus ||= []).length = 0; this.deco.visible = G.ph !== 'convoi' && G.ph !== 'cuisine' && G.j > 1; if (this.marmite) this.marmite.visible = this.deco.visible;
-    for (const o of G.o) { if ('bdmrTHh'.includes(o.k)) continue; /* le bois et la récolte ont leur propre dessin */ const cle = o.id + (o.gros ? 'g' : ''); vus.add(cle); let v = this.v[cle]; if (!v) { v = this.v[cle] = this.objet(o); v.position.set(o.x ?? 0, h(o.x ?? 0, o.z ?? 0), o.z ?? 0); }
+    for (const o of G.o) { if ('bdmrTHh'.includes(o.k)) continue; /* le bois et la récolte ont leur propre dessin */ const cle = o.id + (o.gros ? 'g' : ''); vus.add(cle); let v = this.v[cle]; if (!v) { v = this.v[cle] = this.objet(o); if (o.k !== 'p') v.position.set(o.x ?? 0, h(o.x ?? 0, o.z ?? 0), o.z ?? 0); else if (!(this.j.t - this.h.tMain < 1)) v.position.set(o.x ?? 0, h(o.x ?? 0, o.z ?? 0) + (o.e === 'table' ? .795 : 0), o.z ?? 0); } // la miche part des mains qui la posent
       if ('LS'.includes(o.k) && this.j.S.tenir && this.arme(o, v, joueurs, dt)) continue;
       if (o.gros && this.h.lv.dessine(o, v, dt)) { v.visible = true; if (o.k === 'C' && v.children[1]) v.children[1].visible = false; continue; } // on la lève
       const but = V(), q = new THREE.Quaternion(); let ry = o.r || 0, rx = 0, rz = 0, haut = 0, mou = k, rang = null;
