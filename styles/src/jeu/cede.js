@@ -11,10 +11,12 @@ export function cede(C, obs, c, but) {
 }
 /** Personne ne reste dans le joueur : un homme debout, les mains libres, lui fait place d'un pas de côté (ses pieds suivent, voir pas.js). */
 const BAS = { prend:1, pose:1, range:1, ramasse:1, casse:1, pelle:1 }; // qui se baisse prend plus de place
+/** Le côté où l'on s'éloigne le mieux, au plus près de a : coincé contre un piquet ou un tas, tout droit ne mène nulle part. */
+const COTES = [0, .7, -.7, 1.4, -1.4, 2.2, -2.2], place = (obs, c, lui, a) => { let k = 0, m = -1; for (const w of COTES) { const [x, z] = L.pousse(obs, c.x + Math.sin(a + w) * .3, c.z + Math.cos(a + w) * .3), d = Math.hypot(x - lui.x, z - lui.z) - Math.abs(w) * .02; if (d > m) { m = d; k = w; } } return a + k; };
 export function ecarte(C, obs, c, dt, lui, libre, sens = 1) {
   // l'autre joueur, lui, ne bouge que de chez lui : c'est moi qui me décale, si j'ai les mains libres (sa machine fait de même, dans l'autre sens si nous sommes au même point).
   // Même quand la caméra l'efface parce qu'il passe devant l'objectif
-  if (lui && libre) { const r = BAS[lui.geste] ? .82 : .55, dx = c.x - lui.x, dz = c.z - lui.z, d = Math.hypot(dx, dz); if (d < r) { const a = d < .06 ? Math.PI / 2 * sens : Math.atan2(dx, dz), m = Math.min(r + .02 - d, 1.1 * dt); [c.x, c.z] = L.pousse(obs, c.x + Math.sin(a) * m, c.z + Math.cos(a) * m); } }
+  if (lui && libre) { const r = BAS[lui.geste] ? .82 : .55, dx = c.x - lui.x, dz = c.z - lui.z, d = Math.hypot(dx, dz); if (d < r) { const m = Math.min(r + .02 - d, 1.1 * dt), a = place(obs, c, lui, d < .06 ? Math.PI / 2 * sens : Math.atan2(dx, dz)); [c.x, c.z] = L.pousse(obs, c.x + Math.sin(a) * m, c.z + Math.cos(a) * m); } }
   for (const o of Object.values(C)) {
     if (o === c || o.h.joueur || o.geste || o.mene || !o.h.g.visible) continue;
     for (const q of lui ? [c, lui] : [c]) {

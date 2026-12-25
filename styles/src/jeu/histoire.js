@@ -106,7 +106,7 @@ export function versConvoi(p) {
   const G = p.G; G.j = 2; G.h.mo = 'convoi'; Convoi.debut(p); marque(p, 'convoi');
   // la nuit d'avant revient : sans feu ni chandail, on a les mains gourdes et on marche moins vite
   G.h.chaud ??= aPris(G, 'chandail'); G.c.mult = (G.h.chaud ? 1 : .85) * (G.h.nuit?.li ? 1.06 : 1); // le ventre plein, on marche mieux
-  if (!G.h.chaud) p.dit('Marcel', 'Je ne sens plus mes doigts. Personne n’a pris de chandail ?', 9); else if (G.choix !== 'feu' && aPris(G, 'chandail')) p.dit('Marcel', 'Sans feu, heureusement qu’il y avait ton chandail. On se l’est passé toute la nuit.', 9);
+  if (!G.h.chaud) p.dit('Marcel', 'Je ne sens plus mes doigts. Personne n’a pris de chandail ?', 9); else if (!G.h.feuGarde && aPris(G, 'chandail')) p.dit('Marcel', 'Sans feu, heureusement qu’il y avait ton chandail. On se l’est passé toute la nuit.', 9);
   p.dit('Baptiste', 'À l’aube, un camion de chaussures passe sur la route forestière. On y sera avant lui.', 2);
 }
 
@@ -211,7 +211,7 @@ function terminer(p, tous) {
 // ---------- porter à deux (bille, containers, Léon) : seul, un homme du camp prend l'autre bout ; à la fin Marcel tient le sentier, c'est donc Boby
 export const aide = (G, o) => o.k === 'B' && G.ph === 'fin7' ? 'Boby' : 'Marcel';
 /** Un container à sa place sous la toile (le bruit et les mains : levee.js). */
-function cache(p, o) { const G = p.G, n = () => G.o.filter(q => q.k === 'C' && q.e === 'cache').length, [x, z, h] = RANG[n() % 3]; Object.assign(o, { e:'cache', p:null, p2:null, x, z, h, r:L.RY_ABRI }); p.dit('Baptiste', ['Un. Sous la toile.', 'Celui-là aussi, sous la toile. Il en reste un.', 'Trois. Tout est là.'][n() - 1] || '', 2.8); p.sale(); }
+function cache(p, o) { const G = p.G, n = () => G.o.filter(q => q.k === 'C' && q.e === 'cache').length, [x, z, h] = RANG[n() % 3], fond = q => { const P = p.positions(q); return P ? L.dansAbri(P[0], P[1])[1] : 0; }; Object.assign(o, { e:'cache', f:fond(o.p) > fond(o.p2) ? 1 : 0 /* qui va au fond : les deux machines doivent dire pareil */, p:null, p2:null, x, z, h, r:L.RY_ABRI }); p.dit('Baptiste', ['Un. Sous la toile.', 'Celui-là aussi, sous la toile. Il en reste un.', 'Trois. Tout est là.'][n() - 1] || '', 2.8); p.sale(); }
 function deux(p, dt) {
   const G = p.G, solo = p.joueurs().length === 1;
   for (const o of G.o) {
