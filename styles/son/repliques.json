@@ -970,5 +970,383 @@
   "Émile",
   "Salut. Je m’appelle Émile. Je suis arrivé la semaine dernière.",
   0.5
+ ],
+ [
+  "je_01",
+  "Jeanne",
+  "La convocation est sur la table. Ils t’attendent lundi, à la gare.",
+  0.5
+ ],
+ [
+  "je_02",
+  "Jeanne",
+  "Ils ont déjà ton père, là-bas. Ils ne t’auront pas, toi.",
+  0.5
+ ],
+ [
+  "je_03",
+  "Jeanne",
+  "Prends ta musette. Trois choses, pas plus. Il faut marcher léger.",
+  0.5
+ ],
+ [
+  "je_pain",
+  "Jeanne",
+  "Prends-le entier. Nous, on se débrouillera.",
+  0.5
+ ],
+ [
+  "je_couteau",
+  "Jeanne",
+  "Le couteau de ton père. Il coupe encore.",
+  0.5
+ ],
+ [
+  "je_chandail",
+  "Jeanne",
+  "Je l’ai fini cette nuit. Il doit faire froid, là-haut.",
+  0.5
+ ],
+ [
+  "je_souliers",
+  "Jeanne",
+  "Ils sont trop grands. Mets du papier au fond.",
+  0.5
+ ],
+ [
+  "je_adieu",
+  "Jeanne",
+  "N’écris pas. Ils ouvrent les lettres.",
+  0.5
+ ],
+ [
+  "je_va",
+  "Jeanne",
+  "Va, maintenant. Par le jardin.",
+  0.5
+ ],
+ [
+  "je_sors",
+  "Jeanne",
+  "Sors, je t’en prie. Je leur parlerai.",
+  0.5
+ ],
+ [
+  "je_sans",
+  "Jeanne",
+  "Tu pars sans m’embrasser ?",
+  0.5
+ ],
+ [
+  "je_assez",
+  "Jeanne",
+  "C’est assez. Tu ne marcherais plus.",
+  0.5
+ ],
+ [
+  "od_01",
+  "Odette",
+  "Lis la convocation. C’est pour lundi, à sept heures.",
+  0.5
+ ],
+ [
+  "od_02",
+  "Odette",
+  "Ton frère est parti travailler là-bas, en juin. On n’a plus de nouvelles.",
+  0.5
+ ],
+ [
+  "od_03",
+  "Odette",
+  "Trois choses dans ta musette, pas plus. Tu feras la route à pied.",
+  0.5
+ ],
+ [
+  "od_pain",
+  "Odette",
+  "C’est le pain de la semaine. Prends-le, va.",
+  0.5
+ ],
+ [
+  "od_couteau",
+  "Odette",
+  "Prends-le. Là-haut, un couteau sert à tout.",
+  0.5
+ ],
+ [
+  "od_photo",
+  "Odette",
+  "Cache-la bien. Personne ne doit savoir d’où tu viens.",
+  0.5
+ ],
+ [
+  "od_chandail",
+  "Odette",
+  "J’ai défait deux vieux tricots pour le faire. Il est chaud.",
+  0.5
+ ],
+ [
+  "od_souliers",
+  "Odette",
+  "Des semelles de cuir. On n’en trouve plus.",
+  0.5
+ ],
+ [
+  "od_tract",
+  "Odette",
+  "Quelqu’un a passé un papier sous la porte.",
+  0.5
+ ],
+ [
+  "od_va",
+  "Odette",
+  "File, maintenant. Par le jardin.",
+  0.5
+ ],
+ [
+  "od_frappe",
+  "Odette",
+  "C’est eux. Par-derrière, dépêche-toi !",
+  0.5
+ ],
+ [
+  "od_sors",
+  "Odette",
+  "Sors ! Je vais les retenir.",
+  0.5
+ ],
+ [
+  "od_sans",
+  "Odette",
+  "Tu ne m’embrasses pas ?",
+  0.5
+ ],
+ [
+  "od_assez",
+  "Odette",
+  "C’est assez lourd comme ça.",
+  0.5
+ ],
+ [
+  "so_eau",
+  "Marcel",
+  "Moi, je l’éteindrais. La fumée se voit depuis la vallée.",
+  0.5
+ ],
+ [
+  "so_feu",
+  "Marcel",
+  "Moi, je le garderais. Demain, on marche trois heures, et personne n’aura dormi.",
+  0.5
+ ],
+ [
+  "so_tr",
+  "Baptiste",
+  "Vous n’êtes pas d’accord. C’est toi qui tranches.",
+  0.5
+ ],
+ [
+  "so_pain",
+  "Baptiste",
+  "On partage le pain. Un bout chacun, et la croûte pour demain.",
+  0.5
+ ],
+ [
+  "so_maison",
+  "Paulo",
+  "Ça sent la maison.",
+  0.5
+ ],
+ [
+  "le_02",
+  "Baptiste",
+  "Prends-le sur la table. Épaule, puis fais jouer la culasse. On ne tire pas : un coup s’entend jusqu’à la vallée.",
+  0.5
+ ],
+ [
+  "le_sif",
+  "Baptiste",
+  "Et retiens le sifflet. Deux coups courts : à couvert. Un long : on décroche, on part.",
+  0.5
+ ],
+ [
+  "pa_02",
+  "Baptiste",
+  "Au moteur, les feux, et la lettre à la lampe : K, trait, point, trait.",
+  0.5
+ ],
+ [
+  "pa_st",
+  "Baptiste",
+  "Ouvrez-le. Des Sten ! Prends-en une. Le chargeur s’engage sur le côté, puis on arme.",
+  0.5
+ ],
+ [
+  "pa_vu",
+  "Baptiste",
+  "K. Il a vu : il bat des ailes.",
+  0.5
+ ],
+ [
+  "pa_non",
+  "Marcel",
+  "Ce n’est pas la lettre ! Il tourne… Recommence : trait, point, trait.",
+  0.5
+ ],
+ [
+  "co_roles",
+  "Marcel",
+  "Chacun son rôle. Qui pose la charge, qui guette ?",
+  0.5
+ ],
+ [
+  "co_ch",
+  "Marcel",
+  "Le chauffeur revient, un pistolet à la main ! Guetteur, le Lebel !",
+  0.5
+ ],
+ [
+  "ge_01",
+  "Gendarme",
+  "Gendarmerie ! Ouvrez !",
+  0.5
+ ],
+ [
+  "ge_02",
+  "Gendarme",
+  "On sait qu’il est là, madame. Ouvrez cette porte !",
+  0.5
+ ],
+ [
+  "ge_03",
+  "Gendarme",
+  "Toi, passe par le jardin !",
+  0.5
+ ],
+ [
+  "radio",
+  "Radio",
+  "radio",
+  0.5
+ ],
+ [
+  "je_tract",
+  "Jeanne",
+  "Regarde, on a glissé un papier sous la porte.",
+  0.5
+ ],
+ [
+  "je_frappe",
+  "Jeanne",
+  "Les gendarmes ! Vite, par-derrière !",
+  0.5
+ ],
+ [
+  "od_adieu",
+  "Odette",
+  "Ne nous écris pas. On saura attendre.",
+  0.5
+ ],
+ [
+  "je_photo",
+  "Jeanne",
+  "Si on te prend, brûle-la. Ils viendraient jusqu’ici.",
+  0.5
+ ],
+ [
+  "ga_1",
+  "Baptiste",
+  "Une caisse de godillots. Venez au feu, il y en a pour chacun.",
+  0.5
+ ],
+ [
+  "ga_2",
+  "Baptiste",
+  "Deux caisses de godillots. Venez au feu, il y en a pour chacun.",
+  0.5
+ ],
+ [
+  "ga_3",
+  "Baptiste",
+  "Trois caisses de godillots. Venez au feu, il y en a pour chacun.",
+  0.5
+ ],
+ [
+  "ga_4",
+  "Baptiste",
+  "Quatre caisses de godillots. Venez au feu, il y en a pour chacun.",
+  0.5
+ ],
+ [
+  "ga_5",
+  "Baptiste",
+  "Cinq caisses de godillots. Venez au feu, il y en a pour chacun.",
+  0.5
+ ],
+ [
+  "ra1_co",
+  "Baptiste",
+  "Trop tôt : la route est vide. Le camion, s’il vient, fera demi-tour.",
+  0.5
+ ],
+ [
+  "ra2_co",
+  "Baptiste",
+  "Trop tôt : le souffle devant les phares. Le camion recule et repart.",
+  0.5
+ ],
+ [
+  "ra3_co",
+  "Baptiste",
+  "Trop tard : le camion est passé.",
+  0.5
+ ],
+ [
+  "ra4_co",
+  "Baptiste",
+  "Le chauffeur a vu la terre fraîche. Le camion recule et repart.",
+  0.5
+ ],
+ [
+  "ra5_co",
+  "Baptiste",
+  "Le camion arrive et la charge n’est pas posée !",
+  0.5
+ ],
+ [
+  "ra6_co",
+  "Baptiste",
+  "Le chauffeur a vu quelqu’un dans ses phares. Il pile, recule et repart.",
+  0.5
+ ],
+ [
+  "ra7_co",
+  "Baptiste",
+  "Le camion est passé. Personne n’a abaissé la manette.",
+  0.5
+ ],
+ [
+  "ra8_co",
+  "Baptiste",
+  "Trop tard pour le reste : la patrouille arrive.",
+  0.5
+ ],
+ [
+  "ra9_co",
+  "Baptiste",
+  "Tout ce qui pouvait l’être est au repli.",
+  0.5
+ ],
+ [
+  "co_court",
+  "Marcel",
+  "Il court ! Une cartouche de moins.",
+  0.5
+ ],
+ [
+  "pa_deuxB",
+  "Baptiste",
+  "Celui-là aussi, sous la toile. Il en reste un.",
+  0.5
  ]
 ]

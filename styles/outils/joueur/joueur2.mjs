@@ -20,4 +20,4 @@ while (fin < 2 && (Date.now() - d0) / 1000 < +(process.env.TEMPS || 900)) {
     if (r.fin || r.T > MAX || process.env.JUSQUA && r.ph === process.env.JUSQUA) fin++; }
 }
 for (const [t, p] of J) { const z = await p.evaluate(() => ({ jr:__jr(), T:__T, G:{ ph:__b.jeu.G.ph, et:__b.jeu.G.h?.etape, cv:__b.jeu.G.c?.cv, rep:__b.jeu.G.h?.causes }, x:document.getElementById('fin').innerText.slice(0, 700) })); console.log(`\n--- ${t} : ${(z.T / 60).toFixed(1)} min`, JSON.stringify(z.G)); for (const [n, s, e] of z.jr) if (s > 3) console.log(String(Math.round(s)).padStart(5), e.padEnd(9), n); if (z.x.length > 60) console.log(z.x); }
-console.log('ERREURS', errs.length, errs.slice(0, 8).join('\n')); await b.close();
+const sv = new Set(); for (const [, p] of J) for (const t of await p.evaluate(() => [...(window.__sans || [])])) sv.add(t); console.log('SANS VOIX', sv.size, [...sv].map(t => '\n   ' + t).join('')); console.log('ERREURS', errs.length, errs.slice(0, 8).join('\n')); await b.close();

@@ -12,11 +12,14 @@ import * as Sentier from './sentier.js';
 import { SentierVue } from './sentier_vue.js';
 import { Appel, compte } from './appel.js';
 import { Levee } from './levee.js';
+import { Foyer } from './foyer.js';
+import { Pages, annee } from './pages.js';
 const $ = i => document.getElementById(i), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const CONVOC = ['ÉTAT FRANÇAIS — SERVICE DU TRAVAIL OBLIGATOIRE', 'Loi du 16 février 1943.', 'Les jeunes gens nés en 1920, 1921 et 1922 sont requis.', 'Vous êtes convoqué à la gare, le 1er mars 1943 à 7 heures, avec une valise et des vivres pour deux jours.', 'Tout requis qui ne se présente pas s’expose aux sanctions prévues, et sa famille avec lui.'];
 const TRACT = ['JEUNES DE LA CLASSE 42 !', 'Ne partez pas travailler pour l’ennemi. Les montagnes vous attendent.', 'Rendez-vous : la scierie du Pont, la nuit de jeudi. Un homme vous mènera.', 'Le mot de passe : « Le Vercors est loin ? » Réponse : « Pas pour qui marche. »'];
 // l'état d'une arme qui change, et la manœuvre qu'on voit (reel/manie.js). l : la leçon du Lebel ; n : son nettoyage ; s : la Sten au parachutage ; e et j : la Sten au sentier, enrayée ou sans chargeur ; k : la culasse du Lebel au sentier
 const MANOEUVRE = { 'l3>l4':'culasse', 'n0>n1':'ouvre', 'n1>n2':'ecouvillon', 's1>s2':'chargeur', 's2>s3':'arme', 'e1j0>e2j0':'tape', 'e2j0>e0j0':'arme', 'e0j0>e0j1':'ote', 'e0j1>e0j0':'chargeur', 'k1>k0':'culasse' };
+const PAUME = V(0, 0, 0), TIENT = new THREE.Quaternion(), v1 = V(), v2 = V(), v3 = V(), q1 = new THREE.Quaternion(); // le quignon dans la main droite
 const OFS = [V(0, 0, -200), V(40, 0, -200)]; // les deux cuisines, loin du camp ; la seconde pour le second joueur
 const SALUT = ['La porte de derrière donne sur le jardin, puis sur le bois.'];
 
@@ -32,15 +35,15 @@ export class Histoire {
     const j = this.j, S = j.S, plan = j.plan; if (this.on) return; this.on = true;
     if (!this.cu) { this.cu = [0, 1].map(i => { const p = K.piece(S, i ? 'ouvrier' : 'ferme'); p.g.position.copy(OFS[i]); p.obs = p.obs.map(o => ({ ...o, ax:o.ax + OFS[i].x, az:o.az + OFS[i].z, bx:o.bx + OFS[i].x, bz:o.bz + OFS[i].z })); const m = K.mere(S); m.position.set(OFS[i].x + K.PTS.mere[0], 0, OFS[i].z + K.PTS.mere[1]); m.rotation.y = -2.3; p.g.add(m); m.position.sub(OFS[i]); p.mere = m;
       p.obj = {}; for (const [k, q] of Object.entries(K.PTS.objets)) { const o = K.objet(S, k); o.position.set(q[0], k === 'souliers' ? .05 : k === 'photo' ? 1.0 : k === 'chandail' ? .5 : .83, q[1]); p.g.add(o); p.obj[k] = o; }
-      const cv = K.objet(S, 'papier'); cv.position.set(K.PTS.convocation[0], .8, K.PTS.convocation[1]); cv.rotation.y = .3; p.g.add(cv); const tr = K.objet(S, 'papier'); tr.position.set(K.PTS.tract[0], .01, K.PTS.tract[1]); tr.visible = false; p.g.add(tr); p.tract = tr; S.sc.add(p.g); return p; }); }
+      const cv = K.objet(S, 'papier'); cv.position.set(K.PTS.convocation[0], .8, K.PTS.convocation[1]); cv.rotation.y = .3; p.g.add(cv); const tr = K.objet(S, 'papier'); tr.position.set(K.PTS.tract[0], .01, K.PTS.tract[1]); tr.visible = false; p.g.add(tr); p.tract = tr; p.gens = K.gens?.(p.g); S.sc.add(p.g); return p; }); }
     this.garde = { h:plan.h, hg:plan.hg }; plan.h = { n:plan.h.n, ext:plan.h.ext }; plan.hg = new Float32Array(plan.h.n * plan.h.n);
     const garder = new Set([S.sun, S.sun.target, S.hemi, S.feu, S.lampe, S.ciel, ...Object.values(j.hommes.h).map(h => h.g), ...this.cu.map(p => p.g)]);
     this.caches = S.sc.children.filter(o => !garder.has(o) && o.visible); for (const o of this.caches) o.visible = false; for (const p of this.cu) p.g.visible = true;
     this.obs0 = [j.obs, j.murs]; j.obs = [...this.cu[0].obs, ...this.cu[1].obs]; j.murs = j.obs.filter(o => o.haut); /* sans cette borne, marcher ramène à moins de 15 m du camp, donc hors de la pièce */ j.obs.borne = (x, z) => { const O = OFS[this.ordre()], mx = K.W / 2 - .3, mz = K.P / 2 - .3; return [O.x + cl(x - O.x, -mx, mx), O.z + cl(z - O.z, -mz, mz)]; }; S.feuK = 0; j.feuK = 0; j.piece = { haut:(K.HT || 2.6) - .36 }; // la caméra reste sous les solives
-    j.regler(K.HEURE || 'aube'); j.jk = 0; const i = this.ordre(), O = OFS[i]; j.c.poser(O.x + K.PTS.depart[0], O.z + K.PTS.depart[1], Math.PI); j.cy = j.c.ry; j.cp = .12; this.tLoc = 0;
+    j.regler(K.HEURE || 'aube'); j.jk = 0; const i = this.ordre(), O = OFS[i]; j.c.poser(O.x + K.PTS.depart[0], O.z + K.PTS.depart[1], Math.PI); j.cy = j.c.ry; j.cp = .12; this.tLoc = 0; this.foyer = new Foyer(j, this.cu[i], i, O, K, H.CUI);
   }
   desinstalle() {
-    const j = this.j, S = j.S; if (!this.on) return; this.on = false; j.plan.h = this.garde.h; j.plan.hg = this.garde.hg; for (const o of this.caches) o.visible = true; for (const p of this.cu) p.g.visible = false; [j.obs, j.murs] = this.obs0; j.piece = null; j.ek = undefined; S.feuK = 1; this.papier(null);
+    const j = this.j, S = j.S; if (!this.on) return; this.on = false; j.plan.h = this.garde.h; j.plan.hg = this.garde.hg; for (const o of this.caches) o.visible = true; for (const p of this.cu) p.g.visible = false; [j.obs, j.murs] = this.obs0; j.piece = null; this.foyer?.sort(); this.foyer = null; j.ek = undefined; S.feuK = 1; this.papier(null);
   }
   /** Un papier lu à l'écran (convocation, tract) ; null le range. */
   papier(l) {
@@ -52,7 +55,7 @@ export class Histoire {
     const j = this.j, G = this.G; if (!G.h) return false;
     { const t = performance.now(); j.dits = j.dits.filter(d => !d.at || d.at > t - 600); } // les répliques d'un moment passé ne débordent pas sur le suivant
     if (p === 'cuisine') { this.installe(); j.intro = null; return true; }
-    if (avant === 'cuisine') { this.jr.noir(['Février 1943.', 'Trois jours de marche dans la neige, de nuit, jusqu’au camp.'], () => { this.desinstalle(); this.jr.matin(); j.intro = { t:0 }; }); return true; }
+    if (avant === 'cuisine') { this.jr.noir(['Février 1943.', 'Trois jours de marche dans la neige, de nuit, jusqu’au camp.'], () => { this.desinstalle(); this.jr.matin(); j.intro = { t:0 }; if (H.aPris(G, 'pain')) this.essuie(); }); return true; }
     if (p === 'convoi' && G.j === 2) { j.quitte(); this.jr.noir(['Avant le jour, on se rassemble.', 'Trois heures de marche dans la neige.'], () => this.jr.cv.installe()); return true; }
     if (p === 'retour') { j.quitte(); this.jr.noir([G.c.cv?.res || '', 'Au camp, le soir même.'].filter(Boolean), () => { this.jr.matin(); j.regler('soir'); }); return true; }
     if (p === 'para') { j.quitte(); this.jr.noir(['La nuit.', 'Les quatre feux sont prêts. Personne ne parle.'], () => { j.regler('nuit'); this.placeNuit(); }); return true; }
@@ -60,6 +63,8 @@ export class Histoire {
     if (p === 'noms') { this.ap = new Appel(j, this.G.h.fin, () => { this.ap = null; this.noms(); }); return true; }
     return false;
   }
+  /** Dessiner une fois, minuscules, sur le noir, des objets qui viendront plus tard : la carte graphique les a prêts. */
+  essuie() { const S = this.j.S, l = this.mie(), c = this.j.c; for (const o of l) { o.scale.setScalar(.001); o.position.set(c.x, this.j.haut(c.x, c.z) + 1, c.z); S.sc.add(o); } setTimeout(() => { for (const o of l) { o.scale.setScalar(1); o.removeFromParent(); } }, 900); }
   placeNuit() { const j = this.j; j.c.poser(5.4, 7.2, Math.atan2(3.4 - 5.4, 10.1 - 7.2)); j.cy = j.c.ry; }
   // ---------- les objets à dessiner
   objet(o) {
@@ -70,6 +75,7 @@ export class Histoire {
     if (o.k === 'C' && S.container) return S.container();
     if (o.k === 'A') return S.ballot?.() || forme(S, new THREE.CylinderGeometry(.1, .1, .7, 8).rotateZ(Math.PI / 2), 'linge');
     if (o.k === 'B' && S.blesse) return S.blesse();
+    if (o.k === 'p') return this.mie()[0]; // la miche de la maison, au premier soir
     if (o.k === 'g') { const g = new THREE.Group(); for (let i = 0; i < 5; i++) { const b = forme(S, new THREE.CylinderGeometry(.04, .05, .7, 5).rotateZ(Math.PI / 2), 'rondin'); b.position.set(0, (i % 2) * .07, (i - 2) * .07); b.rotation.y = (i - 2) * .15; g.add(b); } return g; }
     if (o.k === 'C') { const g = new THREE.Group(), c = forme(S, new THREE.CylinderGeometry(.21, .21, 1.75, 10).rotateZ(Math.PI / 2), 'acier'); g.add(c); for (const x of [-.6, 0, .6]) { const r = forme(S, new THREE.TorusGeometry(.215, .02, 4, 12).rotateY(Math.PI / 2), 'fer'); r.position.x = x; g.add(r); } g.userData.h = .42; return g; }
     if (o.k === 'P' && S.papiers) return S.papiers();
@@ -85,7 +91,7 @@ export class Histoire {
       if (c.m.length < 3) for (const k of Object.keys(K.PTS.objets)) if (!c.m.includes(k)) add(P(K.PTS.objets[k]), 1.4, `Prendre ${H.MUSETTE[k].toLowerCase()} pour la musette`, () => j.envoie({ a:'musette', o:k }));
       add(P(K.PTS.convocation), 1.4, 'Lire la convocation', () => { this.papier(CONVOC); j.envoie({ a:'lu', v:1 }); });
       if (cuis.tract.visible) add(P(K.PTS.tract), 1.3, 'Lire le papier glissé sous la porte', () => { this.papier(TRACT); j.envoie({ a:'lu', v:2 }); });
-      if (!c.mere) add(P(K.PTS.mere), 1.5, 'Embrasser ta mère', () => { j.envoie({ a:'mere' }); j.info('Elle ne se retourne pas tout de suite. « Écris-nous. »'); });
+      if (!c.mere) add(P(K.PTS.mere), 1.5, 'Embrasser ta mère', () => j.envoie({ a:'mere' }));
       add(P([K.PTS.derriere[0], K.PTS.derriere[1] + .35]), 1.4, 'Sortir par la porte de derrière', () => j.envoie({ a:'sortir' }));
       return; }
     if (G.j === 1) {
@@ -93,6 +99,7 @@ export class Histoire {
       const va = () => j.fais('saisit', H.BORD, 0, { a:'saisir', id:700 }, null, [fusil.x, fusil.z]), prend = () => { const c = j.c; if (main.length) j.fais('pose', [c.x + Math.sin(c.ry) * .6, c.z + Math.cos(c.ry) * .6], .6, { a:'lache' }, va); else va(); }, pose = main.length ? 'Poser ton bois et prendre le Lebel' : 'Prendre le Lebel';
       if (fusil && fusil.e === 'table' && Hs.lebel >= 1 && Hs.lebel < 4) add([fusil.x, fusil.z], 1.6, pose, prend);
       if (G.ph === 'soir' && fusil && fusil.e === 'table' && Hs.net === 0) add([fusil.x, fusil.z], 1.6, main.length ? pose : 'Prendre le Lebel pour le nettoyer', prend);
+      if (G.ph === 'soir' && Hs.pain === 0 && !main.length && Hs.cu[id]?.m.includes('pain')) add(H.PAIN, 1.9, 'Partager ton pain', () => j.fais('range', H.PAIN, .95, { a:'pain' }, null, H.PAIN));
       if (G.ph === 'soir' && fusil && Hs.net === 2) add([fusil.x, fusil.z], 1.6, 'Compter les cartouches de la boîte', () => j.fais('saisit', H.BORD, 0, { a:'compte' }, null, [fusil.x, fusil.z]));
       return; }
     if (G.ph === 'retour') {
@@ -142,13 +149,14 @@ export class Histoire {
   but() {
     const j = this.j, G = this.G, Hs = G.h, id = this.moi, main = G.o.filter(o => o.p === id), lieu = (x, z, n, h = 1.1, e = '') => ({ x, z, n, h, e }); if (!Hs) return undefined;
     if (G.ph === 'cuisine') { const c = Hs.cu[id]; if (!c || c.parti) return { t:'Attends l’autre', s:'Il quitte sa famille, lui aussi.' }; const O = OFS[this.ordre()];
-      if (Hs.frappe) return { t:'Sors par la porte de derrière', s:'On frappe à l’entrée : « Gendarmerie ! Ouvrez ! »', urgent:1, l:[lieu(O.x + K.PTS.derriere[0], O.z + K.PTS.derriere[1] + .3, 'La porte de derrière', 1.2)] };
+      if (Hs.frappe) return { t:'Sors par la porte de derrière', s:'Les gendarmes sont à l’entrée. Passé quelques secondes, ils feront le tour par le jardin.', urgent:1, l:[lieu(O.x + K.PTS.derriere[0], O.z + K.PTS.derriere[1] + .3, 'La porte de derrière', 1.2)] };
       return { t:'Prépare ta musette', s:`Trois choses, pas plus (${c.m.length} sur 3). Puis pars par la porte de derrière, avant qu’on vienne.`, p:[c.m.length, 3] }; }
     if (G.j === 1) {
       if (G.av && G.av.t < 44) return { t:'Ne bouge plus', s:'Colle-toi à un tronc, ou reste sous le toit. Il voit ce qui bouge.', urgent:1 };
       if (Hs.lebel >= 1 && Hs.lebel < 4) { const f = G.o.find(o => o.k === 'L'), moi = main.some(o => o.k === 'L');
         if (!moi) return f?.e === 'main' ? { t:'Regarde la leçon', s:'Un fusil pour tout le camp. On regarde l’autre faire.' } : { t:'Le Lebel', s:'Prends le fusil sur la table : Baptiste va te montrer.', l:f ? [lieu(f.x, f.z, 'Le Lebel', .9)] : [] };
         return Hs.lebel === 2 ? { t:'Épaule', s:'Clic droit : la crosse au creux de l’épaule.' } : { t:'La culasse', s:'Clic gauche : lève, tire, pousse, rabats. Sans tirer.' }; }
+      if (G.ph === 'soir' && Hs.pain === 0 && Hs.cu[id]?.m.includes('pain') && !main.some(o => o.k === 'L')) return { t:'Partage ton pain', s:'Celui de la maison. Un bout chacun, avant la nuit.', l:[lieu(...H.PAIN, 'Ton pain', .9)] };
       if (G.ph === 'soir' && Hs.net != null && Hs.net < 3) { const f = G.o.find(o => o.k === 'L'), moi = main.some(o => o.k === 'L');
         if (moi) return Hs.net === 0 ? { t:'Ouvre la culasse', s:'Clic droit : lève et tire le levier.' } : { t:'L’écouvillon', s:'Clic gauche : passe la baguette dans le canon.' };
         if (f?.e === 'main') return { t:'Le nettoyage', s:'L’autre nettoie le Lebel. Regarde.' };
@@ -278,7 +286,7 @@ export class Histoire {
   pas(dt) {
     const j = this.j, G = this.G, Hs = G.h; if (!Hs) return;
     if (this.pe && !this.pe.hidden) { this.pt -= dt; if (this.pt < 0) this.papier(null); }
-    if (G.ph === 'retour' && Hs.etape === 'ellipse' && this.ell !== Hs.t0) { this.ell = Hs.t0; j.quitte(); this.jr.noir(['Le carnet tourne ses pages.', '13 novembre 1943.', 'Le camp a tenu l’hiver, puis l’été. Deux camarades de plus.', 'À la radio de la ferme, le soir : « Nous irons visiter Marrakech. »', `La lettre de code de cette nuit : ${H.LETTRE.l}.`, 'Baptiste : « C’est pour cette nuit. »'], () => j.regler('soir')); }
+    if (G.ph === 'retour' && Hs.etape === 'ellipse' && this.ell !== Hs.t0) { this.ell = Hs.t0; j.quitte(); this.jr.noir([], () => j.regler('soir'), new Pages(j, annee(G))); }
     if (G.ph === 'cuisine' && j.lancee) { // garder le joueur dans sa cuisine : un placement venu d'ailleurs (arrivée du second joueur, reprise) le remet dedans
       if (!this.on) this.installe();
       const O = OFS[this.ordre()], c = j.c, dx = c.x - O.x, dz = c.z - O.z, mx = K.W / 2 - .3, mz = K.P / 2 - .3;
@@ -286,7 +294,8 @@ export class Histoire {
       else if (Math.abs(dx) > mx || Math.abs(dz) > mz) c.poser(O.x + Math.max(-mx, Math.min(mx, dx)), O.z + Math.max(-mz, Math.min(mz, dz)), c.ry);
       for (const o of this.caches || []) o.visible = false;
     }
-    if (G.ph === 'cuisine') { const c = this.cu?.[this.ordre()]; if (c) { c.tract.visible = Hs.t > 40; if (c.tract.visible && !this.tractVu) { this.tractVu = 1; j.son.page?.(); j.info('Un papier a glissé sous la porte d’entrée.'); } const m = Hs.cu[this.moi]?.m || []; for (const [k, o] of Object.entries(c.obj)) o.visible = !m.includes(k); c.mere.userData.maj?.(dt, j.t, j.c, !!Hs.cu[this.moi]?.mere); this.cu.forEach(p => { p.g.visible = p === c; }); if (K.HEURE) j.rd.shadowMap.needsUpdate = true; } }
+    if (G.ph === 'cuisine') { const c = this.cu?.[this.ordre()]; if (c) { c.tract.visible = Hs.t > 40; if (c.tract.visible && !this.tractVu) { this.tractVu = 1; j.son.page?.(); j.info('Un papier a glissé sous la porte d’entrée.'); } const m = Hs.cu[this.moi]?.m || []; for (const [k, o] of Object.entries(c.obj)) o.visible = !m.includes(k); c.mere.userData.maj?.(dt, j.t, j.c, !!Hs.cu[this.moi]?.mere, Hs.frappe && this.foyer?.porte); if (!this.jr.seq) this.foyer?.pas(dt, Hs.cu[this.moi], c.tract.visible, Hs.frappe); this.cu.forEach(p => { p.g.visible = p === c; }); if (K.HEURE) j.rd.shadowMap.needsUpdate = true; } }
+    if (G.j === 1 && Hs.lebel >= 4 && !(this.tSif > 11)) { this.tSif = (this.tSif || 0) + dt; if (this.tSif > 11) j.info('T : un long coup de sifflet. Maj et T : deux courts.'); } // la touche, une fois la leçon dite
     // la Sten et le Lebel s'épaulent au clic droit
     const main = G.o.filter(o => o.p === this.moi);
     if (j.droit && !this.droitVu) { this.droitVu = 1; if (G.j === 1 && main.some(o => o.k === 'L') && Hs.lebel === 2) j.envoie({ a:'epaule' }); if (G.ph === 'soir' && main.some(o => o.k === 'L') && Hs.net === 0) j.envoie({ a:'ouvre' }); if (main.some(o => o.k === 'S') && Hs.sten === 1) j.envoie({ a:'chargeur' }); this.se.droit(); }
@@ -308,6 +317,12 @@ export class Histoire {
     this.voiles ||= {}; for (const o of G.o) if (o.k === 'C') { let v = this.voiles[o.id]; if (!v) { v = this.voiles[o.id] = S.voile?.() || voile(S); S.sc.add(v); } const tombe = o.e === 'tombe'; v.visible = tombe; if (tombe) { const y = j.haut(o.x, o.z) + 1.4 + Math.max(0, o.tt) * 11; v.position.set(o.x, y, o.z); if (v.userData.mou) v.rotation.set(.055 * Math.sin(j.t * 1.15 + o.id), o.id, .05 * Math.cos(j.t * .95 + o.id)); } }
     this.soieV ||= Hs.soie.map(() => null); Hs.soie.forEach((s, i) => { let m = this.soieV[i]; if (!m) { m = this.soieV[i] = S.soie?.(i) || forme(S, new THREE.PlaneGeometry(2.4, 1.6, 4, 3).rotateX(-Math.PI / 2), 'linge', { ombre:false }); const ec = S.soie ? 1.5 : 0; m.position.set(s.x - ec * Math.cos(i * 2.1), 0, s.z - ec * Math.sin(i * 2.1)); m.position.y = j.haut(m.position.x, m.position.z) + .04; m.rotation.y = i; S.sc.add(m); } m.visible = !s.roule && !G.o.some(o => o.e === 'tombe' && o.id === 900 + i); });
   }
+  /** Le pain de la maison : la miche posée sur la table, puis un bout dans la main de chacun. Fait sur le noir de l'arrivée au camp, dessiné une fois tout petit, pour que rien ne se prépare au moment du partage. */
+  mie() { return this.mi ||= [K.objet(this.j.S, 'pain'), ...[0, 1, 2, 3, 4].map(() => K.objet(this.j.S, 'quignon'))].map(o => { o.traverse(m => { m.frustumCulled = false; }); return o; }); }
+  quignons(dt) {
+    const j = this.j, Hs = this.G.h, on = this.G.ph === 'soir' && Hs.pain === 1; if (!on && !this.tMi) return; this.tMi = on ? (this.tMi || 0) + dt : 0;
+    ['Robert', 'Marcel', 'Boby', 'Susz', 'Leon'].forEach((n, i) => { const o = this.mie()[i + 1], c = j.C[n]; if (!o.parent) j.S.sc.add(o); o.visible = on && c.h.g.visible && !c.h.joueur && this.tMi > 1.2 + i * .7; if (!o.visible) return; const A = c.h.os[14], B = c.h.os[15], q = A.getWorldQuaternion(q1), a = A.getWorldPosition(v1), b = B.getWorldPosition(v2); o.position.copy(a).lerp(b, 1.05).add(v3.copy(PAUME).applyQuaternion(q)); o.quaternion.copy(q).multiply(TIENT); });
+  }
   // ---------- les soldats : des silhouettes entre les arbres, qui montent le sentier (sentier_vue.js)
   soldats() { const S = this.j.S, on = this.G.ph === 'fin7'; if (!this.sol) this.sol = [0, 1, 2, 3].map(i => { const s = S.soldat?.(i) || soldat(S); S.sc.add(s); return s; }); for (const s of this.sol) s.visible = on; }
   /** L'état d'une arme vient de changer (e : lettre et chiffre, voir MANOEUVRE) : les mains de celui qui la tient font la manœuvre, reel/manie.js la dessine. */
@@ -316,6 +331,7 @@ export class Histoire {
   metal(v, n) { const p = v.position.toArray(); if (n) this.j.son.clou?.(p, false); else this.s.tic?.(p); }
   /** Les armes de service, que les règles ne comptent pas comme objets : le Lebel du guetteur au convoi, la Sten de celui qui tient le sentier. */
   armes(dt, joueurs) {
+    this.quignons(dt);
     const j = this.j, G = this.G, Hs = G?.h, S = j.S; if (!S.tenir || !Hs) return; this.bras ||= {}; const vus = new Set();
     const l = [...joueurs]; if (!l.some(([id]) => id === 'Marcel') && !joueurs[1]?.[0] && j.C.Marcel) l.push(['Marcel', j.C.Marcel]);
     for (const [id, c] of l) if (id && c) { if (id !== 'Marcel') c.garnit = G.ph === 'para' && Hs.garni?.[id] > 0 && c.v < .2 && Math.hypot(c.x - H.CACHE[0], c.z - H.CACHE[1]) < 2.75;
@@ -339,8 +355,8 @@ export class Histoire {
   evenement(m) {
     if (m.e === 'lebel') { this.s.boum?.(this.j.lieu(m.x, m.z, 1), 25); this.j.info('[ Un coup de Lebel ]'); }
     const j = this.j, p = j.lieu(m.x ?? j.c.x, m.z ?? j.c.z, .5);
-    if (m.e === 'frappe') { j.son.coup?.(p, true); j.info('On frappe à la porte d’entrée. « Gendarmerie ! Ouvrez ! »'); }
-    if (m.e === 'sortie' && m.id === this.moi) { this.jr.noir(['Tu passes par le jardin, puis par le bois.', 'Derrière toi, la porte d’entrée cède.'], null); }
+    if (m.e === 'frappe') j.info('On frappe à la porte d’entrée.');
+    if (m.e === 'sortie' && m.id === this.moi) { this.jr.noir(['Tu passes par le jardin, puis par le bois.', this.G.h.frappe ? 'Derrière toi, la porte d’entrée cède.' : 'Derrière toi, elle a soufflé la lampe.'], null); }
     if (m.e === 'largage' && this.lp) this.lampe(false);
     if (m.e === 'signal' && m.qui !== this.moi) { this.lampe(true, [m.x, m.z]); setTimeout(() => this.lampe(false), m.s === '-' ? 650 : 220); j.info(m.s === '-' ? '[ Un trait de lampe ]' : '[ Un point de lampe ]'); }
     if (m.e === 'sifflet' && this.G.ph !== 'convoi') { this.s.sifflet(m.n, m.qui === this.moi ? null : p); j.info(m.n > 1 ? '[ Deux coups de sifflet courts ]' : '[ Un coup de sifflet ]'); }
@@ -367,7 +383,7 @@ export class Histoire {
       lig('Les papiers', F.papiers ? 'Brûlés' : 'Restés au camp', F.papiers ? 'Aucun nom n’est tombé entre leurs mains.' : 'Des noms et des adresses, sur la table.', !!F.papiers),
       ...(F.net != null ? [lig('Le Lebel', F.net >= 2 ? 'Nettoyé' : 'Encrassé', F.net >= 2 ? 'Nettoyé la veille du convoi : il a tiré du premier coup.' : 'Pas nettoyé : il s’est enrayé sur la route.', F.net >= 2)] : []),
       lig('Le blessé', F.blesse ? 'Emporté' : 'Resté', F.blesse ? 'Porté à deux, jusqu’au ruisseau.' : 'On n’a pas pu.', !!F.blesse),
-      ...(F.musette ? [lig('La musette', F.musette.map(k => H.MUSETTE[k].toLowerCase()).join(', ') || 'Vide', [F.musette.includes('pain') && 'Le pain partagé le premier soir.', F.musette.includes('chandail') ? 'Le chandail a passé la nuit de main en main.' : F.chaud || N ? '' : 'Sans feu ni chandail, les mains gourdes au convoi.', F.musette.includes('couteau') ? 'Le couteau a coupé les suspentes.' : 'Sans couteau, la soie s’est roulée lentement.', F.photo && (F.papiers ? 'La photo brûlée avec les papiers.' : 'La photo, l’adresse au dos, restée au camp.')].filter(Boolean).join(' '), null),
+      ...(F.musette ? [lig('La musette', F.musette.map(k => H.MUSETTE[k].toLowerCase()).join(', ') || 'Vide', [F.musette.includes('pain') && (F.pain === 1 ? 'Le pain partagé le premier soir.' : 'Le pain est resté dans la musette.'), F.musette.includes('chandail') ? 'Le chandail a passé la nuit de main en main.' : F.chaud || N ? '' : 'Sans feu ni chandail, les mains gourdes au convoi.', F.musette.includes('couteau') ? 'Le couteau a coupé les suspentes.' : 'Sans couteau, la soie s’est roulée lentement.', F.photo && (F.papiers ? 'La photo brûlée avec les papiers.' : 'La photo, l’adresse au dos, restée au camp.')].filter(Boolean).join(' '), null),
         lig('La partie', `${Math.max(1, Math.round(F.duree / 60))} min`, 'De la cuisine au ruisseau.', null)] : []));
     console.info('durées', (F.moments || []).map(([mo, t]) => `${mo} ${t} s`).join(', ')); // pour régler le rythme
     $('idee').textContent = `Le premier parachutage d’armes du Vercors a lieu le 13 novembre 1943, à Darbounouse. Le 21 mars 1944, des Allemands attaquent le maquis d’Ornano (Tarn-et-Garonne) la nuit d’un parachutage. Le coup du camion est inventé, d’après celui d’Artemare (Ain) : dans la nuit du 10 septembre 1943, des maquisards vident un dépôt d’uniformes. En février 1943, le Vercors est encore occupé par les Italiens ; les Allemands les remplacent en septembre.`;

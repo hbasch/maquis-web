@@ -26,7 +26,7 @@ export function debut(p) {
   G.cv = { ph:'plan', t:0, roles:{}, charge:0, tc:-9, fil:0, sif:0, cam:{ x:DEPART, v:0, e:'loin', r:0 }, res:null, demi:0, ramene:0, brule:0, blesses:0, total:0, place:0, solo, heure:7 * 60 + 40 };
   if (solo) { G.cv.roles[J[0].id] = 'chef+poseur'; G.cv.roles.Marcel = 'guetteur'; G.cv.ph = 'place'; }
   p.attente = 6.5; p.cvT = { depart:70 + Math.random() * 35, dits:{}, marcel:0 };
-  p.dit('Marcel', solo ? 'Seul, tu es le chef et le poseur. Je guette au rocher, et je siffle pour toi.' : 'Chacun son rôle. Touches 1, 2 ou 3.', 7.5);
+  p.dit('Marcel', solo ? 'Seul, tu es le chef et le poseur. Je guette au rocher, et je siffle pour toi.' : 'Chacun son rôle. Qui pose la charge, qui guette ?', 7.5);
   p.sale();
 }
 
@@ -57,7 +57,7 @@ export function act(p, m, id, main, P) {
 /** Le guetteur tire au Lebel sur le convoyeur qui revient : une cartouche de moins, il s'enfuit. */
 export function tireLebel(p, id) { const G = p.G, V = G.cv, K = V?.conv; if (!K || K.e !== 'revient' || !G.h || G.h.cart <= 0) return;
   // le Lebel pas nettoyé la veille : la culasse encrassée refuse le premier coup
-  if ((G.h.net ?? 3) < 2 && !G.h.rate) { G.h.rate = 1; K.t = Math.max(0, K.t - 3); p.ev('culasse', { x:K.x, z:ROUTE }); p.dit('Marcel', 'Le coup ne part pas ! Le fusil est sale… Recommence !', 0); p.sale(); return; } G.h.cart--; K.e = 'fuit'; p.ev('lebel', { x:K.x, z:ROUTE, id }); p.dit('Marcel', id === 'Marcel' ? 'Je l’ai fait courir. Une cartouche de moins.' : 'Il court ! Une cartouche de moins, il en reste ' + G.h.cart + '.', .3); p.sale(); }
+  if ((G.h.net ?? 3) < 2 && !G.h.rate) { G.h.rate = 1; K.t = Math.max(0, K.t - 3); p.ev('culasse', { x:K.x, z:ROUTE }); p.dit('Marcel', 'Le coup ne part pas ! Le fusil est sale… Recommence !', 0); p.sale(); return; } G.h.cart--; K.e = 'fuit'; p.ev('lebel', { x:K.x, z:ROUTE, id }); p.dit('Marcel', id === 'Marcel' ? 'Je l’ai fait courir. Une cartouche de moins.' : 'Il court ! Une cartouche de moins.', .3); p.sale(); }
 /** Le guetteur siffle : le premier coup, long, annonce le camion ; le second, deux coups courts, veut dire « maintenant ».
  *  Sans camion sur la route, le signal est faux : il trompe celui qui tient la manette, et Marcel le reprend. */
 function siffle(p) {
@@ -128,7 +128,7 @@ export function pas(p, dt) {
       if (q.e === 'main') { const a = p.positions(q.p); if (a) { q.x = a[0]; q.z = a[1]; if (dans(a, REPLI, 2.1) && (q.tr = (q.tr || 0) + dt) > 4) auRepli(p, q); } } }
     // le convoyeur revient, un pistolet à la main : le guetteur a le Lebel (partie du PRD v3 seulement)
     if (G.h) { const K = V.conv ||= { e:'loin', x:-16, t:0 };
-      if (K.e === 'loin' && V.tp > 16) { K.e = 'revient'; K.t = 0; une('conv', 'Marcel', V.roles.Marcel === 'guetteur' ? 'Le chauffeur revient, un pistolet à la main ! Je le tiens au Lebel, continue.' : 'Le chauffeur revient, un pistolet à la main ! Guetteur : le Lebel, clic gauche.', 0); p.sale(); }
+      if (K.e === 'loin' && V.tp > 16) { K.e = 'revient'; K.t = 0; une('conv', 'Marcel', V.roles.Marcel === 'guetteur' ? 'Le chauffeur revient, un pistolet à la main ! Je le tiens au Lebel, continue.' : 'Le chauffeur revient, un pistolet à la main ! Guetteur, le Lebel !', 0); p.sale(); }
       if (K.e === 'revient') { K.t += dt; K.x = -16 + K.t * .55; if (V.roles.Marcel === 'guetteur' && (K.t > 7 && !G.o.some(o => o.p2 === 'Marcel') || K.t > 17)) tireLebel(p, 'Marcel'); if (K.x > CH.x - 6) { K.e = 'tire'; une('conv2', 'Baptiste', 'Il nous tire dessus ! Tout le monde en arrière, laissez le reste !', 0); V.blesses = 1; V.tp = Math.max(V.tp, PILLAGE - 4); p.sale(); } }
       T.tk2 = (T.tk2 || 0) + dt; if (K.e === 'revient' && T.tk2 > .5) { T.tk2 = 0; p.sale(); } }
     if (V.tp > PHARES) une('phares', 'Baptiste', 'Des phares au bout de la route. On décroche !', 0);

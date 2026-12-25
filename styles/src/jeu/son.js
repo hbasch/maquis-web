@@ -40,6 +40,8 @@ export function creerSon() {
     coup(p, net, vide) { if (net) { joue(un('hache', 3), { p, v:.85, r:alea(.96, 1.04), pres:3 }); joue(un('bois', 2), { p, v:.28, dt:.22, r:1.1 }); } else joue(vide ? 'bois1' : 'hache2', { p, v:vide ? .35 : .55, r:.8, coupe:1500, pres:3 }); },
     clou(p, droit) { joue(un('clou', 6), { p, v:droit ? .8 : .5, r:droit ? alea(.97, 1.03) : alea(.78, .84), coupe:droit ? 12000 : 1800, pres:2.5 }); },
     coince(p) { joue('scie1', { p, v:.55, r:.55, coupe:1800 }); joue('clou2', { p, v:.12, r:.55, dt:.12 }); },
+    /** On frappe à une porte de bois : le poing d'abord, puis le plat de la main, puis le loquet qu'on secoue. */
+    toque(p, i = 0) { const l = [[0, .24, .47], [0, .19, .37, .56, .78], [0, .16, .33, .5, .66], [0, .15, .3, .46, .6, .78]][Math.min(3, i)]; for (const dt of l) { joue('bois2', { p, v:.95 + i * .12, r:alea(.50, .56), coupe:900, dt, pres:3 }); joue('hache2', { p, v:.42 + i * .08, r:alea(.42, .46), coupe:420, dt, pres:3 }); } if (i > 1) for (const dt of [1.05, 1.17, 1.30, 1.44]) joue('clou3', { p, v:.30, r:alea(.62, .74), coupe:3200, dt, pres:2.5 }); },
     bois(p, n = 1) { for (let i = 0; i < n; i++) joue('bois' + [1, 2, 4][Math.random() * 3 | 0], { p, v:alea(.30, .42), r:alea(.92, 1.12), dt:i * alea(.11, .17) }); },
     /** La récolte : une branche ramassée dans la neige, un rameau qui casse, l'arbre qui craque puis tombe. */
     ramasse(p) { joue(un('pas', 8), { p, v:.12, r:alea(1.15, 1.3), pres:1.6 }); joue('bois' + [1, 2, 4][Math.random() * 3 | 0], { p, v:alea(.12, .18), r:alea(1.5, 1.8), dt:.08, pres:1.8 }); },

@@ -20,8 +20,9 @@ const PRENDS = { Baptiste:'Je prends les armes et je passe devant. Suivez le rui
 export const POIGNEE = 8; // cartouches poussées à chaque geste, quand on garnit un chargeur de Sten
 export const NOEUDS = 2; // sans couteau, les suspentes de chaque parachute se défont à la main, en deux fois, avant de rouler la soie
 export const LETTRE = { l:'K', m:'-.-', dit:'trait, point, trait' }; // la lettre de code de la nuit, à la lampe
-export const LEBEL = [.02, 1.30], BORD = [.16, 1.86]; // le fusil posé en travers du bout de la table, et d'où on l'atteint
+export const LEBEL = [.02, 1.30], BORD = [.16, 1.86], PAIN = [.02, .62]; // le fusil posé en travers du bout de la table, et d'où on l'atteint ; la miche, plus loin
 const AV = { dessus:27, fin:44 };
+const ELLIPSE = 29; // le temps que le carnet tourne ses pages, de février à novembre (jeu/pages.js)
 
 const pres = (P, q, r) => P && Math.hypot(P[0] - q[0], P[1] - q[1]) < r;
 export const neuf = () => ({ mo:'cuisine', t:0, cu:{}, lebel:0, cart:5, feuGarde:0, causes:[], feux:[0, 0, 0, 0], tas:4, paraT:0, ouverts:0, sten:0, soie:[], av:4 * 60, fin:null });
@@ -76,15 +77,17 @@ export function jour1(p, dt) {
 function lebel(p) {
   const G = p.G; G.h.lebel = 1; G.o.push({ id:700, k:'L', e:'table', p:null, x:LEBEL[0], z:LEBEL[1] });
   p.dit('Baptiste', 'Venez voir. Le fusil du camp : un Lebel de l’autre guerre, et cinq cartouches. Pas une de plus.', 2.5);
-  p.dit('Baptiste', 'Prends-le sur la table. Clic droit pour épauler, clic gauche pour la culasse. On ne tire pas : un coup s’entend jusqu’à la vallée.', 5);
+  p.dit('Baptiste', 'Prends-le sur la table. Épaule, puis fais jouer la culasse. On ne tire pas : un coup s’entend jusqu’à la vallée.', 5);
 }
 /** La leçon est-elle faite ? Le soir n'arrive qu'après. */
 export const pretSoir = G => !G.h || G.h.lebel >= 4;
 
-// ---------- 3. le soir au feu : nettoyer le Lebel et compter les cartouches avant le vote
+// ---------- 3. le soir au feu : le pain de la maison, si on l'a pris ; puis nettoyer le Lebel et compter les cartouches avant le vote
 export function soir(p, dt) {
-  const G = p.G, H = G.h; if (H.net == null) { H.net = 0; if (!G.o.some(o => o.k === 'L')) G.o.push({ id:700, k:'L', e:'table', p:null, x:LEBEL[0], z:LEBEL[1] }); p.dit('Baptiste', 'Avant de voter, le Lebel. Il a pris l’humidité : on le nettoie, et on compte les cartouches.', 2); p.sale(); }
-  H.ts = (H.ts || 0) + dt; if (H.net < 3 && !H.netPasse && H.ts > 100) { H.netPasse = 1; p.dit('Baptiste', 'Tant pis pour le fusil. On vote.', 0); p.sale(); }
+  const G = p.G, H = G.h; if (H.net == null) { H.net = 0; H.pain = aPris(G, 'pain') ? 0 : 2; if (!G.o.some(o => o.k === 'L')) G.o.push({ id:700, k:'L', e:'table', p:null, x:LEBEL[0], z:LEBEL[1] }); p.sale(); }
+  H.ts = (H.ts || 0) + dt; if (H.pain === 0 && H.ts > 45) { H.pain = 2; p.sale(); } /* resté dans la musette */
+  if (H.pain && !H.dl) { H.dl = 1; p.dit('Baptiste', 'Avant de voter, le Lebel. Il a pris l’humidité : on le nettoie, et on compte les cartouches.', H.pain === 1 ? 8 : 2); }
+  if (H.net < 3 && !H.netPasse && H.ts > 130) { H.netPasse = 1; p.dit('Baptiste', 'Tant pis pour le fusil. On vote.', 0); p.sale(); }
 }
 /** Le vote n'apparaît qu'une fois le fusil nettoyé (ou laissé). */
 export const voteOuvert = G => !G.h || G.h.net == null || G.h.net >= 3 || !!G.h.netPasse;
@@ -112,13 +115,13 @@ export function retour(p) {
   const n = Math.max(0, G.c.butin); G.c.chausse = {}; G.c.tous = false;
   H.t0 = Math.random(); if (n > 0) L.CAISSES.slice(0, Math.min(3, n)).forEach(([x, z], i) => G.o.push({ id:300 + i, k:'c', e:'sol', p:null, x, z, r:.4 + i * .9 }));
   else H.etape = 'ellipse';
-  p.dit('Baptiste', n > 0 ? `${n} caisse${n > 1 ? 's' : ''} de godillots. Venez au feu, il y en a pour chacun.` : 'Pas une paire. On fera avec nos semelles de carton.', 2.5);
+  p.dit('Baptiste', n > 0 ? `${['Aucune', 'Une', 'Deux', 'Trois', 'Quatre', 'Cinq'][Math.min(5, n)]} caisse${n > 1 ? 's' : ''} de godillots. Venez au feu, il y en a pour chacun.` : 'Pas une paire. On fera avec nos semelles de carton.', 2.5);
   p.sale();
 }
 function retourPas(p, dt) {
   const G = p.G, H = G.h; H.t += dt;
   if (H.etape === 'souliers' && (G.c.tous || H.t > 45)) { H.etape = 'ellipse'; H.te = 0; H.t0 = Math.random(); p.sale(); }
-  if (H.etape === 'ellipse') { H.te = (H.te || 0) + dt; if (H.te > 19) { H.etape = 'feux'; H.tas = 4; G.feu = 1;
+  if (H.etape === 'ellipse') { H.te = (H.te || 0) + dt; if (H.te > ELLIPSE) { H.etape = 'feux'; H.tas = 4; G.feu = 1;
     p.dit('Baptiste', 'Quatre feux dans la clairière, en L, comme sur le croquis. Le bois est au bord du camp. On ne les allume qu’au bruit du moteur.', 1);
     p.sale(); } }
   if (H.etape === 'feux' && G.o.filter(o => o.k === 'g' && o.e === 'monte').length >= 4) { H.te2 = (H.te2 || 0) + dt; if (H.te2 > 2) para(p); }
@@ -135,7 +138,7 @@ function marcelPorte(p, dt) {
 function para(p) {
   const G = p.G, H = G.h; G.ph = 'para'; H.mo = 'para'; H.t = 0; H.etape = 'attente'; H.feux = [0, 0, 0, 0]; H.remplis = 0; H.code = ''; H.lampe = 0; H.faux = 0; G.o = G.o.filter(o => o.k === 'g' && o.e === 'monte'); marque(p, 'para'); p.sale();
   p.dit('Marcel', 'La nuit. On attend. Écoutez.', 3);
-  p.dit('Baptiste', `Au moteur, les feux, et la lettre à la lampe : ${LETTRE.l}, ${LETTRE.dit}. Clic gauche tenu pour un trait, bref pour un point.`, 7);
+  p.dit('Baptiste', `Au moteur, les feux, et la lettre à la lampe : ${LETTRE.l}, ${LETTRE.dit}.`, 7);
 }
 function paraPas(p, dt) {
   const G = p.G, H = G.h; H.t += dt;
@@ -151,7 +154,7 @@ function paraPas(p, dt) {
   deux(p, dt);
   if (H.etape === 'largage') { H.tl += dt;
     const caches = G.o.filter(o => o.k === 'C' && o.e === 'cache').length;
-    if (caches >= 1 && !H.sten) { H.sten = 1; G.o.push({ id:950, k:'S', e:'sol', p:null, x:CACHE[0] + .8, z:CACHE[1] - .8 }); p.dit('Baptiste', 'Ouvrez-le. Des Sten ! Prends-en une : clic droit pour engager le chargeur, clic gauche pour armer.', .6); p.sale(); }
+    if (caches >= 1 && !H.sten) { H.sten = 1; G.o.push({ id:950, k:'S', e:'sol', p:null, x:CACHE[0] + .8, z:CACHE[1] - .8 }); p.dit('Baptiste', 'Ouvrez-le. Des Sten ! Prends-en une. Le chargeur s’engage sur le côté, puis on arme.', .6); p.sale(); }
     const range = caches >= 3 && H.feux.every(f => !f) && H.soie.every(s => s.roule) && H.sten >= 3; if (range) H.tr = (H.tr || 0) + dt; const fini = range && ((H.remplis || 0) >= 2 && H.tr > 1.5 || H.tr > 40); /* tout est caché : il reste un moment pour garnir les chargeurs */
     if (fini || H.tl > 210) { if (!fini) { if (H.feux.some(Boolean)) repere(p, 'Des feux laissés allumés jusqu’au jour'); if (H.soie.some(s => !s.roule)) repere(p, 'La soie d’un parachute laissée dans la clairière'); }
       H.recup = caches; fin(p); } }
@@ -193,7 +196,7 @@ function terminer(p, tous) {
   const G = p.G, H = G.h; if (H.fin) return; const J = p.joueurs();
   const partis = H.partis.filter(c => c.ok).map(c => c.n), pris = CAMARADES.filter(n => !partis.includes(n));
   const M = (H.marques || []).map(([mo, t], i, a) => [mo, Math.round(((a[i + 1]?.[1] ?? Date.now()) - t) / 1000)]);
-  H.fin = { net:H.net ?? 3, duree:Math.round((Date.now() - (H.debut || Date.now())) / 1000), moments:M, musette:[...new Set(Object.values(H.cu).flatMap(c => c.m))], photo:aPris(G, 'photo'), chaud:!!H.chaud, nuit:H.nuit || null, remplis:H.remplis || 0, sif:!!H.decroche, tous, partis, pris, blesse:!!H.blesse, papiers:!!H.papiers, joueurs:J.map(j => j.name), avance:H.av, causes:H.causes.slice(), recup:H.recup || 0, sauve:H.sauve || 0, rechange:H.rechange || 0, butin:G.c.butin, cart:H.cart };
+  H.fin = { net:H.net ?? 3, pain:H.pain, duree:Math.round((Date.now() - (H.debut || Date.now())) / 1000), moments:M, musette:[...new Set(Object.values(H.cu).flatMap(c => c.m))], photo:aPris(G, 'photo'), chaud:!!H.chaud, nuit:H.nuit || null, remplis:H.remplis || 0, sif:!!H.decroche, tous, partis, pris, blesse:!!H.blesse, papiers:!!H.papiers, joueurs:J.map(j => j.name), avance:H.av, causes:H.causes.slice(), recup:H.recup || 0, sauve:H.sauve || 0, rechange:H.rechange || 0, butin:G.c.butin, cart:H.cart };
   G.ph = 'noms'; H.mo = 'noms'; p.dit('Baptiste', tous ? 'Tout le monde est parti. On ne se retourne pas.' : 'Ils sont dans le camp. Ceux qui restent, on ne peut plus rien pour eux.', .2); p.sale();
 }
 
@@ -205,7 +208,7 @@ function deux(p, dt) {
     if (o.e === 'attend' && (o.gros || o.k === 'T') && !pres(p.positions(o.p), [o.x, o.z], 2.9)) { o.e = 'sol'; o.p = null; p.sale(); } // on s'est éloigné : elle retombe
     if (o.e === 'attend' && solo) { const q = aide(G, o); /* il va à l'autre bout, il se baisse, on lève ensemble */ if (L.tientAussi(o, p.positions(o.p), p.positions(q), dt)) { o.e = 'deux'; o.p2 = q; if (q === 'Marcel') p.dit('Marcel', 'Je prends l’autre bout.', 0); p.sale(); } }
     if (o.e === 'deux') { const a = p.positions(o.p), b = p.positions(o.p2); if (!a) { o.e = 'sol'; o.p = o.p2 = null; p.sale(); continue; } const m = b ? [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] : [a[0] - Math.sin(a[2]) * .7, a[1] - Math.cos(a[2]) * .7]; o.x = m[0]; o.z = m[1]; if (b && (o.k === 'B' || o.k === 'C')) o.r = Math.atan2(b[1] - a[1], a[0] - b[0]); /* reposée, elle reste dans le sens où on la portait */
-      if (o.k === 'C' && pres(m, CACHE, 2.2)) { const [x, z, h] = RANG[G.o.filter(q => q.k === 'C' && q.e === 'cache').length % 3]; Object.assign(o, { e:'cache', p:null, p2:null, x, z, h, r:L.RY_ABRI }); /* le bruit et les mains : levee.js */ p.dit('Baptiste', ['Un. Sous la toile.', 'Deux.', 'Trois. Tout est là.'][G.o.filter(q => q.k === 'C' && q.e === 'cache').length - 1] || '', 2.8); p.sale(); } }
+      if (o.k === 'C' && pres(m, CACHE, 2.2)) { const [x, z, h] = RANG[G.o.filter(q => q.k === 'C' && q.e === 'cache').length % 3]; Object.assign(o, { e:'cache', p:null, p2:null, x, z, h, r:L.RY_ABRI }); /* le bruit et les mains : levee.js */ p.dit('Baptiste', ['Un. Sous la toile.', 'Celui-là aussi, sous la toile. Il en reste un.', 'Trois. Tout est là.'][G.o.filter(q => q.k === 'C' && q.e === 'cache').length - 1] || '', 2.8); p.sale(); } }
   }
 }
 
@@ -224,7 +227,8 @@ export function act(p, m, id, main, P) {
     return; }
   if (G.j === 1 && m.a === 'saisir' && m.id === 700 && H.lebel >= 1) { const q = o(700); if (q && q.e === 'table' && !main.length) { q.e = 'main'; q.p = id; if (H.lebel < 2) H.lebel = 2; p.sale(); } return; }
   if (G.j === 1 && m.a === 'epaule' && H.lebel === 2) { H.lebel = 3; p.dit('Baptiste', 'La crosse au creux de l’épaule. La joue contre le bois.', .1); p.sale(); return; }
-  if (G.j === 1 && m.a === 'culasse' && H.lebel === 3) { H.lebel = 4; const q = o(700); if (q) Object.assign(q, { e:'table', p:null, x:LEBEL[0], z:LEBEL[1] }); p.dit('Baptiste', 'Lève, tire, pousse, rabats. Voilà. Maintenant tu sais le charger. Repose-le.', .1); p.dit('Baptiste', 'On garde les cartouches pour le jour où il le faudra.', 4); p.dit('Baptiste', 'Et retiens le sifflet. Deux coups courts : à couvert. Un long : on décroche, on part. Touche T, ou Maj et T pour deux courts.', 4); p.ev('culasse', { x:P?.[0], z:P?.[1] }); p.sale(); return; }
+  if (G.j === 1 && m.a === 'culasse' && H.lebel === 3) { H.lebel = 4; const q = o(700); if (q) Object.assign(q, { e:'table', p:null, x:LEBEL[0], z:LEBEL[1] }); p.dit('Baptiste', 'Lève, tire, pousse, rabats. Voilà. Maintenant tu sais le charger. Repose-le.', .1); p.dit('Baptiste', 'On garde les cartouches pour le jour où il le faudra.', 4); p.dit('Baptiste', 'Et retiens le sifflet. Deux coups courts : à couvert. Un long : on décroche, on part.', 4); p.ev('culasse', { x:P?.[0], z:P?.[1] }); p.sale(); return; }
+  if (G.ph === 'soir' && m.a === 'pain' && H.pain === 0 && H.cu[id]?.m.includes('pain')) { H.pain = 1; G.o.push({ id:702, k:'p', e:'table', p:null, x:PAIN[0], z:PAIN[1] }); p.dit('Baptiste', 'On partage le pain. Un bout chacun, et la croûte pour demain.', .6); p.dit('Paulo', 'Ça sent la maison.', 5); p.sale(); return; }
   if (G.ph === 'soir' && m.a === 'ouvre' && main.some(q => q.k === 'L') && H.net === 0) { H.net = 1; p.ev('culasse', { x:P?.[0], z:P?.[1] }); p.sale(); return; }
   if (G.ph === 'soir' && m.a === 'ecouvillon' && main.some(q => q.k === 'L') && H.net === 1) { H.net = 2; Object.assign(main.find(q => q.k === 'L'), { e:'table', p:null, x:LEBEL[0], z:LEBEL[1] }); p.dit('Baptiste', 'Propre. Le canon brille. Maintenant, les cartouches.', 3.6); p.sale(); return; }
   if (G.ph === 'soir' && m.a === 'compte' && H.net === 2) { H.net = 3; p.dit('Baptiste', `${['Aucune', 'Une', 'Deux', 'Trois', 'Quatre', 'Cinq'][H.cart ?? 5]}. Pas une de plus.`, .2); p.sale(); return; }

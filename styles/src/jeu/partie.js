@@ -30,13 +30,15 @@ export class Partie {
     if (m.a === 'pile') { const l = main.filter(o => o.k === 'd'); for (const o of l) { const n = G.o.filter(q => q.e === 'pile').length; Object.assign(o, { e:'pile', p:null, n, ...casePile(n) }); } if (l.length) this.ev('bois', { x:P[0], z:P[1], n:l.length }); if (G.clous.some(c => c < 1) && G.o.filter(o => o.e === 'pile').length === N_BILLETS * 2) this.une('b4', 'Baptiste', 'Tout le bois est rentré. Il reste la toile.', 1); this.sale(); }
     if (m.a === 'toile' && !G.toile) { G.toile = 1; this.ev('toile'); this.une('t1', 'Gaspard', 'Je tiens la toile. Il faut deux clous sur chaque poteau. Lève le marteau, puis laisse-le tomber droit.', .6); this.sale(); }
     if (m.a === 'clou' && G.toile && G.clous[m.i] < 1) { const droit = m.q > .7; G.clous[m.i] = Math.min(1, G.clous[m.i] + (droit ? .34 : .10) * (m.tenu ? 1.5 : 1)); if (G.clous[m.i] > .97) G.clous[m.i] = 1; this.ev('clou', { i:m.i, droit }); if (!droit) this.une('t2', 'Gaspard', 'Trop court. Lève-le bien avant de frapper.', .3); if (G.clous.every(c => c === 1)) this.une('t3', 'Gaspard', 'Elle ne bougera plus. On dormira au sec.', .5); this.sale(); }
-    if (m.a === 'vote' && G.ph === 'soir' && !G.choix && Hi.voteOuvert(G)) { G.votes[id] = m.v; this.compte(); this.sale(); }
+    if (m.a === 'vote' && G.ph === 'soir' && !G.choix && Hi.voteOuvert(G) && !(this.t - this.tAvis < 1.5)) { G.votes[id] = m.v; this.compte(); this.sale(); }
     if (G.j === 1) Rec.act(this, m, id, main, P);
     J.act(this, m, id, main, P);
   }
   /** Tout le monde a voté : d'accord, c'est fait ; sinon le chef du jour tranche, quelques secondes plus tard. */
   compte(chef) {
     const G = this.G, J_ = this.joueurs(), v = J_.map(j => G.votes[j.id]); if (!v.every(Boolean)) { this.desaccord = 0; return; }
+    // seul : Marcel a son avis, l'inverse du tien. On l'écoute, puis on tranche en votant une seconde fois
+    if (G.h && G.j === 1 && J_.length === 1 && !G.h.avis) { G.h.avis = v[0] === 'feu' ? 'eau' : 'feu'; this.tAvis = this.t; delete G.votes[J_[0].id]; this.dit('Marcel', G.h.avis === 'eau' ? 'Moi, je l’éteindrais. La fumée se voit depuis la vallée.' : 'Moi, je le garderais. Demain, on marche trois heures, et personne n’aura dormi.', .5); this.dit('Baptiste', 'Vous n’êtes pas d’accord. C’est toi qui tranches.', 4.6); return; }
     let c = new Set(v).size === 1 ? v[0] : null;
     if (!c && !chef) { if (!this.desaccord) { this.desaccord = 1; this.tranche = 6; const n = J_.find(j => j.id === G.c.chef)?.name; this.dit('Baptiste', n ? `Vous n’êtes pas d’accord. Parlez-vous. Sinon, c’est ${n} qui tranche : c’est le chef du jour.` : 'Vous n’êtes pas d’accord. Parlez-vous, on ne fera rien à moitié.', .3); } return; }
     if (!c) c = G.votes[G.c.chef] || v[0];
