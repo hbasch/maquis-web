@@ -292,11 +292,13 @@ export class Jeu {
     const vx = c.x - X, vz = c.z - Z, v2 = Math.max(.01, vx * vx + vz * vz), devant = q => { const u = ((q.x - X) * vx + (q.z - Z) * vz) / v2; return q.cache = u > 0 && u < 1 - .4 / Math.sqrt(v2) && Math.hypot(q.x - X - vx * u, q.z - Z - vz * u) < (q.cache ? .60 : .36); };
     const q2 = this.v2.h.charge2(), aide = q2?.e === 'deux' ? this.v2.h.porteur(q2.p === this.net.self.id ? q2.p2 : q2.p) : null, loin = q => (q.x - X) * s + (q.z - Z) * o, tranche = (q, d) => { const p = loin(q); return p > -.35 && p < d && Math.abs((q.x - X) * o - (q.z - Z) * s) < Math.max(0, p) * .8 + .55; }; let colle = false;
     if (aide && tranche(aide, coupe + .6)) { const p = pres(aide); if (p < .40 || loin(aide) < 1.1 && devant(aide)) colle = true; else coupe = Math.max(.1, Math.min(coupe, p - .20)); }
+    // les autres : entiers ou pas du tout. Penché vers l'objectif, le plan de coupe recule devant lui ; pris dans un mur qu'on traverse, il s'efface
+    for (const q of Object.values(this.C)) { const d = loin(q), p = q !== c && q !== aide && q.h.os && d > -.9 && d < coupe + 1.1 && Math.abs((q.x - X) * o - (q.z - Z) * s) < Math.max(0, d) + 1 ? pres(q) : 9, trop = p < coupe + (q.trop ? .35 : .12); q.trop = trop && (!!this.perce || p < .5); if (trop && !q.trop) coupe = Math.max(.1, Math.min(coupe, p - .12)); }
     if (Math.abs(cam.near - coupe) > .004) { cam.near = coupe; cam.updateProjectionMatrix(); }
     // un poteau de l'entrée ou la lanterne, seuls : devant le joueur, ou si près de l'objectif que le plan de coupe le trancherait
     if (camp) (this.pots ||= SEULS.map(q => { const [x, z] = L.abri(...q); return [{ ax:x, az:z, bx:x, bz:z, r:.10 }]; })).forEach((l, i) => { const a = l[0].ax - X, b = l[0].az - Z, d = a * s + b * o; if (derriere(l, .06) || i < 2 && d > -.1 && d < coupe + .22 && Math.abs(a * o - b * s) < d * 1.1 + .4) l.t = this.t + .25; this.coque.seuls[i] = this.t < (l.t || 0); });
     // personne devant l'objectif, ni entre lui et le joueur
-    for (const q of Object.values(this.C)) if (q !== c) q.h.g.visible = q === aide ? !colle : q.h.joueur ? !tranche(q, coupe + .38) && !devant(q) : Math.hypot(q.x - X, q.z - Z) > 1.7 && !devant(q);
+    for (const q of Object.values(this.C)) if (q !== c) q.h.g.visible = q === aide ? !colle : !q.trop && (q.h.joueur ? !tranche(q, coupe + .38) : Math.hypot(q.x - X, q.z - Z) > 1.7) && !devant(q);
     if (!this.piece) { const d = Math.hypot(X - c.x, Z - c.z), g = c.h.g; g.visible = d > (g.visible ? .36 : .42); } // la caméra collée au joueur ne le montre pas par le dedans
     this.v2.vis(); for (const q of Object.values(this.C)) if (!q.h.g.visible) for (const v of q.tenus || []) v.visible = false; // un homme effacé devant l'objectif ne laisse pas en l'air ce qu'il tient
     cam.position.set(X, Y, Z); cam.rotation.set(-plonge, lacet + Math.PI, 0, 'YXZ');
