@@ -9,8 +9,10 @@ export const coupeX = n => SCIE.x + (n + 1 - N_BILLETS / 2) * LONG; // où passe
 export const BILLOT = { x:1.75, z:1.35, haut:.46, px:2.93, pz:1.55 };
 export const HACHE = [BILLOT.x + .40, BILLOT.z + .16]; // la hache attend debout contre le billot
 export const POSTE = [BILLOT.x + .74, BILLOT.z + .10]; // où l'on se tient pour poser un rondin dessus
-export const PILE = { p:abri(.42, .62), porte:abri(.35, -.45) };
-export const casePile = n => { const l = n < 5 ? 0 : 1, [x, z] = abri(.42 + ((n % 5) - 2 + l * .12) * .225, .62); return { x, z, y:.03 + l * .16 }; };
+// le tas de bûches : contre le mur de côté, sous l'avancée du toit, face au feu et à la table ; trois puis deux, entre deux piquets, sur deux perches qui les gardent de la terre
+export const AIDE = { p:[1.36, 2.00], loin:[1.02, 2.62] }; // où Paulo pose les rondins sur le billot, et où il attend que la hache ait fini
+export const PILE = { p:abri(3.24, 1.25), porte:abri(4.06, 1.20), r:A, x:3.24, y:1.25, pas:.235 };
+export const casePile = n => { let l = 0, k = 3; while (n >= k) { n -= k; k = ++l % 2 ? 2 : 3; } const [x, z] = abri(PILE.x + ((n * 7 + l * 3) % 5 - 2) * .012, PILE.y + (n - (k - 1) / 2) * PILE.pas); return { x, z, y:.10 + l * .15 }; };
 export const ROULEAU = abri(1.95, -.72), DEROULE = [abri(1.95, -1.14), abri(1.95, -.70)], TOILE = { x0:1.0, x1:2.9, haut:2.12, bas:.42, y:-.10 };
 // quatre clous : deux par poteau ; on se tient à côté du poteau, pas dans les pierres
 export const CLOUS = [[1.0, 1.60, .52, -.74], [2.9, 1.60, 3.22, -.76], [1.0, 1.12, .52, -.74], [2.9, 1.12, 3.22, -.76]].map(([x, y, a, b]) => ({ p:abri(x, -.115), y, pied:abri(a, b), lx:x }));
@@ -24,7 +26,7 @@ export function obstacles(plan) {
   const l = [seg([0, -1.25], [0, 1.05], .62), seg([0, -1.35], [0, 1.25], .55), seg([-.88, -1.4], [-.88, 1.25], .20), seg([.88, -1.4], [.88, 1.25], .20),
     seg([FEU.x, FEU.z], [FEU.x, FEU.z], .74), seg([4.8, -1.4], [4.8, -1.4], .42), seg([5.35, -1.02], [5.35, -1.02], .18), seg([5.65, -.15], [5.95, -.15], .22), seg([BILLOT.x, BILLOT.z], [BILLOT.x, BILLOT.z], .34), seg([-2.15, 1.35], [-2.15, 1.35], .36), seg([-5, -1.5], [-5, -1.5], .34),
     seg([-3.75, -1.6], [-3.4, -1.55], .30), seg([-3.0, -2.0], [-3.0, -2.0], .36), seg([-5.72, -.35], [-5.72, -1.75], .36), seg([SCIE.x - .8, SCIE.z], [SCIE.x + .8, SCIE.z], .34),
-    ...[seg(abri(-2.9, 3), abri(2.9, 3), .15), seg(abri(-2.9, .1), abri(-2.9, 3), .15), seg(abri(2.9, .1), abri(2.9, 3), .15), seg(abri(-2.8, -.12), abri(-1.15, -.12), .34)].map(o => ({ ...o, haut:1, abri:1 })), seg(abri(-.95, 0), abri(-.95, 0), .12), seg(abri(1.0, 0), abri(1.0, 0), .12), seg(abri(1.45, -.25), abri(2.6, -.25), .24),
+    ...[seg(abri(-2.9, 3), abri(2.9, 3), .15), seg(abri(-2.9, .1), abri(-2.9, 3), .15), seg(abri(2.9, .1), abri(2.9, 3), .15), seg(abri(-2.8, -.12), abri(-1.15, -.12), .34)].map(o => ({ ...o, haut:1, abri:1 })), seg(abri(-.95, 0), abri(-.95, 0), .12), seg(abri(1.0, 0), abri(1.0, 0), .12), seg(abri(1.45, -.25), abri(2.6, -.25), .24), seg(abri(PILE.x, PILE.y - .32), abri(PILE.x, PILE.y + .32), .22),
     seg(abri(-2, 1.5), abri(-2, 2.8), .36), seg(abri(1.2, 1.8), abri(1.2, 2.8), .34), seg([.6, -3.05], [6.3, -3.0], .55), ...EGLANTIERS.map(q => seg(q, q, .48))];
   for (const [k, L] of Object.entries(plan.inst)) { const r = { heros:.27, grand:.24, loin:.24, fond:.24, hetre:.17, jeune:.12 }[k.replace(/\d$/, '')]; if (r) for (const i of L) if (Math.hypot(i[0], i[2]) < 26) l.push({ ...seg([i[0], i[2]], [i[0], i[2]], r * i[4]), haut:1 }); if (k.startsWith('bloc')) for (const i of L) if (i[4] > .24 && Math.hypot(i[0], i[2]) < 20) l.push(seg([i[0], i[2]], [i[0], i[2]], i[4] * .9)); }
   return l;
@@ -84,6 +86,8 @@ export const PLACES = { matin:[[2.25, .85], [3.25, 1.0]] }; // où chacun se ré
 // ---------- la récolte de l'arrivée : le sapin mort au bord de la clairière, la litière au fond de l'abri, le tas de bois derrière le feu
 const FX = .28, FZ = .96; // par où tombe l'arbre : en s'éloignant du camp et de celui qui frappe
 export const SAPIN = { x:3.3, z:8.4, f:[FX, FZ], a:Math.atan2(FX, FZ), ry:Math.atan2(-FZ, FX), haut:8.1, entaille:.74, r:.125, pied:[3.3 - FX * 1.0, 8.4 - FZ * 1.0], bille:[3.3 + FX * 1.32, 8.4 + FZ * 1.32], tete:[2.55, 7.6] };
+// le lièvre : sa piste traverse le bord du camp, passe entre les troncs et finit au collet de Gaspard ; on le pose sur la table, Marcel s'en charge
+export const LIEVRE = { p:[-9.62, 9.86], ry:2.2, piquet:[-9.98, 9.60], piste:[[-1.7, 5.75], [-2.9, 6.05], [-4.0, 6.75], [-4.75, 7.9], [-5.9, 8.75], [-7.1, 8.95], [-8.2, 9.5], [-9.35, 9.78]], table:[-1.38, .42], pose:[-.12, .42] };
 export const auSol = d => [SAPIN.x + FX * d, SAPIN.z + FZ * d]; // un point de l'arbre couché, à d mètres de la souche
 export const CASSEES = [[2.7, .75], [3.5, -.7], [4.3, .8], [5.1, -.75], [5.9, .6], [6.6, -.55]].map(([d, l]) => { const [x, z] = auSol(d); return [x + FZ * l, z - FX * l]; }); // ce qui casse en tombant
 export const LITIERE = { p:abri(-.4, .75), x0:-2.55, x1:2.45, y0:1.35, y1:2.75 };
