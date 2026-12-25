@@ -2,6 +2,7 @@
 // Les règles sont dans recolte.js (l'hôte) ; ici, chaque machine dessine l'état reçu avec les objets de reel/recolte.js (S.recolte).
 import * as THREE from 'three';
 import * as L from './lieux.js';
+import { suit } from './corps.js';
 import * as R from './recolte.js';
 import { secours } from './recolte_simple.js';
 const $ = i => document.getElementById(i), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lis = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -125,9 +126,9 @@ export class Recolte {
     for (const o of G.o) { if (!'mrT'.includes(o.k)) continue; vus.add(o.id); let v = this.v[o.id]; const neuf = !v; if (!v) { v = this.v[o.id] = o.k === 'T' ? this.d.bille : o.k === 'm' ? this.d.fagot() : this.d.ramee(); if (!v.parent) j.S.sc.add(v); } v.visible = true; v.userData.n?.(o.n, o.h);
       const but = V(), q = new THREE.Quaternion(); let k = 1 - Math.exp(-dt * 11);
       if (o.k === 'T') { if (j.v2.h.lv.dessine(o, v, dt)) continue; { but.set(o.x, h(o.x, o.z) + L.SAPIN.r * .72, o.z); const X = V(1, 0, 0).applyQuaternion(v.quaternion), s = !neuf && X.x * Math.cos(o.r) - X.z * Math.sin(o.r) < 0 ? -1 : 1, dx = Math.cos(o.r) * s, dz = -Math.sin(o.r) * s, y1 = h(o.x + dx, o.z + dz), y0 = h(o.x - dx, o.z - dz); but.y = (y0 + y1) / 2 + L.SAPIN.r * .72; q.setFromEuler(e0.set(0, Math.atan2(-dz, dx), Math.atan2(y1 - y0, 2), 'YXZ')); if (neuf) k = 1; } } // reposé, il garde le sens où on le tenait
-      else if (o.e === 'main') { const c = joueurs.find(p => p[0] === o.p)?.[1]; if (!c) { v.visible = false; continue; } const g = c.geste; but.copy(c.avant()).add(c.dir(0, o.k === 'm' ? -.015 : .02, o.k === 'm' ? .05 : .10)); q.setFromEuler(e0.set(o.k === 'm' ? .08 : -.12, c.ry, 0, 'YXZ')); k = neuf ? 1 : g ? 1 - Math.exp(-dt * 14) : 1; if (o.k === 'r') but.y += .008 * Math.abs(Math.sin(this.t * 6)) * (c.v > .3); }
+      else if (o.e === 'main') { const c = joueurs.find(p => p[0] === o.p)?.[1]; if (!c) { v.visible = false; continue; } but.copy(c.avant()).add(c.dir(0, o.k === 'm' ? -.015 : .02, o.k === 'm' ? .05 : .10)); q.setFromEuler(e0.set(o.k === 'm' ? .08 : -.12, c.ry, 0, 'YXZ')); k = neuf ? 1 : 1 - Math.exp(-dt * 14); if (o.k === 'r') but.y += .008 * Math.abs(Math.sin(this.t * 6)) * (c.v > .3); suit(v, but, q, k); continue; }
       else { but.set(o.x, h(o.x, o.z) + .07, o.z); q.setFromEuler(e0.set(0, o.r || 0, 0, 'YXZ')); }
-      v.position.lerp(but, k); v.quaternion.slerp(q, k); }
+      v.userData.tn = null; v.position.lerp(but, k); v.quaternion.slerp(q, k); }
     for (const k in this.v) if (!vus.has(+k)) { const v = this.v[k]; if (v === this.d.bille) { if (j.v2.h.lv.dessineFin(v)) { v.visible = true; continue; } if (this.r.a.e === 'chevalet' || G.j !== 1) v.visible = false; } else j.S.sc.remove(v); delete this.v[k]; }
   }
   /** La hache portée dans le dos : en travers, le fer vers l'épaule droite. */

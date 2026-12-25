@@ -8,8 +8,9 @@ import { Convoi } from './convoi/vue.js';
 import { forme } from './forme.js';
 import { Histoire } from './histoire_vue.js';
 import { BORD } from './histoire.js';
+import { suit } from './corps.js';
 export { forme };
-const $ = i => document.getElementById(i), q0 = new THREE.Quaternion(), DEMI = new THREE.Quaternion(0, 1, 0, 0), DROIT = new THREE.Quaternion(), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lis = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const $ = i => document.getElementById(i), q0 = new THREE.Quaternion(), DEMI = new THREE.Quaternion(0, 1, 0, 0), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lis = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const FERME = ['Une heure de marche par le bois, jusqu’à la ferme d’Henry.', 'Sa femme, sur le pas de la porte : « Henry n’est pas là. Il est descendu au village ce matin. »', '« Les gendarmes sont passés hier. Ils demandaient où sont les garçons qui ne sont pas partis en Allemagne. »', '« Le pain, je vous le donne. La paille, non : ils ont compté les bottes dans la grange. »', 'Une heure pour remonter, le pain sous le bras.'];
 
 const groupe = (...l) => { const g = new THREE.Group(); g.add(...l); return g; };
@@ -69,8 +70,7 @@ export class Jours {
       if (o.k === 'c' && this.cv.on && this.cv.caisse(o, v, but, q, dt)) continue; // soufflée du camion, ou en feu
       if (o.k === 'c' && o.gros) for (const a of v.children) if (a.userData.anse) a.rotation.z += (a.userData.anse * (o.e === 'deux' ? 1.92 : 0) - a.rotation.z) * k; // les poignées de corde se tendent
       const u = v.userData, tenu = o.e === 'main' || o.e === 'deux'; // tenue, elle avance avec les mains : seul l'écart du début s'efface, elle ne traîne pas derrière celui qui marche
-      if (tenu && u.tn) { v.position.sub(u.tn.p).multiplyScalar(1 - mou).add(but); v.quaternion.copy(u.tn.q.invert().multiply(v.quaternion).slerp(DROIT, mou).premultiply(q)); } else { v.position.lerp(but, mou); v.quaternion.slerp(q, mou); }
-      if (tenu) { u.tn ||= { p:V(), q:new THREE.Quaternion() }; u.tn.p.copy(but); u.tn.q.copy(q); } else u.tn = null; }
+      if (tenu) suit(v, but, q, mou); else { u.tn = null; v.position.lerp(but, mou); v.quaternion.slerp(q, mou); } }
     for (const c in this.v) if (!vus.has(c)) { this.j.S.sc.remove(this.v[c]); delete this.v[c]; }
     if (this.cv.on) this.cv.corde(); this.h?.armes(dt, joueurs);
     // le seau du décor (vote du soir au jour 1) laisse la place au vrai seau

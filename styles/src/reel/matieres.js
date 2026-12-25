@@ -1,4 +1,5 @@
 // Matières du test réaliste : PBR partout, et une neige commune qui se pose sur ce qui regarde le ciel, sauf sous le toit et près du feu.
+import './ombre.js';
 import * as THREE from 'three';
 import { patch, OH, OMB } from '../shaders.js';
 import { TRACES, lire } from './traces.js'; import { BRUIT, LIRE } from './bruit.js';
