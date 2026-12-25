@@ -9,7 +9,7 @@ const lis = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a)))
 /** La charge est une ligne qui passe par son milieu. t : du milieu au bout ; g : du milieu à la prise ; e : hauteur de la ligne, posée ; un : hauteur de la prise tant qu'on attend l'autre ; deux : hauteur de la ligne, levée à deux ; loin : de la prise à l'homme, baissé puis debout ; h : quand on la monte ou qu'on se tourne pour partir, compté du lever à deux. */
 const SORTE = {
   T:{ t:1.05, g:L.PRISE, e:L.SAPIN.r * .72, un:.80, deux:.80, loin:[.44, .36, .27], h:[.70, 1.60] },
-  c:{ t:.475, g:.475, e:.24, un:.62, deux:.60, loin:[.385, .385, .355], h:[.60, 1.20] },
+  c:{ t:.475, g:.475, e:.24, un:.62, deux:.60, loin:[.46, .43, .355], h:[.60, 1.20] },
   C:{ t:.875, g:.84, e:.17, un:.90, deux:.91, loin:[.285, .285, .285], h:[.60, .90] } };
 /** La poignée de corde d'une caisse, tendue : du bout de la ligne à la main, vers le dehors et vers le haut. */
 const CORDE = [.068, .058 + .071];

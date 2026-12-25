@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 export const G = { uT:{value:0}, uLis:{value:1}, uM:{value:0}, uSun:{value:new THREE.Vector3(0,1,0)}, uVu:{value:new THREE.Vector4()} };
 // uVu : le joueur (à hauteur de poitrine) et 1 quand la caméra le suit ; les branches entre les deux s'écartent (reel/matieres.js)
-export const OH = { oH:{value:null}, oM:{value:new THREE.Matrix4()}, oOn:{value:0} }; // ombre des hommes, redessinée à chaque image
+export const OH = { oH:{value:null}, oM:{value:new THREE.Matrix4()}, oOn:{value:0}, oK:{value:1} }; // ombre des hommes, redessinée à chaque image ; oK : la part de la carte qui revient au soleil (le reste aux feux, reel/appui.js)
 export const FW = { f1:{value:new THREE.Color()}, f2:{value:new THREE.Color()}, f3:{value:new THREE.Color()}, f4:{value:new THREE.Color()}, fSun:{value:new THREE.Color()}, fd:{value:new THREE.Vector4(6,14,26,44)} };
 export const RE = { rFog:{value:new THREE.Color()}, rSun:{value:new THREE.Color()}, rD:{value:new THREE.Vector2(.02,.12)}, rReb:{value:new THREE.Color(0)} };   // rReb : la lumière que la neige au soleil renvoie par en dessous, sur tout ce qui n'est pas la neige
 export const FOGFW = `uniform vec3 f1,f2,f3,f4,fSun,uSun; uniform vec4 fd;
@@ -14,7 +14,7 @@ vec3 brume(vec3 c, vec3 wp){ vec3 v=wp-cameraPosition; float d=length(v); float 
 export const FOGRE = `uniform vec3 rFog,rSun,uSun,rReb; uniform vec2 rD;
 vec3 brume(vec3 c, vec3 wp){ vec3 v=wp-cameraPosition; float d=length(v); vec3 r=v/d; float h=max(.0,(1.-exp(-rD.y*max(wp.y+1.,.0)))/max(rD.y*max(wp.y+1.,.01),.01)); float T=exp(-pow(max(0.,d-9.)*rD.x*mix(.55,1.,h),1.25));
  float m=pow(max(dot(r,uSun),0.),6.); return c*T+(rFog+rSun*m)*(1.-T); }`;
-export const OMB = `uniform highp sampler2DShadow oH; uniform mat4 oM; uniform float oOn; float ombreH(vec3 w){ if(oOn<.5) return 1.; vec3 s=(oM*vec4(w,1.)).xyz*.5+.5; if(s.x<0.||s.x>1.||s.y<0.||s.y>1.) return 1.; float a=0.; for(int i=0;i<4;i++) a+=texture(oH,vec3(s.xy+(vec2(i&1,i>>1)-.5)*.0009,s.z-.0008)); return a*.25; }\n`;
+export const OMB = `uniform highp sampler2DShadow oH; uniform mat4 oM; uniform float oOn,oK; float ombreH(vec3 w){ if(oOn<.5) return 1.; vec3 s=(oM*vec4(w,1.)).xyz*.5+.5; if(s.x<0.||s.x>1.||s.y<0.||s.y>.998) return 1.; float a=0.; for(int i=0;i<4;i++) a+=textureGrad(oH,vec3((s.xy+(vec2(i&1,i>>1)-.5)*.0009)*vec2(1.,oK),s.z-.0008),vec2(0.),vec2(0.)); return a*.25; }\n`;
 // liseré : le contour des formes accroche la couleur du lointain, comme une découpe posée devant la brume
 const LISERE = '{ vec3 vv=normalize(vWp-cameraPosition), nn=normalize(vWn); float fr=pow(1.-abs(dot(vv,nn)),3.); reflectedLight.indirectDiffuse+=(f3*.30*fr+fSun*.55*fr*smoothstep(-.2,.8,dot(vv,uSun)))*smoothstep(-.35,.5,nn.y+.35)*vAux.x*uLis; }';
 const VP = `attribute vec3 aux; varying vec3 vAux; varying vec3 vWp; varying vec3 vWn; uniform float uT;\n`;
