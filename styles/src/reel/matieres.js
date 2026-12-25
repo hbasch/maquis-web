@@ -106,9 +106,18 @@ export function scan(m, q = 1, teinte = 1, sat = 1, direct) { const s = m.clone(
 // Chaque neige tient dans une image, faite au chargement (emballer) : rouge, la clarté ; vert et bleu, le relief. Une lecture au lieu de deux.
 // Le relief de ces trois neiges penche d'un côté dans les fichiers d'origine : on lui retire sa moyenne, sinon toute une pente s'éteint ou s'allume d'un bloc.
 const PAQ = {}, paquet = (n, seul = true) => (PAQ[n] ||= { d:D(n), n:N(n), seul, rt:new THREE.WebGLRenderTarget(1024, 1024, { depthBuffer:false, generateMipmaps:true, minFilter:THREE.LinearMipmapLinearFilter, magFilter:THREE.LinearFilter, wrapS:THREE.RepeatWrapping, wrapT:THREE.RepeatWrapping, anisotropy:4 }) }).rt.texture;
+// Ce qui tombe des sapins, sur un carré de 1,60 m qui se répète : aiguilles d'un à deux centimètres, brins un peu courbes, écailles d'écorce. Chacun a sa place, son sens et sa longueur.
+const DEBRIS = `vec4 h4(vec2 p,float s){ vec4 q=fract(vec4(p.xyxy)*vec4(.1031,.1030,.0973,.1099)+s*.137); q+=dot(q,q.wzxy+33.33); return fract((q.xxyz+q.yzzw)*q.zywx); }
+float trait(vec2 p,vec2 a,float an,float l,float r,float c){ p-=a; vec2 t=vec2(cos(an),sin(an)); float x=dot(p,t), y=dot(p,vec2(-t.y,t.x))-c*(x*x-l*l*.25); return smoothstep(r+.0011,r-.0004,length(vec2(max(abs(x)-l*.5,0.),y))); }
+float debris(vec2 u){ float o=0.; vec2 p=u*1.6;
+ for(int k=0;k<4;k++){ float n=k<3?32.:9., t=1.6/n; vec2 c=floor(p/t); for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec2 q=c+vec2(float(i),float(j)), m=mod(q,n); vec4 a=h4(m+float(k)*61.,1.), b=h4(m+float(k)*37.,2.); vec2 z=(q+a.xy)*t;
+   if(k<3){ if(b.w<.44) o=max(o,trait(p,z,a.z*6.2832,.010+.011*a.w,.00055+.0004*b.x,(b.y-.5)*22.)*(.30+.30*b.z)); else if(b.w>.965) o=max(o,trait(p,z,a.z*6.2832,.003*a.w,.0016+.0016*b.x,0.)*.75); }
+   else if(b.w<.40){ float l=.035+.075*a.w*a.w, e=a.z*6.2832; o=max(o,trait(p,z,e,l,.0010+.0011*b.x,(b.y-.5)*7.)*(.72+.28*b.z)); if(b.x>.35) o=max(o,trait(p,z+vec2(cos(e),sin(e))*l*(b.y-.5)*.7,e+.75*sign(b.z-.5),l*.42,.0009,0.)*(.72+.28*b.z)); } } }
+ return o; }
+`;
 export function emballer(rd) {
-  const o = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest:false, depthWrite:false, uniforms:{ d:{ value:null }, n:{ value:null } }, vertexShader:'varying vec2 u; void main(){ u=uv; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader:'varying vec2 u; uniform sampler2D d,n; void main(){ gl_FragColor=vec4(dot(texture2D(d,u).rgb,vec3(.33333)),texture2D(n,u).xy-textureLod(n,vec2(.5),20.).xy+.5,1.); }' })), s = new THREE.Scene(), c = new THREE.Camera(); o.frustumCulled = false; s.add(o);
-  for (const k in PAQ) { const p = PAQ[k]; if (p.fait) continue; p.fait = true; o.material.uniforms.d.value = p.d; o.material.uniforms.n.value = p.n; rd.setRenderTarget(p.rt); rd.render(s, c); if (p.seul) p.d.dispose(); p.n.dispose(); }
+  const o = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest:false, depthWrite:false, uniforms:{ d:{ value:null }, n:{ value:null }, deb:{ value:0 } }, vertexShader:'varying vec2 u; void main(){ u=uv; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader:'varying vec2 u; uniform sampler2D d,n; uniform float deb; ' + DEBRIS + 'void main(){ gl_FragColor=vec4(dot(texture2D(d,u).rgb,vec3(.33333)),texture2D(n,u).xy-textureLod(n,vec2(.5),20.).xy+.5,deb>.5?debris(u):1.); }' })), s = new THREE.Scene(), c = new THREE.Camera(); o.frustumCulled = false; s.add(o);
+  for (const k in PAQ) { const p = PAQ[k]; if (p.fait) continue; p.fait = true; o.material.uniforms.d.value = p.d; o.material.uniforms.n.value = p.n; o.material.uniforms.deb.value = k === 'snow_02' ? 1 : 0; rd.setRenderTarget(p.rt); rd.render(s, c); if (p.seul) p.d.dispose(); p.n.dispose(); }
   rd.setRenderTarget(null); o.geometry.dispose(); o.material.dispose();
 }
 const SOLTETE = `uniform sampler2D uTr,t1,t2,t3,t3n,t4,t5; uniform float uA; vec3 gT; float gK; vec4 gTr;
@@ -133,8 +142,8 @@ const SOLCOULEUR = `vec2 p=vWp.xz, gx=dFdx(p), gy=dFdy(p); mat2 I=mat2(1.,0.,0.,
  vec3 c=mix(f,tr,tas); c*=mix(vec3(1.),vec3(.70,.665,.61),sale*smoothstep(.35,.7,b4.x)*.8);
  // éclats d'écorce, comme devant la ferme de Gève
  float ecl=smoothstep(.45,.95,vAux.y+.35*(br-.5))*.75; if(ecl>.01){ vec2 k=vec2(95.,41.)*.015625; float ec=smoothstep(.74,.82,textureGrad(uBr,p*k+BR(p,6.).y*.140625,gx*k,gy*k).g)*step(.50,BR(p+.15,13.).y); if(ec>0.) c=mix(c,vec3(.13,.085,.055)*(.7+BR(p,60.).y),ec*ecl); }
- // sous les sapins, la neige n'est jamais propre : des aiguilles et des brins tombés, par plaques, dans deux sens
- { float li=smoothstep(.47,.74,BR(p+51.,.32).y+.25*(b2.x-.5))*(1.-smoothstep(.25,.7,vAux.y))*smoothstep(12.,4.,dc); if(li>.02){ vec2 k=vec2(118.,21.)*.015625, w=BR(p+4.,3.).xy*.06; mat2 U=mat2(.78,.62,-.62,.78), W=mat2(.34,-.94,.94,.34); float e=textureGrad(uBr,(U*p+w)*k,(U*gx)*k,(U*gy)*k).g, g=textureGrad(uBr,(W*p-w)*k+.31,(W*gx)*k,(W*gy)*k).g, f0=BR(p+.4,17.).y; float n0=max(smoothstep(.80,.87,e),smoothstep(.82,.89,g))*smoothstep(.42,.66,f0); c=mix(c,mix(vec3(.050,.040,.022),vec3(.13,.085,.045),f0),n0*li*.82); } c*=1.-.07*smoothstep(.45,.75,BR(p+51.,.32).y); }
+ // sous les sapins, la neige n'est jamais propre : des aiguilles et des brins tombés, par plaques (dessinés dans l'alpha de la neige fraîche, voir DEBRIS)
+ { float li=smoothstep(.47,.74,BR(p+51.,.32).y+.25*(b2.x-.5))*(1.-smoothstep(.25,.7,vAux.y))*smoothstep(14.,5.,dc); if(li>.02){ mat2 U=mat2(.78,.62,-.62,.78), W=mat2(.34,-.94,.94,.34); float f0=BR(p+.4,2.6).y, e=textureGrad(t2,U*p*.625,U*gx*.625,U*gy*.625).a*smoothstep(.34,.56,f0+.3*(li-.5)), g=textureGrad(t2,W*p*.52+.37,W*gx*.52,W*gy*.52).a*smoothstep(.62,.40,f0-.3*(li-.5)), d=max(e,g); c=mix(c,mix(vec3(.25,.140,.055),vec3(.085,.060,.040),smoothstep(.45,.85,d))*(.7+.6*b4.y),min(1.,d*2.1)*smoothstep(.0,.4,li)*.88); } c*=1.-.06*smoothstep(.45,.75,BR(p+51.,.32).y); }
  c=mix(c,mix(terre,S*.85,smoothstep(.36,.6,ns)*.75),nu); gK=nu; gNei=1.-nu*.9; gW=vWp;
  c*=.90+.20*b1.x; { vec2 g=mix(mix(n2*1.43,n1*2.33,tas),n3*1.93,max(nu,sale*.4))*pres; gT=vec3(g.x,-g.y,1.); } diffuseColor.rgb=c;`;
 const SOLAUTOMNE = `

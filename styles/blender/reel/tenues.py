@@ -2,6 +2,7 @@
 pantalons hauts et larges, chemises rentrées, pulls à bords serrés, fuseau de ski dans les chaussettes, brodequins lacés."""
 import math, numpy as np, hommes as H
 from habits import Piece
+import plis
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 ID=H.ID; nrm=H.nrm; ss=H.ss; NEUTRE=(.008,.992)
@@ -40,6 +41,9 @@ def pantalon(h,c,T):
         else: V[m,1]+=.030*np.clip(d[:,1]/.08,-.25,1)*ss(hf+.10,hf-.01,y[m])   # l'ourlet casse sur la chaussure
     if not c.get('serre'): V[:,1]+=.045*ss(.45,.08,y)   # l'ourlet s'arrête sur la tige du brodequin
     V[:,1]+=.050*ss(top-.10,top,y); w=ss(top-.12,top-.02,y); V=colle(T,V,w*.85,.010); V=colle(T,V,ss(jl-.05,jl+.02,y),.009,True); p.V=V
+    # les plis de la laine, tombés dans Blender (plis.py) ; au-dessus d'un poignet serré le tissu bouffe, les plis s'y effacent
+    n0=len(p.V); p=plis.tombe(p,nom,'bas',(lambda V:ss(c['serre']+.03,c['serre']+.26,V[:,1])) if c.get('serre') else None)
+    if len(p.V)!=n0: p.V=colle(T,p.V,np.ones(len(p.V)),.006,True); y=p.V[:,1].copy()
     if c.get('serre'): p=p.faces([max(y[i] for i in f)>c['serre'] for f in p.F])
     return p
 def haut(h,c,T):

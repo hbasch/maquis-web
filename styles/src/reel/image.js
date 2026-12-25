@@ -1,7 +1,7 @@
 // Tirage final des versions : sépia (photo d'archive), cinéma (flou d'objectif, bandes), peint (coups de pinceau). Passe après la chaîne commune.
 import * as THREE from 'three'; import { Post } from '../post.js';
 const V = 'varying vec2 u; void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}';
-// froid (fr) : la nuit est presque grise ; on retire du bleu au bleu, jamais aux flammes
+// froid (fr) : la nuit est presque grise ; on retire du bleu au bleu, jamais aux flammes ; et de jour, un drap noir à l'ombre reste noir au lieu de virer au marine
 const F = `varying vec2 u; uniform sampler2D t,z; uniform vec2 r; uniform float uT,mode,net; uniform vec3 tb,th; uniform float sat,con,ba,fl,fr;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);} float v(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);} float fb(vec2 p){return v(p)*.55+v(p*2.1+7.)*.3+v(p*4.3+3.)*.15;}
 float lum(vec3 c){return dot(c,vec3(.30,.59,.11));}
@@ -19,7 +19,7 @@ void main(){ vec3 c; vec2 q=u; float k=r.y/900.;
   vec2 e=u-.5; c.r=mix(c.r,texture2D(t,u+e*.0022).r,.35); c.b=mix(c.b,texture2D(t,u-e*.0022).b,.35); }
  else { // peint : grandes touches, puis petites touches là où il y a du détail, puis grain de toile
   vec2 w=vec2(v(u*r/k*.045)-.5,v(u*r/k*.045+31.)-.5)*5.*k/r; vec3 g=peindre(u+w,11.*k),f=peindre(u+w*.4,4.5*k); float d=texture2D(z,u).z; vec3 o=texture2D(t,u).rgb; float dt=smoothstep(.03,.14,length(o-g)); f=mix(f,peindre(u,2.2*k),smoothstep(4.6,3.4,d)); c=mix(g,f,max(dt,smoothstep(6.8,4.2,d))*smoothstep(18.,5.,d)); vec2 p=u*r/k; float to=v(vec2(p.x*.10+p.y*.05,p.y*.55-p.x*.18))-.5; c*=1.+to*.10; float l=lum(c); c+=(floor(l*9.+.5)/9.-l)*.55; }
- if(mode>1.5||mode<.5){ float l=lum(c); c=mix(vec3(l),c,sat); c=(c-.45)*con+.45; c=mix(c*tb,c*th,smoothstep(.10,.75,l)); { float g=lum(c), b=clamp((c.b-max(c.r,c.g*.97))/max(c.b,.002),0.,1.); c=mix(c,g*vec3(.92,1.,1.12),min(1.,b*2.2)*fr); } vec2 e=u-.5; c*=1.-dot(e,e)*(mode>1.5&&mode<2.5?.7:.25); }
+ if(mode>1.5||mode<.5){ float l=lum(c); c=mix(vec3(l),c,sat); c=(c-.45)*con+.45; c=mix(c*tb,c*th,smoothstep(.10,.75,l)); { float g=lum(c), b=clamp((c.b-max(c.r,c.g*.97))/max(c.b,.002),0.,1.); c=mix(c,g*vec3(.92,1.,1.12),min(1.,b*2.2)*max(fr,.72*smoothstep(.32,.08,g))); } vec2 e=u-.5; c*=1.-dot(e,e)*(mode>1.5&&mode<2.5?.7:.25); }
  if(mode>1.5&&mode<2.5){ c+=(h(gl_FragCoord.xy+fract(uT)*91.)-.5)*.045; float b=.5-.5*(r.x/r.y)/2.05; if(ba>.5&&b>.0) c*=step(b,u.y)*step(u.y,1.-b); }
  gl_FragColor=vec4(clamp(c,0.,1.),1.); }`;
 // agrandit l'image calculée jusqu'à la taille de l'écran, en rendant leur netteté aux contours sans dépasser les voisins
