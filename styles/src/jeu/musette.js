@@ -6,8 +6,8 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THR
 const HAUT = V(0, 1, 0), AVANT = /^(cuisine|matin|travail)$/, LIBRE = /^(accroche|decroche)$/, cl = v => Math.max(0, Math.min(1, v));
 // ce que fait la main pour chaque objet, du point de vue de celui qui le prend (gauche, haut, devant) : où se met la paume, vers où vont le pouce et les doigts, et comme elle se ferme ; puis la place qu'il prend dans le sac
 const PRISES = {
-  pain:{ p:[-.135, .035, -.03], axe:[0, 1, 0], doigts:[.45, -.10, .89], ferme:[.45, .55, .5], fin:'bord', v:.42 }, chandail:{ p:[-.04, .045, -.125], axe:[1, .1, 0], doigts:[0, -.35, .94], ferme:[.75, .85, .6], fin:'bord', v:.42 },
-  souliers:{ p:[0, .075, -.03], axe:[1, 0, 0], doigts:[0, -.75, .66], ferme:[1.0, 1.1, .8], fin:'talon', v:.36 }, couteau:{ p:[0, .022, -.01], axe:[1, .05, 0], doigts:[.10, -.55, .84], ferme:[1.1, 1.2, .9], fin:'pointe', v:.03 }, photo:{ p:[-.03, .115, -.01], axe:[1, 0, 0], doigts:[0, -.80, .60], ferme:[.55, .65, .6], fin:'droit', v:.06 },
+  pain:{ p:[-.135, .035, -.03], axe:[0, 1, 0], doigts:[.45, -.10, .89], ferme:[.45, .55, .5], fin:'bord', v:.42 }, chandail:{ p:[-.02, .076, -.150], axe:[1, -.30, 0], doigts:[0, -.20, .98], ferme:[.40, .50, .8], fin:'bord', v:.42 },
+  souliers:{ p:[0, .126, .012], axe:[1, 0, 0], doigts:[0, -.88, .47], ferme:[1.0, 1.1, .8], fin:'talon', v:.36 }, couteau:{ p:[0, -.024, -.008], axe:[1, .05, 0], doigts:[.10, -.55, .84], ferme:[1.1, 1.2, .9], fin:'pointe', v:.03 }, photo:{ p:[-.03, .115, -.01], axe:[1, 0, 0], doigts:[0, -.80, .60], ferme:[.55, .65, .6], fin:'droit', v:.06 },
 };
 const AXE = V(.90, .42, 0), DOIGTS = V(.42, -.90, .10); // la main au-dessus du sac, les doigts vers le fond
 /** Un repère : y vers h, z au plus près de v. */

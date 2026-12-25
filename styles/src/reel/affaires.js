@@ -39,7 +39,7 @@ export function couteau() {
   const dos = t => -.0072 + .0030 * Math.sin(PI * t) - .0052 * lis(.55, 1, t) ** 1.4, fil = t => t < .80 ? .0078 + .0026 * Math.sin(PI * t / .9) : .0078 + .0026 * Math.sin(PI * .8 / .9) - (.0078 + .0026 * Math.sin(PI * .8 / .9) - dos(1)) * ((t - .80) / .20) ** 1.9, LA = .086;
   const face = s => nappe(34, 5, (a, b) => { const z = dos(a) + (fil(a) - dos(a)) * b, e = .00095 * (1 - b ** 2.2) * (1 - .55 * a) + .00006; return [-.0415 + LA * a, y0 + s * e, z, a, b, lis(0, .08, a) * .6 + .4]; }), haut = face(1), bas = face(-1); bas.setIndex([...bas.index.array].reverse()); bas.computeVertexNormals(); haut.setIndex([...haut.index.array]); haut.computeVertexNormals();
   const arete = nappe(34, 1, (a, b) => [-.0415 + LA * a, y0 + (b ? 1 : -1) * (.00095 * (1 - .55 * a) + .00006), dos(a), a, .5, 1]);
-  const g = new THREE.Group(), lm = lame(); lm.side = 2; const vm = virole(); vm.side = 2; const hm = hetre(); hm.side = 2; g.add(piece(manche, hm), piece(v, vm), piece(mergeGeometries([haut, bas, arete]), lm)); return g;
+  const g = new THREE.Group(), lm = lame(); lm.side = 2; const vm = virole(); vm.side = 2; const hm = hetre(); hm.side = 2; g.add(piece(manche, hm), piece(v, vm), piece(mergeGeometries([haut, bas, arete]), lm)); g.children.forEach(o => { o.position.x = -X0 + L / 2; }); return g; // l'origine au milieu du manche : c'est par là qu'on le prend
 }
 /** La photo dans son cadre, debout sur le buffet : une moulure à deux gorges, le tirage sous verre, un pied derrière. */
 let IM; const tirage = v => { IM ||= { ferme:tex(ferme, true, false), ouvrier:tex(ouvrier, true, false) }; const t = IM[v] || IM.ferme; return faits[v] ||= P(new THREE.MeshStandardMaterial({ map:t, roughness:.34 }), { neige:0 }); }, faits = {};

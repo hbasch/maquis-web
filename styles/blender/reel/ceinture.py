@@ -1,5 +1,6 @@
 # ceinture.py <meres.glb> : la ceinture du tablier était un cerceau. Posée à la largeur des hanches, elle restait à trois ou quatre centimètres du chemisier, surtout dans le dos.
 # Elle est serrée à quatre millimètres de ce qu'elle couvre ; le pan, la bavette, les brides et le nœud la suivent, de moins en moins à mesure qu'on s'en éloigne. Puis elle serre pour de bon : tout ce qui est noué à la taille rentre d'un centimètre et demi, et le chemisier blouse au-dessus.
+# Les boutons du chemisier, à moitié avalés par la patte de boutonnage, reposent dessus.
 # Le fichier est corrigé sur place, une seule fois (il s'en souvient). À passer après poids.py.
 import sys, json, struct, numpy as np
 b = bytearray(open(sys.argv[1], 'rb').read()); n = struct.unpack('<I', b[12:16])[0]; J = json.loads(b[20:20 + n]); B = 20 + n + 8
@@ -47,7 +48,37 @@ for n, haut in (('Jeanne', None), ('Odette', None)):
     s, t = place[noms[n + '_tablier']]; P, q = vue(att := J['meshes'][noms[n + '_tablier']]['primitives'][0]['attributes']['POSITION']); P[:] = np.round((N - t) / s * (32767. if q else 1)) if q else (N - t) / s; print('   déplacés :', int((np.abs(N - V).max(1) > 5e-4).sum()), 'points, au plus', round(1000 * float(np.linalg.norm(N - V, axis=1).max()), 1), 'mm')
     for m in ('_haut', '_jupe', '_tablier', '_peau'):   # la taille serrée
         if n + m not in noms: continue
-        X, _ = lit(n + m); k = np.abs(X[:, 0]) < .215; w = k * np.exp(-((X[:, 1] - yt) / .036) ** 2) - k * .35 * np.exp(-((X[:, 1] - yt - .085) / .035) ** 2) * (m == '_haut'); R = np.hypot(X[:, 0], X[:, 2] - cz); q = 1 - .015 * w / np.maximum(R, .03); X[:, 0] *= q; X[:, 2] = cz + (X[:, 2] - cz) * q
+        X, _ = lit(n + m); k = np.abs(X[:, 0]) < .215; w = k * np.exp(-((X[:, 1] - yt) / .036) ** 2) - k * .35 * np.exp(-((X[:, 1] - yt - .085) / .035) ** 2) * (m in ('_haut', '_tablier')); R = np.hypot(X[:, 0], X[:, 2] - cz); q = 1 - .015 * w / np.maximum(R, .03); X[:, 0] *= q; X[:, 2] = cz + (X[:, 2] - cz) * q
         s, t = place[noms[n + m]]; P, q = vue(J['meshes'][noms[n + m]]['primitives'][0]['attributes']['POSITION']); P[:] = np.clip(np.round((X - t) / s * 32767.), -32767, 32767) if q else (X - t) / s
+    X, _ = lit(n + '_tablier'); tr = np.concatenate([(lambda X, I: X[I])(*lit(n + k)) for k in ('_haut', '_jupe')]); tr = tr[(np.abs(tr[:, :, 0]).max(1) < .215) & (np.abs(tr[:, :, 1].mean(1) - yt) < .4)]; pris = 0   # la bavette reste devant ce qu'elle couvre : le tricot ressortait au travers
+    for i, p in enumerate(X):
+        if sb[M[i]] or r[i] or not yt + .012 < p[1] < yt + .24 or p[2] < cz: continue
+        m = max(corps(p + [dx, dy, 0])[0] for dx, dy in ((0, 0), (0, .014), (0, -.014), (.012, 0), (-.012, 0))); _, R, d = corps(p); e = m + .0065 - R
+        if e > 0: X[i, [0, 2]] = d * (R + e) + [0, cz]; pris += 1
+    s, t = place[noms[n + '_tablier']]; P, q = vue(J['meshes'][noms[n + '_tablier']]['primitives'][0]['attributes']['POSITION']); P[:] = np.clip(np.round((X - t) / s * 32767.), -32767, 32767) if q else (X - t) / s; print('   bavette remise devant :', pris, 'points')
+    B_ = lit(n + '_tablier')[0][r]; ab = np.arctan2(B_[:, 0], B_[:, 2] - cz); rb = np.hypot(B_[:, 0], B_[:, 2] - cz); dedans = np.array([rb[np.abs(np.angle(np.exp(1j * (ab - a)))) < .10].min() for a in an])
+    for m, e in (('_haut', .0034), ('_jupe', .0034), ('_tablier', .0014)):   # rien ne dépasse sous la ceinture ; le chemisier est rentré dans la jupe : son bas s'arrête derrière la ceinture
+        X, _ = lit(n + m); pris = 0
+        if n + m == 'Odette_haut': k = (np.abs(X[:, 0]) < .215) & (X[:, 1] < yt - .008); X[k, 1] = yt - .008
+        for i, p in enumerate(X):
+            if m == '_tablier' and (sb[M[i]] or r[i]) or abs(p[0]) > .215 or not yt - .13 < p[1] < yt + .02: continue
+            q_ = np.array([p[0], p[2] - cz]); R = np.hypot(*q_); L = R
+            if p[1] > yt - .022: L = min(L, float(np.interp(np.arctan2(*q_), an, dedans, period=2 * np.pi)) - e)
+            if L < R - 1e-5: X[i, [0, 2]] = q_ / R * L + [0, cz]; pris += 1
+        s, t = place[noms[n + m]]; P, q = vue(J['meshes'][noms[n + m]]['primitives'][0]['attributes']['POSITION']); P[:] = np.clip(np.round((X - t) / s * 32767.), -32767, 32767) if q else (X - t) / s; print('   rentrés sous la ceinture,', m[1:], ':', pris)
+X, F = lit('Odette_metal'); _, g = np.unique(X.round(5), axis=0, return_inverse=True); g = g.ravel(); pa = np.arange(g.max() + 1)
+for t in g[F]:
+    for u in t[1:]: pa[tete(u)] = tete(t[0])
+M = np.array([tete(k) for k in g]); tr = (lambda X, I: X[I])(*lit('Odette_haut')); tr = tr[(np.abs(tr[:, :, 0]).max(1) < .16) & (tr[:, :, 2].mean(1) > .02)]
+def devant(x, y):   # le chemisier vu de face
+    A, u, v = tr[:, 0], tr[:, 1] - tr[:, 0], tr[:, 2] - tr[:, 0]; D = u[:, 0] * v[:, 1] - u[:, 1] * v[:, 0]; D = np.where(np.abs(D) < 1e-12, 1e9, D); a, b_ = x - A[:, 0], y - A[:, 1]; s, t = (a * v[:, 1] - b_ * v[:, 0]) / D, (u[:, 0] * b_ - u[:, 1] * a) / D; k = (s >= 0) & (t >= 0) & (s + t <= 1); return (A[:, 2] + s * u[:, 2] + t * v[:, 2])[k].max() if k.any() else -9
+H = lit('Odette_haut')[0]; os_ = lambda m: [vue(J['meshes'][noms[m]]['primitives'][0]['attributes'][k])[0] for k in ('_SI', '_SW')]
+for c in np.unique(M):
+    k = M == c; m = X[k].mean(0)
+    if abs(m[0]) > .04 or not .95 < m[1] < 1.46: continue
+    q_ = np.abs(X[k][:, :2] - m[:2]).max(); z = max(devant(m[0] + q_ * x, m[1] + q_ * y) for x, y in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1), (.7, .7), (-.7, .7), (.7, -.7), (-.7, -.7))); e = z - X[k][:, 2].min() - .0004; X[k, 2] += e; pres = int(((H - X[k].mean(0)) ** 2).sum(1).argmin())
+    for a, h in zip(os_('Odette_metal'), os_('Odette_haut')): a[k] = h[pres]   # cousu : il suit le tissu
+    print('   bouton à', m.round(3), 'rayon', round(1000 * float(q_), 1), 'mm, avancé de', round(1000 * float(e), 1), 'mm')
+s, t = place[noms['Odette_metal']]; P, q = vue(J['meshes'][noms['Odette_metal']]['primitives'][0]['attributes']['POSITION']); P[:] = np.clip(np.round((X - t) / s * 32767.), -32767, 32767) if q else (X - t) / s
 J['asset']['extras'] = {**J['asset'].get('extras', {}), 'ceinture': 1}; j = json.dumps(J, separators=(',', ':'), ensure_ascii=False).encode(); j += b' ' * (-len(j) % 4); q = b[B:]
 open(sys.argv[1], 'wb').write(struct.pack('<III', 0x46546C67, 2, 28 + len(j) + len(q)) + struct.pack('<II', len(j), 0x4E4F534A) + j + struct.pack('<II', len(q), 0x004E4942) + q)
