@@ -20,7 +20,7 @@ const PRENDS = { Baptiste:'Je prends les armes et je passe devant. Suivez le rui
 export const POIGNEE = 8; // cartouches poussées à chaque geste, quand on garnit un chargeur de Sten
 export const NOEUDS = 2; // sans couteau, les suspentes de chaque parachute se défont à la main, en deux fois, avant de rouler la soie
 export const LETTRE = { l:'K', m:'-.-', dit:'trait, point, trait' }; // la lettre de code de la nuit, à la lampe
-export const LEBEL = [.02, 1.30], BORD = [.16, 1.86], PAIN = [.02, .62], BALLES = [-.12, 1.43]; // le fusil posé en travers du bout de la table, et d'où on l'atteint ; la miche, plus loin ; la boîte de cartouches, au bord
+export const LEBEL = [.02, 1.30], BORD = [.16, 1.86], PAIN = [0, .41], BALLES = [-.12, 1.43]; // le fusil posé en travers du bout de la table, et d'où on l'atteint ; la miche, plus loin ; la boîte de cartouches, au bord
 const AV = { dessus:27, fin:44 };
 const ELLIPSE = 29; // le temps que le carnet tourne ses pages, de février à novembre (jeu/pages.js)
 
