@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { main, serre } from './corps.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), lis = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const VERS = [.865, .50], LOIN = .80, PRES = .33, COTE = [.17, .12]; // d'où il vient, vu d'elle ; à quelle distance il s'arrête, puis la serre, comptée depuis son buste à elle ; de combien il se décale, pour que les têtes passent l'une à côté de l'autre, puis pour qu'on la voie quand il recule
+const SOUS = .04; // sa tête à elle, sous la sienne : sa joue vient se poser sur l'épaule de son fils
 export const DUREE = 6.2; // secondes ; les instants ci-dessous aussi
 const q1 = Q(), q2 = Q(), q3 = Q();
 /** Penche un os autour d'un axe du monde. */
@@ -26,7 +27,7 @@ export class Adieu {
       if (t < 1.6) { this.la = la; this.pr = (this.M[0] - k.x) * this.u.x + (this.M[1] - k.z) * this.u.z; this.de = 0; } else if (t < 4.7) this.dm = this.de += (this.la - la) * .25; else this.de = this.dm * (1 - lis(4.7, 6.0, t)); p.x = this.g.x * this.de; p.z = this.g.z * this.de; }
     const w = lis(1.15, 1.95, t) * (1 - .50 * lis(4.05, 4.65, t) - .50 * lis(5.25, 5.95, t)); [j.ou[0], j.ou[1]] = this.place(LOIN + (PRES + this.pr - LOIN) * w, lis(1.15, 1.6, t) * (this.la + COTE[0] + (COTE[1] - COTE[0]) * lis(4.1, 4.7, t))); j.ou[2] = Math.atan2(this.u.x, this.u.z);
     this.w = lis(1.35, 2.05, t) * (1 - lis(4.05, 4.60, t)); /* ses bras à lui, et son dos qui se penche */ this.b = lis(1.30, 2.05, t) * (1 - lis(5.55, 5.95, t)); /* ses bras à elle : ils ne le quittent qu'à la fin */ this.k = lis(1.20, 1.80, t) * (1 - lis(4.45, 5.0, t)); // son visage à elle, contre l'épaule : elle ne le tourne vers lui qu'une fois reculée
-    if (u.h) { this.sol ??= u.h.g.position.y; u.h.g.position.y = this.sol + .09 * lis(1.25, 1.85, t) * (1 - lis(4.55, 5.05, t)); } // elle est plus petite : elle se hausse sur la pointe des pieds
+    if (!u.h) return; const Y = h => h.os[4].getWorldPosition(V()).y; if (this.ha == null && t > .9) this.ha = Math.max(-.06, Math.min(.10, Y(j.c.h) - Y(u.h) - SOUS)); this.sol ??= u.h.g.position.y; u.h.g.position.y = this.sol + (this.ha || 0) * lis(1.25, 1.85, t) * (1 - lis(4.55, 5.05, t)); // la petite se hausse sur la pointe des pieds, la grande plie un peu les genoux
   }
   /** Elle, une fois son corps en place : une main sur la nuque de son fils, l'autre dans son dos ; en se quittant, celle-ci fait le tour de son bras et vient sur sa joue. */
   elle() {

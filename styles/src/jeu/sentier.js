@@ -5,7 +5,7 @@ export const POSTE = [-1.9, 8.6], AXE = [-.184, .983], RY = Math.atan2(-.184, .9
 /** Un point repéré depuis le poste : d mètres vers le bas du sentier, l mètres sur la gauche de celui qui le tient. */
 export const lieu = (d, l) => [POSTE[0] + AXE[0] * d + AXE[1] * l, POSTE[1] + AXE[1] * d - AXE[0] * l];
 export const MARCEL = lieu(.06, 1.72), RELAIS = lieu(0, -1.1), REMPLIT = lieu(-1.5, 1.9); // Marcel à côté ; la place de celui qui vient en relève ; où l'on remplit ses chargeurs
-export const TRONC = { p:lieu(.92, .28), l:3.5, ry:-RY }, ROCHER = lieu(.62, -2.35), LEBEL = lieu(.30, -1.82); // les rondins empilés en travers, le rocher, et le Lebel posé contre
+export const TRONC = { p:lieu(.92, .28), l:3.5, ry:RY }, ROCHER = lieu(.62, -2.35), LEBEL = lieu(.30, -1.82); // les rondins empilés en travers, le rocher, et le Lebel posé contre
 export const PLEIN = 32, RAFALE = 5, PORTEE = 2.6; // le vrai chargeur de la Sten : trente-deux cartouches
 export const GAGNE = { vise:8, vite:3, lebel:15, lebelVite:5, max:15 }; // secondes où les soldats restent couchés
 export const RELEVE = { pas:.36, tient:24, attend:38, tenu:75 }, PERDU = .8; // au-delà, ils sont au tronc : le poste ne se tient plus

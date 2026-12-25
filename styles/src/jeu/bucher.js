@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as L from './lieux.js';
 
-const DE = .40, A = 2.78, PAS = .222, RANG = .106, RANGS = 9, PIQUETS = [L.PILE.y - .45, L.PILE.y + .45], MUR = { ...segment(), haut:0 };
-function segment() { const a = L.abri(L.PILE.x, DE), b = L.abri(L.PILE.x, A); return { ax:a[0], az:a[1], bx:b[0], bz:b[1], r:.24 }; }
+const DE = .40, A = 2.78, PAS = .222, RANG = .106, RANGS = 9, PIQUETS = [L.PILE.y - .45, L.PILE.y + .45], MURS = [segment(L.PILE.x, DE, A, .24), segment(L.SKIS.u + .27, L.SKIS.v - .22, L.SKIS.v + .22, .20)]; // le tas, et les skis au coin de l'abri
+function segment(u, v, w, r) { const a = L.abri(u, v), b = L.abri(u, w); return { ax:a[0], az:a[1], bx:b[0], bz:b[1], r, haut:0 }; }
 const hasard = n => { const s = Math.sin(n * 127.1 + 3.7) * 43758.5453; return s - Math.floor(s); };
 
 /** Une seule pièce, faite au chargement et gardée cachée. Rend une fonction : le tas est là, ou pas ; vrai si quelque chose a changé. */
@@ -13,7 +13,7 @@ export function bucher(j) {
   const pose = (g, nom) => { const o = new THREE.Mesh(g, j.S.get(nom)); o.castShadow = o.receiveShadow = true; o.layers.enable(1); tas.add(o); };
   if (j.T.tas) { const [x, z] = L.abri(0, 0); tas.position.set(x, 0, z); tas.rotation.y = L.RY_ABRI; for (const [g, nom] of j.T.tas) pose(g, nom); } // tombé dans un calcul de chocs, dans le repère de l'abri (blender/reel/buches.py)
   else empile(j, pose);
-  return on => { if (tas.visible === on) return false; tas.visible = on; const i = j.obs.indexOf(MUR); if (on && i < 0) j.obs.push(MUR); else if (!on && i >= 0) j.obs.splice(i, 1); return true; };
+  return on => { if (tas.visible === on) return false; tas.visible = on; if (j.S.skis) j.S.skis.visible = on; for (const m of j.S.skis ? MURS : MURS.slice(0, 1)) { const i = j.obs.indexOf(m); if (on && i < 0) j.obs.push(m); else if (!on && i >= 0) j.obs.splice(i, 1); } return true; };
 }
 /** Sans ce calcul : des moitiés rangées une à une. */
 function empile(j, pose) {

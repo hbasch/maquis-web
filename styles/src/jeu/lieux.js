@@ -11,6 +11,7 @@ export const HACHE = [BILLOT.x + .40, BILLOT.z + .16]; // la hache attend debout
 export const POSTE = [BILLOT.x + .74, BILLOT.z + .10]; // où l'on se tient pour poser un rondin dessus
 // le tas de bûches : contre le mur de côté, sous l'avancée du toit, face au feu et à la table ; trois puis deux, entre deux piquets, sur deux perches qui les gardent de la terre
 export const AIDE = { p:[1.36, 2.00], loin:[1.02, 2.62] }; // où Paulo pose les rondins sur le billot, et où il attend que la hache ait fini
+export const SKIS = { u:3.05, v:.10 }; // en novembre, deux paires debout contre le mur, au coin de l'abri, entre le poteau et le bois de l'hiver (reel/skis.js)
 export const PILE = { p:abri(3.24, 1.25), porte:abri(4.06, 1.20), r:A, x:3.24, y:1.25, pas:.235 };
 export const casePile = n => { let l = 0, k = 3; while (n >= k) { n -= k; k = ++l % 2 ? 2 : 3; } const [x, z] = abri(PILE.x + ((n * 7 + l * 3) % 5 - 2) * .012, PILE.y + (n - (k - 1) / 2) * PILE.pas); return { x, z, y:.10 + l * .15 }; };
 export const ROULEAU = abri(1.95, -.72), DEROULE = [abri(1.95, -1.14), abri(1.95, -.70)], TOILE = { x0:1.0, x1:2.9, haut:2.12, bas:.42, y:-.10 };
@@ -40,7 +41,7 @@ export function obstacles(plan) {
 }
 /** La toile une fois clouée : elle n'arrête pas les pas (le bas reste ouvert par endroits), elle arrête la caméra. */
 /** Le blessé de la dernière nuit, sur son brancard le long de la table : la tête vers le bas du camp, les pieds vers le haut du bois, par où l'on part. */
-export const BRANCARD = { x:-1.95, z:-.58, r:-Math.PI / 2 }, DEMI = { B:1.36, C:1.125, c:.86 }, ECART = { B:2.72, C:2.25, c:2.25 }; // DEMI : du milieu à l'homme qui le prend à terre. ECART : d'un porteur à l'autre ; au brancard, la tête du blessé ne touche pas celui qui suit
+export const BRANCARD = { x:-1.95, z:-.58, r:-Math.PI / 2 }, DEMI = { B:1.36, C:1.125, c:.96 }, ECART = { B:2.72, C:2.25, c:2.25 }; // DEMI : du milieu à l'homme qui le prend à terre. ECART : d'un porteur à l'autre ; au brancard, la tête du blessé ne touche pas celui qui suit
 /** Où se mettre aux deux bouts d'une charge longue, posée ou tenue : d'abord le bout de la tête. Une grosse caisse est plus courte. */
 export const bouts = o => [1, -1].map(k => [o.x + Math.cos(o.r || 0) * (DEMI[o.k] || 1.125) * k, o.z - Math.sin(o.r || 0) * (DEMI[o.k] || 1.125) * k]);
 /** Le tronc posé se prend de côté, à PRISE du milieu : l'un devant, l'autre derrière, du même bord. Il ira sur l'épaule droite, et l'on aura le chevalet devant soi. d : vers où l'on ira ; w : du tronc vers les hommes ; vers, face : où l'on regarde en se baissant, puis debout. */

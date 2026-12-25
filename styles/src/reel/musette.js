@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { musette } from './pendus.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), Y = V(0, 1, 0), X = V(1, 0, 0);
 const LARGE = .036, N = 26, PRES = .008; // la largeur de la bretelle, ses points de chaque côté de l'épaule, ce qui la sépare du drap
-const ROND = .24, VERS = 137 * Math.PI / 180, C = .151; // porté, le sac plaque sur la hanche, arrondi à ce rayon ; où il pend, compté depuis l'avant ; sa demi-largeur
+const ROND = .24, VERS = 137 * Math.PI / 180, C = .151, COUD = .92; // porté, le sac plaque sur la hanche, arrondi à ce rayon ; où il pend, compté depuis l'avant ; sa demi-largeur, et où la bretelle est cousue, dans le coin, sous le bord
 const rond = (x, y, z) => V((ROND + z) * Math.sin(x / ROND), y, (ROND + z) * Math.cos(x / ROND) - ROND);
 const CLAVICULE = { 6:5, 7:5, 8:5, 9:5, 10:5, 25:5, 26:5, 12:11, 13:11, 14:11, 15:11, 16:11, 27:11, 28:11 }; // le bras bouge sans elle : ce qu'il porte revient à la clavicule
 const lisse = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
@@ -34,7 +34,7 @@ function porteurs(T, p, bout, sac) { const pr = []; for (const q of T) { const d
 function bretelle(h, P, S, F, R, mat) {
   const T = tronc(h), n = N * 2, sac = h.os.length, pos = [], os = [];
   for (const b of [-LARGE / 2, LARGE / 2]) { let l = [...egaux(demi(T, S, F, 1, b), N).reverse(), ...egaux(demi(T, S, R, -1, b), N)]; for (let k = 0; k < 2; k++) l = l.map((p, i) => i && i < n - 1 ? p.clone().multiplyScalar(2).add(l[i - 1]).add(l[i + 1]).multiplyScalar(.25) : p); // rien ne casse sur l'épaule
-    let w = l.map((p, i) => porteurs(T, p, lisse(1 - Math.min(i, n - 1 - i) / 5), sac)); for (let k = 0; k < 2; k++) w = w.map((m, i) => { const r = new Map(); for (const [q, f] of [[i - 1, .25], [i, .5], [i + 1, .25]]) for (const [o, v] of w[Math.max(0, Math.min(n - 1, q))]) r.set(o, (r.get(o) || 0) + v * f); return r; });
+    let w = l.map((p, i) => porteurs(T, p, lisse(1.3 - Math.min(i, n - 1 - i) / 5), sac)); for (let k = 0; k < 2; k++) w = w.map((m, i) => { const r = new Map(); for (const [q, f] of [[i - 1, .25], [i, .5], [i + 1, .25]]) for (const [o, v] of w[Math.max(0, Math.min(n - 1, q))]) r.set(o, (r.get(o) || 0) + v * f); return r; });
     pos.push(l); os.push(w); }
   const g = new THREE.BufferGeometry(), A = new Float32Array(n * 6), J = new Uint16Array(n * 8), W = new Float32Array(n * 8), I = [];
   for (let b = 0; b < 2; b++) for (let i = 0; i < n; i++) { const k = i * 2 + b; pos[b][i].toArray(A, k * 3); const m = [...os[b][i]].sort((a, c) => c[1] - a[1]).slice(0, 4), s = m.reduce((a, q) => a + q[1], 0) || 1; m.forEach(([o, v], q) => { J[k * 4 + q] = o; W[k * 4 + q] = v / s; }); if (b && i < n - 1) I.push(k - 1, k, k + 1, k, k + 2, k + 1); }
@@ -48,7 +48,7 @@ function sansBoucle(g) { const q = g.clone(), P = g.attributes.position, I = g.i
  *  tire(a) : la main la ramène devant soi, de a radians. gros(v) : ce qu'elle contient l'épaissit, de 0 (vide) à 1.
  *  En main ou au clou : libre(oui), puis tend(H, p, q, m) : H, d'où pend la bretelle ; p, q, le haut du sac et son sens ; m(i), de 0 à 1, ce qui de la bretelle a quitté le corps (i : de 0 au sac à 1 en haut). L : la longueur d'un brin. */
 export async function musettes(h, sc) {
-  const pendu = await musette(), j = h.j, b = j[6][0], y = j[0][1] * 1.07, S = V(-.60 * b, j[3][1], .02), M = V(.77 * b, y, -.58 * b), lacet = Q().setFromAxisAngle(Y, VERS), [F, R] = [-C, C].map(x => rond(x, 0, .012).applyQuaternion(lacet).add(M));
+  const pendu = await musette(), j = h.j, b = j[6][0], y = j[0][1] * 1.07, S = V(-.60 * b, j[3][1], .02), M = V(.77 * b, y, -.58 * b), lacet = Q().setFromAxisAngle(Y, VERS), [F, R] = [-C, C].map(x => rond(x * COUD, -.04, .012).applyQuaternion(lacet).add(M));
   const forme = sansBoucle(pendu.geometry), sac = g => { const o = new THREE.Mesh(g, pendu.material); o.castShadow = o.receiveShadow = true; o.userData.appui = 0; o.layers.enable(1); return o; };
   // porté : la même toile, arrondie sur la hanche et plus ou moins épaisse
   const ronde = forme.clone(), P0 = forme.attributes.position, N0 = forme.attributes.normal; let ep = 0; for (const k of ['position', 'normal']) ronde.setAttribute(k, forme.attributes[k].clone());
@@ -63,7 +63,7 @@ export async function musettes(h, sc) {
     point(i, r) { const o = Math.round(i * (n - 1)) * 2; B.getVertexPosition(o, r); B.getVertexPosition(o + 1, e); return r.add(e).multiplyScalar(.5).applyMatrix4(B.matrixWorld); },
     tend(H, p_, q_, m) {
       s2.position.copy(p_); s2.quaternion.copy(q_); z.set(0, 0, 1).applyQuaternion(q_); const A = G.attributes.position, l = n / 2;
-      for (const s of [0, 1]) { c.set(s ? C : -C, 0, .012).applyQuaternion(q_).add(p_); a.crossVectors(u.copy(H).sub(c).normalize(), z).normalize().multiplyScalar(LARGE / 2); // les deux brins, à plat dans le plan du sac
+      for (const s of [0, 1]) { c.set((s ? C : -C) * COUD, -.04, .012).applyQuaternion(q_).add(p_); a.crossVectors(u.copy(H).sub(c).normalize(), z).normalize().multiplyScalar(LARGE / 2); // les deux brins, à plat dans le plan du sac
         for (let i = 0; i < l; i++) { const f = i / (l - 1), r = m ? m(f) : 1, o = (s ? n - 1 - i : i) * 2; for (let b = 0; b < 2; b++) { u.copy(c).lerp(H, f).addScaledVector(a, b ? 1 : -1); if (r < 1) { B.getVertexPosition(o + b, e).applyMatrix4(B.matrixWorld); u.lerp(e, 1 - r); } A.setXYZ(o + b, u.x, u.y, u.z); } } }
       A.needsUpdate = true; G.computeVertexNormals(); g.updateMatrixWorld(true); },
     pas(dt) { if (!on || !(dt > 0) || !h.g.visible) return;

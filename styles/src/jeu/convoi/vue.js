@@ -32,7 +32,7 @@ export class Convoi {
     this.obs0 = [j.obs, j.murs]; j.obs = this.monde.obs; j.murs = this.monde.murs; S.feuK = 0; j.feuK = 0; j.AMP.value = 0; j.TUY.value = 0;
     j.regler('matin'); j.jk = 0; j.G_wet = 0;
     const i = j.perso === 'Weygand' ? 0 : 1; j.c.poser(...R.ARRIVEE[i], VERS); j.cy = j.c.ry; j.cp = .08; if (j.autre()) j.C[j.lui].poser(...R.ARRIVEE[1 - i], VERS);
-    for (const [c, p] of [[j.C.Marcel, R.ARRIVEE[2]], [j.C.Robert, [-11.2, -9.6]]]) if (!c.h.joueur) { c.geste = null; c.poser(...p, VERS); } this.tient = false; this.pm = 0; this.pousse = false; this.cs = 1; this.monde.fanion.visible = true; if (this.monde.traineau) { this.tr = { x:R.REPLI[0], z:R.REPLI[1], a:D.R_TRAINEAU, v:0, i:0, on:0 }; this.pose_(); } this.cx = R.DEPART; this.boum = null; this.feu = null; this.tb = 0; this.br = {}; this.fini = false; this.fx.forEach(f => f.fin?.()); this.fx = []; this.camion = this.camion || D.camion(S); S.sc.add(this.camion); this.camion.visible = false; this.char ||= D.charrette(S); S.sc.add(this.char); this.char.visible = false; this.px = null;
+    for (const [c, p] of [[j.C.Marcel, R.ARRIVEE[2]], [j.C.Robert, [-11.2, -9.6]]]) if (!c.h.joueur) { c.geste = null; c.poser(...p, VERS); } this.tient = false; this.pm = 0; this.pousse = false; this.cs = 1; this.monde.fanion.visible = true; if (this.monde.traineau) { this.tr = { x:R.REPLI[0], z:R.REPLI[1], a:D.R_TRAINEAU, v:0, i:0, on:0 }; this.pose_(); } this.cx = R.DEPART; this.boum = null; this.feu = null; this.tb = 0; this.br = {}; this.fini = false; this.fx.forEach(f => f.fin?.()); this.fx = []; if (!this.camion) { this.camion = D.camion(S); this.camion.traverse(m => { if (!m.isMesh) return; m.onBeforeRender = (r, s, cam) => { if (this.perceEpave(cam.position)) m.geometry.setDrawRange(0, 0); }; m.onAfterRender = () => m.geometry.setDrawRange(0, Infinity); }); } S.sc.add(this.camion); this.camion.visible = false; this.char ||= D.charrette(S); S.sc.add(this.char); this.char.visible = false; this.px = null;
     this.charge ||= CHARGE.map(([x, y, z, gros, ry]) => { const v = this.jr.objet({ k:'c', gros }); v.position.set(x, y, z); v.rotation.y = ry; this.camion.add(v); return v; });
     this.ui(true);
   }
@@ -104,15 +104,16 @@ export class Convoi {
   barre(q) { if (!this.on) return null; const P = this.prise(q); if (P) return P; if (!this.lui || q !== this.j.C.Inconnu || this.V?.fa?.e !== 'passe') return null; const K = this.char, a = K.rotation.z, [x, y] = D.BARRE; return V(K.position.x + x * Math.cos(a) - y * Math.sin(a), K.position.y + x * Math.sin(a) + y * Math.cos(a), K.position.z); }
   pnj(dt) {
     const j = this.j, G = this.G, V = this.V, M = j.C.Marcel, B = j.C.Robert, K = V?.conv, fini = V?.ph === 'bilan', vide = V?.ph === 'pillage'; if (!V || !this.on) return;
-    if (!B.h.joueur && !this.emporte) { // Baptiste : près du traîneau ; il se met à genou derrière le tronc quand on attend quelque chose
-      const cache = !fini && !vide && (V.fa?.e === 'passe' || V.fil), p = fini ? [-9.0, -11.6] : cache ? D.TRONC : [-12.1, -5.0], q = vide && !j.c.geste && Math.hypot(j.c.x - B.x, j.c.z - B.z) < 5 ? j.c : null;
-      this.va(B, p, dt, fini ? 2.9 : q ? Math.atan2(q.x - B.x, q.z - B.z) : .85, vide || fini ? 2.2 : 1.4); B.genou = cache && Math.hypot(p[0] - B.x, p[1] - B.z) < .5; }
-    if (M.h.joueur || M.mene || vide && this.jr.h.vient(M, dt, (c, p, t, a) => this.va(c, p, t, a, 3.1))) return; // les mains prises, il suit celui qui mène
+    const vient = !fini && !vide && (V.fa?.e === 'passe' || V.ph === 'passage'), attend = vient || !fini && !vide && V.fil, bas = (c, p) => Math.hypot(p[0] - c.x, p[1] - c.z) < (c === M ? .9 : .5); // quelqu'un est sur la route : plus personne debout
+    if (!B.h.joueur && !this.emporte) { // Baptiste : près du traîneau ; il se met à genou derrière le tronc quand on attend quelque chose, et il y court si quelqu'un vient
+      const p = fini ? [-9.0, -11.6] : attend ? D.TRONC : [-12.1, -5.0], q = vide && !j.c.geste && Math.hypot(j.c.x - B.x, j.c.z - B.z) < 5 ? j.c : null;
+      this.va(B, p, dt, fini ? 2.9 : q ? Math.atan2(q.x - B.x, q.z - B.z) : .85, vide || fini ? 2.2 : vient ? 2.7 : 1.4); B.genou = attend && bas(B, p); }
+    if (M.h.joueur) return; M.genou = false; if (vide && this.jr.h.vient(M, dt, (c, p, t, a) => this.va(c, p, t, a, 3.1)) || M.mene) return; // il se redresse pendant qu'on lève ; puis, les mains prises, il suit celui qui mène
     if (this.emporte) { // il pousse avec moi : il arrive par son côté, et passe derrière moi si je suis entre lui et sa place
       const T = this.tr, dx = M.x - T.x, dz = M.z - T.z, lx = dx * Math.cos(T.a) - dz * Math.sin(T.a), lz = dx * Math.sin(T.a) + dz * Math.cos(T.a); if (!this.pousse && !j.autre() && Math.abs(lz) > .5) this.cs = Math.sign(lz);
       const P = this.place(M), tour = this.pousse && P[0] < -1 && lx > -2.75 - 1 && lz * P[1] < .02, p = this.auTraineau(...(tour ? lx > -2.6 ? [-2.95, Math.sign(lz) * Math.max(.9, Math.abs(lz))] : [-2.95, P[1] * 1.3] : P)), a = Math.PI / 2 + T.a; if (T.on && this.aide(M)) { const k = 1 - Math.exp(-dt * 9); M.x += (p[0] - M.x) * k; M.z += (p[1] - M.z) * k; M.v = T.v; M.tourne(a, dt, 7); } else this.va(M, p, dt, a, 3.1, T.v); return; }
-    const guet = V.roles.Marcel === 'guetteur', but = fini ? R.ARRIVEE[2] : guet ? vide ? R.COUVRE : R.ROCHER : R.GARDE, ry = fini ? 2.9 : guet ? K?.e === 'revient' ? Math.atan2(K.x - M.x, R.ROUTE + .9 - M.z) : -1.45 : .7;
-    this.va(M, but, dt, ry, vide ? 3.1 : 2.2);
+    const guet = V.roles.Marcel === 'guetteur', but = fini ? R.ARRIVEE[2] : guet ? vide ? R.COUVRE : R.ROCHER : attend ? D.TRONC2 : R.GARDE, ry = fini ? 2.9 : guet ? K?.e === 'revient' ? Math.atan2(K.x - M.x, R.ROUTE + .9 - M.z) : -1.45 : attend ? .85 : .7;
+    this.va(M, but, dt, ry, vide ? 3.1 : vient ? 2.7 : 2.2); M.genou = (guet ? vient : attend) && bas(M, but);
   }
   /** Tout droit, en glissant le long de ce qui gêne ; vrai une fois arrivé. suit : la vitesse de ce qu'il rejoint, où une place l'attend tout contre quelqu'un. */
   va(c, but, dt, ry, vm = 1.4, suit = null) {
@@ -241,6 +242,8 @@ export class Convoi {
     T.position.set(this.cx + .35 * k, y0 + (y1 - y0) * k + 1.05 * Math.sin(Math.PI * u) * (1 - .4 * u) + .05 * Math.abs(r), R.ROUTE - .3 + 2.3 * k); T.rotation.set(1.38 * Math.pow(u, 1.35) + .045 * r, -.05 * k, (demi ? .25 : .08) * k); T.userData.roues?.forEach((q, i) => { q.rotation.z -= dt * (9 + 3 * (i % 2)) * Math.exp(-t * .55); });
     if (a < D_ && t >= D_) { S.boum?.chute(this.cx, R.ROUTE + 2.4, 2.9); this.j.secoue = Math.max(this.j.secoue || 0, .03); }
   }
+  /** Dos à l'épave, la caméra recule au travers : tranchée, elle laisserait en l'air des bouts de châssis. Elle s'efface d'un bloc, son ombre reste. */
+  perceEpave(p) { const t = this.j.t; if (this.epave && this.j.perce && Math.abs(p.x - this.V.cam.x) < 3.5 && Math.abs(p.z - R.ROUTE - 3.25) < 1.75) this.te = t + .25; return t < (this.te || 0); }
   /** D'où vient le signal du guetteur : du rocher, ou de soi (null). */
   auRocher() { return this.role().includes('guetteur') ? null : this.j.lieu(...R.ROCHER, 1.5); }
   evenement(m) {
