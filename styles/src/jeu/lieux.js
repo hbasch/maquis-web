@@ -65,7 +65,7 @@ function champ(l, but) {
 }
 export function chemin(l, but) {
   const D = champ(l, but);
-  return (x, z) => { const X = ic(x), Z = ic(z); let m = 1e9, r = [x, z]; for (let dx = -2; dx < 3; dx++) for (let dz = -2; dz < 3; dz++) { const a = X + dx, c = Z + dz; if (a < 0 || c < 0 || a >= M || c >= M) continue; const v = D[c * M + a]; if (v < m) { m = v; r = [O + a * PAS, O + c * PAS]; } } return r; };
+  return (x, z) => { const X = ic(x), Z = ic(z); let m = 1e9, r = [x, z]; for (let dx = -2; dx < 3; dx++) for (let dz = -2; dz < 3; dz++) { const a = X + dx, c = Z + dz; if (a < 0 || c < 0 || a >= M || c >= M) continue; const v = D[c * M + a]; if (v < m) { m = v; r = [O + a * PAS, O + c * PAS]; } } return m ? r : but; }; // arrivé à sa case, droit au but : il peut être hors de la carte des pas, comme le bout du dernier container
 }
 /** La distance à pied depuis un point, obstacles contournés, en mètres ; ce qui est hors d'atteinte paraît très loin. */
 export function apied(l, de) {
