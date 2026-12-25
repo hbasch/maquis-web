@@ -2,7 +2,7 @@
 // le tas derrière le feu, la litière de l'abri, la neige qui tombe des arbres et les éclats sous la hache.
 // Branché par un crochet, S.recolte, que lit jeu/recolte_vue.js. Rien n'est créé en cours de partie : tout est prêt au chargement.
 import * as THREE from 'three'; import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { P, mat } from './matieres.js'; import { eglantiers } from './eglantier.js'; import { lievre } from './lievre.js'; import * as L from '../jeu/lieux.js'; import * as Se from '../jeu/sentier.js';
+import { P, mat } from './matieres.js'; import { eglantiers } from './eglantier.js'; import { lievre } from './lievre.js'; import { LANTERNE } from './armee.js'; import * as L from '../jeu/lieux.js'; import * as Se from '../jeu/sentier.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), NUL = new THREE.Matrix4().makeScale(0, 0, 0), HAUT = V(0, 1, 0), AX = V(1, 0, 0);
 const alea = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(4711), lis = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const pose = (x, y, z, rx, ry, rz, s = 1) => new THREE.Matrix4().compose(V(x, y, z), Q.setFromEuler(E.set(rx, ry, rz, 'YXZ')), typeof s === 'number' ? V(s, s, s) : V(...s));
@@ -43,7 +43,7 @@ export function recolte({ S, FORETS, SEMIS, O, mx, haut, FLOC }) {
   const lits = f => { const n = Math.round(f * NL); litI.forEach((im, k) => { im.count = Math.max(0, Math.ceil((n - k) / 3)); }); couvre.forEach((o, k) => { o.visible = n >= (k + 1) * PAR_LIT; }); };
   // la lanterne de l'abri, pendue à la panne : une flamme derrière son verre ; la lumière est celle du camp, prêtée (S.abriK, lu par reel.js)
   const LA = L.abri(-.2, 1.6), meche = new THREE.Mesh(new THREE.SphereGeometry(.013, 10, 8).scale(1, 1.8, 1), new THREE.MeshBasicMaterial({ color:new THREE.Color(9, 4.2, 1.1) })); meche.position.set(LA[0], haut(LA[0], LA[1]) + 1.715, LA[1]); meche.visible = false; meche.name = 'meche'; sc.add(meche); S.lanterne = [LA[0], haut(LA[0], LA[1]) + 1.60, LA[1]]; S.abriK = 0;
-  const veille = (on, dt) => { S.abriK += ((on ? 1 : 0) - S.abriK) * (1 - Math.exp(-dt * 1.6)); meche.visible = S.abriK > .04; };
+  const veille = (on, dt) => { S.abriK += ((on ? 1 : 0) - S.abriK) * (1 - Math.exp(-dt * 1.6)); meche.visible = S.abriK > .04; LANTERNE.value.set(...S.lanterne, 3.4 * S.abriK); };
   // ---------- le bois mort dans les bras, et le tas derrière le feu
   const droites = pieces.map(p => { // la branche scannée, remise dans l'axe x et ramenée à un mètre
     const g = p.geometry.clone().applyMatrix4(p.userData.centre), a = g.attributes.position; let sx = 0, sz = 0, sxz = 0, mx_ = 0, mz = 0; for (let i = 0; i < a.count; i++) { mx_ += a.getX(i) / a.count; mz += a.getZ(i) / a.count; } for (let i = 0; i < a.count; i++) { const x = a.getX(i) - mx_, z = a.getZ(i) - mz; sx += x * x; sz += z * z; sxz += x * z; } g.translate(-mx_, 0, -mz); g.rotateY(.5 * Math.atan2(2 * sxz, sx - sz)); g.computeBoundingBox(); const b = g.boundingBox, k = 1 / (b.max.x - b.min.x); g.translate(-(b.max.x + b.min.x) / 2, -(b.max.y + b.min.y) / 2, -(b.max.z + b.min.z) / 2); g.scale(k, k, k * .8); return g; });
