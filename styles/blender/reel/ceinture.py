@@ -53,11 +53,11 @@ for n, haut in (('Jeanne', None), ('Odette', None)):
     X, _ = lit(n + '_tablier'); tr = np.concatenate([(lambda X, I: X[I])(*lit(n + k)) for k in ('_haut', '_jupe')]); tr = tr[(np.abs(tr[:, :, 0]).max(1) < .215) & (np.abs(tr[:, :, 1].mean(1) - yt) < .4)]; pris = 0   # la bavette reste devant ce qu'elle couvre : le tricot ressortait au travers
     for i, p in enumerate(X):
         if sb[M[i]] or r[i] or not yt + .012 < p[1] < yt + .24 or p[2] < cz: continue
-        m = max(corps(p + [dx, dy, 0])[0] for dx, dy in ((0, 0), (0, .014), (0, -.014), (.012, 0), (-.012, 0))); _, R, d = corps(p); e = m + .0065 - R
+        m = max(corps(p + [dx, dy, 0])[0] for dx, dy in ((0, 0), (0, .014), (0, -.014), (.012, 0), (-.012, 0))); _, R, d = corps(p); e = m + .0080 - R
         if e > 0: X[i, [0, 2]] = d * (R + e) + [0, cz]; pris += 1
     s, t = place[noms[n + '_tablier']]; P, q = vue(J['meshes'][noms[n + '_tablier']]['primitives'][0]['attributes']['POSITION']); P[:] = np.clip(np.round((X - t) / s * 32767.), -32767, 32767) if q else (X - t) / s; print('   bavette remise devant :', pris, 'points')
     B_ = lit(n + '_tablier')[0][r]; ab = np.arctan2(B_[:, 0], B_[:, 2] - cz); rb = np.hypot(B_[:, 0], B_[:, 2] - cz); dedans = np.array([rb[np.abs(np.angle(np.exp(1j * (ab - a)))) < .10].min() for a in an])
-    for m, e in (('_haut', .0034), ('_jupe', .0034), ('_tablier', .0014)):   # rien ne dépasse sous la ceinture ; le chemisier est rentré dans la jupe : son bas s'arrête derrière la ceinture
+    for m, e in (('_haut', .0050), ('_jupe', .0055), ('_tablier', .0028)):   # rien ne dépasse sous la ceinture ; le chemisier est rentré dans la jupe : son bas s'arrête derrière la ceinture
         X, _ = lit(n + m); pris = 0
         if n + m == 'Odette_haut': k = (np.abs(X[:, 0]) < .215) & (X[:, 1] < yt - .008); X[k, 1] = yt - .008
         for i, p in enumerate(X):
@@ -66,6 +66,34 @@ for n, haut in (('Jeanne', None), ('Odette', None)):
             if p[1] > yt - .022: L = min(L, float(np.interp(np.arctan2(*q_), an, dedans, period=2 * np.pi)) - e)
             if L < R - 1e-5: X[i, [0, 2]] = q_ / R * L + [0, cz]; pris += 1
         s, t = place[noms[n + m]]; P, q = vue(J['meshes'][noms[n + m]]['primitives'][0]['attributes']['POSITION']); P[:] = np.clip(np.round((X - t) / s * 32767.), -32767, 32767) if q else (X - t) / s; print('   rentrés sous la ceinture,', m[1:], ':', pris)
+    X, I = lit(n + '_tablier'); tr = X[I]; tr = tr[(np.abs(tr[:, :, 0]).max(1) < .24) & (tr[:, :, 1].max(1) > yt - .22) & (tr[:, :, 1].min(1) < yt) & ~r[I].any(1) & ~np.array([sb[c] for c in M])[I].any(1)]
+    for m in ('_haut', '_jupe'):   # sous le pan, la jupe et le bas du tricot restent en retrait : ils ressortaient en dents sous la ceinture
+        X, _ = lit(n + m); pris = 0
+        for i, p in enumerate(X):
+            if abs(p[0]) > .215 or not yt - .18 < p[1] < yt + .004: continue
+            _, R, d = corps(p); c = [q for q in (corps(p + [d[1] * a, dy, -d[0] * a])[0] for a, dy in ((0, 0), (.013, 0), (-.013, 0), (0, .013), (0, -.013), (.011, -.011), (-.011, -.011))) if q]   # au creux d'un pli du pan, pas à sa crête
+            if not c: continue
+            e = (R - (min(c) - .006)) * float(lis(yt - .18, yt - .10, p[1]))
+            if e > 0: X[i, [0, 2]] = d * (R - e) + [0, cz]; pris += 1
+        s, t = place[noms[n + m]]; P, q = vue(J['meshes'][noms[n + m]]['primitives'][0]['attributes']['POSITION']); P[:] = np.clip(np.round((X - t) / s * 32767.), -32767, 32767) if q else (X - t) / s; print('   en retrait sous le pan,', m[1:], ':', pris)
+def poids(m): a = [vue(J['meshes'][noms[m]]['primitives'][0]['attributes'][k])[0] for k in ('_SI', '_SW')]; w = np.zeros((len(a[0]), 29)); [np.add.at(w, (np.arange(len(w)), a[0][:, k]), a[1][:, k] / 255.) for k in range(4)]; return a, w / w.sum(1, keepdims=True)
+for n in ('Jeanne', 'Odette'):   # à la taille, tout plie ensemble : la bavette, les brides et la ceinture comme ce qu'elles couvrent, et ce qui passe sous la ceinture comme la jupe. Penchée, le tricot passait au travers
+    yt = {'Jeanne': .953, 'Odette': .986}[n]; Q = {m: (*lit(n + m), *poids(n + m)) for m in ('_haut', '_jupe', '_tablier')}; neuf = {}
+    def pres(X, m):   # les poids de la pièce m, là où X la touche
+        Y, _, _, w = Q[m]; k = np.abs(Y[:, 0]) < (.2 if m == '_haut' else 9); Y, w = Y[k], w[k]; r = np.zeros((len(X), 29))
+        for a in range(0, len(X), 800): d = ((X[a:a + 800, None] - Y[None]) ** 2).sum(2); i = np.argpartition(d, 10, 1)[:, :10]; e = 1 / (np.take_along_axis(d, i, 1) + 4e-5); r[a:a + 800] = (w[i] * e[:, :, None]).sum(1) / e.sum(1)[:, None]
+        return r
+    def fond(X, F, k, v):   # adoucis le long de la pièce
+        E = np.r_[F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]; E = np.r_[E, E[:, ::-1]]; E = E[k[E].all(1)]
+        for _ in range(4): t = np.zeros_like(v); c = np.zeros(len(v)); np.add.at(t, E[:, 0], v[E[:, 1]]); np.add.at(c, E[:, 0], 1); v = np.where(c[:, None] > 0, .5 * v + .5 * t / np.maximum(c, 1)[:, None], v)
+        return v
+    # au-dessus de la ceinture, le tablier plie comme le tricot ; ce qui passe sous le pan, la jupe et le bas du tricot, plie comme le tablier
+    X, F, a, w = Q['_tablier']; k = X[:, 1] > yt - .08; v = np.zeros_like(w); v[k] = pres(X[k], '_haut'); f = lis(yt - .06, yt - .005, X[:, 1])[:, None]; w = np.where(k[:, None], f * fond(X, F, k, v) + (1 - f) * w, w); neuf['_tablier'] = k, w; Q['_tablier'] = X, F, a, w; Tb = X
+    for m in ('_jupe', '_haut'):
+        X, F, a, w = Q[m]; k = (np.abs(X[:, 0]) < .23) & (X[:, 1] > yt - .34) & (X[:, 1] < yt + (.2 if m == '_jupe' else 0)); v = np.zeros_like(w); v[k] = pres(X[k], '_tablier'); d = np.full(len(X), 9.); d[k] = [np.sqrt(((Tb - p) ** 2).sum(1).min()) for p in X[k]]
+        c = (1 - lis(.020, .060, d)) * lis(yt - .34, yt - .20, X[:, 1]) * (1 if m == '_jupe' else 1 - lis(yt - .02, yt, X[:, 1])); c = c[:, None]; neuf[m] = k, np.where(k[:, None], c * fond(X, F, k, v) + (1 - c) * w, w)
+    for m, (k, v) in neuf.items():
+        si, sw = Q[m][2]; i = np.argsort(-v, 1)[:, :4]; v = np.take_along_axis(v, i, 1); v = np.round(v / np.maximum(v.sum(1, keepdims=True), 1e-9) * 255); v[:, 0] += 255 - v.sum(1); si[k] = i[k]; sw[k] = v[k]; print('  ', n + m, ':', int(k.sum()), 'points plient avec la taille')
 X, F = lit('Odette_metal'); _, g = np.unique(X.round(5), axis=0, return_inverse=True); g = g.ravel(); pa = np.arange(g.max() + 1)
 for t in g[F]:
     for u in t[1:]: pa[tete(u)] = tete(t[0])

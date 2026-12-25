@@ -20,7 +20,7 @@ export function pas(p, dt) {
   const G = p.G, H = G.h, J = p.joueurs(); H.ta += dt;
   if (H.acc === 1 && H.ta > 90) mot(p, J[0].id, 3); // personne au clavier : on finit par entrer
   if (H.acc === 2) {
-    const B = p.positions('Baptiste'), la = pres(B, TABLE, .4); if (!G.o.some(o => o.k === 'L') && (pres(B, BORD, .3) || H.ta > 25)) { fusil(G); p.sale(); } // il pose le fusil du camp : l'arme restera là jusqu'à la leçon
+    const B = p.positions('Baptiste'), la = pres(B, TABLE, 1.2); if (!G.o.some(o => o.k === 'L') && (pres(B, BORD, .3) || H.ta > 25)) { fusil(G); p.sale(); } // il pose le fusil du camp : l'arme restera là jusqu'à la leçon
     if (la && J.some(j => pres(p.positions(j.id), TABLE, 3))) { p.une('ar1', 'Baptiste', J.length > 1 ? 'Ici, il n’y a pas de bleus. On est six, maintenant.' : 'Ici, il n’y a pas de bleus. Tu es le sixième du camp.', .3); p.une('ar2', 'Baptiste', 'Ton nom de maquis, je l’écris là. Le vrai, garde-le pour toi.', .6); }
     else if (H.ta > 30) p.une('ar3', 'Baptiste', 'Approche, personne ne va te mordre. Ton nom de maquis ?', 0);
     if (J.every(j => H.noms[j.id]) || H.ta > 120) { H.acc = 3; for (const j of J) if (!H.noms[j.id]) nomme(p, j, ''); p.debut(); }
