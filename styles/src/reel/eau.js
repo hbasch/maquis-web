@@ -8,7 +8,7 @@ export function eau(sc, haut) {
   const n = (NS + 1) * NR, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), ix = [], uT = { value:0 };
   for (let i = 0; i < NS; i++) for (let k = 0; k < NR; k++) { const a = i * NR + k, b = i * NR + (k + 1) % NR; ix.push(a, a + NR, b, b, a + NR, b + NR); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('aux', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3)); g.setIndex(ix);
-  const m = P(new THREE.MeshStandardMaterial({ color:'#c3d0d6', roughness:.12, transparent:true, opacity:.78, depthWrite:false, side:THREE.DoubleSide }), { neige:0, uniforms:{ uT }, head:'uniform float uT;', color:'diffuseColor.a*=.45+.55*smoothstep(.30,.62,fb(vec2(vWp.x*26.+vWp.z*31.,vWp.y*9.+uT*17.)));' });
+  const m = P(new THREE.MeshStandardMaterial({ color:'#ffffff', roughness:.07, transparent:true, opacity:.80, depthWrite:false, side:THREE.DoubleSide }), { neige:0, uniforms:{ uEau:uT }, head:'uniform float uEau;', color:'{ float f=fb(vec2(vWp.x*34.+vWp.z*41.,vWp.y*7.+uEau*17.)), e=smoothstep(.50,.78,f); diffuseColor.rgb=mix(vec3(.030,.038,.042),vec3(.26,.28,.29),e); diffuseColor.a*=mix(.42,.95,e)*smoothstep(.16,.34,f); }' });
   const o = new THREE.Mesh(g, m); o.name = 'jet_eau'; o.visible = o.castShadow = false; o.frustumCulled = false; sc.add(o);
   const p0 = V(), v0 = V(), c = V(), t = V(), l = V(), u = V(); let age = 0, fin = 0, vu = 0;
   const dessine = () => {

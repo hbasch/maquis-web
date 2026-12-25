@@ -60,7 +60,7 @@ export class Histoire {
     const garder = new Set([S.sun, S.sun.target, S.hemi, S.feu, S.lampe, S.ciel, ...Object.values(j.hommes.h).map(h => h.g), ...this.cu.map(p => p.g)]);
     this.caches = S.sc.children.filter(o => !garder.has(o) && o.visible); for (const o of this.caches) o.visible = false; for (const p of this.cu) p.g.visible = true;
     this.obs0 = [j.obs, j.murs]; j.obs = [...this.cu[0].obs, ...this.cu[1].obs]; j.murs = j.obs.filter(o => o.haut); /* sans cette borne, marcher ramène à moins de 15 m du camp, donc hors de la pièce */ j.obs.borne = (x, z) => { const O = OFS[this.ordre()], mx = K.W / 2 - .3, mz = K.P / 2 - .3; return [O.x + cl(x - O.x, -mx, mx), O.z + cl(z - O.z, -mz, mz)]; }; S.feuK = 0; j.feuK = 0; j.piece = { haut:(K.HT || 2.6) - .36 }; // la caméra reste sous les solives
-    j.regler(K.HEURE || 'aube'); j.jk = 0; const i = this.ordre(), O = OFS[i]; j.c.poser(O.x + K.PTS.depart[0], O.z + K.PTS.depart[1], Math.PI); j.cy = j.c.ry; j.cp = .12; this.tLoc = 0; this.foyer = new Foyer(j, this.cu[i], i, O, K, H.CUI);
+    j.regler(K.HEURE || 'aube'); j.jk = 0; const i = this.ordre(), O = OFS[i]; j.c.poser(O.x + K.PTS.depart[0], O.z + K.PTS.depart[1], Math.PI + .82); /* la mère au fourneau, la table et la convocation sont à l'image */ j.cy = j.c.ry; j.cp = .12; this.tLoc = 0; this.foyer = new Foyer(j, this.cu[i], i, O, K, H.CUI);
   }
   desinstalle() {
     const j = this.j, S = j.S; if (!this.on) return; this.on = false; j.plan.h = this.garde.h; j.plan.hg = this.garde.hg; for (const o of this.caches) o.visible = true; for (const p of this.cu) p.g.visible = false; [j.obs, j.murs] = this.obs0; j.piece = null; this.foyer?.sort(); this.foyer = null; j.ek = undefined; S.feuK = 1; this.papier(null);
@@ -133,7 +133,7 @@ export class Histoire {
       if (G.ph === 'soir') this.ve.cibles(add, main);
       return; }
     if (G.ph === 'retour') {
-      if (Hs.etape === 'souliers' && !G.c.chausse[id] && !main.length) for (const o of G.o) if (o.k === 'c') add([o.x, o.z], 2.1, 'Se chausser', () => j.fais('prend', [o.x, o.z], .5, { a:'saisir', id:o.id }));
+      if (Hs.etape === 'souliers' && !G.c.chausse[id] && !main.length) for (const o of G.o) if (o.k === 'c') add([o.x, o.z], 2.1, 'Se chausser', () => j.fais('prend', [o.x, o.z], .82, { a:'saisir', id:o.id })); // accroupi à côté de la caisse, pas dedans
       if (Hs.etape === 'feux') { if (!main.length && Hs.tas > 0) add(H.CLAIRIERE.tas, 2.2, 'Prendre du bois pour un feu', () => j.fais('prend', H.CLAIRIERE.tas, j.S.tasBois ? .80 : .6, { a:'tas' })); if (!main.length) for (const o of G.o) if (o.k === 'g' && o.e === 'sol') add([o.x, o.z], 1.9, 'Reprendre le bois', () => j.fais('prend', [o.x, o.z], .5, { a:'saisir', id:o.id }));
         if (tient('g')) H.CLAIRIERE.feux.forEach((f, i) => { if (i !== Le.FEU && !G.o.some(o => o.k === 'g' && o.e === 'monte' && o.i === i)) add(f, 2, 'Monter le feu ici', () => { const v = this.jr.vers = [...f, .20]; j.fais('range', f, .74, { a:'monte', i }, () => { v[2] = .34; j.fais('range', f, .74, null); }); }); }); }
       return; }
