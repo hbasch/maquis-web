@@ -7,6 +7,8 @@ import { sousToit } from './guide.js';
 import * as Convoi from './convoi/regles.js';
 import * as Rec from './recolte.js';
 import * as Sentier from './sentier.js';
+import * as Arr from './arrivee.js';
+import * as Ve from './veillee.js';
 
 export const MUSETTE = { pain:'Le pain', couteau:'Le couteau', photo:'La photo', chandail:'Le chandail', souliers:'Les souliers de rechange' };
 export const CUI = { frappe:120, fuite:22, fin:170 }; // on frappe à 2 min ; après, on a 22 s pour sortir sans être vu
@@ -20,7 +22,7 @@ const PRENDS = { Baptiste:'Je prends les armes et je passe devant. Suivez le rui
 export const POIGNEE = 8; // cartouches poussées à chaque geste, quand on garnit un chargeur de Sten
 export const NOEUDS = 2; // sans couteau, les suspentes de chaque parachute se défont à la main, en deux fois, avant de rouler la soie
 export const LETTRE = { l:'K', m:'-.-', dit:'trait, point, trait' }; // la lettre de code de la nuit, à la lampe
-export const LEBEL = [.02, 1.30], BORD = [.16, 1.86], PAIN = [0, .41], BALLES = [-.12, 1.43]; // le fusil posé en travers du bout de la table, et d'où on l'atteint ; la miche, plus loin ; la boîte de cartouches, au bord
+export const { LEBEL, BORD } = Arr, PAIN = [0, .41], BALLES = [-.12, 1.43]; // le fusil posé en travers du bout de la table, et d'où on l'atteint ; la miche, plus loin ; la boîte de cartouches, au bord
 export const AV = { annonce:0, dessus:17, fin:29 }; // l'avion du jour : on l'entend aussitôt, il est au-dessus à 17 s, il est loin à 29 s
 const ELLIPSE = 29; // le temps que le carnet tourne ses pages, de février à novembre (jeu/pages.js)
 
@@ -52,14 +54,15 @@ function sortir(p, id, force) {
   if (H.frappe && H.t > CUI.frappe + CUI.fuite || force) { c.vu = 1; repere(p, 'Les gendarmes t’ont vu partir par le jardin'); }
   p.ev('sortie', { id }); p.sale();
 }
-/** On arrive au camp : la journée d'arrivée (règles de partie.js, sans l'averse). */
+/** On arrive au camp, par le sentier (arrivee.js) ; puis la journée commence (règles de partie.js, sans l'averse). */
 function camp(p) {
   const G = p.G; G.j = 1; G.ph = 'matin'; G.h.mo = 'camp'; G.h.t = 0; G.o = []; G.r = Rec.neuf(p.joueurs().length);
   for (const [id, c] of Object.entries(G.h.cu)) if (c.m.includes('souliers')) G.h.rechange = (G.h.rechange || 0) + 1;
-  p.dits.delete('m1'); p.dits.delete('m2'); p.debut(); marque(p, 'camp');
-  if (aPris(G, 'pain')) p.dit('Baptiste', 'Du pain de chez toi ? Garde-le pour ce soir. On le partagera.', 16, { si:'calme' });
-  p.sale();
+  p.dits.delete('m1'); p.dits.delete('m2'); Arr.debut(p); marque(p, 'camp'); p.sale();
 }
+export const accueil = Arr.pas;
+/** Les noms sont écrits : au travail (partie.js, debut). */
+export function travail(p) { if (aPris(p.G, 'pain')) p.dit('Baptiste', 'Du pain de chez toi ? Garde-le pour ce soir. On le partagera.', 16, { si:'calme' }); }
 
 // ---------- 2. l'arrivée au camp : l'avion à la place de l'averse, puis la leçon du Lebel
 /** Appelé par partie.pas pendant le jour 1. Rend true si la règle d'origine (l'averse) doit être sautée. */
@@ -75,28 +78,21 @@ export function jour1(p, dt) {
     if (A.t >= AV.fin) { G.av = null; G.avFait = 1; if (G.feu === 2) G.feu = 1; p.dit('Baptiste', 'Il est passé. Il n’a rien vu : cette fois, je vous ai couverts.', .3); lebel(p); p.sale(); } }
 }
 function lebel(p) {
-  const G = p.G; G.h.lebel = 1; G.o.push({ id:700, k:'L', e:'table', p:null, x:LEBEL[0], z:LEBEL[1] });
+  const G = p.G; G.h.lebel = 1; if (!G.o.some(o => o.k === 'L')) G.o.push({ id:700, k:'L', e:'table', p:null, x:LEBEL[0], z:LEBEL[1] });
   p.dit('Baptiste', 'Venez voir. Le fusil du camp : un Lebel de l’autre guerre, et cinq cartouches. Pas une de plus.', 2.5);
   p.dit('Baptiste', 'Prends-le sur la table. Épaule, puis fais jouer la culasse. On ne tire pas : un coup s’entend jusqu’à la vallée.', 5);
 }
 /** La leçon est-elle faite ? Le soir n'arrive qu'après. */
 export const pretSoir = G => !G.h || G.h.lebel >= 4;
 
-// ---------- 3. le soir au feu : le pain de la maison, si on l'a pris ; puis nettoyer le Lebel et compter les cartouches avant le vote
+// ---------- 3. le soir au feu (veillee.js) : le pain de la maison, si on l'a pris, le Lebel à nettoyer, ce que chacun raconte ; puis le vote
 export function soir(p, dt) {
   const G = p.G, H = G.h; if (H.net == null) { H.net = 0; H.pain = aPris(G, 'pain') ? 0 : 2; if (!G.o.some(o => o.k === 'L')) G.o.push({ id:700, k:'L', e:'table', p:null, x:LEBEL[0], z:LEBEL[1] }); p.sale(); }
-  if (Rec.tisane(G)) p.une('ti', 'Marcel', 'La tisane est chaude. Buvez, ça passe mieux que ça ne sent.', (H.pain === 0 ? 22 : 34) + (G.r.li === 2 ? 6 : 0), { si:'soir' });
-  if (G.r?.li === 2) p.une('li', 'Marcel', 'Du lièvre et des rutabagas. Mangez tout, demain on marche.', H.pain === 0 ? 15 : 25, { si:'soir' });
-  H.ts = (H.ts || 0) + dt; if (H.pain === 0 && H.ts > 45) { H.pain = 2; p.sale(); } /* resté dans la musette */
-  if (H.pain && !H.dl) { H.dl = 1; p.dit('Baptiste', 'Avant de voter, le Lebel. Il a pris l’humidité : on le nettoie, et on compte les cartouches.', H.pain === 1 ? 8 : 2); }
-  if (H.net < 3 && !H.netPasse && H.ts > 130) { H.netPasse = 1; p.dit('Baptiste', 'Tant pis pour le fusil. On vote.', 0); p.sale(); }
+  Ve.pas(p, dt);
 }
-/** Le vote n'apparaît qu'une fois le fusil nettoyé (ou laissé). */
-export const voteOuvert = G => !G.h || G.h.net == null || G.h.net >= 3 || !!G.h.netPasse;
-/** Le soir est-il fini ? On ne part au convoi qu'une fois le fusil nettoyé, ou au bout d'une minute. */
-export const soirFini = G => voteOuvert(G);
+/** On ne décide pour le feu qu'une fois la veillée finie, et on ne part au convoi qu'après. */
+export const voteOuvert = G => !G.h || !!G.h.vo, soirFini = voteOuvert;
 
-/** Le soir du jour 1 a voté : le feu gardé se paie, puis on part au convoi avant le jour. */
 export function soirFait(p) {
   const G = p.G; if (G.choix === 'feu') { G.h.feuGarde = 1; if (!G.r) repere(p, 'Le feu gardé la nuit : la fumée au petit matin'); else if (Rec.fume(G)) repere(p, 'Du bois trempé dans le feu : la fumée au petit matin'); }
   // ce qu'on a rapporté décide de la nuit : assez de bois sec, ou de vrais lits sous une toile fermée, ou un chandail
@@ -230,6 +226,7 @@ export function act(p, m, id, main, P) {
     if (m.a === 'mere') { c.mere = 1; p.sale(); }
     if (m.a === 'sortir') sortir(p, id);
     return; }
+  if (G.ph === 'matin') { Arr.act(p, m, id); return; } if (G.ph === 'soir' && Ve.act(p, m, id)) return;
   if (G.j === 1 && m.a === 'saisir' && m.id === 700 && H.lebel >= 1) { const q = o(700); if (q && q.e === 'table' && !main.length) { q.e = 'main'; q.p = id; if (H.lebel < 2) H.lebel = 2; p.sale(); } return; }
   if (G.j === 1 && m.a === 'epaule' && H.lebel === 2) { H.lebel = 3; p.dit('Baptiste', 'La crosse au creux de l’épaule. La joue contre le bois.', .1); p.sale(); return; }
   if (G.j === 1 && m.a === 'culasse' && H.lebel === 3) { H.lebel = 4; const q = o(700); if (q) Object.assign(q, { e:'table', p:null, x:LEBEL[0], z:LEBEL[1] }); p.dit('Baptiste', 'Lève, tire, pousse, rabats. Voilà. Maintenant tu sais le charger. Repose-le.', .1); p.dit('Baptiste', 'On garde les cartouches pour le jour où il le faudra.', 4); p.dit('Baptiste', 'Et retiens le sifflet. Deux coups courts : à couvert. Un long : on décroche, on part.', 4); p.ev('culasse', { x:P?.[0], z:P?.[1] }); p.sale(); return; }
@@ -274,14 +271,14 @@ export function pas(p, dt) {
   else if (G.ph === 'para') paraPas(p, dt);
   else if (G.ph === 'fin7') finPas(p, dt);
 }
-/** Essais : ?saut=cuisine|camp|soir|convoi|retour|para|fin. */
+/** Essais : ?saut=cuisine|camp|bois|soir|convoi|retour|para|fin (bois : au camp, une fois les noms écrits). */
 export function saut(p, x) { const dit = p.dit; let fin = false; p.dit = () => {}; try { fin = saute(p, x, () => { p.dit = dit; }); } finally { p.dit = dit; } return fin; }
 function saute(p, x, parle) {
   const G = p.G; if (x === 'cuisine') parle(); debut(p); if (x === 'cuisine') return;
   for (const c of Object.values(G.h.cu)) { c.parti = 1; c.m = ['pain', 'chandail', 'souliers']; }
-  if (x === 'camp') { parle(); return camp(p); }
+  if (x === 'camp' || x === 'bois') { parle(); camp(p); if (x === 'bois') Arr.saute(p); return; }
   G.toile = 1; G.clous = [1, 1, 1, 1]; G.coupes = L.COUPES; G.h.lebel = 4; G.h.avion = 1; G.avFait = 1; G.r = Rec.faite(p.joueurs().length);
-  if (x === 'soir') { parle(); camp(p); G.r = Rec.faite(p.joueurs().length); G.ph = 'travail'; for (let i = 0; i < L.N_BILLETS * 2; i++) G.o.push({ id:10 + i, k:'d', e:'pile', p:null, m:0, n:i, ...L.casePile(i) }); return; }
+  if (x === 'soir') { parle(); camp(p); Arr.saute(p); G.r = Rec.faite(p.joueurs().length); for (let i = 0; i < L.N_BILLETS * 2; i++) G.o.push({ id:10 + i, k:'d', e:'pile', p:null, m:0, n:i, ...L.casePile(i) }); return; }
   if (x === 'convoi') { parle(); return versConvoi(p); }
   G.c.butin = 3; G.c.cv = { res:'Réussi', ramene:3, total:5, brule:2, blesses:0 };
   if (x === 'retour') { parle(); return retour(p); }

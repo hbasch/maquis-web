@@ -1,0 +1,31 @@
+// La veillée, à l'écran : Paulo joue de l'harmonica, et chacun répond à Marcel s'il veut. Les règles sont dans veillee.js (l'hôte).
+import * as THREE from 'three';
+import * as Ve from './veillee.js';
+import { forme } from './forme.js';
+import { Choix } from './choix.js';
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), X = V(), Y = V(), Z = V(), M = new THREE.Matrix4();
+
+export class VeilleeVue {
+  constructor(h) { this.h = h; this.j = h.j; this.t = 0; }
+  joue() { const j = this.j; this.t = .001; this.s = j.son.harmonica?.(j.bouche(j.C.Susz)); }
+  /** Les deux mains autour de l'instrument, aux lèvres. */
+  bout(q) { if (!this.t || q !== this.j.C.Susz) return null; const P = q.levres(); P.vent = this.tient ||= l => this.instrument(l); P.penche = .10; return P; }
+  /** Ce qu'un joueur a répondu : chacun le lit. */
+  reponse(m) { if (!m.tu) this.h.replique(m.id, Ve.REPONSES[this.role(m.id)][m.v]); if (m.id === this.h.moi) this.ch?.fin(); }
+  role(id) { return id === this.h.moi ? this.h.ordre() : 1 - this.h.ordre(); }
+  touche(code) { return !!this.ch && this.ch.touche(code); }
+  but() {
+    const H = this.h.Hs; if (this.j.G.choix || H.vo) return undefined; if (this.ch && !this.ch.clos) return { t:'Marcel te demande qui tu as laissé', s:'Réponds si tu veux. On peut aussi se taire.' };
+    return this.j.tph > 9 ? { t:'Autour du feu', s:H.v?.a ? 'Paulo joue. On écoute.' : 'On mange, on parle. Pour le feu, on décidera après.' } : null;
+  }
+  pas(dt) {
+    const j = this.j, H = this.h.Hs, on = j.G.ph === 'soir'; if (this.t && ((this.t += dt) > Ve.AIR || !on)) { this.t = 0; try { this.s?.stop(); } catch { /* déjà fini */ } }
+    if (on && H.qu === 1 && !this.ch && H.v.r[this.h.moi] == null) this.ch = new Choix(Ve.REPONSES[this.h.ordre()], Ve.TEMPS, v => j.envoie({ a:'laisse', v })); if (this.ch && (!on || H.qu === 2)) { this.ch.fin(); this.ch = null; } this.ch?.pas(dt); if (!this.t && this.o) this.o.visible = false;
+  }
+  /** L'harmonica : un peigne de bois entre deux capots de métal, entre les mains de Paulo. l : ses lèvres, à cette image. */
+  instrument(l) {
+    const j = this.j, S = j.S, c = j.C.Susz;
+    const o = this.o ||= (() => { const g = new THREE.Group(), b = (h, y, m, p = .026, l = .100) => { const q = forme(S, new THREE.BoxGeometry(l, h, p), m); q.position.y = y; g.add(q); }; b(.008, 0, 'manche'); b(.006, .007, 'acier', .024, .096); b(.006, -.007, 'acier', .024, .096); S.sc.add(g); return g; })();
+    o.visible = c.h.g.visible && (c.bw || 0) > .5; o.position.copy(l); X.copy(c.dir(1, 0, 0)); Z.copy(c.dir(0, -.18, 1)).normalize(); Y.crossVectors(Z, X).normalize(); X.crossVectors(Y, Z); o.quaternion.setFromRotationMatrix(M.makeBasis(X, Y, Z)); o.position.addScaledVector(Z, .012); c.tenus?.push(o);
+  }
+}
