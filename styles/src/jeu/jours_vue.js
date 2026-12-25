@@ -53,7 +53,6 @@ export class Jours {
   aTerre(o, but) { const h = this.j.haut, [a, b] = L.bouts(o).map(p => h(...p)); but.set(o.x, Math.max((a + b) / 2, h(o.x, o.z)) + .05, o.z); return Math.atan2(a - b, 2 * L.DEMI.B); }
   /** À chaque image, après les corps : où sont le seau, le pain, la fougère, le couteau, les caisses. */
   objets(dt, joueurs) {
-    for (const c of Object.values(this.j.C)) (c.tenus ||= []).length = 0;
     if (this.cv.on && this.G.ph !== 'convoi') { this.cv.arrime(this.v); this.cv.corde(); this.h?.armes(dt, joueurs); return; } // on quitte la route, l'écran se noircit : on tire, on pousse et on porte jusqu'au noir
     const G = this.G, vus = new Set(), h = this.j.haut, k = 1 - Math.exp(-dt * 10); this.deco.visible = G.ph !== 'convoi' && G.ph !== 'cuisine' && G.j > 1; if (this.marmite) this.marmite.visible = this.deco.visible;
     for (const o of G.o) { if ('bdmrTHhw'.includes(o.k)) continue; /* le bois et la récolte ont leur propre dessin */ const cle = o.id + (o.gros ? 'g' : ''); vus.add(cle); let v = this.v[cle]; if (!v) { v = this.v[cle] = this.objet(o); if (o.k !== 'p') v.position.set(o.x ?? 0, h(o.x ?? 0, o.z ?? 0), o.z ?? 0); else if (!(this.j.t - this.h.tMain < 1)) v.position.set(o.x ?? 0, h(o.x ?? 0, o.z ?? 0) + (o.e === 'table' ? .795 : 0), o.z ?? 0); if (o.k === 'L') this.h.arr?.pose(v); } // la miche part des mains qui la posent, le Lebel de celles de Baptiste
