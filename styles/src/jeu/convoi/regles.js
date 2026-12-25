@@ -141,7 +141,7 @@ export function pas(p, dt) {
       if (K.e === 'revient') { K.t += dt; K.x = -16 + K.t * .55; if (V.roles.Marcel === 'guetteur' && (K.t > 7 && !G.o.some(o => o.p2 === 'Marcel') || K.t > 17)) tireLebel(p, 'Marcel'); if (K.x > CH.x - 6) { K.e = 'tire'; une('conv2', 'Baptiste', 'Il nous tire dessus ! Tout le monde en arrière, laissez le reste !', 0); V.blesses = 1; V.tp = Math.max(V.tp, PILLAGE - 4); p.sale(); } }
       T.tk2 = (T.tk2 || 0) + dt; if (K.e === 'revient' && T.tk2 > .5) { T.tk2 = 0; p.sale(); } }
     if (V.tp > PHARES) une('phares', 'Baptiste', 'Des phares au bout de la route. On décroche !', 0);
-    if (V.tp > PILLAGE || !G.o.some(o => o.e === 'camion' || o.e === 'main' || o.e === 'deux' || o.e === 'attend')) fin(p, V.tp > PILLAGE ? 'Trop tard pour le reste : la patrouille arrive.' : 'Tout ce qui pouvait l’être est au repli.');
+    if (V.tp > PILLAGE || !G.o.some(o => o.e === 'camion' || o.e === 'main' || o.e === 'deux' || o.e === 'attend')) fin(p, V.tp > PILLAGE ? 'Trop tard pour le reste : la patrouille arrive.' : 'Tout ce qu’on a pu sauver est au repli.');
   }
   if (V.ph === 'bilan') { V.tb += dt; const bien = !V.res?.startsWith('Raté'), la = J.every(j => dans(p.positions(j.id), ARRIVEE[0], 3)); if (V.tb > (bien ? 3.2 : 8)) une('rentre', 'Marcel', 'On rentre. Par le haut, et en silence.');
     if (V.tb > 26 || la && V.tb > (bien ? 7 : 12)) { const ok = V.res === 'Réussi' || V.res === 'Rien ramené' || V.res?.startsWith('À moitié'); G.c.butin = ok ? V.ramene : 0; if (!ok) { G.h?.causes.push('Le camion manqué : la route sera surveillée'); G.c.rep++; G.c.vus.push('convoi'); } G.c.cv = { res:V.res, ramene:V.ramene, total:V.total, brule:V.brule, blesses:V.blesses }; G.cv = null; retour(p); } }

@@ -21,6 +21,7 @@ import { Arrivee } from './arrivee_vue.js';
 import { VeilleeVue } from './veillee_vue.js';
 import { LeonVue } from './leon_vue.js';
 import { Noel } from './noel.js';
+import { Lampe } from './lampe.js';
 const $ = i => document.getElementById(i), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lis = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const CONVOC = ['ÉTAT FRANÇAIS — SERVICE DU TRAVAIL OBLIGATOIRE', 'Loi du 16 février 1943.', 'Les jeunes gens nés en 1920, 1921 et 1922 sont requis.', 'Vous êtes convoqué à la gare, le 1er mars 1943 à 7 heures, avec une valise et des vivres pour deux jours.', 'Tout requis qui ne se présente pas s’expose aux sanctions prévues, et sa famille avec lui.'];
 const TRACT = ['JEUNES DE LA CLASSE 42 !', 'Ne partez pas travailler pour l’ennemi. Les montagnes vous attendent.', 'Rendez-vous : la scierie du Pont, la nuit de jeudi. Un homme vous mènera.', 'Le mot de passe : « Le Vercors est loin ? » Réponse : « Pas pour qui marche. »'];
@@ -39,7 +40,7 @@ const MICHE = 1.20; // du milieu de la table à celui qui y pose la miche, les g
 const PLACES_NUIT = [[5.4, 7.2], [4.4, 6.55]]; // où chacun attend l'avion : côte à côte, pas l'un dans l'autre
 
 export class Histoire {
-  constructor(j, jours) { this.j = j; this.jr = jours; this.v = {}; this.s = sons(j.son); this.fx = []; this.etat = {}; this.se = new SentierVue(this); this.lv = new Levee(this); this.ve = new VeilleeVue(this); this.leon = new LeonVue(this); }
+  constructor(j, jours) { this.j = j; this.jr = jours; this.v = {}; this.s = sons(j.son); this.fx = []; this.etat = {}; this.se = new SentierVue(this); this.lv = new Levee(this); this.ve = new VeilleeVue(this); this.leon = new LeonVue(this); this.tor = new Lampe(this); }
   eclair(p) { return eclair(this.j.S, p); }
   get G() { return this.j.G; }
   get Hs() { return this.j.G.h; }
@@ -84,7 +85,7 @@ export class Histoire {
   essuie() { const S = this.j.S, l = this.mie(), c = this.j.c; for (const o of l) { o.scale.setScalar(.001); o.position.set(c.x, this.j.haut(c.x, c.z) + 1, c.z); S.sc.add(o); } setTimeout(() => { for (const o of l) { o.scale.setScalar(1); o.removeFromParent(); } }, 900); }
   placeNuit() {
     const j = this.j, [x, z] = L.pousse(j.obs, ...PLACES_NUIT[j.perso === 'Weygand' ? 0 : 1]); j.c.poser(x, z, Math.atan2(3.4 - x, 10.1 - z)); j.cy = j.c.ry;
-    this.place({ Marcel:[...ATTEND_NUIT, -.9], Robert:[2.4, 8.6, 0], ...this.leon.nuitees });
+    this.place({ Marcel:[...ATTEND_NUIT, -.9], Robert:[2.4, 8.6, 0], ...this.leon.nuitees }); this.tor.prete();
   }
   /** Mettre des hommes du camp à leur place, derrière le noir. */
   place(l) { for (const n in l) { const c = this.j.C[n]; if (c.h.joueur) continue; c.geste = null; c.f = 0; c.genou = c.garnit = false; c.v = 0; c.sorti = 0; c.poser(...l[n]); } }
@@ -151,7 +152,7 @@ export class Histoire {
   clic(b) {
     const j = this.j, G = this.G, Hs = G.h; if (!Hs) return false; if (this.noel) { if (b) this.noel.passe(); return true; } if (this.ap) { if (b) this.ap.repond(); return true; }
     // la lampe : tenu = trait, bref = point
-    if (G.ph === 'para' && Hs.etape === 'moteur' && Hs.lampe !== 1) { if (b) { this.lt = performance.now(); this.lampe(true); } else if (this.lt) { const d = performance.now() - this.lt; this.lt = 0; this.lampe(false); j.envoie({ a:'signal', s:d > 320 ? '-' : '.' }); } return true; }
+    if (G.ph === 'para' && Hs.etape === 'moteur' && Hs.lampe !== 1) { if (b) { this.lt = performance.now(); this.tor.allume(true, j.c); } else if (this.lt) { const d = performance.now() - this.lt; this.lt = 0; this.tor.allume(false); j.envoie({ a:'signal', s:d > 320 ? '-' : '.' }); } return true; }
     if (this.se.clic(b)) return true;
     if (!b) return false; const main = G.o.filter(o => o.p === this.moi);
     if (G.j === 1 && main.some(o => o.k === 'L') && Hs.lebel === 3) { j.envoie({ a:'culasse' }); return true; }
@@ -410,7 +411,7 @@ export class Histoire {
   metal(v, n) { const p = v.position.toArray(); if (n) this.j.son.clou?.(p, false); else this.s.tic?.(p); }
   /** Les armes de service, que les règles ne comptent pas comme objets : le Lebel du guetteur au convoi, la Sten de celui qui tient le sentier. */
   armes(dt, joueurs) {
-    this.quignons(dt); this.balles(joueurs);
+    this.quignons(dt); this.balles(joueurs); this.tor.pas(dt);
     const j = this.j, G = this.G, Hs = G?.h, S = j.S; if (!S.tenir || !Hs) return; this.bras ||= {}; const vus = new Set();
     const l = [...joueurs]; if (!l.some(([id]) => id === 'Marcel') && !joueurs[1]?.[0] && j.C.Marcel) l.push(['Marcel', j.C.Marcel]); if (this.arr?.fusil) l.push(['Baptiste', j.C.Robert]); // il garde le sentier
     for (const [id, c] of l) if (id && c) { if (id !== 'Marcel') c.garnit = G.ph === 'para' && Hs.garni?.[id] > 0 && c.v < .2 && Math.hypot(c.x - H.CACHE[0], c.z - H.CACHE[1]) < 2.75;
@@ -426,11 +427,6 @@ export class Histoire {
     const j = this.j, K = this.G.cv?.conv; if (!this.conv && j.S.chauffeur) { this.conv = j.S.chauffeur(); j.S.sc.add(this.conv); } if (!this.conv) { this.conv = soldat(j.S); this.conv.children[1].visible = this.conv.children[2].visible = false; j.S.sc.add(this.conv); }
     const c = this.conv; c.visible = !!K && K.e !== 'loin' && this.G.ph === 'convoi'; if (!c.visible) return; if (K.e === 'fuit') { this.kx = (this.kx ?? K.x) - dt * 4; } else this.kx = K.x; const z = 10.9 + (K.e === 'fuit' ? (K.x - this.kx) * .4 : 0); if (c.userData.maj) { c.userData.maj(dt, j.t, this.kx, z, j.haut, K.e === 'fuit'); if (this.kx < -40) c.visible = false; return; } c.position.set(this.kx, j.haut(this.kx, z), z); c.rotation.y = K.e === 'fuit' ? -Math.PI / 2 : Math.PI / 2; if (this.kx < -40) c.visible = false;
   }
-  /** La lampe torche : un éclat blanc au-dessus de celui qui signale (lumière prêtée par le rendu réaliste, sinon une boule). */
-  lampe(on, q) {
-    const j = this.j, S = j.S; if (!this.lp) { const g = new THREE.Group(), b = new THREE.Mesh(new THREE.SphereGeometry(.035, 10, 8), new THREE.MeshBasicMaterial({ color:'#fff6d8' })); g.add(b); const l = S.lueur?.('#fff2cc', 0, 14, 1.6); if (l) g.add(l); this.lp = { g, l }; S.sc.add(g); }
-    const x = q ? q[0] : j.c.x, z = q ? q[1] : j.c.z; this.lp.g.position.set(x + Math.sin(j.c.ry) * .35 * !q, j.haut(x, z) + 1.35, z + Math.cos(j.c.ry) * .35 * !q); this.lp.g.visible = on; if (this.lp.l) this.lp.l.intensity = on ? 9 : 0;
-  }
   /** Ce qu'un joueur dit : pas de voix, mais chacun le lit, sous son nom ou sous « Toi ». */
   replique(id, s) { const j = this.j; j.dits.unshift({ q:id === this.moi ? 'Toi' : j.autre()?.name || 'Lui', s, dt:0, at:performance.now() }); }
   evenement(m) {
@@ -439,8 +435,8 @@ export class Histoire {
     const j = this.j, p = j.lieu(m.x ?? j.c.x, m.z ?? j.c.z, .5);
     if (m.e === 'frappe') j.info('On frappe à la porte d’entrée.');
     if (m.e === 'sortie' && m.id === this.moi) { this.jr.noir(['Tu passes par le jardin, puis par le bois.', this.G.h.frappe ? 'Derrière toi, la porte d’entrée cède.' : 'Derrière toi, elle a soufflé la lampe.'], null); }
-    if (m.e === 'largage' && this.lp) this.lampe(false);
-    if (m.e === 'signal' && m.qui !== this.moi) { this.lampe(true, [m.x, m.z]); setTimeout(() => this.lampe(false), m.s === '-' ? 650 : 220); j.info(m.s === '-' ? '[ Un trait de lampe ]' : '[ Un point de lampe ]'); }
+    if (m.e === 'largage') this.tor.allume(false);
+    if (m.e === 'signal' && m.qui !== this.moi) { this.tor.allume(true, this.porteur(m.qui)); setTimeout(() => this.tor.allume(false), m.s === '-' ? 650 : 220); j.info(m.s === '-' ? '[ Un trait de lampe ]' : '[ Un point de lampe ]'); }
     if (m.e === 'sifflet' && this.G.ph !== 'convoi') { this.s.sifflet(m.n, m.qui === this.moi ? null : p); j.info(m.n > 1 ? '[ Deux coups de sifflet courts ]' : '[ Un coup de sifflet ]'); }
     if (m.e === 'culasse') j.son.clou?.(p, false);
     if (m.e === 'allume') j.son.bois(p, 2);

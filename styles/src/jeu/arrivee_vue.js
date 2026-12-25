@@ -30,7 +30,7 @@ export class Arrivee {
       this.tm += dt; const T = LOIN / PAS, u = this.tm / T, d = Math.max(0, LOIN - PAS * Math.min(this.tm, T - .45) - (u > 1 - .45 / T ? PAS * .5 * (1 - (1 - Math.min(1, (this.tm - T + .45) / .9)) ** 2) * .9 : 0)); const v = Math.max(0, (this.d ?? LOIN) - d) / Math.max(dt, .001); this.d = d; this.monte(d);
       for (const c of [j.c, j.C.Susz]) c.v = Math.min(PAS, v); j.c.mene = true; if (this.tm > CRI && !this.dit) { this.dit = 1; j.envoie({ a:'arrive' }); } if (!j.film) this.arrete(); }
     // la question posée et entendue, on choisit ce qu'on répond
-    if (this.e === 'halte' && H.acc === 1 && H.halte && !this.ch && this.t > 1 && !j.dit_ && !j.dits.some(d => d.dt < 1)) this.ch = new Choix(A.REPONSES((H.cu?.[this.h.moi]?.lu || 0) & 2), TEMPS, v => { if (this.h.Hs.acc === 1) j.envoie({ a:'mot', v:v < 0 ? 3 : v }); });
+    if (this.e === 'halte' && H.acc === 1 && H.halte && !this.ch && this.t > 1 && !j.dit_ && !j.dits.some(d => d.dt < 1)) this.ch = new Choix(A.REPONSES((H.cu?.[this.h.moi]?.lu || 0) & 2), TEMPS, v => { if (this.h.Hs.acc === 1) j.envoie({ a:'mot', v:v < 0 ? 3 : v }); }, 'Baptiste', 'Le Vercors est loin ?');
     if (H.acc > 1) { this.ch?.fin(); if (!this.bas) { this.tb = (this.tb || 0) + dt; if ([A.ENTRE, A.JUGE].includes(j.dit_?.s) || this.tb > 14) { this.bas = true; this.e = 'libre'; } } } else this.ch?.pas(dt);
     this.regards(dt); this.page(dt);
   }

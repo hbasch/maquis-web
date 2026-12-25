@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import * as Ve from './veillee.js';
 import { forme } from './forme.js';
 import { Choix } from './choix.js';
+import { FEU } from './lieux.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), X = V(), Y = V(), Z = V(), M = new THREE.Matrix4();
 
 export class VeilleeVue {
@@ -15,12 +16,14 @@ export class VeilleeVue {
   role(id) { return id === this.h.moi ? this.h.ordre() : 1 - this.h.ordre(); }
   touche(code) { return !!this.ch && this.ch.touche(code); }
   but() {
-    const H = this.h.Hs; if (this.j.G.choix || H.vo) return undefined; if (this.ch && !this.ch.clos) return { t:'Marcel te demande qui tu as laissé', s:'Réponds si tu veux. On peut aussi se taire.' };
+    const H = this.h.Hs; if (this.j.G.choix || H.vo) return undefined; if (this.ch && !this.ch.clos) return { t:'Réponds à Marcel', s:'Si tu veux. On peut aussi se taire.' };
     return this.j.tph > 9 ? { t:'Autour du feu', s:H.v?.a ? 'Paulo joue. On écoute.' : 'On mange, on parle. Pour le feu, on décidera après.' } : null;
   }
   pas(dt) {
     const j = this.j, H = this.h.Hs, on = j.G.ph === 'soir'; if (this.t && ((this.t += dt) > Ve.AIR || !on)) { this.t = 0; try { this.s?.stop(); } catch { /* déjà fini */ } }
-    if (on && H.qu === 1 && !this.ch && H.v.r[this.h.moi] == null) this.ch = new Choix(Ve.REPONSES[this.h.ordre()], Ve.TEMPS, v => j.envoie({ a:'laisse', v })); if (this.ch && (!on || H.qu === 2)) { this.ch.fin(); this.ch = null; } this.ch?.pas(dt); if (!this.t && this.o) this.o.visible = false;
+    if (on && H.qu === 1 && !this.ch && H.v.r[this.h.moi] == null) this.ch = new Choix(Ve.REPONSES[this.h.ordre()], Ve.TEMPS, v => j.envoie({ a:'laisse', v }), 'Marcel', 'Et toi, qui est-ce que tu as laissé, en bas ?'); if (this.ch && (!on || H.qu === 2)) { this.ch.fin(); this.ch = null; } this.ch?.pas(dt); if (!this.t && this.o) this.o.visible = false;
+    // on va voter : le regard se tourne vers le feu, et les deux choix sont devant soi
+    if (!on || !H.vo) this.tv = 0; else if ((this.tv = (this.tv || 0) + dt) < 1.5 && !j.G.choix) { const c = j.c, e = Math.atan2(FEU.x - c.x, FEU.z - c.z) - j.cy, d = Math.atan2(Math.sin(e), Math.cos(e)); if (this.tv > dt * 1.5 || Math.abs(d) > .5) j.cy += d * (1 - Math.exp(-dt * 4.5)); else this.tv = 9; }
   }
   /** L'harmonica : un peigne de bois entre deux capots de métal, entre les mains de Paulo. l : ses lèvres, à cette image. */
   instrument(l) {
