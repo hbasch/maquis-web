@@ -6,10 +6,10 @@ import { REPLI } from './convoi/regles.js'; import { CLAIRIERE } from './histoir
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), HAUT = V(0, 1, 0), M = new THREE.Matrix4(), Q = new THREE.Quaternion();
 const lis = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, tour = a => Math.atan2(Math.sin(a), Math.cos(a)), mi = (a, b, k) => a + (b - a) * k;
-/** La charge est une ligne qui passe par son milieu. t : du milieu au bout ; g : du milieu à la prise ; e : hauteur de la ligne, posée ; un : hauteur de la prise tant qu'on attend l'autre ; deux : hauteur de la ligne, levée à deux ; loin : de la prise à l'homme, baissé puis debout ; h : quand on la monte ou qu'on se tourne pour partir, compté du lever à deux. */
+/** La charge est une ligne qui passe par son milieu. t : du milieu au bout ; g : du milieu à la prise ; e : hauteur de la ligne, posée ; un : hauteur de la prise tant qu'on attend l'autre ; deux : hauteur de la ligne, levée à deux ; loin : de la prise à l'homme, baissé puis debout ; h : quand on la monte ou qu'on se tourne pour partir, compté du lever à deux ; d : le temps de la lever, celui des jambes qui se déplient. */
 const SORTE = {
   T:{ t:1.05, g:L.PRISE, e:L.SAPIN.r * .72, un:.80, deux:.80, loin:[.44, .36, .27], h:[.70, 1.60] },
-  c:{ t:.475, g:.475, e:.24, un:.62, deux:.60, loin:[.46, .43, .355], h:[.60, 1.20] },
+  c:{ t:.475, g:.475, e:.24, un:.62, deux:.60, loin:[.56, .45, .355], h:[.80, 1.40], d:.80 },
   C:{ t:.875, g:.84, e:.17, un:.90, deux:.91, loin:[.285, .285, .285], h:[.60, .90] } };
 /** La poignée de corde d'une caisse, tendue : du bout de la ligne à la main, vers le dehors et vers le haut. */
 const CORDE = [.068, .058 + .071];
@@ -69,7 +69,7 @@ export class Levee {
   leve(u, dt) {
     const j = this.j, S = u.S, [ux, uz] = u.u, H = j.haut, B = u.B; if (u.h === 1) { u.P = null; return; }
     if (B) { const [x, z] = this.place(u, 1, V(u.x - ux * S.g, 0, u.z - uz * S.g), 0, 0), loin = Math.hypot(B.x - x, B.z - z); if (!u.tb && B !== j.c && !B.h.joueur && loin > .7) { B.presse = true; if (loin < (u.dm ?? 99) - .05) { u.dm = loin; u.im = 0; } else u.im += dt; if (u.im > 3) this.droit(B, x, z, loin, dt); else j.marche(B, [+x.toFixed(2), +z.toFixed(2)], dt, u.vers[1]); } else u.tb += dt; }
-    const a = lis(0, .62, u.ta), b = lis(0, .62, u.tb), h = u.h = lis(...S.h, u.tb), F = V(u.x - ux * S.t, 0, u.z - uz * S.t), P = V(u.x + ux * S.g, 0, u.z + uz * S.g), hP = H(P.x, P.z); F.y = H(F.x, F.z) + S.e; P.y = hP + mi(S.e, S.un, a);
+    const D = S.d || .62, a = lis(0, D, u.ta), b = lis(0, D, u.tb), h = u.h = lis(...S.h, u.tb), F = V(u.x - ux * S.t, 0, u.z - uz * S.t), P = V(u.x + ux * S.g, 0, u.z + uz * S.g), hP = H(P.x, P.z); F.y = H(F.x, F.z) + S.e; P.y = hP + mi(S.e, S.un, a);
     const n = P.sub(F).normalize(), A = F.clone().addScaledVector(n, S.t + S.g), C = F.addScaledVector(n, S.t - S.g); // seul, l'autre bout reste dans la neige
     if (b) { A.lerp(V(u.x + ux * S.g, hP + S.deux, u.z + uz * S.g), b); const x = u.x - ux * S.g, z = u.z - uz * S.g; C.lerp(V(x, H(x, z) + S.deux, z), b); } u.P = [A, C]; u.k = [a, b];
     [u.A, u.tb ? B : null].forEach((c, i) => { if (!c || c !== j.c && c.h.joueur || h >= 1) return; const p = this.place(u, i, u.P[i], u.k[i], h); this.mene(c, p, dt); if (c === j.c && u.o.k === 'T' && h > 0) this.regarde(p[2], dt); });

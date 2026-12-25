@@ -108,7 +108,7 @@ export class Convoi {
     if (!B.h.joueur && !this.emporte) { // Baptiste : près du traîneau ; il se met à genou derrière le tronc quand on attend quelque chose, et il y court si quelqu'un vient
       const p = fini ? [-9.0, -11.6] : attend ? D.TRONC : [-12.1, -5.0], q = vide && !j.c.geste && Math.hypot(j.c.x - B.x, j.c.z - B.z) < 5 ? j.c : null;
       this.va(B, p, dt, fini ? 2.9 : q ? Math.atan2(q.x - B.x, q.z - B.z) : .85, vide || fini ? 2.2 : vient ? 2.7 : 1.4); B.genou = attend && bas(B, p); }
-    if (M.h.joueur) return; M.genou = false; if (M.mene || vide && this.jr.h.vient(M, dt, (c, p, t, a) => this.va(c, p, t, a, 3.1))) return; // les mains prises, il suit celui qui mène
+    if (M.h.joueur) return; M.genou = false; if (vide && this.jr.h.vient(M, dt, (c, p, t, a) => this.va(c, p, t, a, 3.1)) || M.mene) return; // il se redresse pendant qu'on lève ; puis, les mains prises, il suit celui qui mène
     if (this.emporte) { // il pousse avec moi : il arrive par son côté, et passe derrière moi si je suis entre lui et sa place
       const T = this.tr, dx = M.x - T.x, dz = M.z - T.z, lx = dx * Math.cos(T.a) - dz * Math.sin(T.a), lz = dx * Math.sin(T.a) + dz * Math.cos(T.a); if (!this.pousse && !j.autre() && Math.abs(lz) > .5) this.cs = Math.sign(lz);
       const P = this.place(M), tour = this.pousse && P[0] < -1 && lx > -2.75 - 1 && lz * P[1] < .02, p = this.auTraineau(...(tour ? lx > -2.6 ? [-2.95, Math.sign(lz) * Math.max(.9, Math.abs(lz))] : [-2.95, P[1] * 1.3] : P)), a = Math.PI / 2 + T.a; if (T.on && this.aide(M)) { const k = 1 - Math.exp(-dt * 9); M.x += (p[0] - M.x) * k; M.z += (p[1] - M.z) * k; M.v = T.v; M.tourne(a, dt, 7); } else this.va(M, p, dt, a, 3.1, T.v); return; }
