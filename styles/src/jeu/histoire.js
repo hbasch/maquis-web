@@ -11,7 +11,7 @@ import * as Sentier from './sentier.js';
 export const MUSETTE = { pain:'Le pain', couteau:'Le couteau', photo:'La photo', chandail:'Le chandail', souliers:'Les souliers de rechange' };
 export const CUI = { frappe:120, fuite:22, fin:170 }; // on frappe à 2 min ; après, on a 22 s pour sortir sans être vu
 export const CLAIRIERE = { feux:[[3.4, 7.6], [3.4, 10.1], [3.4, 12.6], [6.2, 12.6]], tas:[1.2, 5.2], centre:[5, 10] };
-export const CACHE = L.abri(-.6, 1.0); // sous la toile de l'abri : là où l'on cache les containers
+export const CACHE = L.abri(-.6, 1.0), STEN = L.abri(-.4, 1.58); // sous la toile de l'abri : là où l'on cache les containers ; la première Sten est posée sur le lit du milieu, sous la lanterne
 /** Une fois sous la toile, chacun a sa place ; à l'aube on en sort les armes, un paquet par container, contre le muret. */
 export const RANG = [[1.95, .34, 0], [1.95, .78, 0], [1.90, .56, .40]].map(([x, z, h]) => [...L.abri(x, z), h]), PAQUETS = [0, 1, 2].map(i => L.abri(1.05 + i * .36, -.98));
 export const POSTE = Sentier.POSTE, SORTIE = [2.5, -13.5], LOIN = [4.6, -25], PAPIERS = [.14, 1.26]; // tenir le sentier ; par où l'on part, et plus haut dans le bois ; les papiers sont sur la table
@@ -156,7 +156,7 @@ function paraPas(p, dt) {
   deux(p, dt);
   if (H.etape === 'largage') { H.tl += dt;
     const caches = G.o.filter(o => o.k === 'C' && o.e === 'cache').length;
-    if (caches >= 1 && !H.sten) { H.sten = 1; G.o.push({ id:950, k:'S', e:'sol', p:null, x:CACHE[0] + .8, z:CACHE[1] - .8 }); p.dit('Baptiste', 'Ouvrez-le. Des Sten ! Prends-en une. Le chargeur s’engage sur le côté, puis on arme.', .6); p.sale(); }
+    if (caches >= 1 && !H.sten) { H.sten = 1; G.o.push({ id:950, k:'S', e:'sol', p:null, x:STEN[0], z:STEN[1], h:.38, r:L.RY_ABRI + Math.PI + .16 }); p.dit('Baptiste', 'Ouvrez-le. Des Sten ! Prends-en une. Le chargeur s’engage sur le côté, puis on arme.', .6); p.sale(); }
     const range = caches >= 3 && H.feux.every(f => !f) && H.soie.every(s => s.roule) && H.sten >= 3; if (range) H.tr = (H.tr || 0) + dt; const fini = range && ((H.remplis || 0) >= 2 && H.tr > 1.5 || H.tr > 40); /* tout est caché : il reste un moment pour garnir les chargeurs */
     if (fini || H.tl > 210) { if (!fini) { if (H.feux.some(Boolean)) repere(p, 'Des feux laissés allumés jusqu’au jour'); if (H.soie.some(s => !s.roule)) repere(p, 'La soie d’un parachute laissée dans la clairière'); }
       H.recup = caches; fin(p); } }
@@ -241,7 +241,7 @@ export function act(p, m, id, main, P) {
     if (q.k === 'c' && q.e === 'sol' && pres(P, [q.x, q.z], 2.3)) { G.c.chausse[id] = 1; G.c.tous = p.joueurs().every(j => G.c.chausse[j.id]); p.ev('bois', { x:q.x, z:q.z }); p.dit('Marcel', 'Ça, c’est des souliers. Des clous dessous, du cuir épais.', .2); p.sale(); return; }
     if (q.k === 'g' && q.e === 'tas' && pres(P, [q.x, q.z], 2.2)) { q.e = 'main'; q.p = id; p.sale(); return; }
     if ((q.k === 'C' || q.k === 'B') && (q.e === 'sol' || q.e === 'attend') && pres(P, [q.x, q.z], 2.4)) { if (q.e === 'sol') { q.e = 'attend'; q.p = id; q.ta = q.tb = 0; if (q.k === 'B' && p.joueurs().length === 1 && !H.em) { H.em = 1; p.dit('Émile', 'Je prends les pieds. À trois, on lève.', .1, { u:1 }); } if (p.joueurs().length > 1) p.dit('Baptiste', 'Trop lourd seul : il faut quelqu’un à l’autre bout.', 0); } else if (q.p !== id) { q.e = 'deux'; q.p2 = id; } p.sale(); return; }
-    if (q.k === 'S' && q.e === 'sol' && pres(P, [q.x, q.z], 2.2)) { q.e = 'main'; q.p = id; if (H.sten < 1) H.sten = 1; p.sale(); return; }
+    if (q.k === 'S' && q.e === 'sol' && pres(P, [q.x, q.z], 2.2)) { q.e = 'main'; q.p = id; q.h = 0; if (H.sten < 1) H.sten = 1; p.sale(); return; }
     if (q.k === 'P' && (q.e === 'table' || q.e === 'sol') && pres(P, [q.x, q.z], 2.2)) { q.e = 'main'; q.p = id; p.sale(); return; } }
   if (m.a === 'lache') { for (const q of main) { if (q.k === 'C' || q.k === 'B') continue; q.e = 'sol'; q.p = null; q.x = P[0]; q.z = P[1]; } for (const q of G.o) if ((q.e === 'attend' && q.p === id) || (q.e === 'deux' && (q.p === id || q.p2 === id))) { q.e = 'sol'; q.p = q.p2 = null; } p.sale(); }
   if (m.a === 'tas' && H.etape === 'feux' && !main.length && pres(P, CLAIRIERE.tas, 2.2) && H.tas > 0) { H.tas--; G.o.push({ id:800 + H.tas, k:'g', e:'main', p:id }); p.sale(); }
