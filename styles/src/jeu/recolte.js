@@ -9,11 +9,12 @@ export const PAR_SAPIN = 2; // brassées qu'on peut prendre sur un même arbre
 export const COUPS = 5; // bons coups de hache pour abattre
 export const CHUTE = 2.9; // secondes entre le dernier coup et le sol
 export const NUIT = { baisse:560, fin:680 }; // le jour baisse, puis on n'y voit plus : tout le monde au feu
+export const BAIES = 3; // poignées de baies d'églantier pour que chacun ait sa tisane
 const besoins = n => n > 1 ? { m:18, r:9 } : { m:12, r:6 }; // deux pleines brassées chacune seul, trois à deux
 const pres = (P, q, r) => P && Math.hypot(P[0] - q[0], P[1] - q[1]) < r;
 
 /** L'état de la récolte : besoins, branches prises, brassées par sapin, feu [sec, trempé], lits, sapin mort. */
-export const neuf = n => ({ bes:besoins(n), sp:[], sa:{}, b:[0, 0], l:0, a:{ e:'debout', n:0 }, t:0 });
+export const neuf = n => ({ bes:besoins(n), sp:[], sa:{}, b:[0, 0], l:0, a:{ e:'debout', n:0 }, t:0, eg:[], po:{}, ti:0 });
 /** Tout est rentré : pour les essais qui sautent ce moment. */
 export const faite = n => { const r = neuf(n); r.b = [r.bes.m, 0]; r.l = r.bes.r; r.a = { e:'chevalet', n:1 }; return r; };
 export const bois = r => r.b[0] + r.b[1];
@@ -28,7 +29,9 @@ export const fume = G => !!G.r && G.r.b[1] >= SEUIL;
 /** Des lits de sapin et une toile fermée gardent la chaleur, même sans feu. */
 export const lits = G => !!G.r && G.r.l >= G.r.bes.r && G.clous.every(c => c === 1);
 /** Ce que la première nuit a trouvé au camp, pour le bilan. */
-export const compte = G => ({ m:bois(G.r), t:G.r.b[1], l:G.r.l, b:pile(G), feu:G.choix === 'feu', tient:assez(G), fume:G.choix === 'feu' && fume(G), lits:lits(G) });
+export const compte = G => ({ m:bois(G.r), t:G.r.b[1], l:G.r.l, b:pile(G), feu:G.choix === 'feu', tient:assez(G), fume:G.choix === 'feu' && fume(G), lits:lits(G), ti:tisane(G) });
+/** Assez de baies pour tout le monde : la tisane réchauffe et calme la toux. */
+export const tisane = G => !!G.r && G.r.ti >= BAIES;
 export const hache = G => G.o.find(o => o.k === 'H');
 /** La hache est-elle au billot, libre pour fendre ? */
 export const hacheLibre = G => !hache(G);
@@ -44,6 +47,7 @@ export function pas(p, dt) {
   if (H && H.e === 'souche' && a.e === 'chevalet') { G.o.splice(G.o.indexOf(H), 1); p.sale(); }
   if (H && H.e === 'dos') { const P = p.positions(H.de); if (!P || pres(P, [L.BILLOT.x, L.BILLOT.z], 3.4)) { G.o.splice(G.o.indexOf(H), 1); p.sale(); } }
   const T = G.o.find(o => o.k === 'T'); if (T && T.e === 'deux' && pres([T.x, T.z], [L.SCIE.x, L.SCIE.z], 1.75)) { G.o.splice(G.o.indexOf(T), 1); a.e = 'chevalet'; p.dit('Paulo', 'Posée. Prends l’autre bout de la lame, on la débite.', 2.6, { si:'scie' }); p.sale(); }
+  if (r.t > 70 && !r.eh && !G.av && a.e !== 'tombe') { r.eh = 1; p.dit('Marcel', 'Si tu vois de l’églantier, rapporte les baies. En tisane, ça tient la gorge.', 0, { v:25 }); }
   if (r.t > NUIT.baisse && !r.bas && !G.av) { r.bas = 1; p.dit('Baptiste', 'Le jour baisse. Finissez ce que vous avez en main.', 0); p.sale(); }
 }
 /** La nuit est tombée avant la fin : on s'arrête là, ce qui manque se paiera cette nuit. */
@@ -68,6 +72,8 @@ export function act(p, m, id, main, P) {
   if (m.a === 'hache' && a.e === 'debout' && !main.length && hacheLibre(G) && !G.o.some(o => o.e === 'billot')) { G.o.push({ id:710, k:'H', e:'main', p:id }); p.une('ra1', 'Paulo', 'Le sapin mort, au bord de la clairière. L’entaille est faite de l’autre côté : tape en face, toujours au même endroit.', .3, { si:'entaille' }); p.sale(); }
   if (m.a === 'abat' && a.e === 'debout' && main.some(o => o.k === 'H') && pres(P, L.SAPIN.pied, 1.2)) { const net = m.q > .78; a.n = Math.min(1, a.n + (net ? 1 : m.q * .45) / COUPS); if (a.n > .985) a.n = 1; p.ev('entaille', { x:L.SAPIN.x, z:L.SAPIN.z, net, id }); if (a.n >= 1) { a.e = 'tombe'; p.chute = 0; p.ev('craque', { x:L.SAPIN.x, z:L.SAPIN.z }); p.dit('Paulo', 'Il part ! Reculez !', .05, { u:1 }); } else if (!net && m.q < .5) p.une('ra2', 'Paulo', 'Laisse la hache partir jusqu’au bout avant de frapper.', .3, { si:'debout' }); p.sale(); }
   if (m.a === 'saisir' && m.id === 711 && main.every(o => 'mr'.includes(o.k))) { const T = G.o.find(o => o.k === 'T'); if (!T || !pres(P, [T.x, T.z], 2.6)) return; for (const o of main) pose(p, o, id); if (T.e === 'sol') { T.e = 'attend'; T.p = id; T.ta = 0; if (p.joueurs().length > 1) p.dit('Paulo', 'Trop lourde seul. Il faut quelqu’un à l’autre bout.', 0, { si:'attend' }); } else if (T.e === 'attend' && T.p !== id) { T.e = 'deux'; T.p2 = id; } p.sale(); }
+  if (m.a === 'cueille') { const q = L.EGLANTIERS[m.i]; if (!q || r.eg.includes(m.i) || main.length || !pres(P, q, 2)) return; r.eg.push(m.i); r.po[id] = (r.po[id] || 0) + 1; p.ev('cueille', { x:P[0], z:P[1], id, i:m.i }); p.sale(); }
+  if (m.a === 'tisane') { const n = r.po[id] || 0; if (!n || !pres(P, L.MARMITE.p, 2.6)) return; const av = r.ti; r.ti += n; r.po[id] = 0; p.ev('tisane', { x:L.FEU.x, z:L.FEU.z, id, n }); if (av < BAIES && r.ti >= BAIES) p.dit('Marcel', 'Avec ça, il y aura de la tisane pour tout le monde.', .6); else if (!av) p.une('re2', 'Marcel', 'Des gratte-culs ! Ne ris pas, c’est leur nom. Il m’en faudrait encore.', .6); p.sale(); }
   if (m.a === 'reprend') { const q = G.o.find(o => o.id === m.id); if (!q || q.e !== 'sol' || main.length || !pres(P, [q.x, q.z], 2)) return; q.e = 'main'; q.p = id; p.sale(); }
 }
 /** On lâche ce qu'on tient : le bois et le sapin restent par terre, la hache retourne au billot, la bille reste où elle est. Rend vrai si c'est fait ici. */

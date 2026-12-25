@@ -157,10 +157,10 @@ export class Convoi {
   }
   /** L'homme et sa charrette. On avance à la vitesse reçue, recalé doucement sur l'hôte ; si la charge saute trop tôt, il lâche tout et court. */
   passant(dt, F, h) {
-    const j = this.j, K = this.char, I = j.C.Inconnu, z = R.PASSANT.z, la = !!F && (F.e === 'passe' || F.e === 'fuit'); K.visible = la; this.lui = la && !(F.e === 'fuit' && F.t > 9); if (!la) { this.px = null; I.v = 0; this.s.grince(null); return; }
+    const j = this.j, K = this.char, I = j.C.Inconnu, z = R.PASSANT.z, la = !!F && (F.e === 'passe' || F.e === 'fuit'); K.visible = la; this.lui = la && !(F.e === 'fuit' && F.t > 9); if (!la) { this.px = null; I.v = 0; I.guette = null; this.s.grince(null); return; }
     this.px ??= F.x; const v = F.e === 'passe' ? F.v : 0, x0 = this.px; if (F.e === 'passe') { this.px += v * dt; this.px += (F.x - this.px) * Math.min(1, dt * 1.5); } const x = this.px, a = Math.atan2(h(x + .8, z) - h(x - .8, z), 1.6);
     this.lache = F.e === 'fuit' ? Math.min(1, (this.lache || 0) + dt / .45) : 0; K.position.set(x, h(x, z), z); K.rotation.set(0, 0, a - .47 * this.lache * this.lache); for (const r of K.userData.roues || []) r.rotation.z -= (x - x0) / D.ESSIEU;
-    if (F.e === 'passe') { I.geste = null; I.poser(x + R.PASSANT.devant, z, Math.PI / 2); I.v = v; } else { const s = I.x > R.CH.x ? 1 : -1; I.tourne(s * Math.PI / 2 + .25 * s, dt, 6); I.v += (4.2 - I.v) * Math.min(1, dt * 3); I.x += Math.sin(I.ry) * I.v * dt; I.z += Math.cos(I.ry) * I.v * dt; }
+    if (F.e === 'passe') { I.geste = null; I.poser(x + R.PASSANT.devant, z, Math.PI / 2); I.v = v; this.ouie = (this.ouie || 0) + ((this.V.ecoute ? 1 : 0) - (this.ouie || 0)) * Math.min(1, dt * 3.5); const q = this.V.toux && (this.V.toux === j.net.self.id ? j.c : j.C[j.lui]); I.guette = q ? { p:V(q.x, h(q.x, q.z) + 1.3, q.z), k:.95 * this.ouie } : null; } else { const s = I.x > R.CH.x ? 1 : -1; I.tourne(s * Math.PI / 2 + .25 * s, dt, 6); I.v += (4.2 - I.v) * Math.min(1, dt * 3); I.x += Math.sin(I.ry) * I.v * dt; I.z += Math.cos(I.ry) * I.v * dt; }
     this.s.grince([x, h(x, z) + .6, z], Math.max(0, x - x0) / (2 * Math.PI * D.ESSIEU));
   }
   /** La place d'une caisse rangée sur le traîneau du repli. */
@@ -227,6 +227,7 @@ export class Convoi {
     if (m.e === 'creuse') j.son.bois(p, 2);
     if (m.e === 'sifflet' && this.G.ph === 'convoi') { j.info(m.n > 1 ? '[ Deux coups de sifflet courts ]' : '[ Un long coup de sifflet ]'); s.sifflet(m.n, m.qui ? m.qui === j.net.self.id ? null : j.lieu(m.x, m.z, 1.5) : this.V?.roles.Marcel === 'guetteur' ? j.lieu(...R.ROCHER, 1.5) : null); }
     if (m.e === 'moteur') this.cx = R.DEPART;
+    if (m.e === 'toux') { const moi = m.id === j.net.self.id; s.toux(moi ? null : j.lieu(m.x, m.z, 1.5)); j.info(`[ ${moi ? 'Tu tousses' : `${j.autre()?.name || 'L’autre'} tousse`} : rien de chaud à boire, hier soir ]`); }
     if (m.e === 'boum') { j.oublie(); s.boum(p, Math.hypot(j.c.x - R.CH.x, j.c.z - R.CH.z)); this.fx.push(D.explosion(j.S, p)); j.secoue = .08; }
   }
 }

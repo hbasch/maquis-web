@@ -22,7 +22,7 @@ const $ = i => document.getElementById(i), V = (x = 0, y = 0, z = 0) => new THRE
 const CADRE = { blesse:[3.3, 1.65, 1.95], manette:[4.6, -1.2, 2.0], souffle:[4.9, -1.2, 2.9], caisseD:[3.2, .70, 1.66], caisseG:[3.2, -.70, 1.66], libre:[2.55, .62, 1.62], vise:[1.02, .45, 1.65], piece:[2.25, .46, 1.6], charge:[3.7, 1.75, 1.74], scie:[2.2, 1.0, 1.62], fend:[2.3, .85, 1.62], abat:[2.7, 1.05, 1.62], cloue:[1.6, .62, 1.62], tient:[1.6, .62, 1.62], ramasse:[2.3, .62, .98, .62, .22], range:[2.5, .70, 1.02, .62, .20], pelle:[2.9, .75, 1.35, .62, .16], casse:[2.25, .66, 1.42, .55, .10] };
 const tour = a => Math.atan2(Math.sin(a), Math.cos(a));
 // ce qui rend une réplique encore juste au moment de la dire
-const A_PROPOS = { debout:j => j.G.r?.a.e === 'debout', hache:j => j.G.r?.a.e === 'debout' && !j.G.o.some(o => o.k === 'H'), entaille:j => j.G.r?.a.e === 'debout' && j.G.r.a.n < .5, bille:j => j.G.r?.a.e === 'sol' && j.G.o.some(o => o.k === 'T' && o.e !== 'deux'), feu:j => j.G.r && j.G.r.b[0] + j.G.r.b[1] < j.G.r.bes.m, attend:j => j.G.o.some(o => o.k === 'T' && o.e === 'attend'), scie:j => j.G.coupes < 1, calme:j => j.G.r?.a.e !== 'tombe' && j.c.geste !== 'abat' };
+const A_PROPOS = { debout:j => j.G.r?.a.e === 'debout', hache:j => j.G.r?.a.e === 'debout' && !j.G.o.some(o => o.k === 'H'), entaille:j => j.G.r?.a.e === 'debout' && j.G.r.a.n < .5, bille:j => j.G.r?.a.e === 'sol' && j.G.o.some(o => o.k === 'T' && o.e !== 'deux'), feu:j => j.G.r && j.G.r.b[0] + j.G.r.b[1] < j.G.r.bes.m, attend:j => j.G.o.some(o => o.k === 'T' && o.e === 'attend'), scie:j => j.G.coupes < 1, calme:j => j.G.r?.a.e !== 'tombe' && j.c.geste !== 'abat', soir:j => j.G.ph === 'soir' };
 const NOM = { Baptiste:'Robert', Paulo:'Susz', Gaspard:'Leon', Marcel:'Marcel', Léon:'Inconnu', Émile:'Boby' }, GESTES = [null, 'scie', 'fend', 'cloue', 'tient', 'prend', 'pose', 'range', 'hache', 'deroule', 'garde', 'abat', 'ramasse', 'casse', 'genou', 'pelle', 'garnit', 'saisit', 'rend', 'compte'];
 const q0 = new THREE.Quaternion();
 export class Jeu {
@@ -159,6 +159,7 @@ export class Jeu {
   }
   /** Celui qui parle tourne la tête vers le joueur le plus proche. */
   regarde(q, dt) {
+    if (q.guette?.k > .02) return q.vise(q.guette.p, q.guette.k); // un bruit dans le bois : il tourne la tête de ce côté
     const D = this.dit_, parle = !!D && this.C[NOM[D.q]] === q && !q.h.joueur; q.reg = (q.reg || 0) + ((parle ? 1 : 0) - (q.reg || 0)) * (1 - Math.exp(-dt * 4)); if (q.reg < .03) return;
     const a = [this.c, this.autre() && this.C[this.lui]].filter(p => p && p !== q).sort((m, n) => Math.hypot(m.x - q.x, m.z - q.z) - Math.hypot(n.x - q.x, n.z - q.z))[0]; if (!a || Math.hypot(a.x - q.x, a.z - q.z) > 9 || Math.abs(tour(Math.atan2(a.x - q.x, a.z - q.z) - q.ry)) > 2) return;
     q.vise(V(a.x, this.haut(a.x, a.z) + 1.6, a.z), .8 * q.reg);
@@ -230,9 +231,11 @@ export class Jeu {
     const veut = Math.min(m, 2.55); this.perce = !this.piece && mur && mur - .18 < Math.min(veut, this.perce ? 9 : 1.5) ? 1 : 0; m = this.perce ? veut : mur ? Math.max(this.piece ? .35 : .12, mur - .18) : m;
     this.cm = m < (this.cm ?? m) && !this.perce ? m : (this.cm ?? m) + (m - (this.cm ?? m)) * K; const [X, Z] = au(this.cm); let Y = py + sp * this.cm, coupe = this.piece ? .1 : cl(this.cm - 1.3, .1, 1); // même au large, rien ne se colle à l'objectif : une branche, un rameau
     if (this.perce) { let r1 = mur; if (paroi && !dedans) { r1 = .25; for (let r = .25; r < mur; r += .1) { const q = L.dansAbri(...au(r)); if (Math.abs(q[0]) < 3.45 && q[1] > -.75 && q[1] < 3.45) break; r1 = r; } } coupe = Math.max(coupe, (this.cm - r1) * cp + (dedans || !paroi ? .06 : 0)); }
-    if (Math.abs(cam.near - coupe) > .004) { cam.near = coupe; cam.updateProjectionMatrix(); }
     Y = Math.max(Y, this.haut(X, Z) + .35); if (camp && (dedans || !this.perce)) { const q = L.dansAbri(X, Z), bord = dedans ? 5.5 : 3.4; if (Math.abs(q[0]) < bord && q[1] > -.7 && q[1] < bord) Y = Math.min(Y, (dedans ? y0 : this.haut(X, Z)) + Math.min(2.02, 2.19 - .245 * Math.min(3.4, q[1]))); } // sous la tôle de l'abri, qui descend vers le fond
     if (this.piece) Y = Math.min(Y, y0 + this.piece.haut); if (this.secoue) { Y += (Math.random() - .5) * this.secoue; this.secoue *= .8; if (this.secoue < .001) this.secoue = 0; }
+    // mais jamais dans le joueur lui-même : la tête est ce qu'il a de plus près de l'objectif quand on plonge, les pieds quand on lève les yeux ; contre un mur il y a moins de place que contre un rocher
+    if (coupe > .1) coupe = Math.max(.1, Math.min(coupe, cp * cp * this.cm + sp * (Y - y0 - (sp > 0 ? 1.8 - .45 * (c.gw || 0) : 0)) - (paroi ? .42 : .62)));
+    if (Math.abs(cam.near - coupe) > .004) { cam.near = coupe; cam.updateProjectionMatrix(); }
     const q2 = this.v2.h.charge2(), aide = q2?.p2 && this.C[q2.p2];
     // personne devant l'objectif, ni entre lui et le joueur
     const vx = c.x - X, vz = c.z - Z, v2 = Math.max(.01, vx * vx + vz * vz), devant = q => { const u = ((q.x - X) * vx + (q.z - Z) * vz) / v2; return q.cache = u > 0 && u < 1 - .4 / Math.sqrt(v2) && Math.hypot(q.x - X - vx * u, q.z - Z - vz * u) < (q.cache ? .60 : .36); };

@@ -75,8 +75,14 @@ function passant(p, dt, une) {
   if (F.e !== 'passe') return;
   // Marcel guette : il prend d'abord ce bruit pour le camion
   if (V.roles.Marcel === 'guetteur' && V.ph === 'place') { if (lui > -45 && !T.trompe) { T.trompe = 1; siffle(p); } if (lui > -35) une('charrette', 'Marcel', 'Une charrette à bras. Ce n’est pas pour nous, laisse-la passer.'); }
+  // la nuit d'avant revient encore : sans tisane, l'un de nous tousse au plus mauvais moment ; lui s'arrête, écoute le bois, et repart
+  if (V.ph === 'place' && !T.toux && G.h?.nuit && !G.h.nuit.ti && lui > -6 && lui < 4) {
+    const q = p.joueurs().map(j => ({ id:j.id, p:p.positions(j.id) })).filter(q => q.p && Math.abs(q.p[1] - ROUTE) > LARGE + 1.5).sort((a, b) => Math.hypot(a.p[0] - lui, a.p[1] - ROUTE) - Math.hypot(b.p[0] - lui, b.p[1] - ROUTE))[0];
+    if (q) { T.toux = 5.2; V.toux = q.id; p.ev('toux', { x:q.p[0], z:q.p[1], id:q.id }); une('toux', 'Marcel', 'Tousse dans ta manche ! On t’entend de la route.', 1.7); p.sale(); }
+  }
+  const ecoute = T.toux > 0 && (T.toux -= dt) > 0 && T.toux < 4.8; if (V.ecoute !== ecoute) { V.ecoute = ecoute; p.sale(); }
   // quelqu'un debout sur la route, devant lui : il s'arrête, il attend, puis il continue son chemin
-  const face = p.joueurs().some(j => { const q = p.positions(j.id); return q && Math.abs(q[1] - ROUTE) < LARGE + .5 && q[0] > lui - .5 && q[0] - lui < 7; }), v = face && (F.st = (F.st || 0) + dt) < 9 ? 0 : PASSANT.v;
+  const face = p.joueurs().some(j => { const q = p.positions(j.id); return q && Math.abs(q[1] - ROUTE) < LARGE + .5 && q[0] > lui - .5 && q[0] - lui < 7; }), v = ecoute || face && (F.st = (F.st || 0) + dt) < 9 ? 0 : PASSANT.v;
   if (face) une('vus', 'Marcel', 'Il nous a vus. Il ne dira rien.', .9); if (v !== F.v) { F.v = v; p.sale(); } F.x += F.v * dt; if (F.x > PASSANT.loin) { F.e = 'parti'; p.sale(); }
 }
 
