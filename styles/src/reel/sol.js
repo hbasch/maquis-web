@@ -1,11 +1,13 @@
 // Neige du sol : épaisseur, tassement par les pas, traces, bourrelets, terre à nu. Tout en vraie géométrie (maille de 6 cm au centre du camp).
-import { finesses, finesse } from '../mailles.js'; import * as THREE from 'three';
+import { finesses, finesse } from '../mailles.js'; import { amas } from './contact.js'; import * as THREE from 'three';
 const h2 = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
 // Le hasard des nœuds entiers est gardé : chaque nœud sert des centaines de fois quand on calcule la neige du camp, au chargement.
 const NH = 1024, HH = new Float32Array(NH * NH).fill(-1), hn = (i, j) => { const a = i + 512, b = j + 512; if (a < 0 || b < 0 || a >= NH || b >= NH) return h2(i, j); const k = b * NH + a, h = HH[k]; return h >= 0 ? h : HH[k] = h2(i, j); };
 const vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); return (hn(i, j) * (1 - u) + hn(i + 1, j) * u) * (1 - v) + (hn(i, j + 1) * (1 - u) + hn(i + 1, j + 1) * u) * v; }, fb = (x, y) => vn(x, y) * .55 + vn(x * 2.1 + 7, y * 2.1) * .3 + vn(x * 4.3, y * 4.3 + 3) * .15;
 const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, ecart = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))), u = x - a[0] - dx * t, v = z - a[1] - dz * t; return Math.sqrt(u * u + v * v); };
-let F, T = new Map(), AB, ca, sa, PAS = [], grille = new Map();
+let F, T = new Map(), AB, ca, sa;
+/** Les pas des jours d'avant, [x, z, direction, creux] : dessinés dans l'image des traces, comme ceux d'aujourd'hui (voir traces.js). */
+export const PAS = [];
 const case_ = (x, z) => (Math.floor(x) + 512) * 1024 + Math.floor(z) + 512, range = (M, i, j, v) => { const q = (i + 512) * 1024 + j + 512; (M.get(q) || M.set(q, []).get(q)).push(v); };
 // chemins battus (x, z) puis pistes d'un seul passage, dans la neige fraîche
 const BATTU = [[[.3,.2],[3.1,-.2],1.5],[[1.6,1.3],[.4,1.6],1.2],[[-1,-.4],[-5.6,-3.2],.75],[[.4,2],[.8,7],.55],[[3.1,-.4],[4.6,-.6],.9],[[4.6,-.5],[5.85,-.15],.55]], PISTES = [[[-1.4,3.2],[-7.5,8.5],[-13,10]],[[3.8,2.2],[7.5,4.5],[13,4.8]],[[-7.5,-1.6],[-9.5,2.4],[-12,3]],[[1.6,6],[4.6,9],[6,14]],[[-.8,-2.4],[-1.6,-6.2],[-3.4,-10]],[[-3.2,2.6],[-2.2,5.4],[.6,6.6]]];
@@ -17,10 +19,10 @@ export function hauteurNeige(x, z) {
   h += .13 * ss(.02, .35, t) * ss(.85, .35, t) * ss(.35, .75, fb(x * 1.7 + 9, z * 1.7));   // bourrelet repoussé au bord du piétinement
   const fond = .035 + .055 * (vn(x * 3.4, z * 3.4) - .5) * ss(.2, .7, t) + .03 * (vn(x * 7.5 + 3, z * 7.5) - .5); h = h * (1 - t) + fond * t; h = h * (1 - n) + (-.012 + .02 * (vn(x * 8, z * 8) - .5)) * n;
   const c = case_(x, z), tr = T.get(c); if (tr) for (const i of tr) { const d = Math.hypot(x - i[0], z - i[2]); if (d < 1.8) h *= .45 + .55 * ss(.25, 1.5, d); if (d < 1.1) h += .05 * Math.exp(-((d - .55) ** 2) / .03); }
-  const g = grille.get(c); if (g) for (const p of g) { const dx = x - p[0], dz = z - p[1], u = (dx * p[2] + dz * p[3]) / .165, v = (-dx * p[3] + dz * p[2]) / .075, r = Math.hypot(u, v); if (r < 2) h -= p[4] * (1 - ss(.75, 1.15, r)) - .022 * Math.exp(-((r - 1.32) ** 2) / .03); }
+  h += .080 * amas(x, z) * (1 - n) * (1 - .45 * t);   // la neige amassée contre ce qui est posé là
   return h; }
 hauteurNeige.prepare = (relief, plan, troncs, ABRI, A) => { F = plan.feu; T = new Map(); for (const i of troncs) for (let a = Math.floor(i[0] - 1.8); a <= Math.floor(i[0] + 1.8); a++) for (let b = Math.floor(i[2] - 1.8); b <= Math.floor(i[2] + 1.8); b++) range(T, a, b, i); AB = ABRI; ca = Math.cos(A); sa = Math.sin(A); let k = 0;
-  for (const l of PISTES) for (let i = 1; i < l.length; i++) { const a = l[i - 1], b = l[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]), c = (b[0] - a[0]) / L, s = (b[1] - a[1]) / L; for (let d = 0; d < L; d += .62) { const g = k++ % 2 ? 1 : -1, w = .11 * g + .12 * (h2(k, 3) - .5), o = .25 * Math.sin(d * .5 + k * .1), x = a[0] + c * d - s * (w + o * .3), z = a[1] + s * d + c * (w + o * .3), an = Math.atan2(s, c) + g * .14 + (h2(k, 9) - .5) * .3, p = [x, z, Math.cos(an), Math.sin(an), .13 + .05 * h2(k, 5)]; PAS.push(p); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) range(grille, Math.floor(x) + i, Math.floor(z) + j, p); } } };
+  for (const l of PISTES) for (let i = 1; i < l.length; i++) { const a = l[i - 1], b = l[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]), c = (b[0] - a[0]) / L, s = (b[1] - a[1]) / L; for (let d = 0; d < L; d += .62) { const g = k++ % 2 ? 1 : -1, w = .11 * g + .12 * (h2(k, 3) - .5), o = .25 * Math.sin(d * .5 + k * .1), x = a[0] + c * d - s * (w + o * .3), z = a[1] + s * d + c * (w + o * .3), an = Math.atan2(s, c) + g * .14 + (h2(k, 9) - .5) * .3; PAS.push([x, z, Math.PI / 2 - an, .78 + .22 * h2(k, 5)]); } } };
 /** Le même sol en carrés : la carte graphique ne traite que ceux qui sont dans le champ. nx, nz : sommets par côté. */
 export function carreler(g, mat, nx, nz, c = 42) { const G = new THREE.Group(), P = g.attributes.position, v = new THREE.Vector3();
   for (let j0 = 0; j0 < nz - 1; j0 += c) for (let i0 = 0; i0 < nx - 1; i0 += c) { const i1 = Math.min(nx - 1, i0 + c), j1 = Math.min(nz - 1, j0 + c), I = new Uint32Array((i1 - i0) * (j1 - j0) * 6), b = new THREE.Box3(); let o = 0;

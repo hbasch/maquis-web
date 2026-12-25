@@ -15,7 +15,7 @@ function sol(haut) {
   for (let j = 1; j < nz - 1; j++) for (let i = 1; i < nx - 1; i++) { const k = j * nx + i; A[k * 3] = Math.max(.5, Math.min(1, 1 - ((H[k - 1] + H[k + 1] + H[k - nx] + H[k + nx]) / 4 - H[k]) * 9)); }
   let o = 0; for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i; I.set([a, a + nx, a + 1, a + 1, a + nx, a + nx + 1], o); o += 6; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('aux', new THREE.BufferAttribute(A, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeVertexNormals();
-  GR = { g, nx, nz, haut, garde:null }; const m = carreler(g, matSol(), nx, nz); m.name = 'sol_route'; return m;
+  GR = { g, nx, nz, haut, garde:null }; const m = carreler(g, matSol(false), nx, nz); m.name = 'sol_route'; return m;
 }
 /** Ce que la charge et le camion font à la route : un trou, son bourrelet, la terre rejetée en rayons, la neige raclée par le camion qui glisse au fossé. Rend le creux et la terre à nu. */
 function degats(x, z, cx) {

@@ -71,7 +71,7 @@ export class Passage {
 // ---------- les pieds
 const mB = new THREE.Matrix4(), mC = new THREE.Matrix4(), t1 = V(), t2 = V(), t3 = V(), qa = Q(), qb = Q(), qc = Q();
 const base = (m, u, n) => m.makeBasis(u, n, t3.crossVectors(u, n));   // u et n perpendiculaires, longueur 1
-const jambe = () => ({ a:V(), b:V(), c:V(), d:V(), t:V(), qa:Q(), qb:Q(), qc:Q(), but:V(), ox:0, oz:0, vx:0, vz:0, tw:0, tv:0, tx:0, tz:0, px:0, pz:0, sol:0, u:1, sx:0, sz:0, st:0, du:.28, lache:false, leve:0, bas:0, inc:0, ps:0, ht:0, mx:0, mz:0, y:0, vy:0 });
+const jambe = () => ({ a:V(), b:V(), c:V(), d:V(), t:V(), qa:Q(), qb:Q(), qc:Q(), but:V(), ox:0, oz:0, vx:0, vz:0, tw:0, tv:0, tx:0, tz:0, px:0, pz:0, sol:0, u:1, sx:0, sz:0, st:0, du:.28, lache:false, leve:0, air:0, qx:1e9, qz:1e9, bas:0, inc:0, ps:0, ht:0, mx:0, mz:0, y:0, vy:0 });
 const ressort = (x, v, dem, dt) => { const y = 1.386 / dem, e = Math.exp(-y * dt), j = v + x * y; return [e * (x + j * dt), e * (v - j * y * dt)]; };
 /** L'état des deux pieds d'un homme. poser(h, dt) se fait une fois le corps en place, avant les mains ; h.marque(x, z, angle) : un pied vient de se poser. */
 export class Pieds {
@@ -88,7 +88,7 @@ export class Pieds {
     const wx = (X - this.x) * iv, wz = (Z - this.z) * iv, K = 1 - Math.exp(-dt * 16), lx = co * wx - si * wz, lz = si * wx + co * wz, ax = this.vx, az = this.vz; this.vx += (lx - this.vx) * K; this.vz += (lz - this.vz) * K; this.om += (da * iv - this.om) * K; this.x = X; this.z = Z; this.a = an;
     const K2 = 1 - Math.exp(-dt * 7); this.fx += ((this.vx - ax) * iv - this.fx) * K2; this.fz += ((this.vz - az) * iv - this.fz) * K2; const va = Math.hypot(this.vx, this.vz); this.calme = va < .05 && Math.abs(this.om) < .25 ? this.calme + dt : 0;
     const marche = g.v > 0, cs = marche ? g.v * Math.max(.05, g.timeScale) : 1, kz = marche ? borne(this.vz / cs, -.3, 1.4) : 1, kx = marche ? borne(this.vx / cs, -.5, .5) : 0;
-    const Ph = o[0].position, Qh = o[0].quaternion, y0 = sol(X, Z), monde = (x, z) => [X + co * x + si * z, Z - si * x + co * z];
+    const Ph = o[0].position, Qh = o[0].quaternion, y0 = sol(X, Z), fond = h.fond?.(X, Z) || 0, /* de combien les pieds s'enfoncent ici */ monde = (x, z) => [X + co * x + si * z, Z - si * x + co * z];
     for (let k = 0; k < 2; k++) {
       const j = J[k], [A, B, C, D] = PIEDS[k]; // la jambe telle que le geste la montre
       j.a.copy(o[A].position).applyQuaternion(Qh).add(Ph); j.qa.copy(Qh).multiply(o[A].quaternion); j.b.copy(o[B].position).applyQuaternion(j.qa).add(j.a); j.qb.copy(j.qa).multiply(o[B].quaternion); j.c.copy(o[C].position).applyQuaternion(j.qb).add(j.b); j.qc.copy(j.qb).multiply(o[C].quaternion); j.d.copy(o[D].position).applyQuaternion(j.qc).add(j.c); j.t.set(0, -h.j[C][1], TALON).applyQuaternion(j.qc).add(j.c);
@@ -102,7 +102,9 @@ export class Pieds {
         j.u = Math.min(1, j.u + dt / j.du); const r = 1 - lis(0, 1, j.u); j.ox = j.sx * r; j.oz = j.sz * r; j.tw = j.st * r; j.vx = j.vz = j.tv = 0; ap = j.u < 1 ? 0 : 2; }
       else if (ap && j.sol) { j.ox -= dx; j.oz -= dz; j.tw -= da; const l = Math.hypot(j.ox, j.oz), M = marche ? .32 : .42; j.vx = j.vz = j.tv = 0; if (l > M) { if (marche) { j.lache = true; ap = 0; } else { j.ox *= M / l; j.oz *= M / l; } } j.tw = borne(j.tw, -.85, .85); }
       else if (!ap) { [j.ox, j.vx] = ressort(j.ox, j.vx, .065, dt); [j.oz, j.vz] = ressort(j.oz, j.vz, .065, dt); [j.tw, j.tv] = ressort(j.tw, j.tv, .065, dt); }
-      if (ap === 2 && j.sol !== 2 && !debut) { const a = Math.atan2(px - tx, pz - tz) + j.tw; h.marque?.((tx + px) / 2 + j.ox + Math.sin(a) * .03, (tz + pz) / 2 + j.oz + Math.cos(a) * .03, a); }
+      // la trace : quand le pied se pose, et aussi sous celui qui se tient là sans y être venu à pied (début de scène, autre lieu)
+      if (ap === 2 && !debut && (j.sol !== 2 || !marche && this.calme > .35 && j.u >= 1)) { const a = Math.atan2(px - tx, pz - tz) + j.tw, x = (tx + px) / 2 + j.ox + Math.sin(a) * .03, z = (tz + pz) / 2 + j.oz + Math.cos(a) * .03; if (j.sol !== 2 || Math.hypot(x - j.qx, z - j.qz) > .05) { h.marque?.(x, z, a); j.qx = x; j.qz = z; } }
+      j.air += ((marche && !ap ? 1 : 0) - j.air) * (1 - Math.exp(-dt * 13));
       j.sol = ap; j.tx = tx; j.tz = tz; j.px = px; j.pz = pz; }
     // en marche : la lecture du geste accélère ou ralentit un peu pour que son pied d'appui soit là où est le vrai (premiers pas courts, allure lente, reprise)
     if (marche && !debut && !g.paused) { let r = 0, m = 0; for (const j of J) if (j.sol) { r += si * j.ox + co * j.oz; m++; } if (m) { const a = Math.abs(g.timeScale) * dt; g.time += borne(-r / m / g.v * dt * 9, -.45 * a, 1.1 * a); if (g.time >= g.duration) g.time -= g.duration; if (g.time < 0) g.time += g.duration; } }
@@ -115,7 +117,7 @@ export class Pieds {
     const K3 = 1 - Math.exp(-dt * 9), enl = J[0].u < 1 ? -1 : J[1].u < 1 ? 1 : 0, u = enl < 0 ? J[0].u : J[1].u; this.pen += (borne(this.fz * .016, -.085, .10) + (h.effort || 0) - this.pen) * K3; /* effort : tout le corps penché, pour pousser ou tirer */ this.rou += (borne(this.vz * this.om * .020, -.085, .085) - this.rou) * K3; this.cote += ((enl ? enl * .028 * Math.sin(Math.PI * u) : 0) - this.cote) * K3;
     const H = t1.copy(Ph); qa.setFromAxisAngle(t2.set(1, 0, 0), this.pen).multiply(qb.setFromAxisAngle(t2.set(0, 0, 1), -this.rou)); H.applyQuaternion(qa); H.x += this.cote; H.y += this.bas; qc.copy(qa).multiply(Qh);
     // les buts des chevilles, et ce que les jambes peuvent atteindre
-    let manque = 0; for (let k = 0; k < 2; k++) { const j = J[k], pi = j.sol === 1 ? j.t : j.d, l = Math.hypot(j.sx, j.sz), b = j.u < 1 ? Math.sin(Math.PI * j.u) : 0; j.inv = b ? .35 * Math.sin(2 * Math.PI * j.u) : 0; j.but.copy(j.c).sub(pi).applyAxisAngle(HAUT, j.tw).add(pi); j.but.x += j.mx + co * j.ox - si * j.oz; j.but.z += j.mz + si * j.ox + co * j.oz; j.but.y += j.bas + j.leve + b * (.045 + .10 * Math.min(.3, l));
+    let manque = 0; for (let k = 0; k < 2; k++) { const j = J[k], pi = j.sol === 1 ? j.t : j.d, l = Math.hypot(j.sx, j.sz), b = j.u < 1 ? Math.sin(Math.PI * j.u) : 0; j.inv = b ? .35 * Math.sin(2 * Math.PI * j.u) : 0; j.but.copy(j.c).sub(pi).applyAxisAngle(HAUT, j.tw).add(pi); j.but.x += j.mx + co * j.ox - si * j.oz; j.but.z += j.mz + si * j.ox + co * j.oz; j.but.y += j.bas + j.leve + fond * (.85 * j.air + .8 * b) + b * (.045 + .10 * Math.min(.3, l));
       const [A, B, C] = PIEDS[k]; j.l1 = o[B].position.length(); j.l2 = o[C].position.length(); j.h = (j.h ||= V()).copy(o[A].position).applyQuaternion(qc).add(H); if (j.sol) { const M = (j.l1 + j.l2) * .997, dh = (j.but.x - j.h.x) ** 2 + (j.but.z - j.h.z) ** 2; const q = dh < M * M ? j.but.y + Math.sqrt(M * M - dh) - j.h.y : -.2; if (marche && q < -.11) j.lache = true; manque = Math.min(manque, q); } } /* trop loin derrière : ce pied quitte le sol */
     manque = Math.max(-.11, manque); if (debut) { this.mq = manque; this.mv = 0; } else { let d; [d, this.mv] = ressort(this.mq - manque, this.mv, manque < this.mq ? .022 : .06, dt); this.mq = manque + d; } manque = this.mq; H.y += manque; o[0].position.copy(H); o[0].quaternion.copy(qc);
     // chaque jambe : la hanche et la cheville sont données, le genou reste dans son plan

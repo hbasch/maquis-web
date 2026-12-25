@@ -2,7 +2,7 @@
 import './ombre.js';
 import * as THREE from 'three';
 import { patch, OH, OMB, G } from '../shaders.js';
-import { TRACES, lire } from './traces.js'; import { BRUIT, LIRE } from './bruit.js';
+import { TRACES, lire, CREUSE, FOND } from './traces.js'; import { CONTACT, LIRECONTACT } from './contact.js'; import { BRUIT, LIRE } from './bruit.js';
 import uRam from '../../assets/reel/rameaux.webp?inline'; import uRamN from '../../assets/reel/rameaux_n.webp?inline';
 const TX = { ...import.meta.glob('../../assets/reel/*_{diff,nor_gl}.webp', { query:'?inline', import:'default', eager:true }), ...import.meta.glob('../../assets/tex/{mud_forest,leaves_forest_ground,rock_boulder_dry,rusty_metal_sheet,denim_fabric_04,bark_brown_02,brown_planks_09,forest_leaves_02}_*.webp', { query:'?inline', import:'default', eager:true }) };
 import uCarte from '../../assets/tex/carte.webp?inline';
@@ -65,12 +65,12 @@ function faire(n) {
   return P(std({ color:t[0], metalness:t[1], roughness:t[2] }), { neige:t[3], color:n === 'fer' || n === 'rouille' ? 'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.06,.035),smoothstep(.45,.72,fb(vWp.xy*7.+vWp.z*5.))*.7);' : 'diffuseColor.rgb*=.75+.5*fb(vWp.xz*9.);' });
 }
 // Aiguilles. La neige est une hauteur, rangée dans la transparence de rameaux_n : au-dessus du seuil gS elle couvre la branche, et son épaisseur s'arrondit au bord.
-// Sur la palme elle ne tient que du côté du ciel ; sur les cartes debout (frange, flèche), c'est son bourrelet vu de côté.
+// Sur la palme elle ne tient que du côté du ciel ; sur les cartes debout (frange, flèche), c'est son bourrelet vu de côté. De près, les aiguilles du dessus en percent le bord.
 export const EPAIS = 'float gS; float epais(float h){ return .032*sqrt(clamp((h-gS)/(1.02-gS),0.,1.)); }';
 export const RAMEAU = `vec4 rn=texture2D(tN,vMapUv); vec3 vc=cameraPosition-vWp; float dc=length(vc), pres=1.-smoothstep(5.,14.,dc); vec2 g1=dFdx(vMapUv*2048.), g2=dFdy(vMapUv*2048.); float l1=length(g1), l2=length(g2), fin=max(l1,l2); diffuseColor.a*=mix(1.,.76,smoothstep(1.,8.,min(l1,l2)));
  bool debout=vMapUv.y>.8282||(vMapUv.x>.707&&vMapUv.y>.7031); float ciel=step(.5,uN)*(debout?1.:gl_FrontFacing?smoothstep(.0,.35,abs(gN0.y)):0.);
- gS=1.02-.56*uN*mix(.40,1.15,smoothstep(.25,.8,fb(vWp.xz*.45+vWp.y*.6)))*mix(.55,1.,vAux.x)+.30*(.5-vAux.y); gS=clamp(gS,.40,1.01); float bord=(rn.a-gS)/(1.02-gS); gNei=ciel*smoothstep(0.,min(.6,.07+.012*fin),bord); diffuseColor.a=max(diffuseColor.a,gNei)*smoothstep(.75,1.55,dc);
- vec3 vert=diffuseColor.rgb*mix(vec3(1.04,.90,.84),vec3(1.38,1.12,.92),vAux.y)*mix(.70,1.,vAux.x)*(debout||gl_FrontFacing?1.:.62)*(1.-.5*ciel*clamp(1.+bord/.5,0.,1.)); vert=mix(vec3(dot(vert,vec3(.3,.6,.1))),vert,.62); diffuseColor.rgb=mix(vert,vec3(.81,.83,.855)*mix(.72,1.,vAux.x),gNei);`;
+ gS=1.02-.56*uN*mix(.40,1.15,smoothstep(.25,.8,fb(vWp.xz*.45+vWp.y*.6)))*mix(.55,1.,vAux.x)+.30*(.5-vAux.y); gS=clamp(gS,.50,1.01); float perce=max(-.4,clamp(dot(diffuseColor.rgb,vec3(4.6)),0.,1.6)*diffuseColor.a-.82)*(1.-smoothstep(1.6,6.,fin)), bord=(rn.a-gS-(1.05-gS)*.62*perce)/(1.02-gS); gNei=ciel*smoothstep(0.,min(.6,.07+.012*fin),bord); diffuseColor.a=max(diffuseColor.a,gNei)*smoothstep(.75,1.55,dc);
+ vec3 vert=diffuseColor.rgb*mix(vec3(1.04,.90,.84),vec3(1.38,1.12,.92),vAux.y)*mix(.70,1.,vAux.x)*(debout||gl_FrontFacing?1.:.62)*(1.-.5*ciel*clamp(1.+bord/.5,0.,1.)); vert=mix(vec3(dot(vert,vec3(.3,.6,.1))),vert,.62); diffuseColor.rgb=mix(vert,mix(vec3(.50,.56,.66),vec3(.83,.85,.875),smoothstep(.0,.42,bord+.10*(rn.b-.5)))*mix(.66,1.,vAux.x),gNei);`;   // mince au bord, la neige laisse voir l'ombre des aiguilles ; épaisse, elle est blanche
 // w : la normale au monde. Les aiguilles penchent la lumière, la neige la fait tourner sur ses bords.
 export const RELIEF = `{ vec2 a=dFdx(vMapUv), b=dFdy(vMapUv); vec3 q1=dFdx(vWp),q2=dFdy(vWp); float dt=a.x*b.y-b.x*a.y; vec3 T=(q1*b.y-q2*a.y)*sign(dt),B=(q2*a.x-q1*b.x)*sign(dt); T/=length(T)+1e-7; B/=length(B)+1e-7; vec2 r=(rn.xy*2.-1.)*(1.-gNei)*.95;
  if(gNei>.02){ float d=max(3.,fin*.8)/2048.; vec2 p=vec2(epais(textureGrad(tN,vMapUv+vec2(d,0.),a,b).a)-epais(textureGrad(tN,vMapUv-vec2(d,0.),a,b).a),epais(textureGrad(tN,vMapUv+vec2(0.,d),a,b).a)-epais(textureGrad(tN,vMapUv-vec2(0.,d),a,b).a))/(d*4.2); r-=clamp(p,-1.5,1.5)*gNei; } w=normalize(w+T*r.x+B*r.y+vec3(0.,.25*gNei,0.)); }`;
@@ -97,7 +97,7 @@ export function emballer(rd) {
   for (const k in PAQ) { const p = PAQ[k]; if (p.fait) continue; p.fait = true; o.material.uniforms.d.value = p.d; o.material.uniforms.n.value = p.n; rd.setRenderTarget(p.rt); rd.render(s, c); if (p.seul) p.d.dispose(); p.n.dispose(); }
   rd.setRenderTarget(null); o.geometry.dispose(); o.material.dispose();
 }
-const SOLTETE = `uniform sampler2D uTr,t1,t2,t3,t3n,t4,t5; uniform float uA; vec3 gT; float gK;
+const SOLTETE = `uniform sampler2D uTr,t1,t2,t3,t3n,t4,t5; uniform float uA; vec3 gT; float gK; vec4 gTr;
 #define BR(q,s) textureGrad(uBr,(q)*(s)*.015625,gx*(s)*.015625,gy*(s)*.015625).rg
 #define TX(t,M,k,o) textureGrad(t,M*p*k+o,M*gx*k,M*gy*k)
 // une neige lue sous deux angles pour que sa répétition ne se voie pas ; on ne lit que l'angle qui se montre. x : clarté, yz : pente, ramenée dans le monde
@@ -125,6 +125,6 @@ const SOLAUTOMNE = `
  if(uA>.5){ vec3 l1=mix(texture2D(t6,p*.62).rgb,texture2D(t6,R*p*.47+.3).rgb,s1), l2=texture2D(t5,R*p*.55).rgb, b=texture2D(t4,p*.55).rgb; vec3 li=mix(l1,l2,smoothstep(.42,.6,vn(p*.7+9.))); float g=dot(li,vec3(.33)); li=mix(vec3(g),li,.85)*vec3(.92,.74,.55)*mix(.7,1.1,fb(p*.8)); float gb=dot(b,vec3(.33)); vec3 bo=mix(vec3(gb),b,.7)*vec3(.66,.49,.36); float m=smoothstep(.25,.75,max(vAux.y*.95,vAux.z)+.55*(br-.5)); float fe=smoothstep(.62,.72,vn(p*9.)+.25*(g-.3)); diffuseColor.rgb=mix(li,mix(bo,li,fe*.7),m); gK=mix(1.,.0,m*(1.-fe)*smoothstep(.4,.62,fb(p*1.1+60.))); gNei=0.; vec3 a1=mix(texture2D(t6n,p*.62).xyz,texture2D(t6n,R*p*.47+.3).xyz,s1)*2.-1.; gT=mix(a1*vec3(1.5,1.5,1.),vec3(n3*1.8,1.),m*(1.-fe)); }`;
 /** Sous le camion, presque plus de ciel : la neige y est sombre, sinon il a l'air de flotter. */
 const SOUSCAMION = '{ vec2 d=vWp.xz-uCa.xy; if(dot(d,d)<20.){ d=vec2(uCa.z*d.x-uCa.w*d.y,uCa.w*d.x+uCa.z*d.y); diffuseColor.rgb*=1.-.80*smoothstep(-.55,.50,2.95-abs(d.x))*smoothstep(-.45,.45,1.02-abs(d.y)); } }';
-export function matSol() { const auto = !MOUV.on, t = { t1:{ value:paquet('snow_01') }, t2:{ value:paquet('snow_02') }, t3:{ value:D('snow_03') }, t3n:{ value:paquet('snow_03', false) }, t4:{ value:D('mud_forest') }, t5:{ value:D('forest_leaves_02') }, ...(auto ? { t6:{ value:D('leaves_forest_ground') }, t6n:{ value:N('leaves_forest_ground') } } : {}), ...TRACES, ...SAISON, uCa:NEIGE.uCa }; [t.t3, t.t4, t.t5].forEach(x => { x.value.anisotropy = 4; });
-  return P(std({ roughness:.8 }), { neige:0, direct:DIRNEIGE, uniforms:t, head:(auto ? 'uniform sampler2D t6,t6n; ' : '') + 'uniform vec4 uCa; ' + SOLTETE, color:SOLCOULEUR + (auto ? SOLAUTOMNE : lire) + SOUSCAMION,
+export function matSol(camp = true) { const auto = !MOUV.on, t = { t1:{ value:paquet('snow_01') }, t2:{ value:paquet('snow_02') }, t3:{ value:D('snow_03') }, t3n:{ value:paquet('snow_03', false) }, t4:{ value:D('mud_forest') }, t5:{ value:D('forest_leaves_02') }, ...(auto ? { t6:{ value:D('leaves_forest_ground') }, t6n:{ value:N('leaves_forest_ground') } } : {}), ...TRACES, ...(camp ? CONTACT : {}), ...SAISON, uCa:NEIGE.uCa }; [t.t3, t.t4, t.t5].forEach(x => { x.value.anisotropy = 4; });
+  return P(std({ roughness:.8 }), { neige:0, direct:DIRNEIGE, uniforms:t, head:(auto ? 'uniform sampler2D t6,t6n; ' : '') + 'uniform vec4 uCa; ' + (camp ? 'uniform sampler2D uCo; ' : '') + SOLTETE, color:(auto ? SOLCOULEUR + SOLAUTOMNE : SOLCOULEUR.replace('gy=dFdy(p);', 'gy=dFdy(p); ' + CREUSE) + lire) + (camp ? LIRECONTACT : SOUSCAMION), end:auto ? '' : FOND,
     normal:'{ vec3 n=normalize(vWn), tw=normalize(vec3(1.,0.,0.)-n*n.x), bw=cross(n,tw); normal=normalize((viewMatrix*vec4(normalize(tw*gT.x+bw*gT.y*1.+n*gT.z),0.)).xyz); }', rough:'roughnessFactor=uA>.5?mix(.62,.95,gK):mix(.74,.95,gK);' }); }
