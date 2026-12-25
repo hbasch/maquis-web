@@ -28,7 +28,7 @@ export class Lampe {
     if (this.tp > 0) { const g = this.faire(); this.tp -= dt; if (!g.parent) j.S.sc.add(g); g.visible = this.f.visible = true; g.scale.setScalar(.001); g.position.set(j.c.x, j.haut(j.c.x, j.c.z) + 1, j.c.z); return; }
     if (!la && this.w < .02) { if (this.g) this.g.visible = false; this.c = null; this.on = false; return; }
     const g = this.faire(), c = this.c ||= !j.autre() || h.ordre() === 0 ? j.c : j.C[j.lui], H = c.h; if (!g.parent) j.S.sc.add(g); g.scale.setScalar(1); if (!la) this.on = false;
-    const leve = la && !c.geste && (this.on || Hs.lampe !== 1 && c.v < .5); this.w += ((leve ? 1 : 0) - this.w) * (1 - Math.exp(-dt * (leve ? 7 : 4.5)));
+    const leve = la && !c.geste && (this.on || Hs.lampe !== 1 && c.v < .5 || h.hal.salue); this.w += ((leve ? 1 : 0) - this.w) * (1 - Math.exp(-dt * (leve ? 7 : 4.5)));
     const w = lis(this.w), D = c.dir(-.06, .60, .80).normalize(), tient = !c.geste && (this.w > .02 || Hs.lampe !== 1); g.visible = tient && H.g.visible; if (!tient) return;
     if (w > .02) { c.vise(c.loc(0, 4.2, 4.6), .5 * w); main(H, 'R', c.loc(-.32, 1.57, .33), c.dir(-.55, -1, .15), D, w); } serre(H, 'R', 1.20, 1.30, .85, Math.max(w, .8));
     // le manche suit la main : de l'auriculaire à l'index, dans le sens où il a été levé

@@ -19,7 +19,7 @@
   const E = () => { if (T - etat.derE < (window.__lent ? 1.2 : .55) || window.__lent && T - (etat.tv || 0) < .55 || window.__jamais && J.vise && window.__jamais.test(J.vise[1])) return; etat.derE = T; J.v2.touche('KeyE') || J.action(); };
   const dors = ms => new Promise(r => setTimeout(r, ms));
   // ce que le repère annonce, et le verbe qui doit s'afficher devant lui ; un autre verbe à cet endroit masque le bon
-  const VERBES = [[/^La marmite/, /baies/], [/^Les armes/, /Prendre un paquet/], [/^(Paulo|Baptiste|Gaspard)$/, /^(Donner|Dire)/], [/^Léon/, /Léon|bout/], [/^Le feu$/, /Brûler|feu/], [/^Les papiers$/, /papiers/], [/^Du bois (mort|sec)|^Encore (une|du sec)$/, /bois mort|bois sec/], [/^Sur la table/, /lièvre/], [/^Au billot/, /hache/], [/branches vertes|branches de sapin|Encore une brassée/, /branches de sapin/], [/^La hache|Prendre la hache/, /hache/], [/^Les lits/, /Étaler/], [/^Le tronc|L’autre bout/, /tronc|bout/], [/Prendre la scie/, /scie/], [/Porter ce rondin/, /rondin/], [/Poser le rondin/, /billot/], [/bûche/i, /bûches|encore/], [/Empiler/, /Empiler/], [/Clouer|Tenir la toile/, /Clouer|Tenir/], [/^La toile|Dérouler/, /toile/], [/^Le sapin mort/, /Abattre/], [/^Le Lebel/, /Lebel/]];
+  const VERBES = [[/^La marmite/, /baies/], [/^Les armes/, /Prendre un paquet/], [/^(Paulo|Baptiste|Gaspard)$/, /^(Donner|Dire)/], [/^Léon/, /Léon|bout|Soulever/], [/^Le feu$/, /Brûler|feu/], [/^Les papiers$/, /papiers/], [/^Du bois (mort|sec)|^Encore (une|du sec)$/, /bois mort|bois sec/], [/^Sur la table/, /lièvre/], [/^Au billot/, /hache/], [/branches vertes|branches de sapin|Encore une brassée/, /branches de sapin/], [/^La hache|Prendre la hache/, /hache/], [/^Les lits/, /Étaler/], [/^Le tronc|L’autre bout/, /tronc|bout/], [/Prendre la scie/, /scie/], [/Porter ce rondin/, /rondin/], [/Poser le rondin/, /billot/], [/bûche/i, /bûches|encore/], [/Empiler/, /Empiler/], [/Clouer|Tenir la toile/, /Clouer|Tenir/], [/^La toile|Dérouler/, /toile/], [/^Le sapin mort/, /Abattre/], [/^Le Lebel/, /Lebel/]];
   const convient = (n, v) => { const r = VERBES.find(([a]) => a.test(n)); return !r || r[1].test(v); };
   window.__tour = async (duree = 40) => {
     const t0 = T;
@@ -35,7 +35,7 @@
       // il lit la consigne avant d'agir
       if (etat.lu > 0) { etat.lu -= dt; stop(); pas(); continue; }
       // 0. on lui parle : une phrase à choisir, après l'avoir lue ; son nom de maquis, qu'il écrit
-      if (J.dit_ && J.dit_ !== etat.dd) { etat.dd = J.dit_; if (J.dit_.q === 'Toi' || [...J.net.players.values()].some(p => p.name === J.dit_.q)) __sans.delete(J.dit_.s); } // les joueurs parlent sans voix
+      if (J.dit_ && J.dit_ !== etat.dd) { etat.dd = J.dit_; (window.__texte ||= []).push([T, J.G.ph, J.dit_.q, J.dit_.s]); if (J.dit_.q === 'Toi' || [...J.net.players.values()].some(p => p.name === J.dit_.q)) __sans.delete(J.dit_.s); } // les joueurs parlent sans voix
       { const m = document.getElementById('mots'); if (m) { stop(); etat.mo = (etat.mo || 0) + dt; if (etat.mo > 2.6) { etat.mo = 0; J.v2.touche('Digit' + (1 + Math.floor(Math.random() * m.querySelectorAll('p').length))); } pas(); continue; } etat.mo = 0; }
       { const n = document.querySelector('#appel.noms input'); if (n && !n.disabled) { stop(); etat.no = (etat.no || 0) + dt; if (etat.no > 2.4) { etat.no = 0; n.value = J.net.isHost ? 'Fil' : 'Cerise'; n.onkeydown({ key:'Enter', stopPropagation() {}, preventDefault() {} }); } pas(); continue; } }
       const c = J.c, ordre = J.guide.dirait || '', v = J.vise?.[1] || '', tx = B ? B.t + ' ' + B.s : '';
