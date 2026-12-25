@@ -127,7 +127,7 @@ export class Recolte {
     this.obstacle(vu ? deb ? 'debout' : A.e === 'tombe' ? 'debout' : 'sol' : '');
     if (A?.e === 'tombe' && this.ch > .25 && this.ch < R.CHUTE) { this.neige = (this.neige || 0) + dt * (20 + 90 * this.ch / R.CHUTE); const n = this.neige | 0; this.neige -= n; if (n) { const an = angle(this.ch), h = 2 + Math.random() * 6; d.grains.neige([S.x + S.f[0] * Math.sin(an) * h, j.haut(S.x, S.z) + S.entaille + Math.cos(an) * h, S.z + S.f[1] * Math.sin(an) * h], n, .5); } }
     if (this.frole) { for (const f of this.frole) if ((f.t += dt) > 0 && f.t < 1.5) { const k = 1 - f.t / 1.5, a = Math.random() * 6.283, l = f.q.r * (.35 + .6 * Math.random()); d.grains.neige([f.q.x + Math.sin(a) * l, j.haut(f.q.x, f.q.z) + 1.3 + 2.2 * Math.random(), f.q.z + Math.cos(a) * l], Math.ceil(5 * k), .5); if (Math.random() < 3 * dt * k) d.grains.nuage?.([f.q.x, j.haut(f.q.x, f.q.z) + 1.6, f.q.z], 1, .7); } if (this.frole.every(f => f.t > 1.5)) this.frole = null; }
-    d.grains.pas(dt); d.eglantiers?.pas(dt);
+    d.grains.pas(dt); d.eglantiers?.pas(dt, j.c);
     // le feu : des braises à l'arrivée, de vraies flammes quand on l'a nourri
     const k0 = r ? cl(R.bois(r) / r.bes.m) : 1, but = !this.actif || G.ph !== 'travail' ? G.j === 1 && r ? .45 + .75 * k0 ** .8 : 1 : .10 + 1.12 * k0 ** .8; this.feu += (but - this.feu) * (1 - Math.exp(-dt * .8)); this.fumee = Math.max(0, (this.fumee || 0) - dt); this.fume = this.actif ? 2.4 * cl(this.fumee / 6) + .3 * r.b[1] + (r.b[1] ? 0 : .35 - .85 * k0) : 0; // des braises qui fument à l'arrivée ; un feu de bois sec ne fume presque pas
     // sans progrès, les repères reviennent
