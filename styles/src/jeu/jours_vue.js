@@ -19,7 +19,7 @@ const COU = 3; // le cou, dans l'ordre des os de hommes.json
 function bandouliere(v, c) { const x = c.dir(.62, .78, -.04).normalize(), z = c.dir(0, .06, -1), y = V().crossVectors(z, x).normalize(); v.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, V().crossVectors(x, y))); v.position.copy(c.h.os[COU].getWorldPosition(V())).add(c.dir(.02, -.27, -.17)); }
 
 export class Jours {
-  constructor(j) { this.j = j; window.maquisMoment = () => this.moment(); this.v = {}; this.lits = []; this.assis = {}; for (const [n, c] of Object.entries(j.C)) this.assis[n] = [c.x, c.z, c.ry, c.geste]; this.decor(); this.cv = new Convoi(j, this); this.h = new Histoire(j, this); }
+  constructor(j) { this.j = j; window.maquisMoment = () => this.moment(); this.v = {}; this.lits = []; this.assis = {}; for (const [n, c] of Object.entries(j.C)) this.assis[n] = [c.x, c.z, c.ry, c.geste, Object.keys(c.h.a).find(k => c.h.a[k] === c.h.act)] /* sa place, et ce qu'il y fait */; this.decor(); this.cv = new Convoi(j, this); this.h = new Histoire(j, this); }
   get G() { return this.j.G; }
   // ---------- le décor des nouveaux lieux : la source, la fougère, le sentier, la marmite
   decor() {
@@ -109,7 +109,7 @@ export class Jours {
   }
   enBandouliere(v, c) { bandouliere(v, c); }
   /** Où va l'objet du geste « ranger » : la pile, la marmite ou le lit. */
-  rangeVers(q) { return q === this.j.c && this.vers ? this.vers : null; }
+  rangeVers(q) { return q === this.j.c && this.vers ? this.vers : !q.h.joueur && q.sur || null; }
   // ---------- le but du moment
   but() {
     const j = this.j, G = this.G, c = j.c, id = j.net.self.id, a = j.autre(), nomA = a?.name || 'l’autre', main = G.o.filter(o => o.p === id), lieu = (x, z, n, h = 1.1, e = '') => ({ x, z, n, h, e }), d2 = G.d2, d3 = G.d3;
@@ -161,12 +161,13 @@ export class Jours {
   pnj(dt) {
     const j = this.j, G = this.G, C = j.C; if (G.ph === 'convoi') return this.cv.pnj(dt); if (this.h.pnj(dt)) return;
     const fige = G.av && G.av.t > 2 && G.av.t < AV.fin; if (fige) { for (const n of ['Susz', 'Leon', 'Marcel', 'Inconnu']) { const c = C[n]; if (!c.h.joueur && c.geste !== 'table') { c.v = 0; c.geste = null; } } return; }
-    j.marche(C.Susz, [L.SCIE.x + .95, 4.55], dt, -2.2); j.marche(C.Leon, L.abri(.1, -1.75), dt, .6); j.marche(C.Marcel, [4.55, -.15], dt, Math.atan2(L.FEU.x - 4.55, L.FEU.z + .15));
+    if (G.ph === 'retour') j.marche(C.Susz, L.VEILLE.Susz, dt, Math.atan2(L.FEU.x - L.VEILLE.Susz[0], L.FEU.z - L.VEILLE.Susz[1])); else j.marche(C.Susz, [L.SCIE.x + .95, 4.55], dt, -2.2); // au retour, il reste au feu : le joueur prend le bois près de la scie
+    j.marche(C.Leon, L.abri(.1, -1.75), dt, .6); j.marche(C.Marcel, [4.55, -.15], dt, Math.atan2(L.FEU.x - 4.55, L.FEU.z + .15));
     const I = C.Inconnu; if (G.j === 3 && G.leon === 1) { if (I.cache) { I.cache = false; I.geste = null; I.poser(...L.SENTIER, Math.PI); } j.marche(I, [4.2, -2.35], dt, Math.atan2(L.FEU.x - 4.2, L.FEU.z + 2.35)); }
   }
   // ---------- l'avion du jour et le feu étouffé
   avion(dt) {
-    const j = this.j, G = this.G, A = j.avion; if (!G.av) { this.avSon = false; return false; } this.avT = Math.abs((this.avT ?? G.av.t) - G.av.t) > 1.5 ? G.av.t : (this.avT ?? G.av.t) + dt; const t = this.avT, s = (t - (AV.dessus - 6.5)) / 13;
+    const j = this.j, G = this.G, A = j.avion; if (!G.av) { this.avSon = false; return false; } if (!j.net.isHost) G.av.t += dt; /* l'hôte n'envoie l'heure que de temps en temps */ this.avT = Math.abs((this.avT ?? G.av.t) - G.av.t) > 1.5 ? G.av.t : (this.avT ?? G.av.t) + dt; const t = this.avT, s = (t - (AV.dessus - 6.5)) / 13;
     A.visible = s > 0 && s < 1.6; if (A.visible) { const vu = !!G.av.vu, X = 62 - 124 * Math.min(s, 1.25), vire = vu ? Math.max(0, s - .42) : 0, lat = vire * vire * 150; A.position.set(-.8 * X - .6 * lat, 30 - 6 * vire, -.6 * X + .8 * lat); A.rotation.order = 'YXZ'; A.rotation.set(vu && vire ? .5 : .03, -Math.atan2(.6, .8) - Math.min(.9, vire * 2.4), 0); A.scale.setScalar(1.1); }
     if (t > AV.dessus - 15 && !this.avSon) { this.avSon = true; j.son.avion([A.position.x, 30, A.position.z], Math.max(0, t - (AV.dessus - 15))); }
     this.force = Math.exp(-(((s - .55) / .32) ** 2)); return true;
@@ -206,7 +207,7 @@ export class Jours {
   get bloque() { return !!this.seq && this.seq.t < this.seq.d - .5 || this.G.d2?.ferme === this.j.net.self.id; }
   matin() {
     const j = this.j, C = j.C; this.cv.desinstalle(); j.regler('matin'); j.jk = 0; j.jv = -1; j.G_wet = 0; this.tCouteau = 0;
-    for (const n of ['Robert', 'Marcel', 'Boby', 'Inconnu', 'Susz', 'Leon']) { const c = C[n]; if (c.h.joueur) continue; const [x, z, ry, g] = this.assis[n]; c.poser(x, z, ry); c.geste = g; c.genou = false; c.ch = null; c.but = null; c.v = 0; c.h.g.visible = true; }
+    for (const n of ['Robert', 'Marcel', 'Boby', 'Inconnu', 'Susz', 'Leon']) { const c = C[n]; if (c.h.joueur) continue; const [x, z, ry, g, clip] = this.assis[n]; c.poser(x, z, ry); c.geste = g; if (g === 'table') c.h.joue(clip, .01); c.f = 0; c.sorti = 0; c.genou = c.garnit = false; c.ch = null; c.but = null; c.v = 0; c.h.g.visible = true; }
     C.Marcel.geste = null; C.Marcel.poser(4.55, -.15, -1.2); C.Inconnu.cache = true;
     const s = L.PLACES.matin[j.perso === 'Weygand' ? 0 : 1]; j.c.poser(...L.pousse(j.obs, ...s), -2.4); j.cy = j.c.ry; j.cp = .06; if (j.autre()) { const o = L.PLACES.matin[j.perso === 'Weygand' ? 1 : 0]; j.C[j.lui].poser(...o, -2.4); }
   }

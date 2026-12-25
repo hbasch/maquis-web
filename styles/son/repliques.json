@@ -510,12 +510,6 @@
   0.5
  ],
  [
-  "v3_43",
-  "Marcel",
-  "Seul, tu es le chef et le poseur. Je guette au rocher, et je siffle pour toi.",
-  0.5
- ],
- [
   "v3_44",
   "Baptiste",
   "Les rôles sont donnés. Sur la route : le poseur met la charge au fanion rouge, le guetteur est au rocher, la manette est derrière le gros rocher.",
@@ -1407,6 +1401,48 @@
   "pl_02",
   "Paulo",
   "Toi, tu fends. Moi, je t’apporte les rondins.",
+  0.5
+ ],
+ [
+  "cv_02",
+  "Marcel",
+  "Deux coups courts : quelqu’un vient, personne ne se montre. Le cri de la chouette : on abaisse la manette.",
+  0.5
+ ],
+ [
+  "ch_01",
+  "Marcel",
+  "Approche, chauffe-toi les mains. Avec les doigts raides, on ne fait rien de bon.",
+  0.5
+ ],
+ [
+  "bs_01",
+  "Gaspard",
+  "Les branches basses des sapins sont mortes, et bien sèches. Casse-les sur le tronc, ça prend tout seul.",
+  0.5
+ ],
+ [
+  "fa_01",
+  "Gaspard",
+  "Rien encore sur le sentier. Dépêchez-vous.",
+  0.5
+ ],
+ [
+  "fa_02",
+  "Paulo",
+  "Je garnis ce que je peux. Donne-moi un paquet, et j’y vais.",
+  0.5
+ ],
+ [
+  "fa_03",
+  "Baptiste",
+  "Les papiers d’abord ! Il y a des noms, là-dedans.",
+  0.5
+ ],
+ [
+  "cv_03",
+  "Marcel",
+  "Seul, tu es le chef et le poseur. Moi, je surveille la route, du rocher.",
   0.5
  ]
 ]

@@ -58,7 +58,7 @@ export class Convoi {
   cibles(add, main) {
     const j = this.j, V = this.V, r = this.role(); if (!V) return;
     if (r.includes('poseur') && V.charge < 3 && V.ph !== 'pillage' && V.ph !== 'bilan') add([R.CH.x, R.CH.z - 1.1], 2.2, ['Creuser le trou', 'Poser la charge', 'Recouvrir de terre'][V.charge], () => j.fais(V.charge !== 1 && j.S.pelle ? 'pelle' : 'prend', [R.CH.x, R.CH.z], V.charge !== 1 && j.S.pelle ? .82 : .9, { a:'charge' }));
-    if (r.includes('poseur') && V.fil && (V.ph === 'place' || V.ph === 'passage')) add(R.MANETTE, 1.6, Math.max(V.sif, V.faux || 0) >= 2 ? 'Abaisser la manette' : 'Abaisser la manette (seulement aux deux coups courts)', () => j.envoie({ a:'manette' }));
+    if (r.includes('poseur') && V.fil && (V.ph === 'place' || V.ph === 'passage')) add(R.MANETTE, 1.6, Math.max(V.sif, V.faux || 0) >= 2 ? 'Abaisser la manette' : 'Abaisser la manette (seulement au cri de la chouette)', () => j.envoie({ a:'manette' }));
     if (V.ph === 'pillage') { if (!main.length) for (const o of this.G.o) if (['camion', 'sol', 'attend'].includes(o.e) && !(o.e === 'attend' && o.p === j.net.self.id)) add([o.x, o.z], 2.2, o.e === 'attend' ? 'Prendre l’autre bout' : o.gros ? 'Prendre la grosse caisse' : 'Prendre la caisse', () => { // on se baisse à la caisse ; une grosse se prend par un bout
         const a = { a:'saisir', id:o.id }; if (!o.gros) j.fais('prend', [o.x, o.z], .50, a); else this.jr.h.prends(o); });
       const mien = main.find(o => o.k === 'c' && o.e === 'main'); if (mien) add(R.REPLI, 2.5, 'Poser la caisse sur le traîneau', () => { const n = this.G.o.filter(o => o.e === 'repli' && !o.gros).length, C = j.S.rangs?.petit[n], v = V3(); if (C) { this.surTraineau(C, v); this.jr.vers = [v.x, v.z, v.y - j.haut(v.x, v.z)]; } else this.jr.vers = [...R.REPLI, .5]; j.fais('range', j.autour(R.REPLI, 1.02) || [j.c.x, j.c.z], 0, { a:'depose' }, null, R.REPLI); });
@@ -85,14 +85,13 @@ export class Convoi {
     if (r.includes('poseur')) {
       if (V.charge < 3) return { t:'Pose la charge au fanion rouge', s:'E trois fois : creuser, poser, recouvrir. Laisse la terre se tasser entre deux.', p:[V.charge, 3], l:[lieu(R.CH.x, R.CH.z, 'Le fanion', 1.1)] };
       if (!pres(R.MANETTE, 1.8)) return { t:'Va à la manette', s:'Derrière le gros rocher. Le fil s’est déroulé jusque-là.', l:[lieu(...R.MANETTE, 'La manette', .8)] };
-      if (n >= 2) return { t:'Maintenant ! E', s:'Deux coups courts : abaisse la manette.', urgent:1 };
-      if (!n && lui != null && Math.abs(lui - c.x) < 15) return { t:'Quelqu’un passe sur la route', s:'Une roue qui grince, des pas. Ce n’est pas le camion : n’y touche pas.' };
-      return { t:n ? 'Le camion arrive' : 'Attends le signal', s:n ? 'D’ici on juge mal où il en est : attends les deux coups courts, puis E.' : 'Un long coup de sifflet : le camion. Deux courts : maintenant. D’ici on juge mal la distance, fie-toi au sifflet.' };
+      if (n >= 2) return { t:'Maintenant ! E', s:'La chouette : abaisse la manette.', urgent:1 };
+      return n ? { t:'Quelque chose vient', s:'D’ici, on ne voit pas la route. Ne bouge plus, écoute, et attends la chouette.' } : { t:'Attends le signal', s:'Deux coups de sifflet courts : quelque chose vient. Le cri de la chouette : maintenant.' };
     }
     if (r.includes('guetteur')) {
       if (!pres(R.ROCHER, 2.5)) return { t:'Va au rocher', s:'De là, tu vois venir le camion. Reste hors de la route.', l:[lieu(...R.ROCHER, 'Le rocher du guetteur', 1.4)] };
-      if (lui != null && lui < 13 && V.sif === 0) return lui < -40 ? { t:'Quelque chose vient', s:'Regarde bien avant de siffler : le camion, ou autre chose ?' } : { t:'Une charrette à bras', s:'Ce n’est pas le camion. Laisse-la passer, sans bruit.' };
-      return { t:V.sif === 0 ? 'Guette le camion' : V.sif === 1 ? 'Siffle quand son nez touche le fanion' : 'C’est au poseur', s:V.sif === 0 ? 'Quand tu le vois au bout de la route : T, un coup long.' : V.sif === 1 ? 'T encore : deux coups courts, « maintenant ».' : 'Reste caché.' };
+      if (lui != null && lui < 13 && V.sif === 0) return !V.faux ? { t:'Quelque chose vient', s:'Préviens les autres : T, deux coups courts.' } : { t:'Une charrette à bras', s:'Ce n’est pas le camion. Laisse-la passer : surtout pas la chouette.' };
+      return { t:V.sif === 0 ? 'Guette le camion' : V.sif === 1 ? 'Fais la chouette quand son nez touche le fanion' : 'C’est au poseur', s:V.sif === 0 ? 'Quand tu le vois au bout de la route : T, deux coups courts.' : V.sif === 1 ? 'T encore, dans tes mains : « maintenant ».' : 'Reste caché.' };
     }
     if (V.charge < 3) return { t:'Garde la route', s:`${V.solo ? 'Pose la charge' : 'Le poseur pose la charge'}. Personne sur la route quand le camion arrive.`, l:[lieu(...R.REPLI, 'Le repli', 1.2)] };
     return { t:'Hors de la route', s:lui != null && Math.abs(lui - c.x) < 22 ? 'Un homme passe avec sa charrette. Ne te montre pas.' : 'Après le coup, c’est toi qui siffles le décrochage, au repli.', l:pres(R.REPLI, 4) ? [] : [lieu(...R.REPLI, 'Le repli', 1.2)] };
@@ -155,6 +154,8 @@ export class Convoi {
     for (const f of this.fx) f.pas?.(dt, j.t); this.fx = this.fx.filter(f => !f.mort);
     if (V.ph === 'bilan' && V.tb > 15 && !this.fini) { this.fini = true; }
   }
+  /** Le coup, vu de la route : celui qui tient la manette ne voit rien de sa place. La caméra quitte les rochers le temps de l'explosion et de la chute. */
+  coup() { const y = this.j.haut(R.CH.x, R.CH.z), a = [8.6, 1.5, 5.0, .6, y + 1.5, 10.2], b = [7.7, 1.25, 4.6, .2, y + 1.2, 11.2]; this.j.filme(4.4, u => [a, b, u, 50]); }
   /** L'homme et sa charrette. On avance à la vitesse reçue, recalé doucement sur l'hôte ; si la charge saute trop tôt, il lâche tout et court. */
   passant(dt, F, h) {
     const j = this.j, K = this.char, I = j.C.Inconnu, z = R.PASSANT.z, la = !!F && (F.e === 'passe' || F.e === 'fuit'); K.visible = la; this.lui = la && !(F.e === 'fuit' && F.t > 9); if (!la) { this.px = null; I.v = 0; I.guette = null; this.s.grince(null); return; }
@@ -223,12 +224,15 @@ export class Convoi {
     T.position.set(this.cx + .35 * k, y0 + (y1 - y0) * k + 1.05 * Math.sin(Math.PI * u) * (1 - .4 * u) + .05 * Math.abs(r), R.ROUTE - .3 + 2.3 * k); T.rotation.set(1.38 * Math.pow(u, 1.35) + .045 * r, -.05 * k, (demi ? .25 : .08) * k); T.userData.roues?.forEach((q, i) => { q.rotation.z -= dt * (9 + 3 * (i % 2)) * Math.exp(-t * .55); });
     if (a < D_ && t >= D_) { S.boum?.chute(this.cx, R.ROUTE + 2.4, 2.9); this.j.secoue = Math.max(this.j.secoue || 0, .03); }
   }
+  /** D'où vient le signal du guetteur : du rocher, ou de soi (null). */
+  auRocher() { return this.role().includes('guetteur') ? null : this.j.lieu(...R.ROCHER, 1.5); }
   evenement(m) {
     const j = this.j, s = this.s, p = j.lieu(m.x ?? j.c.x, m.z ?? j.c.z, .5);
     if (m.e === 'creuse') j.son.bois(p, 2);
-    if (m.e === 'sifflet' && this.G.ph === 'convoi') { j.info(m.n > 1 ? '[ Deux coups de sifflet courts ]' : '[ Un long coup de sifflet ]'); s.sifflet(m.n, m.qui ? m.qui === j.net.self.id ? null : j.lieu(m.x, m.z, 1.5) : this.V?.roles.Marcel === 'guetteur' ? j.lieu(...R.ROCHER, 1.5) : null); }
+    if (m.e === 'sifflet' && this.G.ph === 'convoi') { j.info(m.n > 1 ? '[ Deux coups de sifflet courts ]' : '[ Un long coup de sifflet ]'); s.sifflet(m.n, m.qui ? m.qui === j.net.self.id ? null : j.lieu(m.x, m.z, 1.5) : this.auRocher()); }
+    if (m.e === 'chouette') { j.info('[ Le cri de la chouette ]'); s.chouette(this.auRocher()); }
     if (m.e === 'moteur') this.cx = R.DEPART;
     if (m.e === 'toux') { const moi = m.id === j.net.self.id; s.toux(moi ? null : j.lieu(m.x, m.z, 1.5)); j.info(`[ ${moi ? 'Tu tousses' : `${j.autre()?.name || 'L’autre'} tousse`} : rien de chaud à boire, hier soir ]`); }
-    if (m.e === 'boum') { j.oublie(); s.boum(p, Math.hypot(j.c.x - R.CH.x, j.c.z - R.CH.z)); this.fx.push(D.explosion(j.S, p)); j.secoue = .08; }
+    if (m.e === 'boum') { j.oublie(); this.coup(); s.boum(p, Math.hypot(j.c.x - R.CH.x, j.c.z - R.CH.z)); this.fx.push(D.explosion(j.S, p)); j.secoue = .08; }
   }
 }

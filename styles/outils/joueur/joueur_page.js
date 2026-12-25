@@ -19,7 +19,7 @@
   const E = () => { if (T - etat.derE < .55 || window.__jamais && J.vise && window.__jamais.test(J.vise[1])) return; etat.derE = T; J.v2.touche('KeyE') || J.action(); };
   const dors = ms => new Promise(r => setTimeout(r, ms));
   // ce que le repère annonce, et le verbe qui doit s'afficher devant lui ; un autre verbe à cet endroit masque le bon
-  const VERBES = [[/^La marmite/, /baies/], [/^Les armes/, /Prendre un paquet/], [/^(Paulo|Baptiste|Gaspard)$/, /^(Donner|Dire)/], [/^Le blessé/, /blessé|bout/], [/^Le feu$/, /Brûler|feu/], [/^Les papiers$/, /papiers/], [/^Du bois (mort|sec)|^Encore (une|du sec)$/, /bois mort/], [/^Sur la table/, /lièvre/], [/^Au billot/, /hache/], [/branches vertes|branches de sapin|Encore une brassée/, /branches de sapin/], [/^La hache|Prendre la hache/, /hache/], [/^Les lits/, /Étaler/], [/^Le tronc|L’autre bout/, /tronc|bout/], [/Prendre la scie/, /scie/], [/Porter ce rondin/, /rondin/], [/Poser le rondin/, /billot/], [/bûche/i, /bûches|encore/], [/Empiler/, /Empiler/], [/Clouer|Tenir la toile/, /Clouer|Tenir/], [/^La toile|Dérouler/, /toile/], [/^Le sapin mort/, /Abattre/]];
+  const VERBES = [[/^La marmite/, /baies/], [/^Les armes/, /Prendre un paquet/], [/^(Paulo|Baptiste|Gaspard)$/, /^(Donner|Dire)/], [/^Le blessé/, /blessé|bout/], [/^Le feu$/, /Brûler|feu/], [/^Les papiers$/, /papiers/], [/^Du bois (mort|sec)|^Encore (une|du sec)$/, /bois mort|bois sec/], [/^Sur la table/, /lièvre/], [/^Au billot/, /hache/], [/branches vertes|branches de sapin|Encore une brassée/, /branches de sapin/], [/^La hache|Prendre la hache/, /hache/], [/^Les lits/, /Étaler/], [/^Le tronc|L’autre bout/, /tronc|bout/], [/Prendre la scie/, /scie/], [/Porter ce rondin/, /rondin/], [/Poser le rondin/, /billot/], [/bûche/i, /bûches|encore/], [/Empiler/, /Empiler/], [/Clouer|Tenir la toile/, /Clouer|Tenir/], [/^La toile|Dérouler/, /toile/], [/^Le sapin mort/, /Abattre/]];
   const convient = (n, v) => { const r = VERBES.find(([a]) => a.test(n)); return !r || r[1].test(v); };
   window.__tour = async (duree = 40) => {
     const t0 = T;
@@ -32,19 +32,20 @@
       etat.depuis += dt; const lent = B ? 100 : 60; if (etat.depuis > lent * (1 + etat.alT)) { etat.alT++; const c = J.c; return { alerte:`${Math.round(etat.depuis)} s sur « ${S} » ; à ${B?.l?.[0] ? Math.hypot(B.l[0].x - c.x, B.l[0].z - c.z).toFixed(1) + ' m du repère' : 'aucun repère'} ; verbe : ${J.vise?.[1] || 'aucun'} ; geste : ${c.geste || '-'} ; position ${c.x.toFixed(1)}, ${c.z.toFixed(1)} ; essais ${etat.essais || 0}`, T, ph:G.ph, t:S }; }
       // il lit la consigne avant d'agir
       if (etat.lu > 0) { etat.lu -= dt; stop(); pas(); continue; }
-      const c = J.c, ordre = J.guide.og?.split('|')[0] || '', v = J.vise?.[1] || '', tx = B ? B.t + ' ' + B.s : '';
+      const c = J.c, ordre = J.guide.dirait || '', v = J.vise?.[1] || '', tx = B ? B.t + ' ' + B.s : '';
       // 1. un geste en cours : on suit la jauge
       if (c.geste === 'scie' || c.geste === 'fend' || c.geste === 'cloue' || c.geste === 'abat') { stop(); if (!$('geste').hidden) { if (/^(Garde le clic|Tire)/.test(ordre) || ordre === 'Attends…') { if (!etat.clic) { etat.clic = 1; J.clic(true); } } else if (/^(Rel|L)âche/.test(ordre)) { if (etat.clic) { etat.lache = (etat.lache || 0) + dt; if (etat.lache > .16) { etat.lache = 0; etat.clic = 0; J.clic(false); } } } else if (etat.clic) { etat.clic = 0; J.clic(false); } } else if (etat.clic) { etat.clic = 0; J.clic(false); }
         if (c.geste === 'fend' && v && /Poser|Ramasser|encore/.test(v) && !J.arme && !J.frappe) E(); // la hache en main, un verbe s'affiche
         if (c.geste === 'fend' && $('geste').hidden && B?.l?.[0] && Math.hypot(B.l[0].x - c.x, B.l[0].z - c.z) > 1.4) { J.key.KeyW = 1; } pas(); continue; }
       if (etat.clic) { etat.clic = 0; J.clic(false); }
-      if (c.geste || J.va || J.v2.seq || J.intro || J.fondu) { stop(); if (J.intro && T > 3) J.passe(); pas(); continue; }
+      if (c.geste || J.va || J.v2.seq || J.intro || J.fondu || J.film) { stop(); if (J.intro && T > 3) J.passe(); pas(); continue; }
       // 2. la lampe : un trait, un point, un trait (temps réel, comme au doigt)
       if (/à la lampe/.test(S)) { stop(); const reste = '-.-'.slice((G.h.code || '').length); if (reste && T - (etat.lampe || -9) > .7) { etat.lampe = T; J.clic(true); await dors(reste[0] === '-' ? 480 : 90); J.clic(false); } pas(); continue; }
       // le sentier : épauler, amener la mire sur un soldat, une rafale courte, puis attendre qu'ils se relèvent
       if (/R : retire/.test(tx)) { stop(); J.droit = false; J.v2.touche('KeyR'); for (let i = 0; i < 20; i++) pas(); continue; }
       if (/^(Tiens |La relève arrive)/.test(S) && !(B.l || []).length) { stop(); J.droit = true; const s = (J.v2.h.sol || []).map(s => s.userData.p || [s.position.x, s.position.z]).map(p => [Math.hypot(p[0] - c.x, p[1] - c.z), p]).sort((a, b) => a[0] - b[0])[0]; if (s) { const k = __b.cam.position, [x, z] = s[1], D = Math.hypot(x - k.x, z - k.z), a = Math.atan2(x - k.x, z - k.z), e = Math.atan2(Math.sin(a - J.cy), Math.cos(a - J.cy)), h = J.haut(x, z) + .8 - k.y, ep = -Math.atan2(h, D) - J.cp; J.cy += Math.max(-1.6 * dt, Math.min(1.6 * dt, e * .22)); J.cp += Math.max(-1.2 * dt, Math.min(1.2 * dt, ep * .22)); etat.tirs ||= 0; if (Math.abs(e) < .02 && Math.abs(ep) < .03 && !/couchés/.test(tx) && T - (etat.tir || -9) > .9) { etat.tir = T; etat.tirs++; J.clic(true); pas(); J.clic(false); } } pas(); continue; }
       if (/^Plus une cartouche/.test(S)) { J.droit = false; J.key.KeyS = 1; for (let i = 0; i < 70; i++) pas(); J.key.KeyS = 0; pas(); continue; }
+      if (/\(G\)/.test(tx) && /^Pose /.test(B.s)) { stop(); etat.g = (etat.g || 0) + dt; if (etat.g > .8) { etat.g = 0; onkeydown({ target:document.body, code:'KeyG', repeat:false, preventDefault() {} }); } pas(); continue; }
       // 3. les clics demandés par la consigne
       if (/clic droit/i.test(tx) && !/clic gauche/i.test(tx.split(/clic droit/i)[0])) { stop(); etat.dr = (etat.dr || 0) + dt; J.droit = etat.dr % 1.2 < .35; pas(); if (!/clic droit/i.test(J.guide.b ? J.guide.b.t + J.guide.b.s : '')) { J.droit = false; etat.dr = 0; } continue; } J.droit = false;
       if (/clic gauche/i.test(tx)) { etat.cg = (etat.cg || 0) + dt; if (etat.cg > 1.1) { etat.cg = 0; J.clic(true); pas(); J.clic(false); } }
@@ -55,11 +56,12 @@
       if (/Décide/.test(S)) { const l = B.l.find(l => /Garder/.test(l.n) === (__vote === 'feu')); if (new RegExp(__vote === 'feu' ? 'garder le feu' : 'éteindre le feu').test(v)) { stop(); E(); } else avance(l.x, l.z, .6); pas(); continue; }
       // 6. le convoi à deux : les rôles, puis le guetteur qui siffle quand il voit le camion
       if (/Choisis ton rôle/.test(S)) { stop(); J.v2.touche(__role); pas(); continue; }
-      if (/^(Guette le camion|Siffle quand son nez)/.test(S)) { stop(); const cx = G.cv?.cam?.x ?? -99, voit = /^Guette/.test(S) ? cx > -44 : cx + 3.2 >= 2 - 2.6; if (voit) { etat.sv = (etat.sv || 0) + dt; if (etat.sv > .3) { etat.sv = 0; J.v2.touche('KeyT'); } } else etat.sv = 0; pas(); continue; }
+      if (/^Quelque chose vient/.test(S) && /Préviens/.test(B.s)) { stop(); etat.pv = (etat.pv || 0) + dt; if (etat.pv > .7) { etat.pv = -3; J.v2.touche('KeyT'); } pas(); continue; }
+      if (/^(Guette le camion|Fais la chouette)/.test(S)) { stop(); const cx = G.cv?.cam?.x ?? -99, voit = /^Guette/.test(S) ? cx > -44 : cx + 3.2 >= 2 - 2.6; if (voit) { etat.sv = (etat.sv || 0) + dt; if (etat.sv > .3) { etat.sv = 0; J.v2.touche('KeyT'); } } else etat.sv = 0; pas(); continue; }
       if (/^(C’est au poseur|Hors de la route)/.test(S) && !(B.l || []).length) { stop(); pas(); continue; }
       if (/chauffeur revient/.test(S)) { stop(); J.clic(true); pas(); J.clic(false); for (let i = 0; i < 20; i++) pas(); continue; }
       // la manette : seulement au signal
-      if (G.ph === 'convoi' && /^(Attends le signal|Le camion arrive|Quelqu’un passe)/.test(S)) { stop(); pas(); continue; }
+      if (G.ph === 'convoi' && /^(Attends le signal|Quelque chose vient|Une charrette)/.test(S)) { stop(); pas(); continue; }
       if (/^(Ne bouge plus|Attends|Marcel arrive|Écoute|Tout est caché|Regarde)/.test(S)) { stop(); pas(); continue; }
       // 7. sinon : on va au repère, et on appuie quand le verbe s'affiche
       // curieux : il a vu du rouge entre les arbres, il y va les mains vides (BAIES=n poignées)

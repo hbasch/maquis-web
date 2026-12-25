@@ -1,0 +1,79 @@
+// La partie tient quand la page ou la liaison lâche. L'hôte note où l'on en est : il peut rouvrir la partie, seul ou à deux.
+// À deux, on attend celui qui a disparu au lieu de tout perdre. Et quand la fenêtre est cachée, le jeu avance quand même : sinon l'autre reste figé.
+import * as L from './lieux.js';
+const $ = i => document.getElementById(i), CLE = 'maquis-partie', INVITE = 'maquis-invite', VIE = 48 * 3600e3;
+const VERSION = 1; // à changer quand une partie notée ne se lit plus avec les nouvelles règles
+const OU = { cuisine:'Dans la cuisine', matin:'À l’arrivée au camp', travail:'Au camp, avant la nuit', soir:'Autour du feu', convoi:'Au bord de la route', retour:'Au retour au camp', para:'La nuit du parachutage', fin7:'Au sentier, à l’aube' };
+const depuis = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'à l’instant' : m < 60 ? `il y a ${m} min` : m < 1440 ? `il y a ${Math.round(m / 60)} h` : 'hier'; };
+const lis = (S, k) => { try { return JSON.parse(S.getItem(k) || 'null'); } catch { return null; } }, ecris = (S, k, v) => { try { if (v) S.setItem(k, JSON.stringify(v)); else S.removeItem(k); } catch { /* navigation privée : tant pis */ } };
+const notee = () => { const s = lis(localStorage, CLE); return s && s.v === VERSION && Date.now() - s.t < VIE && s.r?.G?.h && OU[s.r.G.ph] ? s : null; };
+
+export class Liaison {
+  constructor(j) {
+    this.j = j; const n = j.net; this.attend = null; this.coupe = false; this.tn = 0;
+    n.on('absent', p => { if (j.lancee && !this.finie) { this.attend = p; this.montre(); } else n.oublie(p.id); });
+    n.on('coupure', () => { if (this.finie) return; if (j.lancee) { this.coupe = true; this.montre(); } else $('err').textContent = 'On a perdu l’autre joueur. On le rappelle…'; });
+    n.on('retour', () => { if (this.coupe) j.info('La liaison est revenue.'); else if (!j.lancee) $('err').textContent = 'Retrouvé. L’autre joueur doit lancer la partie.'; this.coupe = false; this.montre(); });
+    n.on('lost', () => { this.coupe = false; this.montre(); ecris(sessionStorage, INVITE, null); });
+    addEventListener('pagehide', () => { this.note(true); n.leave(); });
+    j.canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (!j.lancee) return; this.note(true); j.fin('L’image s’est arrêtée', 'La carte graphique a lâché. Reviens au menu : tu pourras reprendre la partie où tu en étais.'); });
+    this.cachee(); this.menu();
+  }
+  get finie() { return !$('fin').hidden || ['noms', 'fin'].includes(this.j.G.ph); }
+  /** Le monde s'arrête, pour l'un comme pour l'autre, tant qu'il manque quelqu'un. */
+  get fige() { return !!this.attend || this.coupe; }
+  montre() {
+    const e = $('lien'), a = this.attend; e.hidden = !this.fige; if (e.hidden) return; this.j.key = {}; this.j.clic(false);
+    const [t, s, k] = a ? [`On attend ${a.name}`, `Sa page s’est fermée, ou la connexion est tombée. Rien n’est perdu : la partie reprend dès son retour. Son code : ${this.j.net.self.code}.`, '<kbd>E</kbd> Continuer sans attendre'] : ['La liaison est tombée', 'On rappelle l’autre joueur. S’il recharge sa page, cela peut prendre une minute.', '<kbd>Échap</kbd> Menu'];
+    e.querySelector('strong').textContent = t; e.querySelector('p').textContent = s; e.querySelector('div').innerHTML = k;
+  }
+  touche(c) { if (c === 'KeyE' && this.attend) this.sans(); }
+  /** On n'attend plus : ce que portait l'absent est posé par terre, la partie continue. Il peut encore revenir. */
+  sans() { const a = this.attend; this.attend = null; this.montre(); this.j.net.oublie(a.id); }
+  revient(p) { if (this.attend?.id === p.id) { this.attend = null; this.montre(); } }
+
+  // ---------- noter la partie, la rouvrir
+  pas() { this.note(); if (this.place && !this.j.v2.seq && !this.j.fondu && !this.j.v2.bloque) { const [x, z, r] = this.place; this.place = null; this.j.quitte(); this.j.c.poser(...L.pousse(this.j.obs, x, z), r); this.j.cy = r; } }
+  /** vite : la page se ferme, on n'attend pas le prochain tour. */
+  note(vite) {
+    const j = this.j, n = j.net, t = Date.now(); if (!n.isHost || !j.lancee || !vite && t - this.tn < 2500) return; this.tn = t;
+    if (this.finie && $('fint').textContent !== 'L’image s’est arrêtée') { ecris(localStorage, CLE, null); return; } if (!j.partie.G.h) return;
+    const a = j.autre(); ecris(localStorage, CLE, { v:VERSION, t, nom:j.nom, code:n.self.code, autre:a ? { id:a.id, name:a.name } : null, moi:[j.c.x, j.c.z, j.c.ry], r:j.partie.cliche() });
+  }
+  menu() {
+    const j = this.j, l = document.querySelector('#m-racine .liste'), s = notee(), i = lis(sessionStorage, INVITE), code = (j.Q.get('code') || '').toUpperCase();
+    const bouton = (t, d, f) => { const b = document.createElement('button'), e = document.createElement('small'); b.append(t, e); e.textContent = d; b.onclick = () => f(e, b); l.prepend(b); return b; };
+    if (s) bouton('Reprendre la partie', `${OU[s.r.G.ph]}, ${depuis(s.t)}${s.autre ? `, avec ${s.autre.name}` : ''}`, (e, b) => this.reprends(s, e, b)).id = 'suite';
+    if (i) bouton('Revenir dans la partie', `Celle du code ${i.code}`, (e, b) => this.reviens(i, e, b)).id = 'retour';
+    if (/^[A-Z]{4}$/.test(code) && !i) { $('code').value = code; $('err').textContent = `On t’invite dans la partie ${code}. Écris ton nom, puis clique sur Rejoindre.`; this.invite = true; }
+  }
+  /** Le code et un lien à envoyer : l'ami clique, il n'a plus que son nom à écrire. */
+  salon(c) {
+    const b = $('copier'), u = location.href.split(/[?#]/)[0] + '?code=' + c, t = 'Copier le lien à lui envoyer'; b.textContent = t;
+    b.onclick = async () => { try { await navigator.clipboard.writeText(u); b.textContent = 'Lien copié'; } catch { b.textContent = u; } setTimeout(() => { b.textContent = t; }, 6000); };
+  }
+  rejoint(code, nom) { ecris(sessionStorage, INVITE, { code, nom }); }
+  async reprends(s, e, b) {
+    const j = this.j, n = j.net; j.nom = n.self.name = s.nom || 'Maquisard'; j.son.pret(); if (s.autre) {
+      b.disabled = true; e.textContent = 'On rouvre la partie…'; const c = await n.host(j.nom, s.code); b.disabled = false;
+      if (!c) { e.textContent = `Le serveur de mise en relation ne répond pas. Clique encore pour continuer sans ${s.autre.name}.`; s.autre = null; s.seul = 1; return; }
+      n.players.set(s.autre.id, { ...s.autre, pos:null, absent:true }); j.duo = true; this.attend = { ...s.autre };
+    } else n.players.set(n.self.id, { id:n.self.id, name:j.nom, pos:null });
+    j.partie.reprend(s.r, Date.now() - s.t); if (s.seul) for (const id of j.partie.inconnus()) j.partie.parti(id); this.place = s.moi; j.lance(true); this.montre();
+  }
+  async reviens(i, e, b) {
+    const j = this.j, n = j.net; j.nom = i.nom; j.son.pret(); b.disabled = true; e.textContent = `On cherche la partie ${i.code}…`;
+    for (let k = 0; ; k++) { try { await n.join(i.nom, i.code); j.role('Boby'); e.textContent = 'Retrouvée.'; return; } catch (x) { if (k > 11) { b.disabled = false; e.textContent = x.message + '. Demande à l’autre joueur s’il a rouvert la partie.'; return; } await new Promise(r => setTimeout(r, 2000)); } }
+  }
+
+  // ---------- fenêtre cachée : le navigateur n'appelle plus la boucle d'images ; une horloge à part fait avancer le jeu, sans dessiner
+  cachee() {
+    const j = this.j; let w = null, der = 0; const tour = () => {
+      if (!document.hidden) return; const t = performance.now() / 1000; let r = Math.min(1.2, t - der), q = t - r; der = t; if (!j.lancee || !j.autre() || this.finie) return; for (; r > .001; r -= .05) { const d = Math.min(.05, r); q += d; j.pas(d, q); }
+    };
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) { w?.postMessage(0); return; } if (!j.lancee) return; der = performance.now() / 1000; if (!j.autre()) { this.note(true); j.son.pause(true); return; }
+      try { if (!w) { w = new Worker(URL.createObjectURL(new Blob(['let i;onmessage=e=>{clearInterval(i);if(e.data)i=setInterval(()=>postMessage(0),e.data)}'], { type:'text/javascript' }))); w.onmessage = tour; } w.postMessage(40); } catch { /* sans horloge, le jeu attend le retour de la fenêtre */ }
+    });
+  }
+}

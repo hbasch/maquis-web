@@ -9,12 +9,13 @@ export const PAR_SAPIN = 2; // brassées qu'on peut prendre sur un même arbre
 export const COUPS = 5; // bons coups de hache pour abattre
 export const CHUTE = 2.9; // secondes entre le dernier coup et le sol
 export const NUIT = { baisse:560, fin:680 }; // le jour baisse, puis on n'y voit plus : tout le monde au feu
+export const TIEDE = 90, CHAUFFE = 2.6; // après s'être chauffé les mains (en secondes, au feu), on travaille plus vite ce temps-là
 export const BAIES = 3; // poignées de baies d'églantier pour que chacun ait sa tisane
 const besoins = n => n > 1 ? { m:18, r:9 } : { m:12, r:6 }; // deux pleines brassées chacune seul, trois à deux
 const pres = (P, q, r) => P && Math.hypot(P[0] - q[0], P[1] - q[1]) < r;
 
-/** L'état de la récolte : besoins, branches prises, brassées par sapin, feu [sec, trempé], lits, sapin mort. */
-export const neuf = n => ({ bes:besoins(n), sp:[], sa:{}, b:[0, 0], l:0, a:{ e:'debout', n:0 }, t:0, eg:[], po:{}, ti:0, li:0 }); // li : le lièvre, 0 au collet, 1 on le porte, 2 sur la table de Marcel
+/** L'état de la récolte : besoins, branches prises, brassées par sapin, feu [sec, trempé], lits, sapin mort, mains chaudes (secondes qui restent, par joueur). */
+export const neuf = n => ({ bes:besoins(n), sp:[], sa:{}, b:[0, 0], l:0, a:{ e:'debout', n:0 }, t:0, eg:[], po:{}, ti:0, li:0, ch:{} }); // li : le lièvre, 0 au collet, 1 on le porte, 2 sur la table de Marcel
 /** Tout est rentré : pour les essais qui sautent ce moment. */
 export const faite = n => { const r = neuf(n); r.b = [r.bes.m, 0]; r.l = r.bes.r; r.a = { e:'chevalet', n:1 }; return r; };
 export const bois = r => r.b[0] + r.b[1];
@@ -49,6 +50,9 @@ export function pas(p, dt) {
   const T = G.o.find(o => o.k === 'T'); if (T && T.e === 'deux' && pres([T.x, T.z], [L.SCIE.x, L.SCIE.z], 1.75)) { G.o.splice(G.o.indexOf(T), 1); a.e = 'chevalet'; p.dit('Paulo', 'Posée. Prends l’autre bout de la lame, on la débite.', 2.6, { si:'scie' }); p.sale(); }
   if (r.t > 70 && !r.eh && !G.av && a.e !== 'tombe') { r.eh = 1; if (!r.eg.length) p.dit('Marcel', 'Si tu vois de l’églantier, rapporte les baies. En tisane, ça tient la gorge.', 0, { v:25 }); }
   if (r.t > 135 && !r.lh && !G.av && a.e !== 'tombe') { r.lh = 1; if (!r.li) p.dit('Gaspard', 'J’ai posé un collet, hier, au bout des traces de lièvre. Va voir s’il a pris.', 0, { v:25 }); p.sale(); }
+  if (r.t > 32 && !r.bh && !G.av && a.e !== 'tombe') { r.bh = 1; if (!r.sp.some(i => p.lieux?.branches[i]?.h)) p.dit('Gaspard', 'Les branches basses des sapins sont mortes, et bien sèches. Casse-les sur le tronc, ça prend tout seul.', 0, { v:25 }); }
+  for (const id in r.ch ||= {}) if ((r.ch[id] -= dt) <= 0) { delete r.ch[id]; p.sale(); }
+  if (r.t > 100 && !G.av && !Object.keys(r.ch).length && p.joueurs().some(j => !G.o.some(o => o.p === j.id) && pres(p.positions(j.id), [L.FEU.x, L.FEU.z], 2.6))) p.une('ch', 'Marcel', 'Approche, chauffe-toi les mains. Avec les doigts raides, on ne fait rien de bon.', .1, { v:12 });
   aide(p);
   if (r.t > NUIT.baisse && !r.bas && !G.av) { r.bas = 1; p.dit('Baptiste', 'Le jour baisse. Finissez ce que vous avez en main.', 0); p.sale(); }
 }
@@ -75,7 +79,8 @@ export function act(p, m, id, main, P) {
   const G = p.G, r = G.r; if (!r || G.ph !== 'travail') return; const a = r.a, B = p.lieux?.branches || [], S = p.lieux?.sapins || [];
   // un geste qui veut les deux mains range la hache dans le dos quand l'arbre est à terre
   const h = main.find(o => o.k === 'H'); if (h && a.e !== 'debout' && a.e !== 'tombe' && m.a !== 'quitte') { range(p, h, id); main.splice(main.indexOf(h), 1); }
-  if (m.a === 'ramasse') { const q = B[m.i]; if (!q || !dispo(r, q, m.i) || !pres(P, [q.x, q.z], 1.9)) return; let f = main.find(o => o.k === 'm'); if (main.length && !f || f && f.n >= PLEIN.m) return; if (!f) { f = { id:p.nr = (p.nr || 720) + 1, k:'m', e:'main', p:id, n:0, h:0 }; G.o.push(f); } const n = Math.min(q.n || 1, PLEIN.m - f.n); f.n += n; if (!q.sec) f.h += n; r.sp.push(m.i); p.ev('ramasse', { x:q.x, z:q.z, id, n, h:q.sec ? 0 : 1 }); p.sale(); }
+  if (m.a === 'ramasse') { const q = B[m.i]; if (!q || !dispo(r, q, m.i) || !pres(P, [q.x, q.z], 1.9)) return; let f = main.find(o => o.k === 'm'); if (main.length && !f || f && f.n >= PLEIN.m) return; if (!f) { f = { id:p.nr = (p.nr || 720) + 1, k:'m', e:'main', p:id, n:0, h:0 }; G.o.push(f); } const n = Math.min(q.n || 1, PLEIN.m - f.n); f.n += n; if (!q.sec) f.h += n; r.sp.push(m.i); p.ev('ramasse', { x:q.x, z:q.z, id, n, h:q.sec ? 0 : 1, ...(q.h ? { y:q.h } : {}) }); p.sale(); }
+  if (m.a === 'chauffe') { if (main.length || !pres(P, [L.FEU.x, L.FEU.z], 2.3)) return; (r.ch ||= {})[id] = TIEDE; p.ev('chaud', { id }); p.sale(); }
   if (m.a === 'casse') { const q = S[m.i]; if (!q || (r.sa[m.i] || 0) >= PAR_SAPIN || !pres(P, [q.x, q.z], q.r + 1.4)) return; let f = main.find(o => o.k === 'r'); if (main.length && !f || f && f.n >= PLEIN.r) return; if (!f) { f = { id:p.nr = (p.nr || 720) + 1, k:'r', e:'main', p:id, n:0 }; G.o.push(f); } f.n++; r.sa[m.i] = (r.sa[m.i] || 0) + 1; p.ev('casse', { x:P[0], z:P[1], id, i:m.i }); p.sale(); }
   if (m.a === 'nourrit') { const f = main.find(o => o.k === 'm'); if (!f || !pres(P, [L.FEU.x, L.FEU.z], 2.6)) return; const av = bois(r); r.b[0] += f.n - f.h; r.b[1] += f.h; G.o.splice(G.o.indexOf(f), 1); p.ev('nourrit', { x:L.FEU.x, z:L.FEU.z, n:f.n, h:f.h, id });
     if (f.h) p.une('rm1', 'Marcel', 'Ton bois est trempé. Il fume, et on nous voit de la vallée. Prends-le sous les sapins, il est sec.', .5);

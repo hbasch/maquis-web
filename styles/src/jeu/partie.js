@@ -8,15 +8,27 @@ const PNJ = 'Paulo', MOUILLE = .5;
 export const neuf = () => ({ j:1, c:J.camp(), ph:'matin', coupes:0, cp:0, u:0, g:null, d:null, coince:false, o:[], toile:0, clous:[0, 0, 0, 0], votes:{}, choix:null, mouille:0, expose:false });
 const CHUTES = [[-1.20, 3.05], [-1.35, 3.75], [-.95, 4.35], [-1.75, 3.35], [1.45, 3.75]];
 export class Partie {
-  constructor({ diffuse, dit, joueurs, positions }) { Object.assign(this, { diffuse, dit, joueurs, positions }); this.G = neuf(); this.tire = {}; this.t = 0; this.dits = new Set(); this.attente = 0; this.der = 0; this.npc = 0; }
+  constructor({ diffuse, dit, joueurs, positions }) { Object.assign(this, { diffuse, dit, joueurs, positions }); this.G = neuf(); this.tire = {}; this.t = 0; this.dits = new Set(); this.attente = 0; this.der = 0; this.npc = 0; this.partis = []; }
   une(k, q, s, dt = 0, o) { if (this.dits.has(k)) return; this.dits.add(k); this.dit(q, s, dt, o); }
   sale() { this.der = 1; }
   saut(x) { J.saut(this, x); }
-  arrive(id) { J.arrive(this, id); }
+  /** Un joueur revient. Sous une autre identité (onglet fermé puis rouvert), tout ce qui portait l'ancienne passe à la nouvelle : musette, rôle, souliers, baies. */
+  arrive(id) {
+    const la = new Set(this.joueurs().map(j => j.id)), v = this.partis.includes(id) ? null : this.partis.find(q => !la.has(q)); this.partis = this.partis.filter(q => q !== id && q !== v);
+    if (v) { const n = JSON.parse(JSON.stringify(this.G).split(JSON.stringify(v)).join(JSON.stringify(id))); for (const k of Object.keys(this.G)) delete this.G[k]; Object.assign(this.G, n); }
+    J.arrive(this, id);
+  }
+  /** Ceux que l'état connaît et qui ne sont pas là (partie rouverte sans l'autre joueur). */
+  inconnus() { const la = new Set(this.joueurs().map(j => j.id)); return Object.keys(this.G.h?.cu || {}).filter(k => !la.has(k)); }
+  /** Tout ce qu'il faut pour rouvrir la partie : l'état, et les comptes que l'hôte tient à part. */
+  cliche() { const x = {}; for (const [k, v] of Object.entries(this)) if (!/^(G|lieux|dits|joueurs|positions)$/.test(k) && typeof v !== 'function' && v !== undefined) x[k] = v; return { G:this.G, x, dits:[...this.dits] }; }
+  /** r : un cliché ; dt : le temps passé depuis (ms), qui ne compte pas dans les durées du bilan. */
+  reprend(r, dt = 0) { this.G = r.G; Object.assign(this, r.x); this.dits = new Set(r.dits); this.partis ||= []; const H = this.G.h; if (H?.debut) H.debut += dt; for (const m of H?.marques || []) m[1] += dt; }
+  montre() { this.diffuse({ t:'etat', G:this.G }); }
   ev(e, x = {}) { this.diffuse({ t:'ev', e, ...x }); }
   debut() { if (this.G.j > 1) return J.debut(this); if (!this.G.h && !this.ancien) return Hi.debut(this); if (this.G.r) { this.une('m1', 'Baptiste', 'La nuit tombe vite, ici, et il ne reste plus rien à brûler. Du bois mort pour le feu, du sapin pour dormir dessus.', 1.5, { si:'feu' }); this.une('m2', 'Baptiste', 'Il y a un sapin mort, au bord de la clairière. Prends la hache, près de la table. Et la toile est roulée devant l’abri.', 9, { si:'hache' }); } else { this.une('m1', 'Baptiste', 'Le ciel se charge. Avant ce soir, il faut mettre le bois à l’abri, et clouer la toile.', 1.5); this.une('m2', 'Baptiste', 'Va voir Paulo, au chevalet. Il a la scie. La toile est roulée devant l’abri.', 8); } this.G.ph = 'travail'; this.sale(); }
   sort(id) { const G = this.G; for (const b of ['g', 'd']) if (G[b] === id) { G[b] = null; delete this.tire[id]; } if (![G.g, G.d].some(q => q && q !== PNJ)) { for (const b of ['g', 'd']) if (G[b] === PNJ) G[b] = null; } this.sale(); }
-  parti(id) { this.sort(id); for (const o of this.G.o.slice()) if (o.p === id || o.p2 === id) this.pose(o, id); delete this.G.votes[id]; }
+  parti(id) { if (!this.partis.includes(id)) this.partis.push(id); this.sort(id); for (const o of this.G.o.slice()) if (o.p === id || o.p2 === id) this.pose(o, id); delete this.G.votes[id]; }
   pose(o, id, i = 0) { if (Rec.pose(this, o, id)) return; if (o.k === 'L') { /* le seul fusil du camp ne se laisse pas par terre */ Object.assign(o, { e:'table', p:null, x:Hi.LEBEL[0], z:Hi.LEBEL[1] }); this.sale(); return; } const p = this.positions(id) || [0, 2.4, 0]; o.e = 'sol'; o.p = o.p2 = null; o.x = p[0] + Math.sin(p[2]) * .55 + (i % 2) * .22; o.z = p[1] + Math.cos(p[2]) * .55 + (i >> 1) * .24; o.r = p[2] + 1.5; this.sale(); }
   act(m, id) {
     const G = this.G, main = G.o.filter(o => o.p === id || G.j === 1 && o.p2 === id), P = m.p || this.positions(id); 
