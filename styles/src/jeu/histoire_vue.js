@@ -23,6 +23,7 @@ import { LeonVue } from './leon_vue.js';
 import { Noel } from './noel.js';
 import { Lampe } from './lampe.js';
 import { Halifax, GRAVE } from './halifax.js';
+import { Musettes } from './musette.js';
 const $ = i => document.getElementById(i), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lis = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const CONVOC = ['ÉTAT FRANÇAIS — SERVICE DU TRAVAIL OBLIGATOIRE', 'Loi du 16 février 1943.', 'Les jeunes gens nés en 1920, 1921 et 1922 sont requis.', 'Vous êtes convoqué à la gare, le 1er mars 1943 à 7 heures, avec une valise et des vivres pour deux jours.', 'Tout requis qui ne se présente pas s’expose aux sanctions prévues, et sa famille avec lui.'];
 const TRACT = ['JEUNES DE LA CLASSE 42 !', 'Ne partez pas travailler pour l’ennemi. Les montagnes vous attendent.', 'Rendez-vous : la scierie du Pont, la nuit de jeudi. Un homme vous mènera.', 'Le mot de passe : « Le Vercors est loin ? » Réponse : « Pas pour qui marche. »'];
@@ -44,7 +45,7 @@ const PLACES_NUIT = [[5.4, 7.2], [4.4, 6.55]]; // où chacun attend l'avion : c�
 /** Le carton noir au retour du convoi : ce qu'on en rapporte. */
 const bilanCamion = c => !c ? '' : /^Raté/.test(c.res) ? 'Le camion nous a échappé.' : c.ramene ? `${['', 'Une caisse', 'Deux caisses', 'Trois caisses', 'Quatre caisses', 'Cinq caisses'][c.ramene]} sauvée${c.ramene > 1 ? 's' : ''} du camion.` : 'Rien sauvé du camion.';
 export class Histoire {
-  constructor(j, jours) { this.j = j; this.jr = jours; this.v = {}; this.s = sons(j.son); this.fx = []; this.etat = {}; this.se = new SentierVue(this); this.lv = new Levee(this); this.ve = new VeilleeVue(this); this.leon = new LeonVue(this); this.tor = new Lampe(this); this.hal = new Halifax(this); }
+  constructor(j, jours) { this.j = j; this.jr = jours; this.v = {}; this.s = sons(j.son); this.fx = []; this.etat = {}; this.se = new SentierVue(this); this.lv = new Levee(this); this.ve = new VeilleeVue(this); this.leon = new LeonVue(this); this.tor = new Lampe(this); this.hal = new Halifax(this); this.mu = new Musettes(this); }
   eclair(p) { return eclair(this.j.S, p); }
   get G() { return this.j.G; }
   get Hs() { return this.j.G.h; }
@@ -116,13 +117,14 @@ export class Histoire {
     const j = this.j, G = this.G, Hs = G.h, id = this.moi; if (!Hs) return;
     const tient = k => main.some(o => o.k === k);
     if (G.ph === 'cuisine') { const c = Hs.cu[id]; if (!c || c.parti || !this.cu) return; const O = OFS[this.ordre()], P = (q, y = 0) => [O.x + q[0], O.z + q[1]], cuis = this.cu[this.ordre()];
-      if (c.m.length < 3) for (const k of Object.keys(K.PTS.objets)) if (!c.m.includes(k)) add(P(K.PTS.objets[k]), 1.4, `Prendre ${H.MUSETTE[k].toLowerCase()} pour la musette`, () => j.envoie({ a:'musette', o:k }));
+      if (c.m.length < 3) for (const k of Object.keys(K.PTS.objets)) if (!c.m.includes(k)) add(P(K.PTS.objets[k]), 1.4, `Prendre ${H.MUSETTE[k].toLowerCase()} pour la musette`, () => { const p = P(K.PTS.objets[k]), q = this.mu.vers(k, cuis.obj[k], p), m = { a:'musette', o:k }; q ? j.fais('empoche', q, 0, m, null, p) : j.envoie(m); });
       add(P(K.PTS.convocation), 1.4, 'Lire la convocation', () => { this.papier(CONVOC); j.envoie({ a:'lu', v:1 }); });
       if (cuis.tract.visible) add(P(K.PTS.tract), 1.3, 'Lire le papier glissé sous la porte', () => { this.papier(TRACT); j.envoie({ a:'lu', v:2 }); });
       if (!c.mere) add(P(K.PTS.mere), 1.5, 'Embrasser ta mère', () => j.envoie({ a:'mere' }));
       add(P([K.PTS.derriere[0], K.PTS.derriere[1] + .35]), 1.4, 'Sortir par la porte de derrière', () => j.envoie({ a:'sortir' }));
       return; }
     if (G.ph === 'matin') { this.arr?.cibles(add); return; }
+    if (!main.length && (G.j === 1 && G.ph === 'travail' && !Hs.mus?.[id] || G.ph === 'fin7' && !Hs.fuite && Hs.mus?.[id] !== 2)) { const k = L.MUSETTES[this.ordre()], g = G.ph === 'fin7' ? 'decroche' : 'accroche'; add(k.p, 1.35, g === 'accroche' ? 'Accrocher ta musette' : 'Reprendre ta musette', () => j.fais(g, k.pied, 0, { a:g }, null, k.p)); }
     if (G.j === 1) {
       const fusil = G.o.find(o => o.k === 'L');
       const va = () => j.fais('saisit', H.BORD, 0, { a:'saisir', id:700 }, null, [fusil.x, fusil.z]), prend = () => { const c = j.c; if (main.length) j.fais('pose', [c.x + Math.sin(c.ry) * .6, c.z + Math.cos(c.ry) * .6], .6, { a:'lache' }, va); else va(); }, pose = main.length ? 'Poser ton bois et prendre le Lebel' : 'Prendre le Lebel';
@@ -151,7 +153,7 @@ export class Histoire {
       if (tient('P')) add([L.FEU.x, L.FEU.z], 2.2, 'Brûler les papiers', () => j.fais('pose', [L.FEU.x, L.FEU.z], .8, { a:'brule' }));
       const arme = tient('A'), reste = G.o.filter(o => o.k === 'A' && o.e === 'sol'); if (!main.length && (Hs.papiers || j.autre())) /* seul, les papiers d'abord */ for (const o of reste) add([o.x, o.z], 1.9, 'Prendre un paquet de Sten', () => j.fais('prend', [o.x, o.z], .45, { a:'saisir', id:o.id }));
       if (!tient('P') && !Hs.don) for (const n of H.CAMARADES) if (!Hs.partis.some(c => c.n === n) && (arme || !reste.length || Hs.pas > .3)) { /* les mains vides, seulement s'il ne reste plus d'armes ou plus de temps */ const c = j.C[NOMS[n]]; add([c.x, c.z], 1.8, arme ? `Donner les armes à ${n}, et qu’il parte` : reste.length ? `Dire à ${n} de partir, les mains vides` : `Dire à ${n} de partir`, () => j.envoie({ a:'appelle', n })); }
-      const B = G.o.find(o => o.k === 'B'); if (B && (!main.length || arme) && (B.e === 'sol' || B.e === 'attend' && B.p !== id)) for (const p of this.libres(B)) add(p, 1.5, B.e === 'attend' ? 'Prendre l’autre bout' : arme ? 'Poser le paquet et porter Léon' : 'Porter Léon', () => { if (arme) j.envoie({ a:'lache' }); j.fais('prend', p, 0, { a:'saisir', id:990 }, null, [B.x, B.z]); });
+      const B = G.o.find(o => o.k === 'B'); if (B && !B.ici && (!main.length || arme) && (B.e === 'sol' || B.e === 'attend' && B.p !== id)) for (const p of this.libres(B)) add(p, 1.5, B.e === 'attend' ? 'Prendre l’autre bout' : arme ? 'Poser le paquet et porter Léon' : 'Porter Léon', () => { if (arme) j.envoie({ a:'lache' }); j.fais('prend', p, 0, { a:'saisir', id:990 }, null, [B.x, B.z]); });
     }
   }
   /** Clic gauche (b vrai : appuyé). Rend true s'il est pris ici. */
@@ -236,7 +238,7 @@ export class Histoire {
         if (main.some(o => o.k === 'A')) return { t:'Donne les armes', s:`À celui qui part : ${restent.join(', ')}.`, l:[lieu(c[1], c[2], c[3], 1.9)] };
         if (A) return { t:'Fais partir les camarades, avec les armes', s:`Un paquet de Sten à chacun, il en reste ${n}. Encore au camp : ${restent.join(', ')}.`, l:[lieu(A[1], A[2], 'Les armes', .5)] };
         return { t:'Fais partir les camarades', s:`${restent.join(', ')} : un mot à chacun.`, l:[lieu(c[1], c[2], c[3], 1.9)] }; }
-      if (B && B.e !== 'parti' && !B.va) return { t:'Léon, à deux', s:'Le dernier à partir. Il est sur le brancard, près de la table.', l:[lieu(...this.libres(B)[0], 'Léon', .6)] };
+      if (B && B.e !== 'parti' && !B.va && !B.ici) return { t:'Léon, à deux', s:'Le dernier à partir. Il est sur le brancard, près de la table.', l:[lieu(...this.libres(B)[0], 'Léon', .6)] };
       if (!j.autre() && !Hs.perdu && Math.hypot(j.c.x - H.POSTE[0], j.c.z - H.POSTE[1]) > 3) return { t:'Couvre Marcel', s:Hs.pret ? 'Rejoins-le au sentier, puis siffle le décrochage.' : 'Les derniers montent encore. Rejoins-le au sentier.', urgent:1, l:[lieu(...H.POSTE, 'Marcel', 1.2)] };
       if (Hs.pret) return { t:'Siffle le décrochage', s:'Un long coup de sifflet (T) : ceux du sentier décrochent, et on part.', urgent:1 };
       if (!Hs.perdu) return { t:'Attends les derniers', s:j.autre() ? 'Ils ne sont pas encore en haut. Gardez le sentier.' : 'Ils ne sont pas encore en haut. Tiens le sentier avec Marcel.' };
@@ -331,13 +333,14 @@ export class Histoire {
     if (d < .05) { X = -dz; Z = dx; d = Math.hypot(X, Z) || 1; } const m = Math.min(1 - Math.min(d, 1), 1.7 * dt) / d; [c.x, c.z] = L.pousse(this.j.obs, c.x + X * m, c.z + Z * m, .2);
   }
   /** Ceux qui viennent prendre le brancard en haut du chemin, dès qu'il approche, puis tant qu'ils le portent. */
-  releve(B) { const S = H.SORTIE; if (!B || B.e !== 'deux') return this.rl = []; if (B.va) return this.rl = [B.p, B.p2].filter(k => k !== 'Boby'); if (!this.rl?.length && Math.hypot(B.x - S[0], B.z - S[1]) < 10) this.rl = H.releve(this.G, this.j.autre() ? 2 : 1); return this.rl ||= []; }
+  releve(B) { return !B || B.e === 'parti' ? [] : B.va ? [B.p, B.p2].filter(k => k !== 'Boby') : B.r || []; }
   /** L'un d'eux : il redescend, se met à côté de celui dont il prend le bout, puis il remonte avec. Celui qui tient l'autre bout suit (attelage). */
   prend(c, B, i, dt) {
-    const j = this.j; c.genou = c.garnit = false; if (!c.redescend) { c.redescend = 1; c.geste = null; c.poser(H.LOIN[0] + i * .9, H.LOIN[1] + 1, 0); }
-    if (B.va) { c.presse = false; if (B.p === c.h.nom) j.marche(c, c.z > H.LOIN[1] + 1.2 ? H.LOIN : H.FUITE, dt); return; } // le même chemin que les autres, puis plus haut
+    const j = this.j; c.genou = c.garnit = false; if (!c.redescend) { c.redescend = 1; c.geste = null; if (!c.h.g.visible) c.poser(H.LOIN[0] + i * .9, H.LOIN[1] + 1, 0); } // il était déjà loin : il revient
+    if (B.ici && !B.va) { const [x, z] = L.bouts(B)[i]; c.presse = Math.hypot(x - c.x, z - c.z) > 2.2; j.marche(c, [x, z], dt, Math.atan2(B.x - x, B.z - z)); return; } // posé là : il va à son bout
+    if (B.va) { c.presse = false; if (B.p === c.h.nom && !this.lv.tient(B)) j.marche(c, c.z > H.LOIN[1] + 1.2 ? H.LOIN : H.FUITE, dt); return; } // le même chemin que les autres, puis plus haut
     const S = H.SORTIE, q = this.porteur(i ? B.p2 : B.p) || j.c, la = [S[0] + .95, S[1] + 1.0 + i * 2.7], D = Math.hypot(q.x - c.x, q.z - c.z), cote = s => [q.x + Math.cos(q.ry) * .85 * s, q.z - Math.sin(q.ry) * .85 * s], g = cote(-1); // il attend au bord du chemin, là où l'on arrive ; quand le brancard est à sa hauteur, il vient et marche à côté
-    const but = D > (Math.hypot(B.x - S[0], B.z - S[1]) < 3.2 ? 9 : 1.9) ? la : (L.libre(j.obs, ...g, .3) ? g : cote(1)).map(v => Math.round(v * 3) / 3), d = Math.hypot(but[0] - c.x, but[1] - c.z); c.presse = d > (D > 1.9 ? 2.2 : .6); j.marche(c, but, dt, D > 1.9 ? Math.atan2(q.x - c.x, q.z - c.z) : q.ry);
+    const but = B.e !== 'deux' || D > (Math.hypot(B.x - S[0], B.z - S[1]) < 3.2 ? 9 : 1.9) ? la : (L.libre(j.obs, ...g, .3) ? g : cote(1)).map(v => Math.round(v * 3) / 3), d = Math.hypot(but[0] - c.x, but[1] - c.z); c.presse = d > (D > 1.9 ? 2.2 : .6); j.marche(c, but, dt, D > 1.9 ? Math.atan2(q.x - c.x, q.z - c.z) : q.ry);
   }
   /** Le petit veille Léon, un genou en terre à côté du brancard ; quand on l'emporte, il prend l'autre bout. */
   veille(dt) {
@@ -385,7 +388,7 @@ export class Histoire {
       else if (Math.abs(dx) > mx || Math.abs(dz) > mz) c.poser(O.x + Math.max(-mx, Math.min(mx, dx)), O.z + Math.max(-mz, Math.min(mz, dz)), c.ry);
       for (const o of this.caches || []) o.visible = false;
     }
-    if (G.ph === 'cuisine') { const c = this.cu?.[this.ordre()]; if (c) { c.tract.visible = Hs.t > 40; if (c.tract.visible && !this.tractVu) { this.tractVu = 1; j.son.page?.(); j.info('Un papier a glissé sous la porte d’entrée.'); } const m = Hs.cu[this.moi]?.m || []; for (const [k, o] of Object.entries(c.obj)) o.visible = !m.includes(k); c.mere.userData.maj?.(dt, j.t, j.c, !!Hs.cu[this.moi]?.mere, Hs.frappe && this.foyer?.porte); if (!this.jr.seq) this.foyer?.pas(dt, Hs.cu[this.moi], c.tract.visible, Hs.frappe); this.cu.forEach(p => { p.g.visible = p === c; }); if (K.HEURE) j.rd.shadowMap.needsUpdate = true; } }
+    if (G.ph === 'cuisine') { const c = this.cu?.[this.ordre()]; if (c) { c.tract.visible = Hs.t > 40; if (c.tract.visible && !this.tractVu) { this.tractVu = 1; j.son.page?.(); j.info('Un papier a glissé sous la porte d’entrée.'); } const m = Hs.cu[this.moi]?.m || []; for (const [k, o] of Object.entries(c.obj)) o.visible = this.mu.vu(k, !m.includes(k)); c.mere.userData.maj?.(dt, j.t, j.c, !!Hs.cu[this.moi]?.mere, Hs.frappe && this.foyer?.porte); if (!this.jr.seq) this.foyer?.pas(dt, Hs.cu[this.moi], c.tract.visible, Hs.frappe); this.cu.forEach(p => { p.g.visible = p === c; }); if (K.HEURE) j.rd.shadowMap.needsUpdate = true; } }
     if (G.j === 1 && Hs.lebel >= 4 && !(this.tSif > 11)) { this.tSif = (this.tSif || 0) + dt; if (this.tSif > 11) j.info('T : un long coup de sifflet. Maj et T : deux courts.'); } // la touche, une fois la leçon dite
     // la Sten et le Lebel s'épaulent au clic droit
     const main = G.o.filter(o => o.p === this.moi);
@@ -474,6 +477,7 @@ export class Histoire {
     if (m.e === 'sortie' && m.id === this.moi) { this.jr.noir(['Tu passes par le jardin, puis par le bois.', this.G.h.frappe ? 'Derrière toi, la porte d’entrée cède.' : 'Derrière toi, elle a soufflé la lampe.'], null); }
     if (m.e === 'largage') this.tor.allume(false);
     if (m.e === 'signal' && m.qui !== this.moi) { this.tor.allume(true, this.porteur(m.qui)); setTimeout(() => this.tor.allume(false), m.s === '-' ? 650 : 220); j.info(m.s === '-' ? '[ Un trait de lampe ]' : '[ Un point de lampe ]'); }
+    if (m.e === 'ici') j.info('Léon est posé là-haut. Les premiers qui montent l’emporteront.');
     if (m.e === 'sifflet' && this.G.ph !== 'convoi') { this.s.sifflet(m.n, m.qui === this.moi ? null : p); j.info(m.n > 1 ? '[ Deux coups de sifflet courts ]' : '[ Un coup de sifflet ]'); }
     if (m.e === 'culasse') j.son.clou?.(p, false);
     if (m.e === 'allume') j.son.bois(p, 2);
@@ -501,7 +505,7 @@ export class Histoire {
       lig('Les papiers', F.papiers ? 'Brûlés' : 'Restés au camp', F.papiers ? 'Aucun nom n’est tombé entre leurs mains.' : 'Des noms et des adresses, sur la table.', !!F.papiers),
       ...(F.net != null ? [lig('Le Lebel', F.net >= 2 ? 'Nettoyé' : 'Encrassé', `${F.net >= 2 ? 'Nettoyé la veille du convoi' : 'Pas nettoyé'}${(F.cart ?? 5) > 4 && !F.rate ? '. Personne n’a eu à tirer.' : F.net >= 2 ? ' : il a tiré du premier coup.' : ' : il s’est enrayé sur la route.'}`, F.net >= 2)] : []),
       lig('Léon', F.blesse ? 'Emporté' : 'Resté', F.blesse ? 'La jambe cassée. Porté à deux, jusqu’au ruisseau.' : 'La jambe cassée. On n’a pas pu.', !!F.blesse),
-      ...(F.musette ? [lig('La musette', F.musette.map(k => H.MUSETTE[k].toLowerCase()).join(', ') || 'Vide', [F.musette.includes('pain') && (F.pain === 1 ? 'Le pain partagé le premier soir.' : 'Le pain est resté dans la musette.'), F.musette.includes('chandail') ? 'Le chandail a passé la nuit de main en main.' : F.chaud || N ? '' : 'Sans feu ni chandail, les mains gourdes au convoi.', F.musette.includes('couteau') ? 'Le couteau a coupé les suspentes.' : 'Sans couteau, la soie s’est roulée lentement.', F.photo && (F.papiers ? 'La photo brûlée avec les papiers.' : 'La photo, l’adresse au dos, restée au camp.')].filter(Boolean).join(' '), null),
+      ...(F.musette ? [lig('La musette', F.musette.map(k => H.MUSETTE[k].toLowerCase()).join(', ') || 'Vide', [F.musette.includes('pain') && (F.pain === 1 ? 'Le pain partagé le premier soir.' : 'Le pain est resté dans la musette.'), F.musette.includes('chandail') ? 'Le chandail a passé la nuit de main en main.' : F.chaud || N ? '' : 'Sans feu ni chandail, les mains gourdes au convoi.', F.musette.includes('couteau') ? 'Le couteau a coupé les suspentes.' : 'Sans couteau, la soie s’est roulée lentement.', F.photo && (F.papiers ? 'La photo brûlée avec les papiers.' : 'La photo, l’adresse au dos, restée au camp.'), [0, F.joueurs.length > 1 ? 'Une musette est restée à son clou.' : 'Elle est restée à son clou.', 'Les deux musettes sont restées à leur clou.'][Object.values(F.mus || {}).filter(v => v === 1).length]].filter(Boolean).join(' '), null),
         lig('La partie', `${Math.max(1, Math.round(F.duree / 60))} min`, 'De la cuisine au ruisseau.', null)] : []));
     console.info('durées', (F.moments || []).map(([mo, t]) => `${mo} ${t} s`).join(', ')); // pour régler le rythme
     $('idee').textContent = `Le premier parachutage d’armes du Vercors a lieu le 13 novembre 1943, à Darbounouse. Le 21 mars 1944, des Allemands attaquent le maquis d’Ornano (Tarn-et-Garonne) la nuit d’un parachutage. L’accident de Léon et le coup du camion sont inventés, le second d’après celui d’Artemare (Ain) : dans la nuit du 10 septembre 1943, des maquisards vident un dépôt d’uniformes. Au camp C3, écrire chez soi était interdit ; à Noël 1943, on l’a permis, et les lettres ont été portées en cachette. En février 1943, le Vercors est encore occupé par les Italiens ; les Allemands les remplacent en septembre.`;

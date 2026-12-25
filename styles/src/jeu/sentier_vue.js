@@ -17,7 +17,7 @@ export class SentierVue {
   /** Clic droit tenu, avec une arme prête. */
   get vise() { const a = this.a; return !!(a && this.j.droit && this.tient && !a.ej && !a.enr && (a.l ? !a.k && this.Hs.cart > 0 : a.b > 0)); }
   /** Plus rien à faire au camp : les papiers, les camarades, le blessé. */
-  get fait() { const G = this.j.G, H = this.Hs; return !!H.pret || !!H.papiers && H.partis.length >= 3 && !G.o.some(o => o.k === 'B' && o.e !== 'parti' && !o.va); }
+  get fait() { const G = this.j.G, H = this.Hs; return !!H.pret || !!H.papiers && H.partis.length >= 3 && !G.o.some(o => o.k === 'B' && o.e !== 'parti' && !o.va && !o.ici); }
   /** Combien de soldats sont vraiment à plat dans la neige, en ce moment. */
   get couches() { return (this.h.sol || []).filter(s => (s.userData.pc ?? (this.Hs.plaque > 0 ? 1 : 0)) > .6).length; }
   get marche() { const k = this.j.key; return !!(k.KeyW || k.KeyS || k.KeyA || k.KeyD || k.ArrowUp || k.ArrowDown || k.ArrowLeft || k.ArrowRight); }

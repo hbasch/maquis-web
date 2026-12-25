@@ -87,7 +87,9 @@ export class Recolte {
   // ---------- ce qu'il faut faire
   /** La consigne pendant la récolte. suite : l'étape d'après du bois et de la toile (guide.js) ; null laisse faire le guide. */
   but({ main, lieu, suite }) {
-    const j = this.j, G = this.G, r = this.r, a = r.a, c = j.c, id = this.moi, nomA = j.autre()?.name || 'l’autre', T = this.T; if (main.some(o => 'bdL'.includes(o.k))) return null;
+    const j = this.j, G = this.G, r = this.r, a = r.a, c = j.c, id = this.moi, nomA = j.autre()?.name || 'l’autre', T = this.T; if (main.length) this.commence = 1; if (main.some(o => 'bdL'.includes(o.k))) return null;
+    // on arrive : la musette d'abord, tant qu'on n'a rien pris d'autre
+    if (!this.commence && r.t < 45 && G.h && !G.h.mus?.[id]) return { t:'Pose ta musette', s:'Ton clou t’attend, au fond de l’abri.', l:[lieu(...L.MUSETTES[j.v2.h.ordre()].p, 'Ton clou', 1.45)] };
     const m = main.find(o => o.k === 'm'), s = main.find(o => o.k === 'r'), h = main.find(o => o.k === 'H'), S = L.SAPIN, feu = lieu(L.FEU.x, L.FEU.z, 'Le feu', .9);
     if (T && T.e === 'deux' && (T.p === id || T.p2 === id)) return { t:'Porte le tronc au chevalet', s:'Au même pas, à deux.', l:[lieu(L.SCIE.x, L.SCIE.z, 'Le chevalet', 1.1)] };
     if (T && T.e === 'attend') return T.p === id ? { t:j.autre() ? `Attends ${nomA}` : 'Marcel arrive', s:'Il faut quelqu’un à l’autre bout.' } : { t:'Aide à porter le tronc', s:`${nomA} tient l’autre bout.`, urgent:1, l:[lieu(T.x, T.z, 'L’autre bout', .5)] };

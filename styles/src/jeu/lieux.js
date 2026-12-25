@@ -16,6 +16,8 @@ export const casePile = n => { let l = 0, k = 3; while (n >= k) { n -= k; k = ++
 export const ROULEAU = abri(1.95, -.72), DEROULE = [abri(1.95, -1.14), abri(1.95, -.70)], TOILE = { x0:1.0, x1:2.9, haut:2.12, bas:.42, y:-.10 };
 // quatre clous : deux par poteau ; on se tient à côté du poteau, pas dans les pierres
 export const CLOUS = [[1.0, 1.60, .52, -.74], [2.9, 1.60, 3.22, -.76], [1.0, 1.12, .52, -.74], [2.9, 1.12, 3.22, -.76]].map(([x, y, a, b]) => ({ p:abri(x, -.115), y, pied:abri(a, b), lx:x }));
+/** Les deux clous des joueurs, au fond de l'abri, entre les lits : le clou, sa hauteur, le haut du dos du sac contre les rondins, et où l'on se tient. */
+export const MUSETTES = [[-1.09, -1.09], [.03, .26]].map(([u, a]) => ({ p:abri(u, 2.878), y:1.58, sac:abri(u, 2.912), pied:abri(a, 2.40) }));
 export const POTEAUX = [abri(-.95, 0), abri(1.0, 0)]; // de part et d'autre de l'entrée de l'abri
 export const FEU = { x:3.3, z:-1, buche:[2.98, .58], seau:[1.72, -.30] };
 /** Où les joueurs s'assoient à la veillée : l'hôte sur le rondin libre, l'invité sur celui d'Émile. */

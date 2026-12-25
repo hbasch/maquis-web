@@ -52,7 +52,7 @@ export class Levee {
   /** Le blessé sur son brancard. Le premier s'accroupit entre les bras, les mains aux poignées, et attend ; quand l'autre y est aussi, ils se lèvent ensemble. h : de 0, à terre, à 1, porté. */
   brancard(o, dt) {
     const j = this.j, b = this.b ||= { h:0, las:0 }; if (o.e !== 'attend' && o.e !== 'deux') { b.h = b.las = 0; b.vu = false; return; }
-    if (!b.vu && o.e === 'deux') b.h = 1; b.vu = true; if (b.h >= 1) return; // on arrive en cours de route : il est déjà levé
+    if (!b.vu && o.e === 'deux') b.h = o.ici ? 0 : 1; b.vu = true; if (b.h >= 1) return; // on arrive en cours de route : il est déjà levé
     const A = this.hv.porteur(o.p), B = o.e === 'deux' ? this.hv.porteur(o.p2) : null, P = L.bouts(o), i = A && Math.hypot(A.x - P[0][0], A.z - P[0][1]) > Math.hypot(A.x - P[1][0], A.z - P[1][1]) ? 1 : 0; if (B) b.h = Math.min(1, b.h + dt / ENSEMBLE);
     [A, B].forEach((c, n) => { if (!c) return; const ici = c === j.c || !c.h.joueur; if (c.geste === 'prend' && ici) { c.geste = null; c.f = c.vu = 0; } c.bas = 1 - lis(0, 1, b.h); if (ici) this.mene(c, [...P[n ? 1 - i : i], c.ry], dt); });
     if (o.e === 'attend' && A === j.c && j.autre()) { b.las = j.bouge ? b.las + dt : 0; if (b.las > 1.1) { b.las = -9; j.envoie({ a:'lache' }); } } // personne ne vient et l'on veut partir

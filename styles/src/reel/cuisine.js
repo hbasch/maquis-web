@@ -8,7 +8,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI;
 /** Les points utiles, dans le repère de la pièce (centre au sol). La porte de derrière est au fond (z négatif). */
 export const PTS = {
   depart:[1.15, .45], table:[0, .4], poele:[-2.78, -1.45], mere:[-2.12, -1.45], entree:[2.4, 2.6], derriere:[-1.2, -2.6],
-  objets:{ pain:[-.35, .25], couteau:[.06, .46], photo:[2.72, -2.22], chandail:[1.25, 1.35], souliers:[-2.75, 1.9] },
+  objets:{ pain:[-.35, .25], couteau:[.42, .60], photo:[2.72, -2.22], chandail:[1.25, 1.35], souliers:[-2.75, 1.9] },
   convocation:[.35, .1], tract:[2.4, 2.25],
 };
 const F = { z:-.9, y0:1.02, y1:1.98, l:.96, e:.34 };   // la fenêtre, dans le mur de droite : milieu, bas, haut, largeur, épaisseur du mur
@@ -210,7 +210,7 @@ export function piece(S, variante = 'ferme') {
   const mu = new THREE.MeshBasicMaterial({ colorWrite:false, depthWrite:false }), ec = (w, h, d, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mu); o.position.set(x, y, z); o.castShadow = true; g.add(o); }, X = W / 2 + .12, z0 = F.z - F.l / 2, z1 = F.z + F.l / 2; ec(.1, HT + .3, z0 + P / 2 + .5, X, HT / 2, (z0 - P / 2 - .5) / 2); ec(.1, HT + .3, P / 2 + .5 - z1, X, HT / 2, (z1 + P / 2 + .5) / 2); ec(.1, F.y0, F.l, X, F.y0 / 2, F.z); ec(.1, .9, F.l, X, F.y1 + .45, F.z);
   g.userData = { variante, S, lum:() => { POSEE ||= POSE(); if (POSEE.parent !== g) { g.add(POSEE); } uPoele.value.set(PTS.poele[0], 0, PTS.poele[1]); } }; S.dedans = g; if (f) g.userData.lum();
   const obs = [[-W / 2, -P / 2, W / 2, -P / 2], [W / 2, -P / 2, W / 2, P / 2], [W / 2, P / 2, -W / 2, P / 2], [-W / 2, P / 2, -W / 2, -P / 2]].map(([ax, az, bx, bz]) => ({ ax, az, bx, bz, r:.18, haut:1 }));
-  obs.push({ ax:-.55, az:.4, bx:.55, bz:.4, r:.52 }, { ax:-2.85, az:-1.75, bx:-2.85, bz:-1.15, r:.36 }, { ax:1.75, az:-2.38, bx:2.95, bz:-2.38, r:.28 }, { ax:2.98, az:-1.25, bx:2.98, bz:-.5, r:.28 }, { ax:PTS.mere[0], az:PTS.mere[1], bx:PTS.mere[0], bz:PTS.mere[1], r:.24 }, { ax:1.25, az:1.35, bx:1.25, bz:1.35, r:.24 });
+  obs.push({ ax:-.55, az:.4, bx:.55, bz:.4, r:.52 }, { ax:-2.85, az:-1.75, bx:-2.85, bz:-1.15, r:.36 }, { ax:1.75, az:-2.38, bx:2.95, bz:-2.38, r:.28 }, { ax:2.98, az:-1.25, bx:2.98, bz:-.5, r:.28 }, { ax:PTS.mere[0], az:PTS.mere[1], bx:PTS.mere[0], bz:PTS.mere[1], r:.24 }, { ax:1.25, az:1.35, bx:1.25, bz:1.35, r:.24 }, { ax:-1.02, az:.50, bx:-1.02, bz:.50, r:.22 }, { ax:.15, az:1.12, bx:.15, bz:1.12, r:.22 });
   return { g, obs };
 }
 // ---------- objets de la musette, convocation, tract

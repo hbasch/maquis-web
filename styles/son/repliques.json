@@ -1942,5 +1942,29 @@
   "Odette",
   "Quelqu’un a passé un papier sous la porte. Apprends-le, et ne le montre à personne.",
   0.5
+ ],
+ [
+  "p33ba1",
+  "Baptiste",
+  "Il reste un clou au fond de l’abri. Pose ta musette, il est à toi.",
+  0.5
+ ],
+ [
+  "p33ba2b",
+  "Baptiste",
+  "Il reste deux clous au fond de l’abri. Posez vos musettes, ils sont à vous.",
+  0.5
+ ],
+ [
+  "p33ba3",
+  "Baptiste",
+  "Prends-la. Qu’ils ne trouvent rien à ton nom.",
+  0.5
+ ],
+ [
+  "p33ga1b",
+  "Gaspard",
+  "Un clou, un lit de sapin. Te voilà chez toi.",
+  0.5
  ]
 ]
