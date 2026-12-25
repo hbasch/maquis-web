@@ -31,8 +31,8 @@ export class Adieu {
     if (w > .01) { penche(h.os[1], d(1, 0, 0), .10 * w); penche(h.os[2], d(1, 0, 0), .06 * w + so * .5); tete(h, cap, .06, .55, -.12, w * .92); } h.clos = lis(1.9, 2.3, this.t) * (1 - lis(4.0, 4.3, this.t));
     const arc = (A, B, C, m) => A.multiplyScalar((1 - m) * (1 - m)).addScaledVector(B, 2 * m * (1 - m)).addScaledVector(C, m * m), n = lis(4.0, 4.6, this.t); // la droite : de la nuque au haut du bras, par-dessus l'épaule
     main(h, 'R', arc(T.clone().addScaledVector(av, -.085).add(V(0, -.035, 0)), T.clone().add(c.dir(.25, -.03, -.04)), T.clone().add(c.dir(.265, -.30, .035)), n), d(-.8, -.7, .1), d(-.45, .85, 0).lerp(d(0, .75, -.6), n).normalize(), b, d(.85, .45, 0).lerp(d(.1, .6, .75), n).normalize()); serre(h, 'R', .30, .30, .2, b);
-    const m = lis(4.05, 4.65, this.t), r = lis(.45, .95, m), dos = D.clone().addScaledVector(av, -.135).add(c.dir(-.05, -.02, 0)), tour = T.clone().add(c.dir(-.48, -.34, .18)), joue = T.clone().addScaledVector(av, .032).add(c.dir(-.098, .004, 0));
-    main(h, 'L', arc(dos, tour, joue, m), d(.9, -.6, .1), d(0, 1, 0).lerp(d(0, .30, -.95), r).normalize(), b, d(-.95, .15, 0).lerp(d(0, .95, .30), r).normalize()); serre(h, 'L', .22, .22, .2, b);
+    const m = lis(4.05, 4.65, this.t), r = lis(.45, .95, m), dos = D.clone().addScaledVector(av, -.158).add(c.dir(-.05, -.02, 0)), tour = T.clone().add(c.dir(-.48, -.34, .18)), joue = T.clone().addScaledVector(av, .032).add(c.dir(-.098, .004, 0));
+    main(h, 'L', arc(dos, tour, joue, m), d(.9, -.6, .1), d(0, 1, 0).lerp(d(0, .30, -.95), r).normalize(), b, d(-.95, .15, .14).lerp(d(0, .95, .30), r).normalize()); serre(h, 'L', .22 - .14 * (1 - m), .22 - .14 * (1 - m), .2, b); /* à plat dans son dos : pliés, les doigts entraient dans la veste */
   }
   /** Lui, une fois son corps en place : il se penche un peu, il est plus grand. */
   lui(c) {
