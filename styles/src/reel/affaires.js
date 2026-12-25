@@ -20,16 +20,19 @@ const virole = () => dehors('virole', { color:'#9a9488', roughness:.40, metalnes
 const cadre = () => dehors('cadrePhoto', { color:'#3a2517', roughness:.50 }, 'float l=abs(vU.y)>abs(vU.x)*1.27?vLp.x:vLp.y, tr=abs(vU.y)>abs(vU.x)*1.27?vLp.y:vLp.x, f=vn(vec2(l*22.,tr*900.)); hB=.00015*f; diffuseColor.rgb*=(.66+.50*f)*(.80+.4*fb(vLp.xy*30.)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.23,.155,.095),smoothstep(.60,.80,vAux.y)*.55);');
 // ---------- formes
 let F; const formes = () => F ||= new Promise((r, j) => new GLTFLoader().parse(octets(glb), '', r, j)).then(f => { const l = {}; f.scene.traverse(o => { if (!o.isMesh) return; const g = o.geometry, c = g.attributes.color, n = c.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.getX(i), c.getY(i), c.getZ(i)], i * 3); g.deleteAttribute('color'); g.setAttribute('aux', new THREE.BufferAttribute(a, 3)); l[o.name] = g; }); return l; });
+// une fois lues (reel.js les attend au chargement), les formes se posent tout de suite : jeu/souliers.js s'en sert dès le premier instant
+let LUES; export const affairesPretes = () => formes().then(l => LUES = l); const avec = f => LUES ? f(LUES) : formes().then(f);
 const piece = (g, m) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; o.layers.enable(1); return o; };
 /** Une surface en grille : f(i, j) rend [x, y, z, u, v, ombre]. */
 function nappe(ni, nj, f) { const P = [], U = [], A = [], I = []; for (let i = 0; i <= ni; i++) for (let j = 0; j <= nj; j++) { const [x, y, z, u = 0, v = 0, o = 1] = f(i / ni, j / nj); P.push(x, y, z); U.push(u, v); A.push(o, .5, 0); } for (let i = 0; i < ni; i++) for (let j = 0; j < nj; j++) { const a = i * (nj + 1) + j, b = a + nj + 1; I.push(a, b, a + 1, b, b + 1, a + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('aux', new THREE.Float32BufferAttribute(A, 3)); g.setIndex(I); g.computeVertexNormals(); return g; }
 /** Le chandail, sur l'assise de la chaise, à peu près droit dessus. Dans le logement, « j'ai défait deux vieux tricots pour le faire » : la seconde laine revient en raies. */
-export function chandail(v) { const g = new THREE.Group(); formes().then(l => { const o = piece(l.chandail, v === 'ouvrier' ? maille('Deux', '#4f4a40', 'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.110,.043,.034),step(4.5,mod(rg,7.))*(1.-cote));') : maille('', '#4b5a45')); o.position.y = -.030; o.rotation.y = -2.36; g.add(o); }); return g; }
+export function chandail(v) { const g = new THREE.Group(); avec(l => { const o = piece(l.chandail, v === 'ouvrier' ? maille('Deux', '#4f4a40', 'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.110,.043,.034),step(4.5,mod(rg,7.))*(1.-cote));') : maille('', '#4b5a45')); o.position.y = -.030; o.rotation.y = -2.36; g.add(o); }); return g; }
 /** Les souliers, côte à côte, l'un un peu en avant. */
 export function souliers() {
   const g = new THREE.Group(), Z = [[0, 0, 0], [0, 0, 0]], cuir = peau({ cuir:'#54381f', iris:'#000', poil:'#000' }, 'cuir', Z, null);
-  formes().then(l => { for (const s of [-1, 1]) { const o = new THREE.Group(); o.add(piece(l.soulier, cuir), piece(l.doublure, doublure())); o.scale.x = s; o.position.set(s * .066, -.052, s * .012); o.rotation.y = s * .09; g.add(o); } }); return g; }
+  g.userData = { semelle:true, ecart:.066, tige:.015 }; // pour jeu/souliers.js, qui n'en prend qu'un et le retourne sur un piquet
+  avec(l => { for (const s of [-1, 1]) { const o = new THREE.Group(); o.add(piece(l.soulier, cuir), piece(l.doublure, doublure())); o.scale.x = s; o.position.set(s * .066, -.052, s * .012); o.rotation.y = s * .09; g.add(o); } }); return g; }
 /** Le couteau de poche à virole, manche de hêtre, ouvert et posé à plat : la lame dans la virole, la queue du manche un peu relevée. */
 export function couteau() {
   const y0 = -.0355, X0 = -.052, L = .108, axe = x => .0022 * Math.sin((x - X0) / L * PI * 1.1), h = t => .0098 + .0030 * Math.sin(PI * Math.min(1, t * 1.25)) ** 1.5 - .0022 * lis(.62, .80, t) + .0026 * lis(.80, .97, t); // la demi-hauteur du manche, de la virole à la queue
