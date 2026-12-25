@@ -14,6 +14,7 @@ export const casePile = n => { const l = n < 5 ? 0 : 1, [x, z] = abri(.42 + ((n 
 export const ROULEAU = abri(1.95, -.72), DEROULE = [abri(1.95, -1.14), abri(1.95, -.70)], TOILE = { x0:1.0, x1:2.9, haut:2.12, bas:.42, y:-.10 };
 // quatre clous : deux par poteau ; on se tient à côté du poteau, pas dans les pierres
 export const CLOUS = [[1.0, 1.60, .52, -.74], [2.9, 1.60, 3.22, -.76], [1.0, 1.12, .52, -.74], [2.9, 1.12, 3.22, -.76]].map(([x, y, a, b]) => ({ p:abri(x, -.115), y, pied:abri(a, b), lx:x }));
+export const POTEAUX = [abri(-.95, 0), abri(1.0, 0)]; // de part et d'autre de l'entrée de l'abri
 export const FEU = { x:3.3, z:-1, buche:[3.85, .38], seau:[1.72, -.30] };
 export const NOYAU = [abri(-.6, 1.0), abri(1.6, 1.2), abri(-1.9, .9)]; // au sec sous le toit
 export const VEILLE = { Robert:[2.64, -.46], Marcel:[4.75, -.45], Inconnu:[4.2, -2.35], Leon:[2.35, -2.2], Susz:[1.55, -1.45], Boby:[4.5, .15] };

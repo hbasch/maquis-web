@@ -102,8 +102,8 @@ export class SentierVue {
   }
   /** Un tir, le mien ou celui d'un autre : l'éclair, le bruit, la neige qui saute là où il arrive. */
   tir(m) {
-    if (m.v && !(this.couches >= 3) && this.h.sol?.[m.i]) this.h.sol[m.i].userData.frole = 1; const h = this.h, j = this.j, S = j.S, p = j.lieu(m.x, m.z, 1.05), L = !!m.l, v = h.bras?.[(L ? 'L' : 'S') + (m.id ?? 'Marcel')], g = S.recolte?.grains, bouche = () => v?.visible ? v.localToWorld(V(L ? .60 : .42, .03, 0)) : V(...p);
-    for (let i = 0; i < (L ? 1 : Se.RAFALE); i++) setTimeout(() => { const b = bouche(); h.s.tir(b.toArray(), L ? 'lebel' : 'sten'); if (i % 2 === 0) h.fx.push(S.eclair ? S.eclair(b) : h.eclair(b.toArray()));
+    if (m.v && !(this.couches >= 3) && this.h.sol?.[m.i]) this.h.sol[m.i].userData.frole = 1; const h = this.h, j = this.j, S = j.S, p = j.lieu(m.x, m.z, 1.05), L = !!m.l, v = h.bras?.[(L ? 'L' : 'S') + (m.id ?? 'Marcel')], g = S.recolte?.grains, bouche = () => v?.visible ? v.localToWorld(V(L ? .60 : .42, .03, 0)) : V(...p), qui = h.porteur(m.id) || j.C.Marcel;
+    for (let i = 0; i < (L ? 1 : Se.RAFALE); i++) setTimeout(() => { const b = bouche(); qui.recul = Math.min(1, (qui.recul || 0) + (L ? 1 : .5)); h.s.tir(b.toArray(), L ? 'lebel' : 'sten'); if (i % 2 === 0) h.fx.push(S.eclair ? S.eclair(b) : h.eclair(b.toArray()));
       const c = m.c || Se.lieu(12, 0), x = c[0] + (Math.random() - .5) * (m.v ? 1.5 : 1.8), z = c[1] - .2 - Math.random() * 1.3; setTimeout(() => g?.balle?.([x, j.haut(x, z) + .03, z], L ? 1.35 : 1), 45); }, i * 105);
   }
 }

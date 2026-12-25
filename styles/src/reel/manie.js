@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI, cl = v => Math.max(0, Math.min(1, v)), lis = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); }, mi = (a, b, k) => a + (b - a) * k;
 /** La durée de chaque manœuvre en secondes, et les bruits du métal : [instant de 0 à 1, 0 léger ou 1 franc]. */
-const MANIE = { culasse:{ d:1.8, s:[[.44, 1], [.68, 1], [.83, 0]] }, ouvre:{ d:1.1, s:[[.84, 1]] }, ecouvillon:{ d:4.6, s:[[.95, 1], [.985, 0]] }, chargeur:{ d:1.7, s:[[.80, 1]] }, arme:{ d:1.05, s:[[.56, 1]] }, tape:{ d:.6, s:[[.45, 1]] }, ote:{ d:.95, s:[[.36, 0]] } };
+const MANIE = { culasse:{ d:2.0, s:[[.44, 1], [.68, 1], [.83, 0]] }, ouvre:{ d:1.1, s:[[.84, 1]] }, ecouvillon:{ d:4.6, s:[[.95, 1], [.985, 0]] }, chargeur:{ d:1.7, s:[[.80, 1]] }, arme:{ d:1.05, s:[[.56, 1]] }, tape:{ d:.6, s:[[.45, 1]] }, ote:{ d:.95, s:[[.36, 0]] } };
 /** L'arme pendant qu'on la manœuvre : à hauteur de poitrine, le canon devant soi. Debout : la crosse au sol, le canon devant le visage. */
 export const PRET = { o:[-.15, -.345, .27], d:[.60, .20, .775] }, DEBOUT = { o:[-.02, .285, .30], d:[.04, .992, .11] };
 const COURSE = .085, TIRE = .095, BAGUETTE = .80; // la culasse du Lebel recule, le levier de la Sten aussi ; longueur de l'écouvillon
@@ -10,8 +10,9 @@ const COURSE = .085, TIRE = .095, BAGUETTE = .80; // la culasse du Lebel recule,
 /** Fait avancer la manœuvre de l'homme c et place les pièces de l'arme v. Rend ce que font ses mains : { R, L : { p, a, w } } (p et a dans le repère de l'arme, ou p dans le monde si m), et combien l'arme est levée ou debout. */
 export function manie(v, c, dt, bruit) {
   const u = v.userData, m = c.man, M = m && MANIE[m.g], r = { R:null, L:null, pret:0, debout:0 }; let f = 0;
-  if (M) { const f0 = m.f; f = m.f = Math.min(1, m.f + dt / M.d); for (const [t, n] of M.s) if (f0 < t && f >= t) bruit?.(n); r.pret = lis(0, .12, f) * (1 - lis(.86, 1, f)); if (f >= 1) c.man = null; }
-  const est = g => M && m.g === g;
+  if (m?.g === 'ecouvillon' && c.v > .4 && m.f < .82) m.f = .82; // il s'en va : la baguette sort, l'arme remonte
+  if (M) { const f0 = m.f; f = m.f = Math.min(1, m.f + dt / M.d); for (const [t, n] of M.s) if (f0 < t && f >= t) bruit?.(n); r.pret = lis(0, .30 / M.d, f) * (1 - lis(1 - .32 / M.d, 1, f)); if (f >= 1) c.man = null; }
+  const est = g => !!M && m.g === g;
   if (u.culasse) { // le levier se lève, la culasse recule ; puis l'inverse
     let a = u.ouvert ? 1 : 0, s = a, w = 0;
     if (est('culasse')) { a = lis(.14, .27, f) * (1 - lis(.70, .83, f)); s = lis(.28, .44, f) * (1 - lis(.50, .68, f)); w = lis(0, .13, f) * (1 - lis(.85, 1, f)); u.ouvert = 0; }

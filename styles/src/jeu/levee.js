@@ -22,6 +22,12 @@ export class Levee {
   gere(o) { return !!SORTE[o.k] && (o.k !== 'c' || !!o.gros); }
   /** On la lève encore : personne ne marche avec. */
   tient(o) { const u = o && this.l[o.id]; return !!u && u.h < 1; }
+  /** Un container passe à côté des deux poteaux de l'entrée, jamais au travers : le bout qui suit tourne autour. a : l'homme qui mène ; x, z : où l'autre irait. */
+  contourne(id, a, x, z) {
+    const M = (this.cotes ||= {})[id] ||= [], d = Math.hypot(x - a.x, z - a.z); let b = Math.atan2(x - a.x, z - a.z);
+    L.POTEAUX.forEach(([X, Z], i) => { const r = Math.hypot(X - a.x, Z - a.z), w = tour(b - Math.atan2(X - a.x, Z - a.z)); if (r > d + .2 || r < .32 || Math.abs(w) > 1.3) { M[i] = 0; return; } const s = M[i] ||= w < 0 ? -1 : 1, e = Math.asin(.31 / r); if (w * s < e) b += s * e - w; });
+    return [a.x + Math.sin(b) * d, a.z + Math.cos(b) * d];
+  }
   objet(o) { return o.k === 'T' ? this.j.rec.v[o.id] : this.hv.jr.v[o.id + 'g']; }
   /** Une fois par image, après les pas : où en est chaque charge, et la place de ceux qui la lèvent. */
   pas(dt) {
@@ -130,10 +136,12 @@ export class Levee {
   hisse(dt) {
     const j = this.j, f = this.fin, cv = this.hv.jr.cv; f.t += dt; if (f.k === 'c' ? !cv.on || cv.tr.on : j.G.ph !== 'para') { this.fin = null; return; } if (f.cap != null && f.qui.some(w => w.c === j.c)) this.regarde(f.cap, dt * .8);
     if (!f.d) {
-      let reste = 0; for (const { c, p, face, ch } of f.qui) {
+      const avant = f.qui.map(({ c }) => [c.x, c.z]); let reste = 0; for (const { c, p, face, ch } of f.qui) {
         const D = Math.hypot(p[0] - c.x, p[1] - c.z), q = ch && D > .6 ? ch(c.x, c.z) : p, X = q[0] - c.x, Z = q[1] - c.z, E = Math.hypot(X, Z); reste = Math.max(reste, D); if (c !== j.c && c.h.joueur) continue; c.mene = true; c.geste = null;
         c.v += ((D > .04 ? Math.min(1.35, D * 3 + .15) : 0) - c.v) * (1 - Math.exp(-dt * 8)); const m = Math.min(D, c.v * dt); if (E > .001) [c.x, c.z] = L.pousse(j.obs, c.x + X / E * m, c.z + Z / E * m, ch ? .20 : .25); c.tourne(D > .5 ? Math.atan2(X, Z) : face, dt, 8); }
-      f.pres = Math.max(f.pres, lis(1.5, .4, reste)); if (reste < .12 || f.t > (f.k === 'c' ? 3.2 : 4)) f.d = .001; return; }
+      if (f.k === 'C') { const [N, F] = f.qui[0].bord ? [f.qui[1].c, f.qui[0].c] : [f.qui[0].c, f.qui[1].c]; if (N === j.c || !N.h.joueur) [N.x, N.z] = this.contourne(f.id, F, N.x, N.z);
+        const k = Math.min(1, 1.9 * dt / Math.max(...f.qui.map(({ c }, i) => Math.hypot(c.x - avant[i][0], c.z - avant[i][1])), 1e-4)); if (k < 1) f.qui.forEach(({ c }, i) => { if (c === j.c || !c.h.joueur) { c.x = mi(avant[i][0], c.x, k); c.z = mi(avant[i][1], c.z, k); } }); } // cent kilos ne tournent pas d'un coup : celui qui mène attend l'autre
+      f.pres = Math.max(f.pres, lis(1.5, .4, reste)); if (reste < .12 || f.t > (f.k === 'c' ? 3.2 : 6)) f.d = .001; return; }
     f.d += dt; for (const { c, p, face } of f.qui) { if (c === j.c || !c.h.joueur) this.mene(c, [...p, face], dt); if (f.k === 'C') c.bas = (f.haute ? .55 : 1) * lis(0, DEPOSE * .92, f.d) * (1 - lis(DEPOSE + .14, DEBOUT + .15, f.d)); }
     if (f.d > f.pose - .05 && !f.son) { f.son = 1; j.son.bois([f.but.x, f.but.y, f.but.z], 3); } if (f.d > f.fin) this.fin = null;
   }
