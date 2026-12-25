@@ -33,7 +33,7 @@ export class VeilleeVue {
     this.regarde('tv', on && !!H.vo && !j.G.choix, FEU.x, FEU.z, dt); // on va voter : le feu et les deux choix sont devant soi
   }
   /** Le regard se tourne de lui-même vers (x, z), une seconde et demie, si ce n'est pas déjà devant soi. t : le nom de son compteur. */
-  regarde(t, on, x, z, dt) { const j = this.j; if (!on) { this[t] = 0; return; } if ((this[t] = (this[t] || 0) + dt) >= 1.5) return; const e = Math.atan2(x - j.c.x, z - j.c.z) - j.cy, d = Math.atan2(Math.sin(e), Math.cos(e)); if (this[t] > dt * 1.5 || Math.abs(d) > .5) j.cy += d * (1 - Math.exp(-dt * 4.5)); else this[t] = 9; }
+  regarde(t, on, x, z, dt) { const j = this.j; if (!on) { this[t] = 0; return; } if ((this[t] = (this[t] || 0) + dt) >= 1.5) return; const e = Math.atan2(x - j.c.x, z - j.c.z) + Math.asin(Math.min(.6, (j.ce || 0) / Math.max(.5, Math.hypot(x - j.c.x, z - j.c.z)))) - j.cy /* à côté du joueur, pas derrière lui */, d = Math.atan2(Math.sin(e), Math.cos(e)); if (this[t] > dt * 1.5 || Math.abs(d) > .5) j.cy += d * (1 - Math.exp(-dt * 4.5)); else this[t] = 9; }
   /** L'harmonica : un peigne de bois entre deux capots de métal, entre les mains de Paulo. l : ses lèvres, à cette image. */
   instrument(l) {
     const j = this.j, S = j.S, c = j.C.Susz;
