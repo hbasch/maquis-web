@@ -47,7 +47,7 @@ export function pas(p, dt) {
   if (H && H.e === 'souche' && a.e === 'chevalet') { G.o.splice(G.o.indexOf(H), 1); p.sale(); }
   if (H && H.e === 'dos') { const P = p.positions(H.de); if (!P || pres(P, [L.BILLOT.x, L.BILLOT.z], 3.4)) { G.o.splice(G.o.indexOf(H), 1); p.sale(); } }
   const T = G.o.find(o => o.k === 'T'); if (T && T.e === 'deux' && pres([T.x, T.z], [L.SCIE.x, L.SCIE.z], 1.75)) { G.o.splice(G.o.indexOf(T), 1); a.e = 'chevalet'; p.ev('bois', { x:L.SCIE.x, z:L.SCIE.z, n:3 }); p.dit('Paulo', 'Posée. Prends l’autre bout de la lame, on la débite.', .4, { si:'scie' }); p.sale(); }
-  if (r.t > 70 && !r.eh && !G.av && a.e !== 'tombe') { r.eh = 1; p.dit('Marcel', 'Si tu vois de l’églantier, rapporte les baies. En tisane, ça tient la gorge.', 0, { v:25 }); }
+  if (r.t > 70 && !r.eh && !G.av && a.e !== 'tombe') { r.eh = 1; if (!r.eg.length) p.dit('Marcel', 'Si tu vois de l’églantier, rapporte les baies. En tisane, ça tient la gorge.', 0, { v:25 }); }
   if (r.t > NUIT.baisse && !r.bas && !G.av) { r.bas = 1; p.dit('Baptiste', 'Le jour baisse. Finissez ce que vous avez en main.', 0); p.sale(); }
 }
 /** La nuit est tombée avant la fin : on s'arrête là, ce qui manque se paiera cette nuit. */
