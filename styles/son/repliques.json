@@ -1378,5 +1378,35 @@
   "Marcel",
   "Tousse dans ta manche ! On t’entend de la route.",
   0.5
+ ],
+ [
+  "li_01",
+  "Gaspard",
+  "J’ai posé un collet, hier, au bout des traces de lièvre. Va voir s’il a pris.",
+  0.5
+ ],
+ [
+  "li_02",
+  "Marcel",
+  "Un beau lièvre ! Ce soir, il y aura de la viande dans la soupe.",
+  0.5
+ ],
+ [
+  "li_03",
+  "Marcel",
+  "Du lièvre et des rutabagas. Mangez tout, demain on marche.",
+  0.5
+ ],
+ [
+  "vl_01",
+  "Baptiste",
+  "Regardez. Ce matin, il n’y avait que des braises.",
+  0.5
+ ],
+ [
+  "pl_02",
+  "Paulo",
+  "Toi, tu fends. Moi, je t’apporte les rondins.",
+  0.5
  ]
 ]

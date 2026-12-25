@@ -18,9 +18,9 @@ function tige(pts, r0, r1, n, m) {
 export function eglantiers({ S, haut }) {
   const alea = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(1943), h = () => alea() - .5, groupe = new THREE.Group(); groupe.name = 'eglantiers';
   const ecorce = dehors('eglantier', { color:'#8a6449', roughness:.80 }, 'float ve=vn(vU*vec2(4.,60.)); hB=.0004*ve; diffuseColor.rgb*=.72+.50*ve; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.25,.11),smoothstep(.40,.75,fb(vLp.xz*2.+vLp.y*1.5))*.65);', { neige:.6 });
-  const neige = new THREE.MeshStandardMaterial({ color:'#e4ebf4', roughness:.95 }), rouge = new THREE.MeshStandardMaterial({ color:'#ffffff', roughness:.30, emissive:'#3a0402', emissiveIntensity:.12 }), fruit = new THREE.SphereGeometry(1, 7, 5).scale(.0072, .0104, .0072), teinte = new THREE.Color(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler();
+  const neige = new THREE.MeshStandardMaterial({ color:'#e4ebf4', roughness:.95 }), rouge = new THREE.MeshStandardMaterial({ color:'#ffffff', roughness:.30, emissive:'#3a0402', emissiveIntensity:.12 }), fruit = new THREE.SphereGeometry(1, 5, 4).scale(.0072, .0104, .0072), teinte = new THREE.Color(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler();
   const l = L.EGLANTIERS.map(([x, z], n) => {
-    const g = new THREE.Group(), bois = [], blanc = [], baies = [], y = haut(x, z); g.position.set(x, y - .04, z);
+    const g = new THREE.Group(), bois = [], fins = [], blanc = [], baies = [], y = haut(x, z); g.position.set(x, y - .04, z);
     // de grands arceaux qui retombent, des pousses plus droites au milieu, quelques jeunes tiges basses : un fouillis, pas une étoile
     for (let i = 0; i < 17; i++) {
       const arc = i < 9, bas = i > 13, a = i * 2.39996 + 1.5 * h() + n, H = bas ? .45 + .3 * alea() : arc ? .95 + .75 * alea() : 1.25 + .65 * alea(), R = bas ? .30 + .25 * alea() : arc ? .52 + .46 * alea() : .16 + .26 * alea(), c = Math.cos(a), s = Math.sin(a), d = .03 + .15 * alea(), da = a + 2.2 * h(), bx = Math.cos(da) * d, bz = Math.sin(da) * d, v = .9 * h(), X = (k, e) => bx + (c * k - s * v * k * k * .5) * R + h() * e, Z = (k, e) => bz + (s * k + c * v * k * k * .5) * R + h() * e, fin = arc ? H * (.25 + .45 * alea()) : H * (.90 + .1 * alea());
@@ -30,27 +30,27 @@ export function eglantiers({ S, haut }) {
       const nb = bas ? 4 : arc ? 11 : 8;
       for (let k = 0; k < nb; k++) {
         const u = .26 + .72 * (k + alea()) / nb, p = C.getPoint(u), t = C.getTangent(u), cote = V().crossVectors(t, HAUT).normalize().multiplyScalar(k % 2 ? 1 : -1), D = V().addScaledVector(t, .75).addScaledVector(cote, .55 + .6 * alea()).addScaledVector(HAUT, .25 + .8 * alea()).normalize(), lon = .10 + .26 * alea() * (1.15 - .5 * u);
-        const f = V().copy(p).addScaledVector(D, lon).add(V(h() * .05, -.05 * lon, h() * .05)), mi = V().copy(p).addScaledVector(D, lon * .5).addScaledVector(HAUT, .02), r = tige([p, mi, f], .0026, .0013, 3, 3), q = r.userData.courbe; bois.push(r);
+        const f = V().copy(p).addScaledVector(D, lon).add(V(h() * .05, -.05 * lon, h() * .05)), mi = V().copy(p).addScaledVector(D, lon * .5).addScaledVector(HAUT, .02), r = tige([p, mi, f], .0026, .0013, 3, 3), q = r.userData.courbe; fins.push(r);
         // au bout du rameau et de ses éperons, les fruits pendent par un, deux ou trois
         for (const w of [.42 + .2 * alea(), .74 + .1 * alea(), 1]) {
-          if (alea() < .34) continue; const o = q.getPoint(w), e = w === 1 ? o : V().copy(o).add(V(h() * .09, .015 + .03 * alea(), h() * .09)); if (w < 1) bois.push(tige([o, e], .0014, .0011, 1, 3));
-          for (let b = 1 + Math.floor(alea() * 2.6); b--;) { const j = V().copy(e).add(V(h() * .05, -.014 - .022 * alea(), h() * .05)); bois.push(tige([e, V().copy(j).addScaledVector(HAUT, .009)], .0009, .0008, 1, 3)); if (j.y > .06) baies.push(j); }
+          if (alea() < .34) continue; const o = q.getPoint(w), e = w === 1 ? o : V().copy(o).add(V(h() * .09, .015 + .03 * alea(), h() * .09)); if (w < 1) fins.push(tige([o, e], .0014, .0011, 1, 3));
+          for (let b = 1 + Math.floor(alea() * 2.6); b--;) { const j = V().copy(e).add(V(h() * .05, -.014 - .022 * alea(), h() * .05)); fins.push(tige([e, V().copy(j).addScaledVector(HAUT, .009)], .0009, .0008, 1, 3)); if (j.y > .06) baies.push(j); }
         }
       }
     }
     // tombés dans la neige, sous le buisson
     const terre = []; for (let i = 0; i < 9; i++) { const a = alea() * 6.283, r = .30 + .75 * alea(), px = Math.cos(a) * r, pz = Math.sin(a) * r; terre.push(V(px, haut(x + px, z + pz) - y + .045, pz)); }
-    const lie = (G, m) => { const o = new THREE.Mesh(mergeGeometries(G.map(b => { b.userData = {}; return b; })), m); o.receiveShadow = true; g.add(o); return o; }; lie(bois, ecorce).castShadow = true; if (blanc.length) lie(blanc, neige);
-    const grappe = P => { const o = new THREE.InstancedMesh(fruit, rouge, P.length); P.forEach((p, i) => { const s = .92 + .5 * alea(); o.setMatrixAt(i, M.compose(p, Q.setFromEuler(E.set(h() * .8, h() * 3, h() * .8)), V(s, s * (.95 + .25 * alea()), s))); o.setColorAt(i, teinte.setHSL((.995 + .022 * alea()) % 1, .90, .10 + .085 * alea())); }); o.receiveShadow = true; g.add(o); return o; };
+    const lie = (G, m) => { const o = new THREE.Mesh(mergeGeometries(G.map(b => { b.userData = {}; return b; })), m); o.receiveShadow = true; g.add(o); return o; }; lie(bois, ecorce).castShadow = true; /* l'ombre des cannes suffit, celle des rameaux ne se voit pas */ lie(fins, ecorce); if (blanc.length) lie(blanc, neige); for (let i = baies.length; i-- > 1;) { const k = Math.floor(alea() * (i + 1)); [baies[i], baies[k]] = [baies[k], baies[i]]; } // mêlées : de loin, on en dessine moins, prises partout dans le buisson
+    const grappe = (P, gros = 1) => { const o = new THREE.InstancedMesh(fruit, rouge, P.length); P.forEach((p, i) => { const s = (.92 + .5 * alea()) * gros; o.setMatrixAt(i, M.compose(p, Q.setFromEuler(E.set(h() * .8, h() * 3, h() * .8)), V(s, s * (.95 + .25 * alea()), s))); o.setColorAt(i, teinte.setHSL((.995 + .022 * alea()) % 1, .90, .10 + .085 * alea())); }); o.computeBoundingSphere(); o.receiveShadow = true; g.add(o); return o; };
     // une fois cueilli, il garde ce qui est tombé et quelques fruits trop hauts ou trop loin
-    const im = grappe(baies.filter((_, i) => i % 9)), reste = grappe([...baies.filter((_, i) => i % 9 === 0), ...terre]);
-    groupe.add(g); return { x, z, y, g, im, reste, t:9, n:baies.length };
+    const im = grappe(baies.filter((_, i) => i % 9)), reste = grappe([...baies.filter((_, i) => i % 9 === 0), ...terre]), loin = grappe(baies.filter((_, i) => i % 9).slice(0, baies.length * .34 | 0), 1.6); // vues de loin : trois fois moins, plus grosses, autant de rouge
+    groupe.add(g); return { x, z, y, g, im, reste, loin, t:9, n:baies.length };
   });
   S.sc.add(groupe);
   return {
     l,
     /** Une poignée de plus dans une poche : le buisson n'en garde que quelques-unes. */
-    prend(i, vide) { const b = l[i]; if (!b || b.vide === vide) return; b.vide = vide; b.im.visible = !vide; if (vide) b.t = 0; },
-    pas(dt) { for (const b of l) if (b.t < 3) { b.t += dt; const k = Math.exp(-b.t * 2.6); b.g.rotation.x = .045 * k * Math.sin(b.t * 17); b.g.rotation.z = .038 * k * Math.sin(b.t * 14 + 1); } },
+    prend(i, vide) { const b = l[i]; if (!b || b.vide === vide) return; b.vide = vide; if (vide) b.t = 0; },
+    pas(dt, c) { for (const b of l) { const pres = !c || Math.hypot(c.x - b.x, c.z - b.z) < 6.5; b.im.visible = !b.vide && pres; b.loin.visible = !b.vide && !pres; if (b.t < 3) { b.t += dt; const k = Math.exp(-b.t * 2.6); b.g.rotation.x = .045 * k * Math.sin(b.t * 17); b.g.rotation.z = .038 * k * Math.sin(b.t * 14 + 1); } } },
   };
 }

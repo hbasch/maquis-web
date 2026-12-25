@@ -85,7 +85,8 @@ export const pretSoir = G => !G.h || G.h.lebel >= 4;
 // ---------- 3. le soir au feu : le pain de la maison, si on l'a pris ; puis nettoyer le Lebel et compter les cartouches avant le vote
 export function soir(p, dt) {
   const G = p.G, H = G.h; if (H.net == null) { H.net = 0; H.pain = aPris(G, 'pain') ? 0 : 2; if (!G.o.some(o => o.k === 'L')) G.o.push({ id:700, k:'L', e:'table', p:null, x:LEBEL[0], z:LEBEL[1] }); p.sale(); }
-  if (Rec.tisane(G)) p.une('ti', 'Marcel', 'La tisane est chaude. Buvez, ça passe mieux que ça ne sent.', H.pain === 0 ? 22 : 34, { si:'soir' });
+  if (Rec.tisane(G)) p.une('ti', 'Marcel', 'La tisane est chaude. Buvez, ça passe mieux que ça ne sent.', (H.pain === 0 ? 22 : 34) + (G.r.li === 2 ? 6 : 0), { si:'soir' });
+  if (G.r?.li === 2) p.une('li', 'Marcel', 'Du lièvre et des rutabagas. Mangez tout, demain on marche.', H.pain === 0 ? 15 : 25, { si:'soir' });
   H.ts = (H.ts || 0) + dt; if (H.pain === 0 && H.ts > 45) { H.pain = 2; p.sale(); } /* resté dans la musette */
   if (H.pain && !H.dl) { H.dl = 1; p.dit('Baptiste', 'Avant de voter, le Lebel. Il a pris l’humidité : on le nettoie, et on compte les cartouches.', H.pain === 1 ? 8 : 2); }
   if (H.net < 3 && !H.netPasse && H.ts > 130) { H.netPasse = 1; p.dit('Baptiste', 'Tant pis pour le fusil. On vote.', 0); p.sale(); }
@@ -104,7 +105,7 @@ export function soirFait(p) {
 export function versConvoi(p) {
   const G = p.G; G.j = 2; G.h.mo = 'convoi'; Convoi.debut(p); marque(p, 'convoi');
   // la nuit d'avant revient : sans feu ni chandail, on a les mains gourdes et on marche moins vite
-  G.h.chaud ??= aPris(G, 'chandail'); G.c.mult = G.h.chaud ? 1 : .85;
+  G.h.chaud ??= aPris(G, 'chandail'); G.c.mult = (G.h.chaud ? 1 : .85) * (G.h.nuit?.li ? 1.06 : 1); // le ventre plein, on marche mieux
   if (!G.h.chaud) p.dit('Marcel', 'Je ne sens plus mes doigts. Personne n’a pris de chandail ?', 9); else if (G.choix !== 'feu' && aPris(G, 'chandail')) p.dit('Marcel', 'Sans feu, heureusement qu’il y avait ton chandail. On se l’est passé toute la nuit.', 9);
   p.dit('Baptiste', 'À l’aube, un camion de chaussures passe sur la route forestière. On y sera avant lui.', 2);
 }

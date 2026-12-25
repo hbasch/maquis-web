@@ -54,7 +54,7 @@ export class Jours {
   objets(dt, joueurs) {
     if (this.cv.on && this.G.ph !== 'convoi') { this.cv.corde(); return; } // on quitte la route, l'écran se noircit : les caisses restent sur le traîneau jusqu'au noir
     const G = this.G, vus = new Set(), h = this.j.haut, k = 1 - Math.exp(-dt * 10); for (const c of Object.values(this.j.C)) (c.tenus ||= []).length = 0; this.deco.visible = G.ph !== 'convoi' && G.ph !== 'cuisine' && G.j > 1; if (this.marmite) this.marmite.visible = this.deco.visible;
-    for (const o of G.o) { if ('bdmrTH'.includes(o.k)) continue; /* le bois et la récolte ont leur propre dessin */ const cle = o.id + (o.gros ? 'g' : ''); vus.add(cle); let v = this.v[cle]; if (!v) { v = this.v[cle] = this.objet(o); v.position.set(o.x ?? 0, h(o.x ?? 0, o.z ?? 0), o.z ?? 0); }
+    for (const o of G.o) { if ('bdmrTHh'.includes(o.k)) continue; /* le bois et la récolte ont leur propre dessin */ const cle = o.id + (o.gros ? 'g' : ''); vus.add(cle); let v = this.v[cle]; if (!v) { v = this.v[cle] = this.objet(o); v.position.set(o.x ?? 0, h(o.x ?? 0, o.z ?? 0), o.z ?? 0); }
       if ('LS'.includes(o.k) && this.j.S.tenir && this.arme(o, v, joueurs, dt)) continue;
       if (o.gros && this.h.lv.dessine(o, v, dt)) { v.visible = true; if (o.k === 'C' && v.children[1]) v.children[1].visible = false; continue; } // on la lève
       const but = V(), q = new THREE.Quaternion(); let ry = o.r || 0, rx = 0, rz = 0, haut = 0, mou = k, rang = null;

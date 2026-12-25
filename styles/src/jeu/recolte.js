@@ -14,7 +14,7 @@ const besoins = n => n > 1 ? { m:18, r:9 } : { m:12, r:6 }; // deux pleines bras
 const pres = (P, q, r) => P && Math.hypot(P[0] - q[0], P[1] - q[1]) < r;
 
 /** L'état de la récolte : besoins, branches prises, brassées par sapin, feu [sec, trempé], lits, sapin mort. */
-export const neuf = n => ({ bes:besoins(n), sp:[], sa:{}, b:[0, 0], l:0, a:{ e:'debout', n:0 }, t:0, eg:[], po:{}, ti:0 });
+export const neuf = n => ({ bes:besoins(n), sp:[], sa:{}, b:[0, 0], l:0, a:{ e:'debout', n:0 }, t:0, eg:[], po:{}, ti:0, li:0 }); // li : le lièvre, 0 au collet, 1 on le porte, 2 sur la table de Marcel
 /** Tout est rentré : pour les essais qui sautent ce moment. */
 export const faite = n => { const r = neuf(n); r.b = [r.bes.m, 0]; r.l = r.bes.r; r.a = { e:'chevalet', n:1 }; return r; };
 export const bois = r => r.b[0] + r.b[1];
@@ -29,7 +29,7 @@ export const fume = G => !!G.r && G.r.b[1] >= SEUIL;
 /** Des lits de sapin et une toile fermée gardent la chaleur, même sans feu. */
 export const lits = G => !!G.r && G.r.l >= G.r.bes.r && G.clous.every(c => c === 1);
 /** Ce que la première nuit a trouvé au camp, pour le bilan. */
-export const compte = G => ({ m:bois(G.r), t:G.r.b[1], l:G.r.l, b:pile(G), feu:G.choix === 'feu', tient:assez(G), fume:G.choix === 'feu' && fume(G), lits:lits(G), ti:tisane(G) });
+export const compte = G => ({ m:bois(G.r), t:G.r.b[1], l:G.r.l, b:pile(G), feu:G.choix === 'feu', tient:assez(G), fume:G.choix === 'feu' && fume(G), lits:lits(G), ti:tisane(G), li:G.r.li === 2 });
 /** Assez de baies pour tout le monde : la tisane réchauffe et calme la toux. */
 export const tisane = G => !!G.r && G.r.ti >= BAIES;
 export const hache = G => G.o.find(o => o.k === 'H');
@@ -47,14 +47,26 @@ export function pas(p, dt) {
   if (H && H.e === 'souche' && a.e === 'chevalet') { G.o.splice(G.o.indexOf(H), 1); p.sale(); }
   if (H && H.e === 'dos') { const P = p.positions(H.de); if (!P || pres(P, [L.BILLOT.x, L.BILLOT.z], 3.4)) { G.o.splice(G.o.indexOf(H), 1); p.sale(); } }
   const T = G.o.find(o => o.k === 'T'); if (T && T.e === 'deux' && pres([T.x, T.z], [L.SCIE.x, L.SCIE.z], 1.75)) { G.o.splice(G.o.indexOf(T), 1); a.e = 'chevalet'; p.dit('Paulo', 'Posée. Prends l’autre bout de la lame, on la débite.', 2.6, { si:'scie' }); p.sale(); }
-  if (r.t > 70 && !r.eh && !G.av && a.e !== 'tombe') { r.eh = 1; p.dit('Marcel', 'Si tu vois de l’églantier, rapporte les baies. En tisane, ça tient la gorge.', 0, { v:25 }); }
+  if (r.t > 70 && !r.eh && !G.av && a.e !== 'tombe') { r.eh = 1; if (!r.eg.length) p.dit('Marcel', 'Si tu vois de l’églantier, rapporte les baies. En tisane, ça tient la gorge.', 0, { v:25 }); }
+  if (r.t > 135 && !r.lh && !G.av && a.e !== 'tombe') { r.lh = 1; if (!r.li) p.dit('Gaspard', 'J’ai posé un collet, hier, au bout des traces de lièvre. Va voir s’il a pris.', 0, { v:25 }); p.sale(); }
+  aide(p);
   if (r.t > NUIT.baisse && !r.bas && !G.av) { r.bas = 1; p.dit('Baptiste', 'Le jour baisse. Finissez ce que vous avez en main.', 0); p.sale(); }
+}
+/** Deux rondins fendus, tu as compris le geste : à partir du troisième, Paulo les apporte et les pose sur le billot. r.pl : celui dont il s'occupe. */
+export const PRIS = .45, POSE = .54; // où en sont ses gestes quand sa main se ferme, et quand elle lâche (corps.js, TRAIT)
+function aide(p) {
+  const G = p.G, r = G.r, S = p.positions('Paulo'), mien = () => G.o.find(o => o.id === r.pl && o.k === 'b'); if (r.a.e !== 'chevalet' || G.coupes < L.COUPES || !S || G.av || G.h && !G.avFait) return; const o = r.pl != null && mien();
+  if (r.pl != null && (!o || o.e === 'billot' || o.e === 'main' && o.p !== 'Paulo')) { r.pl = null; p.sale(); return; } // quelqu'un l'a pris avant lui
+  if (!o) { if (G.o.filter(q => q.k === 'd').length < 4) return; const l = G.o.filter(q => q.k === 'b' && q.e === 'sol').map(q => [Math.hypot(q.x - S[0], q.z - S[1]), q]).sort((a, b) => a[0] - b[0])[0]; if (l) { r.pl = l[1].id; p.sale(); } return; }
+  if (p.joueurs().some(j => pres(p.positions(j.id), [L.BILLOT.x, L.BILLOT.z], 3.4))) p.une('pl', 'Paulo', 'Toi, tu fends. Moi, je t’apporte les rondins.', .2);
+  if (o.e === 'sol' && S[4] === 'prend' && S[5] >= PRIS && pres(S, [o.x, o.z], .9)) { o.e = 'main'; o.p = 'Paulo'; p.ev('bois', { x:o.x, z:o.z }); p.sale(); }
+  else if (o.e === 'main' && S[4] === 'pose' && S[5] >= POSE && !G.o.some(q => q.e === 'billot')) { Object.assign(o, { e:'billot', p:null, x:L.BILLOT.x, z:L.BILLOT.z, n:0 }); r.pl = null; p.ev('bois', { x:L.BILLOT.x, z:L.BILLOT.z }); p.sale(); }
 }
 /** La nuit est tombée avant la fin : on s'arrête là, ce qui manque se paiera cette nuit. */
 export const nuit = G => !!G.r && G.r.t > NUIT.fin;
 /** Le soir commence : on ne garde rien de la récolte dans les mains, et le feu brûle ce qu'on lui a donné. */
 export function soir(p) {
-  const G = p.G; if (!G.r) return; for (const b of [G.g, G.d]) if (b) p.sort(b); G.o = G.o.filter(o => !'mrHT'.includes(o.k)); if (G.r.a.e === 'tombe') G.r.a.e = 'sol'; G.mouille += G.r.b[1];
+  const G = p.G; if (!G.r) return; for (const b of [G.g, G.d]) if (b) p.sort(b); for (const o of G.o) if (o.p === 'Paulo') { o.e = 'sol'; o.p = null; } G.r.pl = null; if (G.o.some(o => o.k === 'h' && o.e !== 'table')) G.r.li = 2; /* rapporté au feu en courant */ G.o = G.o.filter(o => !'mrHTh'.includes(o.k)); if (G.r.a.e === 'tombe') G.r.a.e = 'sol'; G.mouille += G.r.b[1];
 }
 /** Ce que Baptiste dit en s'asseyant. */
 export const mot = G => fume(G) ? 'Il y a trop de bois trempé dans ce feu. Il va fumer toute la nuit.' : !assez(G) ? 'On n’a pas rentré assez de bois. Il ne tiendra pas jusqu’au matin.' : 'Le bois est sec, et il y en a assez. Vous avez bien travaillé.';
@@ -74,11 +86,13 @@ export function act(p, m, id, main, P) {
   if (m.a === 'saisir' && m.id === 711 && main.every(o => 'mr'.includes(o.k))) { const T = G.o.find(o => o.k === 'T'); if (!T || !pres(P, [T.x, T.z], 2.6)) return; for (const o of main) pose(p, o, id); if (T.e === 'sol') { T.e = 'attend'; T.p = id; T.ta = 0; if (p.joueurs().length > 1) p.dit('Paulo', 'Trop lourde seul. Il faut quelqu’un à l’autre bout.', 0, { si:'attend' }); } else if (T.e === 'attend' && T.p !== id) { T.e = 'deux'; T.p2 = id; } p.sale(); }
   if (m.a === 'cueille') { const q = L.EGLANTIERS[m.i]; if (!q || r.eg.includes(m.i) || main.length || !pres(P, q, 2)) return; r.eg.push(m.i); r.po[id] = (r.po[id] || 0) + 1; p.ev('cueille', { x:P[0], z:P[1], id, i:m.i }); p.sale(); }
   if (m.a === 'tisane') { const n = r.po[id] || 0; if (!n || !pres(P, L.MARMITE.p, 2.6)) return; const av = r.ti; r.ti += n; r.po[id] = 0; p.ev('tisane', { x:L.FEU.x, z:L.FEU.z, id, n }); if (av < BAIES && r.ti >= BAIES) p.dit('Marcel', 'Avec ça, il y aura de la tisane pour tout le monde.', .6); else if (!av) p.une('re2', 'Marcel', 'Des gratte-culs ! Ne ris pas, c’est leur nom. Il m’en faudrait encore.', .6); p.sale(); }
+  if (m.a === 'lievre') { if (r.li || main.length || !pres(P, L.LIEVRE.p, 2)) return; r.li = 1; G.o.push({ id:712, k:'h', e:'main', p:id }); p.ev('lievre', { x:L.LIEVRE.p[0], z:L.LIEVRE.p[1], id }); p.sale(); }
+  if (m.a === 'marcel') { const o = main.find(o => o.k === 'h'); if (!o || !pres(P, L.LIEVRE.pose, 2.4)) return; Object.assign(o, { e:'table', p:null }); r.li = 2; p.ev('range', { x:L.LIEVRE.pose[0], z:L.LIEVRE.pose[1], id }); p.dit('Marcel', 'Un beau lièvre ! Ce soir, il y aura de la viande dans la soupe.', .5); p.sale(); }
   if (m.a === 'reprend') { const q = G.o.find(o => o.id === m.id); if (!q || q.e !== 'sol' || main.length || !pres(P, [q.x, q.z], 2)) return; q.e = 'main'; q.p = id; p.sale(); }
 }
 /** On lâche ce qu'on tient : le bois et le sapin restent par terre, la hache retourne au billot, la bille reste où elle est. Rend vrai si c'est fait ici. */
 export function pose(p, o, id) {
-  const G = p.G; if (!'mrHT'.includes(o.k)) return false;
+  const G = p.G; if (!'mrHTh'.includes(o.k)) return false;
   if (o.k === 'H') G.o.splice(G.o.indexOf(o), 1);
   else if (o.k === 'T') { const P = p.positions(o.p), Q = o.p2 && p.positions(o.p2); if (P && Q) o.r = Math.atan2(P[1] - Q[1], Q[0] - P[0]); o.e = 'sol'; o.p = o.p2 = null; } // dans l'axe des deux porteurs
   else { const P = p.positions(id) || [0, 2.4, 0]; Object.assign(o, { e:'sol', p:null, x:P[0] + Math.sin(P[2]) * .6, z:P[1] + Math.cos(P[2]) * .6, r:P[2] + 1.4 }); }
