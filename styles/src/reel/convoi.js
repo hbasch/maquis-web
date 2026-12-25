@@ -41,7 +41,7 @@ function rocher(S, haut, p, [a, b0, c], fin = 22) { const b = b0 * .84;
 export function venus(S, duo) {
   const suit = (l, pas, f) => { const c = new THREE.CatmullRomCurve3(l.map(([x, z]) => new THREE.Vector3(x, 0, z))), n = Math.round(c.getLength() / pas); for (let i = 0; i <= n; i++) { const p = c.getPointAt(i / n), t = c.getTangentAt(i / n); f(p.x, p.z, Math.atan2(t.x, t.z), i); } };
   const pieds = (l, k) => suit(l, .60 + .05 * h2(k, 1), (x, z, a, i) => { const s = i % 2 ? 1 : -1, w = s * .10 + .10 * (h2(i, k) - .5), d = .12 * (h2(i, k + 9) - .5); S.marque(x + Math.cos(a) * w + Math.sin(a) * d, z - Math.sin(a) * w + Math.cos(a) * d, a + s * .11 + .16 * (h2(i, k + 5) - .5)); });
-  const [x, z] = R.REPLI, haut = [[-8.3, -19.4], [-8.9, -14.6], [-10.3, -10.4], [-12.3, -7.6], [-12.9, -5.9]]; suit([...haut, [-12.55, -4.75], [x - 1.17, z + .26], [x - .4, z + .09]], .14, (u, v, a) => S.sillon(u, v, a)); S.sillon(x - .2, z + .04, Math.PI / 2 + .22, .82);
+  const [x, z] = R.REPLI, haut = [[-8.3, -19.4], [-8.9, -14.6], [-10.3, -10.4], [-12.3, -7.6], [-12.9, -5.9]]; suit([...haut, [-12.55, -4.75], [x - 1.17, z + .26], [x - .4, z + .09]], .14, (u, v, a, i) => S.sillon(u, v, a, .35, Math.min(1, .10 + i * .035))); /* en haut de la pente, le vent les a presque comblés */ S.sillon(x - .2, z + .04, Math.PI / 2 + .22, .82);
   pieds([...haut, [-12.0, -4.7], [x + 1.6, z - .5], [x + 1.2, z - 1.5]], 1); pieds([[x + 1.2, z - 1.5], [-10.4, -7.4], [-11.2, -9.5]], 2); pieds([[-9.4, -19.2], [-10.2, -14.4], [-11.4, -10.6], [-13.7, -7.4], [-13.6, -5.2], [-12.4, -5.6], [-9.9, -10.4]], 3);
   pieds([[-7.3, -19.2], [-7.7, -14.3], [-8.4, -9.7]], 4); if (duo) pieds([[-6.3, -19.1], [-6.6, -14.6], [-7.1, -10.6]], 6);
 }

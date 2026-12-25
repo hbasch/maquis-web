@@ -30,7 +30,7 @@ export class VeilleeVue {
   /** L'harmonica : un peigne de bois entre deux capots de métal, entre les mains de Paulo. l : ses lèvres, à cette image. */
   instrument(l) {
     const j = this.j, S = j.S, c = j.C.Susz;
-    const o = this.o ||= (() => { const g = new THREE.Group(), b = (h, y, m, p = .026, l = .100) => { const q = forme(S, new THREE.BoxGeometry(l, h, p), m); q.position.y = y; g.add(q); }; b(.008, 0, 'manche'); b(.006, .007, 'acier', .024, .096); b(.006, -.007, 'acier', .024, .096); S.sc.add(g); return g; })();
+    const o = this.o ||= (() => { const vrai = S.harmonica?.(); if (vrai) { S.sc.add(vrai); return vrai; } const g = new THREE.Group(), b = (h, y, m, p = .026, l = .100) => { const q = forme(S, new THREE.BoxGeometry(l, h, p), m); q.position.y = y; g.add(q); }; b(.008, 0, 'manche'); b(.006, .007, 'acier', .024, .096); b(.006, -.007, 'acier', .024, .096); S.sc.add(g); return g; })();
     o.visible = c.h.g.visible && (c.bw || 0) > .5; o.position.copy(l); X.copy(c.dir(1, 0, 0)); Z.copy(c.dir(0, -.18, 1)).normalize(); Y.crossVectors(Z, X).normalize(); X.crossVectors(Y, Z); o.quaternion.setFromRotationMatrix(M.makeBasis(X, Y, Z)); o.position.addScaledVector(Z, .012); c.tenus?.push(o);
   }
 }
