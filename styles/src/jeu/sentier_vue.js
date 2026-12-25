@@ -2,6 +2,7 @@
 // manœuvrer la culasse ; les soldats qui avancent par bonds et se couchent, leurs balles dans le bois ; la relève. Les règles sont dans sentier.js.
 import * as THREE from 'three';
 import * as Se from './sentier.js';
+const MONTEE = 5.4; // le premier plan : quatre hommes qui montent
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), s_ = n => n > 1 ? 's' : '';
 
 export class SentierVue {
@@ -54,7 +55,7 @@ export class SentierVue {
       if (a.b <= 0) return a.c > 0 ? { t:'Vide', s:'R : retire le chargeur. Puis clic droit : engage le plein.', urgent:1 } : { t:'Plus une cartouche', s:'Quitte le sentier, aide les autres à partir.', urgent:1 };
       const n = `${a.b} coups dans le chargeur${a.c ? `, ${a.c} plein${s_(a.c)} en réserve` : ''}.`;
       if (E?.e === 'appel' && E.de === this.moi) return { t:'La relève arrive', s:`Tiens encore un peu. ${n}` };
-      return { t:E?.e === 'tient' ? 'Tiens à la place de Marcel' : 'Tiens le sentier', s:Hs.plaque > 2 && this.couches >= 3 ? `Ils sont couchés : garde tes cartouches. ${n}` : `Clic droit tenu : vise les soldats, entre les rochers. Clic gauche : une rafale courte. ${n}` }; }
+      return { t:E?.e === 'tient' ? 'Tiens le sentier pour Marcel' : 'Tiens le sentier', s:Hs.plaque > 2 && this.couches >= 3 ? `Ils sont couchés : garde tes cartouches. ${n}` : `Clic droit tenu : vise les soldats, entre les rochers. Clic gauche : une rafale courte. ${n}` }; }
     if (E?.e === 'appel' && E.de !== this.moi && !Hs.pret) return { t:lui ? 'Prends la relève au sentier' : 'Remplace Marcel au sentier', s:lui ? 'L’autre a tenu son tour.' : 'Son chargeur est vide. Le temps qu’il en remplisse un.', urgent:1, l:P };
     if (lui && !Hs.pret && this.h.ordre() === 0 && !E && !Object.values(Hs.postes || {}).includes('sentier') && !this.quitte) return { t:'Tiens le sentier', s:'Avec la Sten, derrière les rondins. L’autre vide le camp.', urgent:1, l:P };
     return undefined;
@@ -65,8 +66,8 @@ export class SentierVue {
     // les rondins en travers du sentier : montés pour l'automne, on les contourne
     if (S.barricade && vu !== this.vu) { this.vu = vu; S.barricade(vu); this.mur ||= { ax:Se.TRONC.p[0] - Se.AXE[1] * 1.7, az:Se.TRONC.p[1] + Se.AXE[0] * 1.7, bx:Se.TRONC.p[0] + Se.AXE[1] * 1.7, bz:Se.TRONC.p[1] - Se.AXE[0] * 1.7, r:.34 }; this.rocs ||= [this.mur, ...Se.COUVERTS.map(([p, t]) => ({ ax:p[0], az:p[1], bx:p[0], bz:p[1], r:t[0] * .85 }))]; const i = j.obs.indexOf(this.mur); if (vu && i < 0) j.obs.push(...this.rocs); if (!vu && i >= 0) j.obs.splice(i, this.rocs.length); delete j.obs.dur; }
     this.zoom += ((this.vise ? 1 : 0) - this.zoom) * (1 - Math.exp(-dt * 10)); if (this.zoom < .002) this.zoom = 0; this.recul *= Math.exp(-dt * 9); if (this.leve > .0005) { const r = this.leve * (1 - Math.exp(-dt * 5)); j.cp += r; this.leve -= r; } // l'arme retombe presque d'elle-même
-    if (!on) { if (this.la) for (const q of Object.values(j.C)) q.genou = false; this.la = false; if (this.lb) this.lb.visible = false; if (this.tm != null) { this.tm = null; h.s.moteur(null); } this.quitte = false; this.saute = 0; return; }
-    this.la = true;
+    if (!on) { if (this.la) for (const q of Object.values(j.C)) q.genou = false; this.la = false; if (this.lb) this.lb.visible = false; if (this.tm != null) { this.tm = null; h.s.moteur(null); } this.quitte = false; this.saute = this.vue = 0; return; }
+    this.la = true; if (!this.vue && !j.v2.seq) { this.vue = 1; if (Hs.t < Se.OUVRE + 4) this.montee(); }
     // des moteurs dans la vallée, qui se taisent : ils continuent à pied
     { const t = this.tm = (this.tm || 0) + dt; if (t < 21) h.s.moteur([Se.POSTE[0] - 26 + t * .6, 2, Se.POSTE[1] + 74 - t * 1.6], 5); else if (!this.coupe) { this.coupe = 1; h.s.moteur(null); } }
     if (this.poste() === 'sentier') this.quitte = true;
@@ -83,12 +84,24 @@ export class SentierVue {
   }
   /** Ils montent par bonds, chacun sur son bord du sentier ; couchés, ils ne bougent plus. Debout, ils tirent, et leurs balles entrent dans les rondins. */
   soldats(dt) {
-    const h = this.h, j = this.j, S = j.S, Hs = this.Hs; if (!h.sol) return;
+    const h = this.h, j = this.j, S = j.S, Hs = this.Hs; if (!h.sol) return; if (this.file > 0) { this.monte(dt); return; }
     if (Hs.ech?.e === 'tient' && Hs.ech.id === this.moi && !this.saute) { const k = Hs.pas || 0; this.saute = Math.min(...Se.BONDS.flat().map(b => b[2]).filter(v => v > k)); } /* au moment où l'on prend sa place, le prochain à bondir n'attend pas : il court à découvert */ const m = Math.max(Hs.pas || 0, Hs.perdu ? 0 : isFinite(this.saute) && this.saute || 0);
-    for (const [i, s] of h.sol.entries()) { const [x, z, abri] = Se.voie(cl(m), i), u = s.userData, bas = (Hs.plaque || 0) > 0; let tire = false, b;
+    // sous le feu, trois se couchent et le quatrième les couvre, un genou en terre, chacun son tour ; sinon, l'un d'eux traverse le sentier en courant : il y a toujours un homme à voir
+    const sous = (Hs.plaque || 0) > 0, veille = (j.t / 6.5 | 0) % 4, tic = j.t / 5.2 | 0; if (tic !== this.tic) { this.tic = tic; const u = h.sol[tic * 3 % 4].userData; if (!sous && !Hs.perdu) u.autre = !u.autre; }
+    for (const [i, s] of h.sol.entries()) { const u = s.userData, [x, z, abri] = Se.voie(cl(m), i, u.autre), bas = sous && (i !== veille || j.t < (u.rase || 0)); let tire = false, b;
       if (u.maj) { u.maj(dt, j.t, [x, z, abri], Hs.fuite ? [j.c.x, j.c.z] : Se.POSTE, j.haut, bas); tire = u.tire; b = u.p || [x, z]; }
       else { b = [x, z]; s.position.set(x, j.haut(x, z), z); s.rotation.y = Math.atan2(Se.POSTE[0] - x, Se.POSTE[1] - z); const k = bas || Math.sin(j.t * 1.3 + i * 1.7) > .5; u.b = (u.b || 0) + ((k ? 1 : 0) - (u.b || 0)) * (1 - Math.exp(-dt * 8)); s.position.y -= .62 * u.b; tire = !k; }
       if (tire && (!Hs.perdu || Hs.fuite) && Math.random() < dt * (Hs.fuite ? 1.1 : .42)) { this.riposte(s, b); u.feu?.(); } }
+  }
+  /** Le premier plan de la fin : ils montent en file entre les arbres, le fusil en travers. Baptiste vient de le dire ; ensuite, on sait qui l'on a devant soi. */
+  montee() {
+    const j = this.j, A = Se.lieu(11.7, -.55), B = Se.lieu(12.3, -.35), R = Se.lieu(20.5, .1), S_ = Se.lieu(18.2, .1), y = p => j.haut(...p); if (!this.h.sol?.[0].userData.maj) return; this.file = MONTEE; this.neuf = true;
+    j.filme(MONTEE, () => [[A[0], .95, A[1], R[0], y(R) + 1.05, R[1]], [B[0], .90, B[1], S_[0], y(S_) + 1.0, S_[1]], cl(j.film.t / MONTEE), 33]);
+  }
+  monte(dt) {
+    const h = this.h, j = this.j; this.file -= dt; if (!j.film) this.file = 0;
+    for (const [i, s] of h.sol.entries()) { const u = s.userData; if (this.neuf) { u.p = Se.lieu(...Se.FILE[i]); u.va = true; u.cours = false; u.ry = Se.RY + Math.PI; } const [d, l] = Se.FILE[i], p = u.p, r = Math.hypot(p[0] - Se.POSTE[0], p[1] - Se.POSTE[1]); u.cours = false; u.maj(dt, j.t, [...Se.lieu(r - 1.6, l), 0], Se.POSTE, j.haut, false); }
+    this.neuf = false;
   }
   riposte(s, b) {
     const h = this.h, j = this.j, S = j.S, m = s.userData.bouche?.() || V(b[0], j.haut(...b) + 1.3, b[1]); h.fx.push(S.eclair ? S.eclair(m, 1.8) : h.eclair(m.toArray())); h.s.tir(m.toArray(), 'loin');
@@ -103,7 +116,7 @@ export class SentierVue {
   }
   /** Un tir, le mien ou celui d'un autre : l'éclair, le bruit, la neige qui saute là où il arrive. */
   tir(m) {
-    if (m.v && !(this.couches >= 3) && this.h.sol?.[m.i]) this.h.sol[m.i].userData.frole = 1; const h = this.h, j = this.j, S = j.S, p = j.lieu(m.x, m.z, 1.05), L = !!m.l, v = h.bras?.[(L ? 'L' : 'S') + (m.id ?? 'Marcel')], g = S.recolte?.grains, bouche = () => v?.visible ? v.localToWorld(V(L ? .60 : .42, .03, 0)) : V(...p), qui = h.porteur(m.id) || j.C.Marcel;
+    if (m.v && this.h.sol?.[m.i]) { const u = this.h.sol[m.i].userData; if (!(u.pc > .6)) u.frole = 1; u.rase = this.j.t + 3.5; } const h = this.h, j = this.j, S = j.S, p = j.lieu(m.x, m.z, 1.05), L = !!m.l, v = h.bras?.[(L ? 'L' : 'S') + (m.id ?? 'Marcel')], g = S.recolte?.grains, bouche = () => v?.visible ? v.localToWorld(V(L ? .60 : .42, .03, 0)) : V(...p), qui = h.porteur(m.id) || j.C.Marcel;
     for (let i = 0; i < (L ? 1 : Se.RAFALE); i++) setTimeout(() => { const b = bouche(); qui.recul = Math.min(1, (qui.recul || 0) + (L ? 1 : .5)); h.s.tir(b.toArray(), L ? 'lebel' : 'sten'); if (i % 2 === 0) h.fx.push(S.eclair ? S.eclair(b) : h.eclair(b.toArray()));
       const c = m.c || Se.lieu(12, 0), x = c[0] + (Math.random() - .5) * (m.v ? 1.5 : 1.8), z = c[1] - .2 - Math.random() * 1.3; setTimeout(() => g?.balle?.([x, j.haut(x, z) + .03, z], L ? 1.35 : 1), 45); }, i * 105);
   }

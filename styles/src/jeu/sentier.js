@@ -12,14 +12,16 @@ export const RELEVE = { pas:.36, tient:24, attend:38, tenu:75 }, PERDU = .8; // 
 const pres = (P, q, r) => P && Math.hypot(P[0] - q[0], P[1] - q[1]) < r;
 
 /** Ils avancent par bonds, un ou deux à la fois, pendant que les autres tirent : de l'orée jusqu'aux derniers sapins, chacun ses abris.
- *  Un arrêt : [mètres du poste, mètres sur le côté, la montée à partir de laquelle il y court, 1 derrière un rocher]. */
-export const BONDS = [[[19.2, 1.9, 0], [15.4, 1.7, .17], [11.8, 1.5, .37, 1], [8.4, 1.6, .60]], [[21.4, .8, 0], [17.6, .5, .08], [13.4, .75, .29, 1], [9.8, .35, .52]],
-  [[20.2, -1.0, 0], [16.2, -.9, .23, 1], [12.6, -.55, .44], [8.9, -.75, .68]], [[22.2, -2.2, 0], [18.4, -1.9, .12], [14.3, -2.0, .33], [10.6, -1.7, .56]]];
+ *  Un arrêt : [mètres du poste, mètres sur le côté, la montée à partir de laquelle il y court, 1 : il y met un genou en terre]. Le dernier, qui commande, reste debout. */
+export const BONDS = [[[16.6, 2.0, 0, 1], [14.2, 1.9, .17, 1], [11.8, 1.5, .37, 1], [8.4, 1.6, .60, 1]], [[18.2, .7, 0, 1], [15.8, .4, .08, 1], [13.4, .75, .29, 1], [9.8, .35, .52, 1]],
+  [[17.4, -1.3, 0, 1], [16.2, -.9, .23, 1], [12.6, -.55, .44, 1], [8.9, -.75, .68, 1]], [[19.6, -2.0, 0], [17.4, -1.9, .12], [14.3, -2.0, .33], [10.6, -1.7, .56, 1]]];
 /** Les rochers derrière lesquels ils s'arrêtent : [où, demi-largeur, hauteur et épaisseur]. */
-export const COUVERTS = [[12.58, .76, .64, .90, .44], [15.40, -.92, .56, .84, .42], [11.02, 1.52, .48, .82, .40]].map(([d, l, ...t]) => [lieu(d, l), t]);
-/** Où en est le soldat i quand la montée en est à k (0 : au bas du sentier, 1 : dans le camp). Le sentier perdu, deux contournent les rondins, deux tirent par-dessus. */
-export function voie(k, i) {
-  if (k < PERDU) { let s = BONDS[i][0]; for (const b of BONDS[i]) if (k >= b[2]) s = b; return [...lieu(s[0], s[1]), s[3] || 0]; }
+export const COUVERTS = [[12.58, .76, .64, .90, .44], [15.40, -.92, .56, .84, .42], [11.02, 1.52, .48, .82, .40], [15.80, 2.06, .50, .78, .40], [17.40, .74, .46, .74, .38]].map(([d, l, ...t]) => [lieu(d, l), t]);
+/** La file, au premier plan de la fin (sentier_vue.js) : [mètres du poste, mètres sur le côté]. OUVRE : avant ces secondes-là, personne ne tire et personne n'avance. */
+export const FILE = [[22.6, .75], [24.0, -.55], [25.6, .60], [27.2, -.80]], OUVRE = 10;
+/** Où en est le soldat i quand la montée en est à k (0 : au bas du sentier, 1 : dans le camp). Le sentier perdu, deux contournent les rondins, deux tirent par-dessus. autre : il a traversé le sentier. */
+export function voie(k, i, autre) {
+  if (k < PERDU) { let s = BONDS[i][0]; for (const b of BONDS[i]) if (k >= b[2]) s = b; return autre ? [...lieu(s[0] - .5, s[1] > 0 ? Math.max(-2.2, s[1] - 2.3) : Math.min(2.2, s[1] + 2.3)), 1] : [...lieu(s[0], s[1]), s[3] || 0]; }
   const u = (k - PERDU) / (1 - PERDU), c = i === 0 ? 1 : i === 3 ? -1 : 0; if (!c) return u < .55 ? lieu(1.75, i === 1 ? .85 : -.95) : lieu(-1.5 - 4 * (u - .55), i === 1 ? 2.9 : -3.3);
   const d = 6 - 12 * u; return lieu(d, c * (1.7 + 1.5 * Math.max(0, Math.min(1, (5.5 - d) / 3))));
 }
@@ -37,6 +39,7 @@ export function debut(p) {
 export function pas(p, dt) {
   const G = p.G, H = G.h, J = p.joueurs(), qui = tireurs(p), porte = G.o.some(o => o.k === 'B' && o.e === 'deux' && !o.va), avant = H.plaque;
   if (H.fuite) { H.pas = Math.min(.999, H.pas + dt * (1 - PERDU) / 15); return; } // on a décroché : plus personne ne les retient
+  if (H.t < OUVRE) return; // on les voit monter ; l'avance ne court qu'une fois la main rendue
   // couchés, ils n'avancent pas ; personne au sentier, ils montent plus vite
   if (H.plaque > 0) H.plaque = Math.max(0, H.plaque - dt); else H.pas += dt / H.av; if (!qui.length) H.pas += dt / H.av * .6;
   if (avant > 0 && !H.plaque && H.tenait && qui.some(id => id !== 'Marcel') && H.releves < 2) { H.releves++; p.dit('Marcel', 'Attention, ils se relèvent !', 0, { u:1 }); } H.tenait = H.plaque > 2 || H.plaque > 0 && H.tenait;

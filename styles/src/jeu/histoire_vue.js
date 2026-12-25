@@ -41,6 +41,8 @@ const ETALE = [[1.30, -1.15], [.76, -1.29], [.74, 1.31]]; // les trois soies, af
 const MICHE = 1.20; // du milieu de la table à celui qui y pose la miche, les genoux contre le banc
 const PLACES_NUIT = [[5.4, 7.2], [4.4, 6.55]]; // où chacun attend l'avion : côte à côte, pas l'un dans l'autre
 
+/** Le carton noir au retour du convoi : ce qu'on en rapporte. */
+const bilanCamion = c => !c ? '' : /^Raté/.test(c.res) ? 'Le camion nous a échappé.' : c.ramene ? `${['', 'Une caisse', 'Deux caisses', 'Trois caisses', 'Quatre caisses', 'Cinq caisses'][c.ramene]} sauvée${c.ramene > 1 ? 's' : ''} du camion.` : 'Rien sauvé du camion.';
 export class Histoire {
   constructor(j, jours) { this.j = j; this.jr = jours; this.v = {}; this.s = sons(j.son); this.fx = []; this.etat = {}; this.se = new SentierVue(this); this.lv = new Levee(this); this.ve = new VeilleeVue(this); this.leon = new LeonVue(this); this.tor = new Lampe(this); this.hal = new Halifax(this); }
   eclair(p) { return eclair(this.j.S, p); }
@@ -77,7 +79,7 @@ export class Histoire {
       this.jr.noir([avant === 'cuisine' ? 'Février 1943.' : 'Février 1943. L’Allemagne réclame des travailleurs. Tu as refusé de partir.', 'Trois jours de marche dans la neige, de nuit, jusqu’au camp.'], () => { this.desinstalle(); this.jr.matin(); this.arr = new Arrivee(this); if (H.aPris(G, 'pain')) this.essuie(); }); return true; }
     this.arr?.fin();
     if (p === 'convoi' && G.j === 2) { j.quitte(); this.jr.noir(['Avant le jour, on se rassemble.', 'Trois heures de marche dans la neige.'], () => this.jr.cv.installe()); return true; }
-    if (p === 'retour') { j.quitte(); this.jr.noir([G.c.cv?.res || '', 'Au camp, le soir même.'].filter(Boolean), () => { this.jr.matin(); j.regler('soir'); this.place({ Susz:[...L.VEILLE.Susz, Math.atan2(L.FEU.x - L.VEILLE.Susz[0], L.FEU.z - L.VEILLE.Susz[1])] }); const c = j.c; c.ry = j.cy = Math.atan2(L.CAISSES[0][0] - c.x, L.CAISSES[0][1] - c.z); }); return true; } // face aux caisses de godillots
+    if (p === 'retour') { j.quitte(); this.jr.noir([bilanCamion(G.c.cv), 'Au camp, le soir même.'].filter(Boolean), () => { this.jr.matin(); j.regler('soir'); this.place({ Susz:[...L.VEILLE.Susz, Math.atan2(L.FEU.x - L.VEILLE.Susz[0], L.FEU.z - L.VEILLE.Susz[1])] }); const c = j.c; c.ry = j.cy = Math.atan2(L.CAISSES[0][0] - c.x, L.CAISSES[0][1] - c.z); }); return true; } // face aux caisses de godillots
     if (p === 'para') { j.quitte(); this.jr.noir(['La nuit.', 'Les quatre feux sont prêts.'], () => { j.regler('nuit'); this.placeNuit(); }); return true; }
     if (p === 'fin7') { j.quitte(); this.jr.noir(['Avant l’aube.'], () => { j.regler('aube'); this.place({ Robert:OCCUPE.Baptiste[0], Susz:OCCUPE.Paulo[0], Leon:OCCUPE.Gaspard[0], Boby:[-2.72, -.30, Math.PI / 2 + .25] }); }); return true; }
     if (p === 'noms') { const F = this.G.h.fin; this.ap = new Appel(j, F, () => { this.noel = new Noel(this, F, () => { this.noel = null; this.noms(); }); }); return true; } // l'appel, la lettre de Noël, le bilan
@@ -465,7 +467,7 @@ export class Histoire {
   /** Ce qu'un joueur dit : pas de voix, mais chacun le lit, sous son nom ou sous « Toi ». */
   replique(id, s) { const j = this.j; j.dits.unshift({ q:id === this.moi ? 'Toi' : j.autre()?.name || 'Lui', s, dt:0, at:this.j.t || 0 }); }
   evenement(m) {
-    this.leon.evenement(m); if (m.e === 'mot') this.arr?.reponse(m); if (m.e === 'laisse') this.ve.reponse(m); if (m.e === 'air') this.ve.joue();
+    this.leon.evenement(m); this.ve.evenement(m); if (m.e === 'mot') this.arr?.reponse(m); if (m.e === 'laisse') this.ve.reponse(m); if (m.e === 'air') this.ve.joue();
     if (m.e === 'lebel') { this.s.boum?.(this.j.lieu(m.x, m.z, 1), 25); this.j.info('[ Un coup de Lebel ]'); const c = this.porteur(m.id) || this.j.C.Marcel; c.recul = 1; setTimeout(() => { c.man ||= { g:'culasse', f:0 }; }, 900); } // le recul, puis la douille qu'on éjecte
     const j = this.j, p = j.lieu(m.x ?? j.c.x, m.z ?? j.c.z, .5);
     if (m.e === 'frappe') j.info('On frappe à la porte d’entrée.');
@@ -492,7 +494,7 @@ export class Histoire {
     j.fin(F.tous ? 'Tout le monde est parti' : `${la} sur ${tous} sont partis à temps`, `${F.joueurs.length > 1 ? 'Vous aviez' : 'Tu avais'} ${Math.round(F.avance / 60)} minutes d’avance quand ils sont montés.`);
     const N = F.nuit, sp = (n, m) => `${n} ${m}${n > 1 ? 's' : ''}`;
     $('bilan').replaceChildren(
-      ...(N ? [lig('La première nuit', F.chaud ? 'Au chaud' : 'Dans le froid', `${sp(N.m, 'branche')} de bois mort${N.t ? `, dont ${N.t} trempée${N.t > 1 ? 's' : ''}` : ''}, ${sp(N.b, 'bûche')} au sec, ${sp(N.l, 'brassée')} de sapin. ${N.feu ? N.cb ? 'Le charbon de bois a chauffé jusqu’au matin, sans fumée.' : N.fume ? 'Le feu a fumé jusqu’au matin.' : N.tient ? 'Le feu a tenu sans fumer.' : 'Le feu est mort avant le jour.' : N.lits ? 'Pas de feu, mais de vrais lits et la toile fermée.' : 'Pas de feu.'}${N.ti ? ' De la tisane d’églantier pour tous.' : ''}${N.li ? ' Du lièvre dans la soupe.' : ''}${F.chaud ? '' : ' Les mains gourdes au convoi.'}`, F.chaud)] : []),
+      ...(N ? [lig('La première nuit', F.chaud ? N.feu ? 'Au chaud' : 'À l’abri' : 'Dans le froid', `${sp(N.m, 'branche')} de bois mort${N.t ? `, dont ${N.t} trempée${N.t > 1 ? 's' : ''}` : ''}, ${sp(N.b, 'bûche')} au sec, ${sp(N.l, 'brassée')} de sapin. ${N.feu ? N.cb ? 'Le charbon de bois a chauffé jusqu’au matin, sans fumée.' : N.fume ? 'Le feu a fumé jusqu’au matin.' : N.tient ? 'Le feu a tenu sans fumer.' : 'Le feu est mort avant le jour.' : N.lits ? 'Pas de feu, mais de vrais lits et la toile fermée.' : 'Pas de feu.'}${N.ti ? ' De la tisane d’églantier pour tous.' : ''}${N.li ? ' Du lièvre dans la soupe.' : ''}${F.chaud ? '' : ' Les mains gourdes au convoi.'}`, F.chaud)] : []),
       lig('Les repérages', F.causes.length ? `${F.causes.length}` : 'Aucun', F.causes.length ? F.causes.join('. ') + '. Chaque repérage a coûté une minute d’avance.' : 'Ni fumée, ni feux, ni soie : ils ont mis du temps à trouver.', !F.causes.length),
       lig('Le camion', F.butin > 0 ? `${F.butin} caisse${F.butin > 1 ? 's' : ''}` : 'Rien', F.butin > 0 ? 'Des godillots : on a marché vite, même avec Léon.' : 'Des semelles de carton dans la neige.', F.butin > 0),
       lig('Les armes du ciel', F.recup ? `${F.sauve} paquet${F.sauve > 1 ? 's' : ''} de Sten sur 3` : 'Perdues', !F.recup ? 'Rien n’a été caché à temps.' : F.sauve >= F.recup ? `${F.recup < 3 ? `${sp(F.recup, 'container')} caché${F.recup > 1 ? 's' : ''} sur 3. ` : ''}Les armes sont parties avec les camarades.` : F.sauve ? `${F.sauve > 1 ? 'Parties' : 'Parti'} avec les camarades. Le reste est tombé entre leurs mains.` : 'Cachées, puis restées au camp : elles sont tombées entre leurs mains.', F.recup >= 3 && F.sauve >= 3),

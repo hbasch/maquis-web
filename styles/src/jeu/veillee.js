@@ -4,8 +4,9 @@
 // le train du départ qu'on laisse partir, le fusil enterré en juin 40, l'âge qu'on a menti.
 // H.v : { i:où l'on en est, t:depuis quand, a:depuis quand Paulo joue, r:{ joueur:sa réponse } }. H.as : la soupe est servie, on peut s'asseoir. H.nl : le fusil est à nettoyer. H.qu : 1, Marcel a demandé ; 2, on n'attend plus. H.vo : on vote.
 import * as Rec from './recolte.js';
-import { SIEGES } from './lieux.js';
+import { SIEGES, FEU } from './lieux.js';
 export const AIR = 25.2, TEMPS = 14; // la durée de l'air ; le temps pour répondre à Marcel
+const DESACCORD = 9, MUET = 20; // le vote à deux : ce qu'on laisse pour s'entendre ; pour que l'autre se décide
 /** Ce qu'on peut répondre à « qui as-tu laissé ? » : la ferme (le père est prisonnier depuis juin 1940), ou l'appartement de l'ouvrier (le frère est parti en juin 1942). */
 export const REPONSES = [['Ma mère, toute seule à la ferme.', 'Mon père est prisonnier, depuis quarante.', 'Je n’ai pas envie d’en parler.'], ['Ma mère, toute seule.', 'Mon frère est parti là-bas. On n’a plus de nouvelles.', 'Je n’ai pas envie d’en parler.']];
 const RETOUR = [['Marcel', 'Elles attendent toutes. La mienne aussi.'], ['Gaspard', 'Il reviendra. Et nous, on sera là.'], ['Baptiste', 'Personne n’est obligé. Ici, on a tous laissé quelqu’un.']];
@@ -17,17 +18,18 @@ const assis = p => p.joueurs().every(j => { const q = p.positions(j.id); return 
 const dit = (q, s, x = .8, c) => (p, v) => c && !c(p) || libre(p, v, x) && (p.dit(q, typeof s === 'function' ? s(p.G) : s), true);
 const SUITE = [
   (p, v) => v.t > 4.6 && (p.dit('Baptiste', Rec.mot(p.G)), true),
-  dit('Marcel', G => G.r?.li === 2 ? 'Du lièvre et des rutabagas. Mangez tout, demain on marche.' : 'Des rutabagas, encore. Mais c’est chaud.'),
   (p, v) => { const H = p.G.h; if (H.pain === 0 && v.t > 40) H.pain = 2; return H.pain !== 0; }, // le pain de la maison ; ou il reste dans la musette
   (p, v) => libre(p, v, .6) && (p.G.h.as = 1, p.dit('Marcel', 'Allez, à la soupe ! Il reste de la place près du feu.'), true),
   (p, v) => v.t > 1 && assis(p) || v.t > 18, // on attend qu'ils soient assis, mais pas toute la nuit
+  dit('Marcel', G => G.r?.li === 2 ? 'Du lièvre et des rutabagas. Mangez tout, demain on marche.' : 'Des rutabagas, encore. Mais c’est chaud.', 1.2),
   dit('Paulo', 'Ici, au moins, on n’a froid que dans le dos.', 1.6, assis),
+  (p, v) => !seul(p) || !!p.G.h.emile || libre(p, v, 1.4) && (p.G.h.emile = 1, p.dit('Émile', 'Salut. Je m’appelle Émile. Je suis arrivé la semaine dernière.'), true), // le garçon roux : il ne l'a pas encore dit
   dit('Marcel', 'La tisane est chaude. Buvez, ça passe mieux que ça ne sent.', 1.2, p => Rec.tisane(p.G)),
   dit('Paulo', 'À Grenoble, j’étais charpentier. En Allemagne, ils m’auraient fait monter leurs baraques.', 2.2), dit('Paulo', 'J’aime mieux monter la nôtre.', .5),
   dit('Gaspard', 'Mon nom était sur la liste du train. J’y suis allé, à la gare. Sur le quai d’en face.', 2.2),
   dit('Émile', 'J’ai dit que j’avais vingt ans. J’en ai dix-sept. Ne le dites pas à Baptiste.', 2.2, seul), dit('Baptiste', 'Je le sais depuis le premier soir.', .5, seul),
   dit('Marcel', 'À l’armée, je faisais la soupe pour deux cents. En quarante, j’ai tout laissé, sauf la louche.', 2.2),
-  dit('Marcel', 'Regardez mes semelles : du carton. Sans souliers, dans la neige, on ne tiendra pas l’hiver.', 1.8), dit('Baptiste', 'Demain, un camion de godillots passe par la route forestière. Il n’ira pas plus loin.', .9), // pourquoi on y va
+  dit('Marcel', 'Regardez mes semelles : du carton. Sans souliers, dans la neige, on ne tiendra pas l’hiver.', 1.8), dit('Baptiste', 'Demain, un camion passe par la route forestière. Des godillots de Romans, pour les Allemands. Il n’ira pas plus loin.', .9), // pourquoi on y va
   (p, v) => libre(p, v, 1) && (p.G.h.nl = 1, p.dit('Baptiste', 'Le Lebel a pris l’humidité. On le nettoie ce soir, et on compte les cartouches.'), true),
   dit('Baptiste', 'Ce fusil, mon père l’a porté à Verdun. En quarante, il l’a enterré sous les pommes de terre.', 1.4),
   (p, v) => p.G.h.net >= 3 || v.t > 60, // le fusil avant la musique
@@ -39,9 +41,30 @@ const SUITE = [
   p => p.G.h.v.a > AIR, // on écoute jusqu'au bout
   dit('Baptiste', 'Tant pis pour le fusil. On vote.', .8, p => p.G.h.net < 3 && (p.G.h.netPasse = 1)),
   dit('Gaspard', 'L’avion repassera à l’aube. S’il reste de la fumée, il la verra.', 1.6),
-  (p, v) => libre(p, v, .6) && (p.G.h.vo = 1, p.dit('Baptiste', Rec.lits(p.G) ? 'Avec des lits pareils, on tiendrait même sans feu. Alors, on le garde ou on l’éteint ?' : 'Sans feu, on va geler. Alors, on le garde ou on l’éteint ?'), true),
+  (p, v) => libre(p, v, .6) && (ouvre(p), p.dit('Baptiste', Rec.lits(p.G) ? 'Avec des lits pareils, on tiendrait même sans feu. Alors, on le garde ou on l’éteint ?' : 'Sans feu, on va geler. Alors, on le garde ou on l’éteint ?'), p.dit('Baptiste', seul(p) ? 'À toi de décider. La bûche, ou le seau.' : 'À vous de décider. La bûche, ou le seau.', .5, { si:'indecis' }), true),
 ];
-export function pas(p, dt) {
-  const H = p.G.h, v = H.v ||= { i:0, t:0, a:0, r:{} }, f = SUITE[v.i]; v.t += dt; if (v.a) v.a += dt; if (f?.(p, v)) { v.i++; v.t = 0; p.sale(); }
+// ---------- le vote, avec les mains : une bûche à remettre au feu, ou le seau d'eau à vider dessus. Prendre l'un des deux, c'est dire son avis, et tout le monde le voit ;
+// on peut en changer tant qu'on ne l'a pas porté au feu. H.tr : 0, on en parle encore ; 1, on est d'accord (seul : Marcel a dit son avis) ; 2, on ne l'est pas, mais il faut bien que quelqu'un le fasse.
+function ouvre(p) { const G = p.G; G.h.vo = 1; G.h.tr = 0; G.votes = {}; [['feu', 722, 'd', FEU.buche, .6], ['eau', 723, 's', FEU.seau, 0]].forEach(([vote, id, k, [x, z], r]) => G.o.push({ id, k, vote, e:'sol', p:null, m:0, x, z, r })); }
+function choisit(p, id, v) {
+  const G = p.G, H = G.h, o = G.o.find(o => o.vote === v), P = p.positions(id); if (!H.vo || G.choix || !o || G.votes[id] === v || !P) return;
+  if (o.e === 'sol') { if (Math.hypot(o.x - P[0], o.z - P[1]) > 2.3) return; const tient = G.o.find(q => q.vote && q.p === id); if (tient) p.pose(tient, id); Object.assign(o, { e:'main', p:id }); p.ev(v === 'feu' ? 'bois' : 'anse', { x:o.x, z:o.z }); }
+  else { const tient = G.o.find(q => q.vote && q.p === id); if (tient) p.pose(tient, id); } // l'autre l'a déjà en main : on est de son avis
+  G.votes[id] = v; p.tv = 0; const V = p.joueurs().map(j => G.votes[j.id]);
+  if (seul(p)) { if (!H.avis) { H.avis = v === 'feu' ? 'eau' : 'feu'; p.dit('Marcel', H.avis === 'eau' ? Rec.charbon(G) ? 'Moi, je l’éteindrais. Même sans fumée, la lueur se voit de loin.' : 'Moi, je l’éteindrais. La fumée se voit depuis la vallée.' : 'Moi, je le garderais. Demain, on marche trois heures, et personne n’aura dormi.', .5); p.dit('Baptiste', 'Vous n’êtes pas d’accord. C’est toi qui tranches.', 4.6, { si:'vote' }); } }
+  else if (V.every(Boolean) && new Set(V).size > 1 && !H.da) { H.da = 1; p.dit('Baptiste', 'Vous n’êtes pas d’accord. Parlez-vous, on ne fera rien à moitié.', .3, { si:'vote' }); }
+  p.sale();
 }
-export function act(p, m, id) { const H = p.G.h; if (m.a !== 'laisse' || H.qu !== 1 || H.v.r[id] != null) return false; H.v.r[id] = m.v === 0 || m.v === 1 ? m.v : 2; p.ev('laisse', { id, v:H.v.r[id], tu:m.v < 0 ? 1 : 0 }); p.sale(); return true; }
+function parle(p, dt) {
+  const G = p.G, H = G.h, V = p.joueurs().map(j => G.votes[j.id]), dits = V.filter(Boolean); p.tv = dits.length ? (p.tv || 0) + dt : 0;
+  const tr = !dits.length ? 0 : seul(p) ? +(!!H.tr || p.tv > 4.4) : dits.length === V.length && new Set(V).size < 2 ? 1 : p.tv > (dits.length === V.length ? DESACCORD : MUET) ? 2 : 0; if (tr !== H.tr) { H.tr = tr; p.sale(); }
+}
+/** La bûche est dans le feu, ou le seau vidé dessus : rend ce qui est décidé. */
+export function tranche(p, id, P) {
+  const G = p.G, H = G.h, o = G.o.find(o => o.vote && o.p === id); if (!o || !H.tr || G.choix || !P || Math.hypot(P[0] - FEU.x, P[1] - FEU.z) > 2.6) return null;
+  if (o.k === 'd') Object.assign(o, { e:'feu', p:null, x:FEU.x, z:FEU.z }); else o.vide = 1; return o.vote;
+}
+export function pas(p, dt) {
+  if (p.G.h.vo && !p.G.choix) parle(p, dt); const H = p.G.h, v = H.v ||= { i:0, t:0, a:0, r:{} }, f = SUITE[v.i]; v.t += dt; if (v.a) v.a += dt; if (f?.(p, v)) { v.i++; v.t = 0; p.sale(); }
+}
+export function act(p, m, id) { const H = p.G.h; if (m.a === 'choisit') { choisit(p, id, m.v); return true; } if (m.a !== 'laisse' || H.qu !== 1 || H.v.r[id] != null) return false; H.v.r[id] = m.v === 0 || m.v === 1 ? m.v : 2; p.ev('laisse', { id, v:H.v.r[id], tu:m.v < 0 ? 1 : 0 }); p.sale(); return true; }

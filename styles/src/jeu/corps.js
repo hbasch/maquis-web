@@ -47,7 +47,7 @@ const TERRE = { y:.150, q:{ 0:[-34, 0, 0], 1:[12, 0, 0], 2:[14, 0, 0], 17:[-54, 
 const PELLE = [[0, 0, .26, .82, -.10, .96, .06], [.20, 0, .05, .80, -.10, .97, .28], [.31, 0, -.12, .82, -.08, .82, .32], [.45, 0, -.02, 1.0, -.10, .62, .22], [.60, .16, .34, 1.02, -.12, .80, .10], [.73, .84, .60, .58, -.06, .97, .10], [.81, .92, .50, .46, -.04, .95, .12], [1, 0, .26, .82, -.10, .96, .06]];
 const R = Math.PI / 180, cl = v => Math.max(0, Math.min(1, v)), lis = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 /** Gestes joués d'un trait : durée, instant du contact, profondeur de la flexion. */
-export const TRAIT = { prend:{ d:1.5, c:.45, p:1 }, pose:{ d:1.45, c:.54, p:.42 }, range:{ d:1.3, c:.46, p:.74 }, hache:{ d:.95, c:.46, p:.30 }, deroule:{ d:2.5, c:.60, p:.92 }, leve:{ d:1.9, c:2, p:0 }, ramasse:{ d:.85, c:.42, p:.86 }, casse:{ d:2.4, c:.72, p:.10 }, pelle:{ d:3.5, c:.60, p:.4 }, garnit:{ d:1.9, c:.90, p:0 }, saisit:{ d:1.25, c:.45, p:.14 }, rend:{ d:1.25, c:.50, p:.14 }, compte:{ d:3.4, c:.84, p:.10 } }; // saisit, rend, compte : à hauteur de table, sans se baisser
+export const TRAIT = { prend:{ d:1.5, c:.45, p:1 }, pose:{ d:1.45, c:.54, p:.42 }, range:{ d:1.3, c:.46, p:.74 }, hache:{ d:.95, c:.46, p:.30 }, deroule:{ d:2.5, c:.60, p:.92 }, leve:{ d:1.9, c:2, p:0 }, ramasse:{ d:.85, c:.42, p:.86 }, casse:{ d:2.4, c:.72, p:.10 }, pelle:{ d:3.5, c:.60, p:.4 }, garnit:{ d:1.9, c:.90, p:0 }, saisit:{ d:1.25, c:.45, p:.14 }, rend:{ d:1.25, c:.50, p:.14 }, compte:{ d:3.4, c:.84, p:.10 }, verse:{ d:2.8, c:.50, p:.14 } }; // saisit, rend, compte : à hauteur de table, sans se baisser
 /** Compter n cartouches pendant le geste (f de 0 à 1) : k, celle qu'on tient ; e, où en est la main, de la rangée à la boîte (0 à .46) puis de la boîte à la rangée. */
 export const compteur = (f, n) => { const u = cl((f - .14) / .70) * n, k = Math.min(n - 1, Math.floor(u)); return { k, e:u - k }; };
 export class Corps {
@@ -64,7 +64,7 @@ export class Corps {
     if (g === 'table' || g === 'assis') { if (this.auCoin()) { const n = h.parle && a.parler_assis ? 'parler_assis' : 'ecouter_assis'; if (a[n] && h.act !== a[n]) h.joue(n, .5); } return; } // au feu, le soir, on ne parle avec les mains que quand on parle
     if (g === 'pelle') { const u = f * 2 % 1; cale('baisser', .5 * lis(0, .07, f) * (1 - lis(.93, 1, f)) * (.24 + .20 * lis(.08, .32, u) * (1 - lis(.50, .72, u)))); return; }
     if (TRAIT[g]) { // le clip « baisser » : debout, au plus bas au milieu, debout
-      const p = TRAIT[g].p * (g === 'prend' && this.peu || 1); cale('baisser', g === 'deroule' ? .5 * p * lis(0, .22, f) * (1 - lis(.28, .50, f)) + .10 * lis(.62, .90, f) * (1 - lis(.92, 1, f)) : p < 1 ? .5 * p * lis(0, .40, f) * (1 - lis(.60, 1, f)) : f < .40 ? .5 * f / .40 : Math.max(.5, f)); return; }
+      const p = TRAIT[g].p * ((g === 'prend' || g === 'ramasse') && this.peu || 1); cale('baisser', g === 'deroule' ? .5 * p * lis(0, .22, f) * (1 - lis(.28, .50, f)) + .10 * lis(.62, .90, f) * (1 - lis(.92, 1, f)) : p < 1 ? .5 * p * lis(0, .40, f) * (1 - lis(.60, 1, f)) : f < .40 ? .5 * f / .40 : Math.max(.5, f)); return; }
     if (this.bas > .01 && this.v < .2) { cale('baisser', .5 * this.bas); return; } // on pose à deux : levee.js dit de combien on se baisse
     if (this.v > .14) {
       const vite = this.v > (h.act === a.courir ? 2.0 : 2.25) && this.port < .3 && this.brasse < .3, n = vite ? 'courir' : 'marcher', c = a[n], q = vite ? a.marcher : a.courir;
@@ -108,6 +108,7 @@ export class Corps {
     const face = g === 'cloue' || g === 'tient', fait = face || (!g && this.v < .3 && (this.port > .3 || this.brasse > .3 || this.bw > .3)) ? 1 : 0; this.dr = (this.dr || 0) + (fait - (this.dr || 0)) * (1 - Math.exp(-dt * 7)); const w = this.dr;
     if (w > .02) { const q = o[0].quaternion, y = 2 * Math.atan2(q.y, q.w); q.premultiply(q1.setFromAxisAngle(V(0, 1, 0), -Math.atan2(Math.sin(y), Math.cos(y)) * w)); const p = (face ? .03 : this.brasse > .3 ? -.02 : .02) - this.choc * .03; o[0].updateMatrixWorld(true); o[0].getWorldQuaternion(q2); o[1].quaternion.slerp(q2.invert().multiply(q1.setFromEuler(new THREE.Euler(p, this.ry, 0, 'YXZ'))), w * .9); for (const i of [2, 3]) o[i].quaternion.slerp(q1.setFromAxisAngle(X, p), w * .85); o[0].updateMatrixWorld(true); }
     if (g === 'saisit' || g === 'rend') { const w = lis(.03, .38, f) * (1 - lis(.52, .94, f)), m = this.ml ? .12 * Math.min(1, this.bw * 3) : 0; this.incline(1, 1, 0, 0, (.34 + m) * w); this.incline(2, 1, 0, 0, (.24 + m) * w); this.incline(4, 1, 0, 0, -.22 * w); } // penché au-dessus de la table
+    if (g === 'verse') { const w = lis(.30, .52, f) * (1 - lis(.70, .90, f)); this.incline(1, 1, 0, 0, .16 * w); this.incline(2, 1, 0, 0, .10 * w); }
     if (g === 'compte') { const w = lis(.02, .13, f) * (1 - lis(.86, .99, f)); this.incline(1, 1, 0, 0, .24 * w); this.incline(2, 1, 0, 0, .18 * w); this.incline(4, 1, 0, 0, .10 * w); }
     { const w = this.fe = (this.fe || 0) + ((this.auCoin() ? 1 : 0) - (this.fe || 0)) * (1 - Math.exp(-dt * 3)), k = [.62, 1, 1, .86, .50][this.rg || 0] * w; if (w > .01) { this.incline(1, 1, 0, 0, .26 * k); this.incline(2, 1, 0, 0, .20 * k); this.incline(4, 1, 0, 0, -.23 * k); } } // au coin du feu, on se penche vers lui ; un joueur (rang 4), moins : on voit ce qu'il a devant lui
     if (g === 'pelle') { const u = f * 2 % 1, t = (lis(.50, .76, u) * (1 - lis(.84, 1, u)) * .62 - .10) * (this.ps || 1) * (this.pc ? -.6 : 1); this.incline(1, 0, 1, 0, t * .5); this.incline(2, 0, 1, 0, t * .5); }
@@ -185,7 +186,14 @@ export class Corps {
         if (v.b || n.length < 2) { if (Math.abs(a.y) > .7) c.add(this.dir(s * .10, .02, 0)); else c.addScaledVector(a, (a.dot(this.dir(1, 0, 0)) * s < 0 ? -1 : 1) * (v.l || .17)).add(V(0, v.b ? -(v.h || .05) : .02, 0)); }
         main(h, q, c, this.dir(s * .8, -.2, -.7), null, w); serre(h, q, .55, .65, .5, w); }
       if (n[0]) this.vise(n[0].o.position, .75 * lis(0, .15, f) * (1 - lis(.7, .95, f))); }
+    if (this.anse && g !== 'verse') serre(h, 'R', 1.25, 1.35, .9, 1); this.anse = 0; // le seau pend à son anse
     if (g === 'range') this.vise(this.vers, .7 * lis(0, .15, f) * (1 - lis(.7, .95, f)));
+    // vider un seau : la droite le lève devant soi et le tient par le bord, la gauche passe sous le fond et le bascule. p, a : son pied et son inclinaison ; bec, jet : d'où part l'eau
+    this.seau = null; if (g === 'verse') {
+      const w = lis(.04, .30, f) * (1 - lis(.78, .97, f)), t = lis(.36, .52, f) * (1 - lis(.70, .84, f)), a = .06 + 1.86 * t, u = this.dir(0, Math.cos(a), Math.sin(a)), n = this.dir(0, -Math.sin(a), Math.cos(a)), c = this.loc(-.03, 1.02 + .10 * t, .45 + .07 * t);
+      this.seau = { p:c.clone().addScaledVector(u, -.17), a, w, bec:c.clone().addScaledVector(u, .17).addScaledVector(n, .12).toArray(), jet:this.dir(0, -.55, .40).toArray() }; // l'eau tombe au pied de la marmite, pas dedans
+      main(h, 'R', c.clone().addScaledVector(u, .12).add(this.dir(-.175, 0, 0)).addScaledVector(n, -.02), this.dir(-.9, -.6, -.2), u, w, this.dir(.25, -.10, .95).normalize()); serre(h, 'R', .60, .75, .7, w); const v = lis(.22, .36, f) * (1 - lis(.80, .93, f)); main(h, 'L', c.clone().addScaledVector(u, -.19).add(this.dir(.03, 0, 0)), this.dir(.8, -.7, -.2), this.dir(1, 0, 0), v, n.clone()); serre(h, 'L', .25, .30, .3, v);
+      this.vise(this.loc(0, .30, 1.2), .6 * lis(.05, .25, f) * (1 - lis(.8, .97, f))); }
     // la branche au sol : une main descend la prendre, l'autre garde le fagot
     if (g === 'ramasse') { const w = lis(.06, .40, f) * (1 - lis(.50, .82, f)); main(h, 'R', this.vers.clone().add(V(0, .05, 0)), this.dir(-.7, -.3, -.6), null, w); serre(h, 'R', .75, .85, .8, w * lis(.34, .46, f)); this.vise(this.vers, .75 * lis(0, .15, f) * (1 - lis(.6, .9, f))); }
     // la branche basse : on la prend à deux mains, on tire, elle casse

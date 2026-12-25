@@ -5,11 +5,11 @@ const MOTS = [
   { // la ferme : le père est prisonnier en Allemagne depuis juin 1940
     accueil:['La convocation est sur la table. Ils t’attendent lundi, à la gare.', 'Ils ont déjà ton père, là-bas. Ils ne t’auront pas, toi.', 'Prends ta musette. Trois choses, pas plus. Il faut marcher léger.'],
     pain:'Prends-le entier. Nous, on se débrouillera.', couteau:'Le couteau de ton père. Il coupe encore.', photo:'Si on te prend, brûle-la. Ils viendraient jusqu’ici.', chandail:'Je l’ai fini cette nuit. Il doit faire froid, là-haut.', souliers:'Ils sont trop grands. Mets du papier au fond.',
-    assez:'C’est assez. Tu ne marcherais plus.', tract:'Regarde, on a glissé un papier sous la porte.', sans:'Tu pars sans m’embrasser ?', adieu:'N’écris pas. Ils ouvrent les lettres.', va:'Va, maintenant. Par le jardin.', frappe:'Les gendarmes ! Vite, par-derrière !', sors:'Sors, je t’en prie. Je leur parlerai.' },
+    assez:'C’est assez. Tu ne marcherais plus.', tract:'On a glissé un papier sous la porte. Apprends-le par cœur.', sans:'Tu pars sans m’embrasser ?', adieu:'N’écris pas. Ils ouvrent les lettres.', va:'Va, maintenant. Par le jardin.', frappe:'Les gendarmes ! Vite, par-derrière !', sors:'Sors, je t’en prie. Je leur parlerai.' },
   { // le logement d'ouvrier : le frère est parti en Allemagne en juin 1942, au temps de la Relève
     accueil:['Lis la convocation. C’est pour lundi, à sept heures.', 'Ton frère est parti travailler là-bas, en juin. On n’a plus de nouvelles.', 'Trois choses dans ta musette, pas plus. Tu feras la route à pied.'],
     pain:'C’est le pain de la semaine. Prends-le, va.', couteau:'Prends-le. Là-haut, un couteau sert à tout.', photo:'Cache-la bien. Personne ne doit savoir d’où tu viens.', chandail:'J’ai défait deux vieux tricots pour le faire. Il est chaud.', souliers:'Des semelles de cuir. On n’en trouve plus.',
-    assez:'C’est assez lourd comme ça.', tract:'Quelqu’un a passé un papier sous la porte.', sans:'Tu ne m’embrasses pas ?', adieu:'Ne nous écris pas. On saura attendre.', va:'File, maintenant. Par le jardin.', frappe:'C’est eux. Par-derrière, dépêche-toi !', sors:'Sors ! Je vais les retenir.' },
+    assez:'C’est assez lourd comme ça.', tract:'Quelqu’un a passé un papier sous la porte. Apprends-le, et ne le montre à personne.', sans:'Tu ne m’embrasses pas ?', adieu:'Ne nous écris pas. On saura attendre.', va:'File, maintenant. Par le jardin.', frappe:'C’est eux. Par-derrière, dépêche-toi !', sors:'Sors ! Je vais les retenir.' },
 ];
 const SOMMATION = ['Gendarmerie ! Ouvrez !', 'On sait qu’il est là, madame. Ouvrez cette porte !', 'Toi, passe par le jardin !'];
 export const TOUTES = [...MOTS.flatMap(m => [...m.accueil, ...Object.values(m).filter(s => typeof s === 'string')]), ...SOMMATION];
