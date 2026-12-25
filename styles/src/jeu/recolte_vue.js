@@ -38,11 +38,11 @@ export class Recolte {
   // ---------- ce qu'on peut faire, à portée
   cibles(add, main0) {
     const j = this.j, G = this.G, r = this.r, d = this.d; if (!r || G.ph !== 'travail') return; const a = r.a, libre = a.e !== 'debout' && a.e !== 'tombe', main = libre ? main0.filter(o => o.k !== 'H') : main0;
-    const m = main.find(o => o.k === 'm'), s = main.find(o => o.k === 'r'), h = main.find(o => o.k === 'H'), vide = !main.length, T = this.T;
+    const m = main.find(o => o.k === 'm'), s = main.find(o => o.k === 'r'), h = main.find(o => o.k === 'H'), cours = G.h?.lebel >= 1 && G.h.lebel < 4, vide = !main.length && !cours, T = this.T; // la leçon du Lebel : on ne commence rien d'autre, on pose ce qu'on a dans les bras
     // il y a du bois partout : les mains vides, il laisse passer les autres gestes, surtout trempé, et quand le feu en a assez il faut être dessus
     const manque = R.bois(r) + (m?.n || 0) < r.bes.m;
-    if (vide || m && m.n < R.PLEIN.m) d.branches.forEach((q, i) => { if (!R.dispo(r, q, i)) return; if (q.h) return add([q.x, q.z], manque ? 1.55 : 1.0, 'Casser du bois sec sur le tronc', () => this.tronc(q, i), manque ? vide ? .5 : 0 : 3); if (manque || q.sec) add([q.x, q.z], !manque ? .95 : q.sec || m ? 1.5 : 1.15, q.sec ? 'Ramasser du bois mort, bien sec' : 'Ramasser du bois mort, trempé', () => { this.vers = q; j.fais('ramasse', [q.x, q.z], .42, { a:'ramasse', i }); }, (q.sec ? 0 : .5) + (manque ? vide ? .6 : 0 : 3)); });
-    if (vide || s && s.n < R.PLEIN.r) d.sapins.forEach((q, i) => { if ((r.sa[i] || 0) < R.PAR_SAPIN) add([q.x, q.z], q.r + 1.15, this.couteau() ? 'Couper des branches de sapin au couteau' : 'Casser des branches de sapin', () => { this.arbre = q; j.fais('casse', [q.x, q.z], q.r + .42, { a:'casse', i }, null, null, this.couteau() ? .62 : 1); }); });
+    if (vide || !cours && m && m.n < R.PLEIN.m) d.branches.forEach((q, i) => { if (!R.dispo(r, q, i)) return; if (q.h) return add([q.x, q.z], manque ? 1.55 : 1.0, 'Casser du bois sec sur le tronc', () => this.tronc(q, i), manque ? vide ? .5 : 0 : 3); if (manque || q.sec) add([q.x, q.z], !manque ? .95 : q.sec || m ? 1.5 : 1.15, q.sec ? 'Ramasser du bois mort, bien sec' : 'Ramasser du bois mort, trempé', () => { this.vers = q; j.fais('ramasse', [q.x, q.z], .42, { a:'ramasse', i }); }, (q.sec ? 0 : .5) + (manque ? vide ? .6 : 0 : 3)); });
+    if (vide || !cours && s && s.n < R.PLEIN.r) d.sapins.forEach((q, i) => { if ((r.sa[i] || 0) < R.PAR_SAPIN) add([q.x, q.z], q.r + 1.15, this.couteau() ? 'Couper des branches de sapin au couteau' : 'Casser des branches de sapin', () => { this.arbre = q; j.fais('casse', [q.x, q.z], q.r + .42, { a:'casse', i }, null, null, this.couteau() ? .62 : 1); }); });
     // les baies vont dans la poche : on les cueille les mains vides, on les donne quand on passe à la marmite
     if (vide && d.eglantiers) L.EGLANTIERS.forEach((q, i) => { if (!r.eg.includes(i)) add(q, 1.75, 'Cueillir les baies d’églantier', () => { this.arbre = { x:q[0], z:q[1], r:.4, h:1.05 }; j.fais('casse', q, .92, { a:'cueille', i }, null, null, .8); }); });
     if (vide && !(r.ch?.[this.moi] > R.TIEDE * .4)) add([L.FEU.x, L.FEU.z], 2.1, 'Se chauffer les mains', () => { const F = [L.FEU.x, L.FEU.z], ou = j.autour(F, 1.14); j.fais('chauffe', ou || F, ou ? 0 : 1.14, { a:'chauffe' }, null, F); }, .7);
@@ -56,7 +56,7 @@ export class Recolte {
     if (vide && a.e === 'debout' && R.hacheLibre(G) && !G.o.some(o => o.e === 'billot')) add([L.BILLOT.x, L.BILLOT.z], 1.7, 'Prendre la hache pour abattre le sapin mort', () => j.fais('hache', L.POSTE, 0, { a:'hache' }, null, L.HACHE));
     if (h && a.e === 'debout') add([L.SAPIN.x, L.SAPIN.z], 2.2, 'Abattre le sapin mort', () => j.entre('abat'));
     // quelqu'un attend à l'autre bout : on y va même les bras pleins, le bois se pose à terre
-    if (T && (vide && T.e === 'sol' || T.e === 'attend' && T.p !== this.moi && main.every(o => 'mr'.includes(o.k)))) add([T.x, T.z], 2.1, T.e !== 'attend' ? 'Porter le tronc, à deux' : vide ? 'Prendre l’autre bout' : 'Poser ton bois et prendre l’autre bout', () => j.v2.h.prends(T), -1);
+    if (T && (vide && T.e === 'sol' || T.e === 'attend' && T.p !== this.moi && main.every(o => 'mr'.includes(o.k)))) add([T.x, T.z], 2.1, T.e !== 'attend' ? 'Porter le tronc, à deux' : !main.length ? 'Prendre l’autre bout' : 'Poser ton bois et prendre l’autre bout', () => j.v2.h.prends(T), -1);
   }
   /** Paulo et les rondins, à partir du troisième : il en prend un, l'apporte, attend que la hache ait fini, le pose sur le billot. Vrai s'il s'en occupe ; chaque machine le fait marcher, l'hôte décide. */
   apporte(c, dt) {

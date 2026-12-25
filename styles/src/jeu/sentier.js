@@ -4,8 +4,8 @@
 export const POSTE = [-1.9, 8.6], AXE = [-.184, .983], RY = Math.atan2(-.184, .983); // où l'on se met à genou ; par où descend le sentier
 /** Un point repéré depuis le poste : d mètres vers le bas du sentier, l mètres sur la gauche de celui qui le tient. */
 export const lieu = (d, l) => [POSTE[0] + AXE[0] * d + AXE[1] * l, POSTE[1] + AXE[1] * d - AXE[0] * l];
-export const MARCEL = lieu(.06, 1.25), RELAIS = lieu(0, -1.1), REMPLIT = lieu(-1.5, 1.9); // Marcel à côté ; la place de celui qui vient en relève ; où l'on remplit ses chargeurs
-export const TRONC = { p:lieu(.92, .1), l:3.5, ry:-RY }, ROCHER = lieu(.62, -2.35), LEBEL = lieu(.30, -1.82); // les rondins empilés en travers, le rocher, et le Lebel posé contre
+export const MARCEL = lieu(.06, 1.72), RELAIS = lieu(0, -1.1), REMPLIT = lieu(-1.5, 1.9); // Marcel à côté ; la place de celui qui vient en relève ; où l'on remplit ses chargeurs
+export const TRONC = { p:lieu(.92, .28), l:3.5, ry:-RY }, ROCHER = lieu(.62, -2.35), LEBEL = lieu(.30, -1.82); // les rondins empilés en travers, le rocher, et le Lebel posé contre
 export const PLEIN = 32, RAFALE = 5, PORTEE = 2.6; // le vrai chargeur de la Sten : trente-deux cartouches
 export const GAGNE = { vise:8, vite:3, lebel:15, lebelVite:5, max:15 }; // secondes où les soldats restent couchés
 export const RELEVE = { pas:.36, tient:24, attend:38, tenu:75 }, PERDU = .8; // au-delà, ils sont au tronc : le poste ne se tient plus
@@ -35,7 +35,7 @@ export function debut(p) {
 }
 
 export function pas(p, dt) {
-  const G = p.G, H = G.h, J = p.joueurs(), qui = tireurs(p), porte = G.o.find(o => o.k === 'B')?.e === 'deux', avant = H.plaque;
+  const G = p.G, H = G.h, J = p.joueurs(), qui = tireurs(p), porte = G.o.some(o => o.k === 'B' && o.e === 'deux' && !o.va), avant = H.plaque;
   if (H.fuite) { H.pas = Math.min(.999, H.pas + dt * (1 - PERDU) / 15); return; } // on a décroché : plus personne ne les retient
   // couchés, ils n'avancent pas ; personne au sentier, ils montent plus vite
   if (H.plaque > 0) H.plaque = Math.max(0, H.plaque - dt); else H.pas += dt / H.av; if (!qui.length) H.pas += dt / H.av * .6;
@@ -57,7 +57,7 @@ function marcel(p, dt, id, porte) {
     if (E?.e === 'fait' && M.b <= 0 && M.c <= 0 && !H.vide) { H.vide = 1; p.dit('Marcel', 'Plus une cartouche. On se replie !', 0); }
   }
   const la = H.postes[id] === 'sentier' && pres(p.positions(id), POSTE, PORTEE), reprend = () => { Object.assign(M, { b:PLEIN, c:1 }); H.postes.Marcel = 'sentier'; H.ech = { e:'fait' }; H.mt = 0; p.ev('culasse', { x:REMPLIT[0], z:REMPLIT[1] }); p.sale(); };
-  if (E?.e === 'appel') { E.t += dt; if (la) { H.ech = { e:'tient', t:RELEVE.tient, id }; p.sale(); } else if (porte || E.t > RELEVE.attend) seul(); }
+  if (E?.e === 'appel') { E.t += dt; if (la) { H.ech = { e:'tient', t:RELEVE.tient, id }; H.plaque = H.tenait = 0; if (!H.lecon) { H.lecon = 1; H.releves++; p.dit('Marcel', 'Attention, ils se relèvent !', .1, { u:1 }); p.dit('Marcel', 'Vise, et tire court. Quand ils se couchent, attends.', 2, { u:1 }); } /* ils se relèvent quand on arrive : on voit d'un coup sur qui l'on tire */ p.sale(); } else if (porte || E.t > RELEVE.attend) seul(); }
   if (E?.e === 'tient') { if (la) E.t -= dt; if (E.t <= 0) { reprend(); H.postes[id] = 'camp'; p.dit('Marcel', 'C’est bon, je reprends. Retourne au camp, fais partir les autres.', .1, { u:1 }); } }
   if (E?.e === 'seul') { E.t -= dt; if (E.t <= 0) reprend(); }
 }

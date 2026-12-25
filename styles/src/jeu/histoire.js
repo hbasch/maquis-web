@@ -18,7 +18,9 @@ export const CACHE = L.abri(-.6, 1.0), STEN = L.abri(-.4, 1.58), AU_LIT = L.abri
 /** Une fois sous la toile, chacun a sa place ; à l'aube on en sort les armes, un paquet par container, contre le muret. */
 export const RANG = [[1.95, .34, 0], [1.95, .78, 0], [1.90, .56, .40]].map(([x, z, h]) => [...L.abri(x, z), h]), PAQUETS = [0, 1, 2].map(i => L.abri(1.05 + i * .36, -.98));
 export const POSTE = Sentier.POSTE, SORTIE = [2.5, -13.5], LOIN = [4.6, -25], PAPIERS = [.14, 1.26]; // tenir le sentier ; par où l'on part, et plus haut dans le bois ; les papiers sont sur la table
-export const CAMARADES = ['Baptiste', 'Paulo', 'Gaspard'];
+export const CAMARADES = ['Baptiste', 'Paulo', 'Gaspard'], FUITE = [6.4, -38]; // FUITE : bien plus haut, par où le brancard s'en va
+/** Ceux qui redescendent prendre le brancard à SORTIE : parmi les camarades déjà partis, un si Émile en porte un bout, deux sinon. Leurs noms de corps (jeu.C). */
+export const releve = (G, n) => [['Paulo', 'Susz'], ['Gaspard', 'Leon'], ['Baptiste', 'Robert']].filter(([c]) => G.h.partis?.some(q => q.n === c && q.ok)).slice(0, n).map(c => c[1]);
 const PRENDS = { Baptiste:'Je prends les armes et je passe devant. Suivez le ruisseau.', Paulo:'Donne. Je les porte jusqu’en haut.', Gaspard:'Donne. J’ai porté plus lourd que ça.' };
 export const POIGNEE = 8; // cartouches poussées à chaque geste, quand on garnit un chargeur de Sten
 export const NOEUDS = 2; // sans couteau, les suspentes de chaque parachute se défont à la main, en deux fois, avant de rouler la soie
@@ -181,10 +183,12 @@ function finPas(p, dt) {
   for (const c of H.partis) if (c.t != null) { c.t -= dt; if (c.t <= 0) { c.t = null; c.ok = 1; const i = G.o.findIndex(o => o.k === 'A' && o.p === c.n); if (i >= 0) { G.o.splice(i, 1); H.sauve++; } p.sale(); } }
   const B = G.o.find(o => o.k === 'B'); deux(p, dt);
   if (!H.fievre && p.joueurs().length === 1 && H.papiers && H.partis.length >= CAMARADES.length && B?.e === 'sol') { H.fievre = 1; p.dit('Émile', 'Il a de la fièvre. Il ne faut pas traîner.', 2.5); }
-  if (B && B.e === 'deux' && pres([B.x, B.z], SORTIE, 2.5)) { B.e = 'parti'; H.blesse = 1; p.sale(); }
+  if (B && B.e === 'deux' && !B.va && pres([B.x, B.z], SORTIE, 2.5)) { // on le passe à ceux qui attendent plus haut : ils l'emportent, on le voit partir
+    const solo = p.joueurs().length === 1, q = releve(G, solo ? 1 : 2); H.blesse = 1; if (q.length < (solo ? 1 : 2)) B.e = 'parti'; else { Object.assign(B, { va:15, p:q[0], p2:solo ? 'Boby' : q[1] }); if (q[0] === 'Susz') p.dit('Paulo', 'Donnez, on le prend. On vous attend au ruisseau.', .1, { u:1 }); } p.sale(); }
+  if (B?.va && B.e === 'deux' && (B.va -= dt) <= 0) { B.e = 'parti'; p.sale(); }
   const tous = H.partis.filter(c => c.ok).length >= CAMARADES.length && H.papiers && H.blesse;
   // tout est fait : on attend le long coup de sifflet du décrochage (sinon, les soldats arrivent)
-  if (tous && !H.pret) { H.pret = 1; if (!H.perdu) p.dit('Baptiste', p.joueurs().length > 1 ? 'Tout le monde est en route. Un long coup de sifflet, et ceux du sentier décrochent.' : 'Tout le monde est en route. Va couvrir Marcel au sentier, et siffle : il décroche derrière toi.', .3); p.sale(); }
+  if (tous && !H.pret) { H.pret = 1; if (!H.perdu) p.dit('Baptiste', p.joueurs().length > 1 ? 'Tout le monde est en route. Un long coup de sifflet, et ceux du sentier décrochent.' : 'Tout le monde est en route. Va couvrir Marcel au sentier, et siffle : il décroche derrière toi.', .3, { si:'couvrir' }); p.sale(); }
   // le signal donné, ou le sentier perdu : on court par le haut, Marcel devant, jusqu'aux premiers arbres
   if (tous && (H.decroche || H.perdu) && !H.fuite) { H.fuite = 1; H.tc = 0; H.plaque = 0; H.pas = Math.max(H.pas, Sentier.PERDU); for (const id in H.postes) H.postes[id] = 'camp'; if (!H.perdu) p.dit('Marcel', 'On décroche ! Par le haut, cours !', .15, { u:1 }); H.perdu = 1; p.sale(); }
   if (H.fuite) { H.tc += dt; if (H.tc > 1.2 && p.joueurs().every(j => pres(p.positions(j.id), SORTIE, 3.4)) || H.tc > 32) terminer(p, true); } else if (H.pas >= 1) terminer(p, tous);
