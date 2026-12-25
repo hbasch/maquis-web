@@ -41,7 +41,12 @@ export class Levee {
       if (o.e === 'attend' && A === j.c && j.autre()) { u.las = j.bouge && !j.c.geste ? (u.las || 0) + dt : 0; if (u.las > 1.1) { u.las = -9; j.envoie({ a:'lache' }); } }
     }
     for (const id in this.l) { const u = this.l[id]; if (u.vu) { u.vu = false; continue; } delete this.l[id]; const o = G.o.find(q => q.id === u.o.id); if (u.o.k === 'T' && u.B && u.h === 1 && G.j === 1 && G.r?.a.e === 'chevalet') this.arrive(u); else if ((o?.k === 'c' && o.e === 'repli' || o?.k === 'C' && o.e === 'cache') && !(u.B && u.h === 1 && this[o.k === 'c' ? 'range' : 'cache'](u, o))) j.son.bois([o.x, j.haut(o.x, o.z) + .5, o.z], 3); }
-    if (this.fin) this[this.fin.k === 'T' ? 'descend' : 'hisse'](dt);
+    if (this.fin) { this.accorde(this.fin); this[this.fin.k === 'T' ? 'descend' : 'hisse'](dt); }
+  }
+  /** Chaque machine choisit les places d'après ce qu'elle voit : si elles ne s'accordent pas, les deux joueurs vont au même bout. L'invité cède, il prend la place que l'hôte laisse. */
+  accorde(f) {
+    const j = this.j, lui = j.autre() && j.C[j.lui]; if (!lui || f.d || !this.hv.ordre()) return; const a = f.qui.find(w => w.c === j.c), b = f.qui.find(w => w.c === lui); if (!a || !b) return;
+    const loin = w => { const [x, z] = w.p || [w.x, L.SCIE.z + f.s * .27]; return Math.hypot(lui.x - x, lui.z - z); }; if (loin(a) + .35 < loin(b)) { a.c = lui; b.c = j.c; }
   }
   /** Le blessé sur son brancard. Le premier s'accroupit entre les bras, les mains aux poignées, et attend ; quand l'autre y est aussi, ils se lèvent ensemble. h : de 0, à terre, à 1, porté. */
   brancard(o, dt) {
@@ -104,6 +109,7 @@ export class Levee {
   repere(q) {
     const j = this.j, m = q.manche ||= new THREE.Object3D(), p = this.prise(q), moi = q === j.c, but = moi ? j.trait?.effet?.id : q.h.joueur ? null : q.pour; m.userData.tenu = !!p; let k = null, x = null;
     if (moi && j.trait?.effet?.a === 'tas') { if (j.trait.fait) { q.cible = []; return m; } const [X, Z] = CLAIRIERE.tas; m.position.set(X, j.haut(X, Z) + [.15, .15, .24, .33][Math.min(3, j.G.h.tas || 0)], Z); m.quaternion.copy(Q.setFromUnitVectors(V(1, 0, 0), V(Math.cos(q.ry), 0, -Math.sin(q.ry)))); Object.assign(m.userData, { k:'g', prise:[.19, .02], peu:[.95, .95, .88, .80][Math.min(3, j.G.h.tas || 0)] }); return m; } // le bois des feux : la brassée du dessus
+    { const g = moi && j.trait?.effet?.a === 'saisir' && j.G.o.find(o => o.k === 'g' && o.id === but), v = g && this.hv.jr.v[g.id]; if (v) { if (g.e !== 'sol') { q.cible = []; return m; } m.position.copy(v.position); m.quaternion.copy(v.quaternion); Object.assign(m.userData, { k:'g', prise:[.19, .02], peu:.95 }); return m; } } // le même, lâché en chemin
     if (p) { m.position.copy(p); k = p.tronc ? 'T' : p.deux || p.une ? 'c' : 'C'; x = p.tronc || p.deux || q.dir(1, 0, 0); }
     else for (const o of j.G.o) { if (!this.gere(o) || !['sol', 'attend', 'camion'].includes(o.e) || (moi || but != null) && but !== o.id) continue; const v = this.objet(o); if (!v) continue; const X = V(1, 0, 0).applyQuaternion(v.quaternion); for (const s of [1, -1]) { const e = v.position.clone().addScaledVector(X, s * (o.k === 'c' ? .519 : SORTE[o.k].g)); if (Math.hypot(e.x - q.x, e.z - q.z) > (but != null ? .75 : .52)) continue; k = o.k; m.position.copy(e); if (k === 'c') m.position.y -= .03; x = k === 'T' ? X : V(0, 0, 1).applyQuaternion(v.quaternion); } }
     if (!k) return null; m.userData.k = k; m.quaternion.copy(Q.setFromUnitVectors(V(1, 0, 0), V(x.x, x.y, x.z).normalize())); m.userData.prise = k === 'T' ? [.17, .11] : k === 'c' ? [.055, .001] : [.19, .02]; return m;
@@ -132,7 +138,7 @@ export class Levee {
   }
   /** Sous la toile : le premier entré va au fond et se met le long du container ; l'autre le pose par le bout, du côté de l'entrée. */
   cache(u, o) {
-    const { A, B } = u, [x, y] = L.dansAbri(o.x, o.z), fond = c => L.dansAbri(c.x, c.z)[1], a = fond(A) > fond(B) ? 1 : 0, X = V(Math.cos(o.r), 0, -Math.sin(o.r)), P = [L.abri(x - u.S.g - .30, y), L.abri(x + .40, y + (o.h ? .62 : .48))], F = [Math.atan2(X.x, X.z), L.RY_ABRI], homme = (c, i) => ({ c, p:P[i], bord:i, face:F[i], ch:L.chemin(this.j.obs, P[i]) });
+    const { A, B } = u, [x, y] = L.dansAbri(o.x, o.z), fond = c => L.dansAbri(c.x, c.z)[1], a = o.f ?? (fond(A) > fond(B) ? 1 : 0), X = V(Math.cos(o.r), 0, -Math.sin(o.r)), P = [L.abri(x - u.S.g - .30, y), L.abri(x + .40, y + (o.h ? .62 : .48))], F = [Math.atan2(X.x, X.z), L.RY_ABRI], homme = (c, i) => ({ c, p:P[i], bord:i, face:F[i], ch:L.chemin(this.j.obs, P[i]) });
     this.fin = { k:'C', id:o.id, u, t:0, d:0, pres:0, pose:DEPOSE, fin:DEBOUT, haute:!!o.h, cap:F[0], but:V(o.x, this.j.haut(o.x, o.z) + .05 + u.S.e + (o.h || 0), o.z), x:X, qui:[homme(A, a), homme(B, 1 - a)] }; return true;
   }
   /** Le container pendant qu'on le range : son milieu et son axe, de l'entrée vers le fond. Celui du bout le mène, l'autre glisse le long. */
