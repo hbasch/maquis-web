@@ -151,7 +151,7 @@ function paraPas(p, dt) {
     if (H.ta != null) H.ta += dt; const pret = H.feux.every(Boolean) && H.lampe === 1, passe = H.ta != null && H.ta < AILES;
     if (H.tr == null && !passe && (pret || H.tm > 45)) { H.tr = 0; p.ev('revient'); if (!pret) { repere(p, H.lampe !== 1 ? 'Pas de lettre à la lampe : l’avion a dû repasser' : 'Les feux allumés trop tard : l’avion a dû repasser'); p.dit('Marcel', 'Trop tard, il n’a pas eu le signal. Il fait un tour de plus… on l’entend jusqu’à la vallée.', .2); } p.sale(); }
     if (H.tr != null && (H.tr += dt) > DEMI_TOUR) { H.etape = 'largage'; H.tl = 0; H.lt = 0; H.le ??= 0; p.ev('largage'); p.dit('Baptiste', 'Les voilà ! Trois containers. À deux pour chacun : ça pèse le poids de deux hommes.', 2);
-      [[4.6, 9.2], [6.6, 11.0]].forEach(([x, z], i) => { G.o.push({ id:900 + i, k:'C', gros:1, e:'tombe', p:null, x, z, r:.3 + i, tt:5.2 + i }); H.soie.push({ x:x + .9, z:z - .4, roule:0 }); });
+      [[4.6, 9.2], [6.6, 11.0]].forEach(([x, z], i) => { G.o.push({ id:900 + i, k:'C', gros:1, e:'tombe', p:null, x, z, r:.3 + i, tt:5.2 + i }); H.soie.push({ x:x + (i ? .9 : 1.4), z:z - (i ? .4 : 1.25), roule:0 }); /* la première part vers la lisière : pas sur ceux qui attendent */ });
       p.sale(); } }
   for (const o of G.o) if (o.e === 'tombe') { o.tt -= dt; if (o.tt <= 0) { o.e = 'sol'; p.ev('pose', { x:o.x, z:o.z }); p.sale(); } }
   deux(p, dt); if (H.etape === 'largage') Le.eux(p, dt, o => cache(p, o));

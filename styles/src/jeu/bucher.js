@@ -9,6 +9,14 @@ const hasard = n => { const s = Math.sin(n * 127.1 + 3.7) * 43758.5453; return s
 
 /** Une seule pièce, faite au chargement et gardée cachée. Rend une fonction : le tas est là, ou pas ; vrai si quelque chose a changé. */
 export function bucher(j) {
+  const tas = new THREE.Group(); tas.name = 'bucher'; tas.visible = false; j.S.sc.add(tas);
+  const pose = (g, nom) => { const o = new THREE.Mesh(g, j.S.get(nom)); o.castShadow = o.receiveShadow = true; o.layers.enable(1); tas.add(o); };
+  if (j.T.tas) { const [x, z] = L.abri(0, 0); tas.position.set(x, 0, z); tas.rotation.y = L.RY_ABRI; for (const [g, nom] of j.T.tas) pose(g, nom); } // tombé dans un calcul de chocs, dans le repère de l'abri (blender/reel/buches.py)
+  else empile(j, pose);
+  return on => { if (tas.visible === on) return false; tas.visible = on; const i = j.obs.indexOf(MUR); if (on && i < 0) j.obs.push(MUR); else if (!on && i >= 0) j.obs.splice(i, 1); return true; };
+}
+/** Sans ce calcul : des moitiés rangées une à une. */
+function empile(j, pose) {
   const parts = new Map(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), p = new THREE.Vector3(), s = new THREE.Vector3(); let n = 0;
   for (let r = 0; r < RANGS; r++) for (let y = DE + PAS * .5 + r * .05 + (r % 2 ? PAS * .5 : 0); y < A - PAS * .4 - r * .05; y += PAS) {
     const h = k => hasard(n * 5 + k) - .5; n++;
@@ -17,8 +25,5 @@ export function bucher(j) {
     e.set(n % 2 ? Math.PI : 0, L.PILE.r + h(3) * .12, h(1) * .05); q.setFromEuler(e); p.set(x, j.haut(...L.abri(L.PILE.x, y)) + .10 + r * RANG + h(5) * .012, z); s.set(1 + h(2) * .16, g, g); m.compose(p, q, s);
     for (const [geo, nom] of j.T['demi' + n % 2]) { const c = geo.clone().applyMatrix4(m), a = c.attributes.aux; for (let i = 0; i < a.count; i++) a.setY(i, hasard(n)); if (!parts.has(nom)) parts.set(nom, []); parts.get(nom).push(c); }
   }
-  const tas = new THREE.Group(); tas.name = 'bucher'; tas.visible = false;
-  for (const [nom, l] of parts) { const o = new THREE.Mesh(mergeGeometries(l), j.S.get(nom)); o.castShadow = o.receiveShadow = true; o.layers.enable(1); tas.add(o); }
-  j.S.sc.add(tas);
-  return on => { if (tas.visible === on) return false; tas.visible = on; const i = j.obs.indexOf(MUR); if (on && i < 0) j.obs.push(MUR); else if (!on && i >= 0) j.obs.splice(i, 1); return true; };
+  for (const [nom, l] of parts) pose(mergeGeometries(l), nom);
 }
