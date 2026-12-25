@@ -49,6 +49,8 @@ for i,h in enumerate(T):
         if m in h.uvf:
             uv=x.data.uv_layers.new(name='UVMap'); d=[c for f in h.uvf[m] for c in f]; n=sum(len(f) for f in h.uvf[m]); q=np.tile(np.array(tenues.NEUTRE,'f4'),len(x.data.loops)); q[:n*2]=np.array(d,'f4').ravel(); uv.data.foreach_set('uv',q)
     js['h'].append(dict(nom=h.nom,oeil=[[round(float(v),4) for v in q] for q in(h.oeilL,h.oeilR)],j=[[round(float(v),4) for v in q] for q in h.J],**({'main':{q:[round(float(v),4) for k in H.prise(h,q) for v in np.atleast_1d(k)] for q in'LR'}} if JEU else {}),clips={k:c for k,c in A[h.nom].items() if JEU or k in('remuer','parler_assis','attendre')}))
+if JEU and not MERES and not SOLDATS: # Léon attend l'avion comme Gaspard, les bras le long du corps : son geste à lui (la main au bord du chapeau) est celui de la photo
+    a,b=[next(q for q in js['h'] if q['nom']==n) for n in('Leon','Inconnu')]; k=b['j'][0][1]/a['j'][0][1]; c=a['clips']['attendre']; b['clips']['attendre']={**c,'t':[[x,round(y*k,4),z] for x,y,z in c['t']]}
 SC=bpy.context.scene; SC.render.engine='CYCLES'; SC.cycles.device='CPU'; SC.cycles.samples=32; SC.world=bpy.data.worlds.new('w'); SC.world.light_settings.distance=.22; SC.render.bake.target='VERTEX_COLORS'
 for i,h in enumerate(T):
     for o in obs:

@@ -60,8 +60,8 @@ export function annee(G) {
   const n = Math.max(0, G.c.butin || 0), r = G.c.rep || 0, vu = r ? [[r > 1 ? `On s’est fait repérer ${r} fois.` : 'On s’est fait repérer une fois.', 'ro']] : [['Personne ne nous a repérés.']];
   return [
     { date:'Février 1943', lieu:'Le soir du camion.', l:[[n ? `${['', 'Une caisse', 'Deux caisses', 'Trois caisses', 'Quatre caisses', 'Cinq caisses'][n] || `${n} caisses`} de godillots. On a les pieds au sec.` : 'Pas une paire. On remet du carton dans les semelles.'], ...vu], d:godillots, s:3.2 },
-    { date:'Avril', lieu:'La neige fond.', l:[['Plus de traces derrière nous. On respire.']], d:avril, s:3.5 },
-    { date:'Juillet', lieu:'Deux camarades de plus.', l:[['Un berger est passé avec ses bêtes. Il n’a rien vu, dit-il. Il a laissé un fromage.']], d:juillet, s:4.4 },
+    { date:'Avril', lieu:'La neige fond.', l:[['Plus de traces derrière nous. On respire.']], d:avril, s:3.0 },
+    { date:'Juillet', lieu:'Un camarade de plus : Léon.', l:[['Boulanger à Romans. Il est monté avec un sac de farine sur le dos.'], ['Un berger est passé avec ses bêtes. Il a laissé un fromage. Il n’a rien vu, dit-il.', '', 2.6]], d:juillet, s:6.2 },
     { date:'8 septembre', lieu:'L’Italie capitule.', l:[['À Grenoble, les Allemands prennent la place des Italiens.'], ['Ceux-là monteront.', 'ro']], d:septembre, s:5.2 },
     { date:'13 novembre 1943', lieu:'À la radio de la ferme.', l:[['« Nous irons visiter Marrakech. »', 'bl', 6], ['C’est notre message. L’avion vient cette nuit.', '', 8.4], [`La lettre : ${H.LETTRE.l}. ${H.LETTRE.dit[0].toUpperCase()}${H.LETTRE.dit.slice(1)}.`, 'bl', 9.8]], d:novembre, s:12.6, radio:2.6 }, // on cherche la station pendant la page d'avant
   ];
