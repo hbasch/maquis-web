@@ -141,17 +141,22 @@ const SOLCOULEUR = `vec2 p=vWp.xz, gx=dFdx(p), gy=dFdy(p); mat2 I=mat2(1.,0.,0.,
  // chaque neige n'est lue que là où elle se voit : fraîche, tassée ou terre à nu
  float br=b3.x, tas=smoothstep(.10,.62,vAux.y+.30*(br-.5)), sale=smoothstep(.45,1.05,vAux.y+.55*(b2.x-.5))*.55+vAux.z*.6*(1.-uM), nu=0., ns=0., za=vAux.z; vec3 f=vec3(0.),tr=f,terre=f,S=f; vec2 n1=vec2(0.),n2=n1,n3=n1;
  // novembre : la première neige ne tient que dans les trouées, par plaques ; sous les sapins elle n'est guère tombée, sur les chemins du camp on l'a usée, et un pas la traverse
- if(uM>.01) za=max(za,uM*clamp(.16+.52*vCo+1.05*(BR(p+61.,.21).y*.6+BR(p+17.,.62).y*.4-.5)+.42*smoothstep(.15,.8,vAux.y)+.55*smoothstep(.2,.7,gTr.x),0.,1.));
+ if(uM>.01) za=max(za,uM*clamp(.40+.44*vCo+1.25*(BR(p+61.,.21).y*.40+BR(p+17.,.62).y*.36+b3.y*.24-.5)+.34*smoothstep(.15,.9,vAux.y+.7*(b2.y-.5))+.55*smoothstep(.2,.7,gTr.x),0.,1.));
  bool bas=za>.04;
- if(tas<.999){ vec3 F=deux(t2,I,.42,0.,R,.31,.4,s1,p,gx,gy); f=vec3(.82,.835,.855)*mix(1.,F.x/.40,.55); n2=F.yz; }
- if(tas>.001){ vec3 T=deux(t1,R,.50,0.,Q,.44,.2,s2,p,gx,gy); tr=vec3(.72,.735,.755)*mix(vec3(1.),vec3(1.028,.994,.978)*T.x/.60,.9); n1=T.yz; }
- if(pres>0.&&(bas||sale>.01)) n3=TX(t3n,I,.55,0.).gb*2.-1.;
- if(bas){ float sec=abrite(vWp); vec3 A=vec3(0.),B=A; if(s1<.996) A=TX(t3,I,.55,0.).rgb; if(s1>.004) B=TX(t3,Q,.48,.3).rgb; S=mix(A,B,s1); ns=dot(S,vec3(.33))*(1.-sec); terre=mix(TX(t4,I,.6,0.).rgb,TX(t5,R,.5,0.).rgb,mix(smoothstep(.45,.6,BR(p+34.,.9).y)*.7,smoothstep(.1,.5,vCo+.5*(b3.y-.5)),uM)); terre=mix(vec3(dot(terre,vec3(.33))),terre,mix(.45,.72,uM))*mix(vec3(.58,.53,.49),mix(vec3(.60,.52,.43),mix(vec3(.80,.64,.47),vec3(.56,.62,.30),.75*smoothstep(.50,.62,BR(p+71.,.35).y)),smoothstep(.1,.6,vCo)),uM); nu=max(sec,smoothstep(.35,.62,za+.34*(br-.5)+.35*(.32-ns))); terre=mix(terre,mix(vec3(.105,.084,.062),terre,.5)*(.80+.4*b4.y),sec); }
+ // la terre d'abord : là où elle est toute nue, on ne lit aucune neige
+ if(bas){ float sec=abrite(vWp); vec3 A=vec3(0.),B=A; float s3=mix(s1,smoothstep(.40,.60,s1),uM); if(s3<.996) A=TX(t3,I,.55,0.).rgb; if(s3>.004) B=TX(t3,Q,.48,.3).rgb; S=mix(A,B,s3); ns=dot(S,vec3(.33))*(1.-sec); nu=max(sec,smoothstep(.35+.06*uM,.62-.06*uM,za+.34*(br-.5)+mix(.35,.55,uM)*(mix(.32,.40,uM)-ns)));
+  if(nu>.004){ float us=smoothstep(.15,.6,vAux.y+.4*(b2.y-.5)), fe=mix(smoothstep(.45,.6,BR(p+34.,.9).y)*.7,mix(max(.55,smoothstep(.1,.5,vCo+.5*(b3.y-.5))),.12,us),uM); if(fe<.98) terre=TX(t4,I,.6,0.).rgb*(1.-fe); if(fe>.02) terre+=TX(t5,R,.5,0.).rgb*fe; vec3 te=vec3(.58,.53,.49);
+   if(uM>.01) te=mix(mix(vec3(1.02,.88,.62),mix(vec3(.80,.64,.47),vec3(.56,.62,.30),.75*smoothstep(.50,.62,BR(p+71.,.35).y)),smoothstep(.1,.6,vCo)),vec3(.60,.52,.43),us);   // dans la clairière, de l'herbe morte ; sous les sapins, des aiguilles rousses et de la mousse ; où l'on marche, la boue
+   terre=mix(vec3(dot(terre,vec3(.33))),terre,mix(.45,.72,uM))*te; terre=mix(terre,mix(vec3(.105,.084,.062),terre,.5)*(.80+.4*b4.y),sec); } }
+ bool blanche=nu<.996;
+ if(blanche&&tas<.999){ vec3 F=deux(t2,I,.42,0.,R,.31,.4,s1,p,gx,gy); f=vec3(.82,.835,.855)*mix(1.,F.x/.40,.55); n2=F.yz; }
+ if(blanche&&tas>.001){ vec3 T=deux(t1,R,.50,0.,Q,.44,.2,s2,p,gx,gy); tr=vec3(.72,.735,.755)*mix(vec3(1.),vec3(1.028,.994,.978)*T.x/.60,.9); n1=T.yz; }
+ if(pres>0.&&(nu>.004||sale>.01)) n3=TX(t3n,I,.55,0.).gb*2.-1.;
  vec3 c=mix(f,tr,tas); c*=mix(vec3(1.),vec3(.70,.665,.61),sale*smoothstep(.35,.7,b4.x)*.8);
  // éclats d'écorce, comme devant la ferme de Gève
- float ecl=smoothstep(.45,.95,vAux.y+.35*(br-.5))*.75; if(ecl>.01){ vec2 k=vec2(95.,41.)*.015625; float ec=smoothstep(.74,.82,textureGrad(uBr,p*k+BR(p,6.).y*.140625,gx*k,gy*k).g)*step(.50,BR(p+.15,13.).y); if(ec>0.) c=mix(c,vec3(.13,.085,.055)*(.7+BR(p,60.).y),ec*ecl); }
+ float ecl=smoothstep(.45,.95,vAux.y+.35*(br-.5))*.75; if(blanche&&ecl>.01){ vec2 k=vec2(95.,41.)*.015625; float ec=smoothstep(.74,.82,textureGrad(uBr,p*k+BR(p,6.).y*.140625,gx*k,gy*k).g)*step(.50,BR(p+.15,13.).y); if(ec>0.) c=mix(c,vec3(.13,.085,.055)*(.7+BR(p,60.).y),ec*ecl); }
  // sous les sapins, la neige n'est jamais propre : des aiguilles et des brins tombés, par plaques (dessinés dans l'alpha de la neige fraîche, voir DEBRIS)
- { float li=smoothstep(.47,.74,BR(p+51.,.32).y+.25*(b2.x-.5))*(1.-smoothstep(.25,.7,vAux.y))*smoothstep(14.,5.,dc); if(li>.02){ mat2 U=mat2(.78,.62,-.62,.78), W=mat2(.34,-.94,.94,.34); float f0=BR(p+.4,2.6).y, e=textureGrad(t2,U*p*.625,U*gx*.625,U*gy*.625).a*smoothstep(.34,.56,f0+.3*(li-.5)), g=textureGrad(t2,W*p*.52+.37,W*gx*.52,W*gy*.52).a*smoothstep(.62,.40,f0-.3*(li-.5)), d=max(e,g); c=mix(c,mix(vec3(.25,.140,.055),vec3(.085,.060,.040),smoothstep(.45,.85,d))*(.7+.6*b4.y),min(1.,d*2.1)*smoothstep(.0,.4,li)*.88); } c*=1.-.06*smoothstep(.45,.75,BR(p+51.,.32).y); }
+ { float li=smoothstep(.47,.74,BR(p+51.,.32).y+.25*(b2.x-.5))*(1.-smoothstep(.25,.7,vAux.y))*smoothstep(14.,5.,dc); if(blanche&&li>.02){ mat2 U=mat2(.78,.62,-.62,.78), W=mat2(.34,-.94,.94,.34); float f0=BR(p+.4,2.6).y, e=textureGrad(t2,U*p*.625,U*gx*.625,U*gy*.625).a*smoothstep(.34,.56,f0+.3*(li-.5)), g=textureGrad(t2,W*p*.52+.37,W*gx*.52,W*gy*.52).a*smoothstep(.62,.40,f0-.3*(li-.5)), d=max(e,g); c=mix(c,mix(vec3(.25,.140,.055),vec3(.085,.060,.040),smoothstep(.45,.85,d))*(.7+.6*b4.y),min(1.,d*2.1)*smoothstep(.0,.4,li)*.88); } c*=1.-.06*smoothstep(.45,.75,BR(p+51.,.32).y); }
  c=mix(c,mix(terre,S*.85,smoothstep(.36,.6,ns)*.75),nu); gK=nu; gNei=1.-nu*.9; gW=vWp;
  c*=.90+.20*b1.x; { vec2 g=mix(mix(n2*1.43,n1*2.33,tas),n3*1.93,max(nu,sale*.4))*pres; gT=vec3(g.x,-g.y,1.); } diffuseColor.rgb=c;`;
 const SOLAUTOMNE = `
