@@ -62,6 +62,7 @@ export class LeonVue {
     const j = this.j, v = V(), T = Le.CHUTE.t; let t0 = 0; this.fait = false;
     j.filme(T + 3.0, () => { const t = j.film.t, o = j.G.o.find(q => q.id === 902) || { ...Le.CHUTE, to:1, tt:T - t, e:'tombe' }, y = j.haut(...Le.TOMBE), dt = t - t0; t0 = t;
       if (t < T + .55) { const p = o.e === 'tombe' ? this.chute(o) : V(1.7, y + .35, 11.1); if (!dt || t < .05) v.copy(p); else v.lerp(p, 1 - Math.exp(-dt * 7)); const c = [.62, 1.35, 7.15, v.x, v.y, v.z]; return [c, c, 0, 56]; } // entre Paulo et Baptiste : il tombe au milieu
+      { const c = j.c, a = vers([c.x, c.z], Le.TOMBE); c.tourne(a, dt, 6); j.cy = a; j.cp = .14; } // en reprenant la main, on le voit : personne ne le cherche des yeux
       return [[3.42, 1.10, 9.42, 1.22, y + .50, 10.74], [3.10, .98, 9.56, 1.20, y + .48, 10.72], cl((t - T - .55) / 2.45), 42]; });
   }
   /** Sur le noir : le brancard est fait. Chacun à sa place. */
