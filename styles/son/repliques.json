@@ -1326,12 +1326,6 @@
   0.5
  ],
  [
-  "ra9_co",
-  "Baptiste",
-  "Tout ce qui pouvait l’être est au repli.",
-  0.5
- ],
- [
   "co_court",
   "Marcel",
   "Il court ! Une cartouche de moins.",
@@ -1719,6 +1713,12 @@
   "ln_10",
   "Baptiste",
   "Aux containers, maintenant. Vite.",
+  0.5
+ ],
+ [
+  "cv_sauve",
+  "Baptiste",
+  "Tout ce qu’on a pu sauver est au repli.",
   0.5
  ]
 ]

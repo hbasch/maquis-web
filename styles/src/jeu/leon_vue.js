@@ -6,8 +6,8 @@ import * as Le from './leon.js';
 import { CACHE, CLAIRIERE } from './histoire.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = v => Math.max(0, Math.min(1, v)), vers = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]);
 const PAULO = [-.30, 10.62], GASPARD = [7.55, 13.05], COURSE = .95; // où ils attendent, au bord du L ; le temps qu'il a pour courir
-/** Autour de lui, quand il est à terre : Marcel au container, Paulo à genoux contre son épaule, Baptiste debout, Gaspard derrière. */
-const SECOURS = { Marcel:[2.36, 11.24, 1], Susz:[.30, 10.98, 1], Robert:[.40, 9.50, 0], Leon:[4.15, 10.55, 0] };
+/** Autour de lui, quand il est à terre : Marcel à l'autre bout du container, Paulo à genoux contre son épaule, Baptiste et Gaspard debout derrière. Personne entre les feux et lui : on le voit d'où qu'on vienne. */
+const SECOURS = { Marcel:[1.78, 12.66, 1], Susz:[.30, 10.98, 1], Robert:[.40, 9.50, 0], Leon:[-.42, 11.95, 0] };
 /** Une fois le brancard fait : Marcel près des pieds, Baptiste de côté ; les joueurs, un à la tête, un aux pieds. */
 const ENSUITE = { Marcel:[1.05, 8.15], Robert:[1.95, 9.30] }, JOUEURS = [[.62, 12.0], [-.75, 8.05]];
 
@@ -73,13 +73,13 @@ export class LeonVue {
   }
   // ---------- ce qu'on lit et ce qu'on fait ; vrai : rien d'autre pour l'instant
   cibles(add) {
-    const j = this.j, G = j.G, n = this.n, id = this.h.moi; if (n === 2) add(Le.BOUT, 2.1, 'Dégager Léon', () => j.fais('prend', Le.BOUT, .55, { a:'aide', id:902 }, null, Le.BOUT));
+    const j = this.j, G = j.G, n = this.n, id = this.h.moi; if (n === 2) add(Le.BOUT, 2.1, 'Soulever le container', () => j.fais('prend', Le.BOUT, .55, { a:'aide', id:902 }, null, Le.BOUT));
     if (n === 4) { const B = G.o.find(o => o.k === 'B'); if (B && (B.e === 'sol' || B.e === 'attend' && B.p !== id)) for (const p of this.h.libres(B)) add(p, 1.6, B.e === 'attend' ? 'Prendre l’autre bout' : 'Porter Léon', () => j.fais('prend', p, 0, { a:'saisir', id:990 }, null, [B.x, B.z])); }
     return n > 0 && n < 5;
   }
   but(lieu) {
     const j = this.j, G = j.G, n = this.n, id = this.h.moi, duo = !!j.autre(); if (n === 1 || n === 3) return null;
-    if (n === 2) return { t:'Dégage Léon', s:'Le container lui est tombé sur la jambe.', urgent:1, l:[lieu(...Le.BOUT, 'Léon', .8)] };
+    if (n === 2) return { t:'Dégage la jambe de Léon', s:'Le container est tombé dessus.', urgent:1, l:[lieu(...Le.BOUT, 'Léon', .8)] };
     if (n !== 4) return undefined; const B = G.o.find(o => o.k === 'B'); if (!B) return null;
     if (B.e === 'deux' && (B.p === id || B.p2 === id)) return { t:'Porte Léon au camp', s:'Doucement. Le long de la table, près du feu.', urgent:1, l:[lieu(L.BRANCARD.x, L.BRANCARD.z, 'Ici', .6)] };
     if (B.e === 'attend' && B.p === id) return { t:'Porte Léon au camp', s:duo ? 'Trop lourd seul : il faut quelqu’un à l’autre bout.' : 'Marcel prend les pieds.' };

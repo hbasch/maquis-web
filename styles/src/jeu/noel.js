@@ -44,7 +44,7 @@ export class Noel {
     const f = this.f; f.visible = true; f.position.copy(C).sub(p.g.position); f.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z)); h.g.updateMatrixWorld(true);
   }
   passe() { if (this.t < 0) return; if (this.t < LIT) this.t = LIT; else if (!this.lu) this.vite = 1; else this.fin(); }
-  fin() { if (this.fini) return; this.fini = .001; this.h.jr.noir([], () => { this.air?.stop?.(); this.e.remove(); this.f.removeFromParent(); this.r_?.removeFromParent(); this.j.film = null; this.h.desinstalle(); this.j.regler('aube'); this.suite(); }); }
+  fin() { if (this.fini) return; this.fini = .001; this.h.jr.noir([], () => { const m = this.p?.mere.userData.h; if (m) m.lit = 0; this.air?.stop?.(); this.e.remove(); this.f.removeFromParent(); this.r_?.removeFromParent(); this.j.film = null; this.h.desinstalle(); this.j.regler('aube'); this.suite(); }); }
   pas(dt) {
     const j = this.j, h = this.h, S = h.jr.seq, p = this.p; if (!p) return; const O = p.g.position, m = p.mere, u = m.userData, [ex, ez] = K.PTS.entree, W = (x, y, z) => V(O.x + x, y, O.z + z);
     if (this.t < 0) { if (S && S.t < S.d - 1) { u.maj?.(dt, j.t, W(ex, 1.45, ez), false, null); j.rd.shadowMap.needsUpdate = true; return; } this.t = 0; j.filme(999, () => this.plan()); }
@@ -53,7 +53,7 @@ export class Noel {
     if (t < LIT) { const f = this.f, q = doux((t - GLISSE) / .75); f.visible = t > GLISSE; f.rotation.set(-Math.PI / 2, 0, .22 - .10 * q); f.position.set(ex - .12 + .06 * q, .012, ez + .16 - .52 * q); u.maj?.(dt, j.t, W(ex, 1.1, ez), t > GLISSE + 1.7, t > GLISSE + .4 ? [O.x + ex, 0, O.z + ez] : null); return; } // elle a entendu : elle se retourne vers la porte, et ne la quitte plus des yeux
     if (t0 < LIT || !this.la) { this.la = 1; m.position.set(LISANT[0], 0, LISANT[1]); u.tv = 9; u.ry = .30; m.updateMatrixWorld(true); }
     // elle lit ; à la dernière ligne, elle lève les yeux vers la fenêtre
-    const w = this.leve = doux((this.lu || 0) - .3), a = .30, but = this.lu > .3 ? W(K.W / 2, 1.62, -.9) : W(LISANT[0] + Math.sin(a) * .5, 1.02, LISANT[1] + Math.cos(a) * .5); u.maj?.(dt, j.t, but, true, null); this.tient(dt);
+    const w = this.leve = doux((this.lu || 0) - .3); if (u.h) u.h.lit = 1 - w; const a = .30, but = this.lu > .3 ? W(K.W / 2, 1.62, -.9) : W(LISANT[0] + Math.sin(a) * .5, 1.02, LISANT[1] + Math.cos(a) * .5); u.maj?.(dt, j.t, but, true, null); this.tient(dt);
     if (t0 < LIT + .7 && t >= LIT + .7) h.foyer?.dit(MERE, CHEZ[this.i].dit, 0, { u:1 });
     this.e.style.opacity = this.lu ? 1 - cl((this.lu - .2) / .9) : cl((t - PAGE) / .8);
     if (t > PAGE + .5 && !this.lu) { this.r = (this.r || 0) - dt * (this.vite ? 9 : 1); if (this.r <= 0) { const s = this.l[this.n++]; if (s) { const q = el('p', 'ecrit', s); this.u.append(q); this.r += .75 + s.length * .036; if (AIR.test(s)) this.air = j.son.harmonica?.([m.position.x + O.x, 1.4, m.position.z + O.z], .34); } else { this.lu = .001; } } }
