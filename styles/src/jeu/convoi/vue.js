@@ -12,7 +12,7 @@ const nom = r => r.split('+').map(q => R.ROLES[q].toLowerCase()).join(' et ');
 // les caisses sur le plateau avant le coup, dans l'ordre des règles : [x, y, z] dans le repère du camion, grosse, de travers
 const CHARGE = [[-2.42, 1.235, -.52, 1, .04], [-1.36, 1.235, -.50, 1, -.06], [-2.30, 1.235, .46, 1, -.03], [-1.25, 1.16, .44, 0, .20], [-2.40, 1.655, .42, 0, .12]];
 // d'où partent les flammes : le moteur, le réservoir et la bâche du camion couché (l'avant vers les x croissants, le dessous vers la route) ; une caisse
-const FOYERS = [[2.5, -.35, -.45, 3], [2.9, .15, -.30, 2], [2.0, .55, -.30, 2], [1.3, -.45, -.65, 2.6], [.7, .45, -.40, 1.8], [-.5, 1.25, .45, 1.2], [1.7, -.62, -1.05, 1.2]], CAISSE = [[-.25, -.15, 0, 1], [.25, -.15, .03, 1], [0, -.10, -.05, 1.2], [.12, -.28, -.33, .5], [-.30, -.28, .31, .5]];
+const FOYERS = [[2.5, .40, .85, 3], [3.1, .10, .90, 1.2], [1.25, 1.30, 1.60, 3], [1.7, .80, 1.20, 1.6], [1.4, -.45, .0, .8], [.1, 1.50, 1.95, 1]] /* le camion est sur le flanc, le dessous vers la route : le moteur, la calandre, la cabine, l'essence qui coule dessous, le bord de la bâche */, CAISSE = [[-.25, -.15, 0, 1], [.25, -.15, .03, 1], [0, -.10, -.05, 1.2], [.12, -.28, -.33, .5], [-.30, -.28, .31, .5]];
 
 // le départ avec le traîneau : par où Baptiste le tire, et où l'on se tient pour pousser (dans le repère du traîneau, l'avant vers les x croissants)
 const CHEMIN = [[-8.4, -6.3], [-8.5, -8.6], [-9.0, -14.6]], POUSSE = [[-1.90, -.30], [-1.90, .30], [-.50, 1.00]], CORDE = 1.95;
@@ -185,7 +185,7 @@ export class Convoi {
   aide(q) { const p = this.auTraineau(...this.place(q)); return !q.geste && Math.hypot(q.x - p[0], q.z - p[1]) < .42; }
   /** Le traîneau épouse la pente, sous ses deux bouts. */
   pose_() {
-    const T = this.tr, t = this.monde.traineau, m = this.monde.mt, sol = ([x, z]) => this.j.haut(x, z) + (this.j.S.convoi?.neige(x, z) || 0), ya = sol(this.auTraineau(.72, 0)), yb = sol(this.auTraineau(-.86, 0));
+    const T = this.tr, t = this.monde.traineau, m = this.monde.mt, sol = ([x, z]) => this.j.haut(x, z) /* neige comprise */, ya = sol(this.auTraineau(.72, 0)), yb = sol(this.auTraineau(-.86, 0));
     t.position.set(T.x, yb + (ya - yb) * .544 - D.ENFONCE, T.z); t.rotation.set(0, T.a, Math.atan2(ya - yb, 1.58)); t.updateMatrixWorld(true); [m.ax, m.az] = this.auTraineau(-.65, 0); [m.bx, m.bz] = this.auTraineau(.65, 0);
   }
   /** Ce que tiennent les mains pendant le départ : la corde sur l'épaule de Baptiste, l'arrière des caisses pour ceux qui poussent. */

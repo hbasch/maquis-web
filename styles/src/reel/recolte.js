@@ -134,5 +134,5 @@ export function recolte({ S, FORETS, SEMIS, O, mx, haut, FLOC }) {
   const Li = lievre(), piste = (() => { const c = new THREE.CatmullRomCurve3(L.LIEVRE.piste.map(([x, z]) => V(x, 0, z)), false, 'centripetal'), n = Math.round(c.getLength() / .76); return Array.from({ length:n }, (_, i) => { const u = Math.min(1, (i + .22 * (alea() - .5)) / (n - 1)), p = c.getPointAt(Math.max(0, u)), t = c.getTangentAt(Math.max(0, u)); return [p.x + .07 * (alea() - .5), p.z + .07 * (alea() - .5), Math.atan2(t.x, t.z) + .22 * (alea() - .5)]; }); })();
   { const [x, z] = L.LIEVRE.piquet, [X, Z] = L.LIEVRE.p; Li.C.position.set(x, haut(x, z), z); Li.C.rotation.y = Math.atan2(-(Z - z), X - x); sc.add(Li.C, Li.L); Li.L.visible = Li.C.visible = false; }
   for (const f of [fagot, ramee]) { const g = f(); g.visible = false; g.name = 'reserve'; sc.add(g); } // leurs programmes se préparent au chargement
-  S.recolte = { lievre:Li, piste, four:charbon({ S, haut }), eglantiers:eglantiers({ S, haut }), branches, sapins, montre, fagot, ramee, bille, tas, brasier, lits, veille, arbre, plantee, grains };
+  S.recolte = { lievre:Li, piste, four:charbon({ S, haut }), eglantiers:eglantiers({ S, haut }), branches, sapins, montre, fagot, ramee, bille, tas, brasier, lits, veille, arbre, plantee, grains, droites, sechee };
 }

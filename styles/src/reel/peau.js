@@ -73,5 +73,5 @@ export const TENUES = {
   Soldat3:{ ...ALLEMAND, capote:'#515146', bas:'#4b4a40', poil:'#5a4630', iris:'#6c7a5c', barbe:.30, peau:a, teinte:'#dfc6b8' },
   Soldat4:{ ...ALLEMAND, capote:'#625e4e', bas:'#535045', poil:'#5b544c', iris:'#4c3a2c', barbe:.42, peau:a, teinte:'#cfb8a9', rides:.7 },
   Chauffeur:{ ...ALLEMAND, capote:'#5c5a4c', coiffe:'#575548', bas:'#525045', poil:'#3d2e22', iris:'#5a6f78', barbe:.40, peau:a, teinte:'#dcc2b0' },
-  Blesse:{ habits:['casualsuit03','casualsuit05'], cheveux:'short02', haut:'#6e6350', bas:'#3d342d', coiffe:'#a8a08e', poil:'#3b2a1c', iris:'#4c5a52', barbe:.35, peau:c, teinte:'#d9c6ba', foulard:'#b0a896' },
+  Blesse:{ habits:['casualsuit01','casualsuit05'], cheveux:'short01', haut:'#6e6350', bas:'#3d342d', coiffe:'#a8a08e', poil:'#3b2a1c', iris:'#4c5a52', barbe:.35, peau:c, teinte:'#d9c6ba', foulard:'#b0a896' },
   Inconnu:{ habits:['casualsuit01','casualsuit05'], cheveux:'short01', haut:'#6e6350', bas:'#3d342d', coiffe:'#1f1d20', poil:'#3b2a1c', iris:'#4c5a52', barbe:.35, peau:c, teinte:'#d9c6ba' } }; // Léon : les couleurs du blessé, c'est le même homme

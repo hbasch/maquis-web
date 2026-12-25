@@ -118,7 +118,7 @@ def col(h,T,TC):
     VV=np.concatenate(rg); n=len(rg); W=np.zeros((len(VV),H.NJ)); s=np.tile(np.r_[.55,.65,.7,.7,.7,.65,.5,.35,.2,.1,.05,.05][:n,None],(1,K)).ravel(); W[:,ID['neck']]=s*.8; W[:,ID['chest']]=1-s*.8
     drap(h,VV,[(i*K+k,i*K+k+1,(i+1)*K+k+1,(i+1)*K+k)[::-1] for i in range(n-1) for k in range(K-1)],W)
 def habiller(h):
-    if h.nom=='Blesse': T_.HABITS['Blesse']=dict(haut=('casualsuit03',(0,)),bas=('casualsuit05',3),large=.3,cheveux='short02'); T_.habiller(h,None); bande_tete(h,h.tree); return
+    if h.nom=='Blesse': T_.HABITS['Blesse']=dict(haut=('casualsuit01',None),bas=('casualsuit05',3),large=.32,cheveux='short01',poches=1); T_.habiller(h,None); bande_tete(h,h.tree); return
     X=h.X0; ch=h.nom=='Chauffeur'; corps=[f for f,g in zip(H.F,H.FT) if g=='body']; T=T_.arbre(X,corps); vis={frozenset(h.idv[i] for i in f) for f in h.parts['visage'][0][1]}
     for m in('haut','bas','cheveux','cuir','metal','foulard','chaussette','peau','coiffe'): h.parts.pop(m,None)
     h.uvf={'visage':h.uvf['visage']}; ny=h.J[ID['neck'],1]; yt=h.J[ID['spine'],1]+.045; cz=h.J[ID['spine'],2]

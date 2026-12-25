@@ -101,6 +101,7 @@ export class Histoire {
     if (o.k === 'A') return S.ballot?.() || forme(S, new THREE.CylinderGeometry(.1, .1, .7, 8).rotateZ(Math.PI / 2), 'linge');
     if (o.k === 'B' && S.blesse) return S.blesse();
     if (o.k === 'p') return this.mie()[0]; // la miche de la maison, au premier soir
+    if (o.k === 'g' && S.fagotin) return S.fagotin();
     if (o.k === 'g') { const g = new THREE.Group(); for (let i = 0; i < 5; i++) { const b = forme(S, new THREE.CylinderGeometry(.04, .05, .7, 5).rotateZ(Math.PI / 2), 'rondin'); b.position.set(0, (i % 2) * .07, (i - 2) * .07); b.rotation.y = (i - 2) * .15; g.add(b); } return g; }
     if (o.k === 'C') { const g = new THREE.Group(), c = forme(S, new THREE.CylinderGeometry(.21, .21, 1.75, 10).rotateZ(Math.PI / 2), 'acier'); g.add(c); for (const x of [-.6, 0, .6]) { const r = forme(S, new THREE.TorusGeometry(.215, .02, 4, 12).rotateY(Math.PI / 2), 'fer'); r.position.x = x; g.add(r); } g.userData.h = .42; return g; }
     if (o.k === 'P' && S.papiers) return S.papiers();
@@ -130,8 +131,8 @@ export class Histoire {
       return; }
     if (G.ph === 'retour') {
       if (Hs.etape === 'souliers' && !G.c.chausse[id] && !main.length) for (const o of G.o) if (o.k === 'c') add([o.x, o.z], 2.1, 'Se chausser', () => j.fais('prend', [o.x, o.z], .5, { a:'saisir', id:o.id }));
-      if (Hs.etape === 'feux') { if (!main.length && Hs.tas > 0) add(H.CLAIRIERE.tas, 2.2, 'Prendre du bois pour un feu', () => j.fais('prend', H.CLAIRIERE.tas, .6, { a:'tas' })); if (!main.length) for (const o of G.o) if (o.k === 'g' && o.e === 'sol') add([o.x, o.z], 1.9, 'Reprendre le bois', () => j.fais('prend', [o.x, o.z], .5, { a:'saisir', id:o.id }));
-        if (tient('g')) H.CLAIRIERE.feux.forEach((f, i) => { if (i !== Le.FEU && !G.o.some(o => o.k === 'g' && o.e === 'monte' && o.i === i)) add(f, 2, 'Monter le feu ici', () => j.fais('pose', f, .6, { a:'monte', i })); }); }
+      if (Hs.etape === 'feux') { if (!main.length && Hs.tas > 0) add(H.CLAIRIERE.tas, 2.2, 'Prendre du bois pour un feu', () => j.fais('prend', H.CLAIRIERE.tas, j.S.tasBois ? .80 : .6, { a:'tas' })); if (!main.length) for (const o of G.o) if (o.k === 'g' && o.e === 'sol') add([o.x, o.z], 1.9, 'Reprendre le bois', () => j.fais('prend', [o.x, o.z], .5, { a:'saisir', id:o.id }));
+        if (tient('g')) H.CLAIRIERE.feux.forEach((f, i) => { if (i !== Le.FEU && !G.o.some(o => o.k === 'g' && o.e === 'monte' && o.i === i)) add(f, 2, 'Monter le feu ici', () => { const v = this.jr.vers = [...f, .20]; j.fais('range', f, .74, { a:'monte', i }, () => { v[2] = .34; j.fais('range', f, .74, null); }); }); }); }
       return; }
     if (G.ph === 'para') { if (this.leon.cibles(add)) return;
       if (Hs.etape !== 'attente') H.CLAIRIERE.feux.forEach((f, i) => { const on = Hs.feux[i]; if (Hs.etape === 'moteur' && !on) add(f, 2, 'Allumer le feu', () => j.fais('prend', f, .7, { a:'allume', i })); if (Hs.etape === 'largage' && on && (G.o.filter(o => o.k === 'C' && o.e === 'cache').length >= 3 || Hs.tl > 90)) add(f, 2, 'Éteindre le feu', () => j.fais('prend', f, .7, { a:'allume', i })); });
@@ -390,9 +391,10 @@ export class Histoire {
   // ---------- la clairière : le tas de bois, les quatre feux
   feux(dt) {
     const j = this.j, S = j.S, G = this.G, Hs = G.h, vis = G.ph === 'retour' && Hs.etape === 'feux' || G.ph === 'para' || G.ph === 'fin7';
-    if (!this.clair) { this.clair = new THREE.Group(); S.sc.add(this.clair); const t = tas(S); t.position.set(H.CLAIRIERE.tas[0], j.haut(...H.CLAIRIERE.tas), H.CLAIRIERE.tas[1]); this.clair.add(t); this.reserve = t; this.brules = []; this.morts = []; this.flammes = H.CLAIRIERE.feux.map(([x, z]) => { const r = rond(S); r.position.set(x, j.haut(x, z), z); this.clair.add(r); return null; }); }
-    this.clair.visible = vis; const n = G.ph === 'retour' ? 3 * (Hs.tas || 0) : 0; this.reserve.children.forEach((b, i) => { b.visible = i < n; }); // trois rondins par feu à monter
-    H.CLAIRIERE.feux.forEach(([x, z], i) => { const on = G.ph === 'para' && Hs.feux[i]; if (on) this.brules[i] = 1; { const m = this.mort(i); if (m && !this.morts[i] && S.feuMort) { const r = this.morts[i] = S.feuMort(i); r.position.set(x, j.haut(x, z), z); this.clair.add(r); } if (this.morts[i]) this.morts[i].visible = m; } if (on && !this.flammes[i]) { this.flammes[i] = CD.feu(S, [x, j.haut(x, z) + .1, z], .35); } if (!on && this.flammes[i]) { this.flammes[i].fin?.(); this.flammes[i] = null; } this.flammes[i]?.pas?.(dt, j.t); });
+    if (!this.clair) { this.clair = new THREE.Group(); S.sc.add(this.clair); const t = this.tasB = S.tasBois?.() || tas(S); t.position.set(H.CLAIRIERE.tas[0], j.haut(...H.CLAIRIERE.tas), H.CLAIRIERE.tas[1]); this.clair.add(t); this.brules = []; this.morts = []; this.ronds = H.CLAIRIERE.feux.map(([x, z], i) => { const r = S.rond?.(i) || rond(S); r.position.set(x, j.haut(x, z), z); this.clair.add(r); return r; }); this.flammes = this.ronds.map(() => null); }
+    this.clair.visible = vis; const reste = G.ph === 'retour' ? Hs.tas || 0 : 0; if (this.tasB.userData.n) this.tasB.userData.n(reste); else this.tasB.children.forEach((b, i) => { b.visible = i < 3 * reste; }); // trois rondins par feu à monter
+    if (vis) this.ronds.forEach((r, i) => r.userData.etat?.(G.ph !== 'retour' || G.o.some(o => o.k === 'g' && o.e === 'monte' && o.i === i)));
+    H.CLAIRIERE.feux.forEach(([x, z], i) => { const on = G.ph === 'para' && Hs.feux[i]; if (on) this.brules[i] = 1; { const m = this.mort(i); if (m && !this.morts[i] && S.feuMort) { const r = this.morts[i] = S.feuMort(i); r.position.set(x, j.haut(x, z), z); if (S.etoile) r.rotation.y = S.etoile(x, z); this.clair.add(r); } if (this.morts[i]) this.morts[i].visible = m; } if (on && !this.flammes[i]) { this.flammes[i] = CD.feu(S, [x, j.haut(x, z) + .1, z], .35); } if (!on && this.flammes[i]) { this.flammes[i].fin?.(); this.flammes[i] = null; } this.flammes[i]?.pas?.(dt, j.t); });
   }
   /** Un des quatre feux, brûlé puis éteint. */
   mort(i) { const G = this.G; return !!this.brules?.[i] && (G.ph === 'fin7' || G.ph === 'para' && !G.h.feux[i]); }

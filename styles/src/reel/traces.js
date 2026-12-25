@@ -27,5 +27,5 @@ export const CREUSE = `gTr=vec4(0.,0.,0.,1.); { float dT=distance(vWp,cameraPosi
  if(o.r>.03){ vec2 w=uSun.xz/max(uSun.y,.10)*o.r*${f1(PROF * 1000)}e-3; float m=0.; for(int i=1;i<5;i++){ float q=float(i)*.25-.08; m=max(m,o.r*(1.-q)-${T('p+w*q')}.r); } gTr.w=1.-smoothstep(.03,.16,m); } } } }`;
 /** Après : la pente des bords et la neige tassée du fond. */
 export const lire = `if(gTr.x+abs(gTr.y)+abs(gTr.z)>.002){ float pr=1.-smoothstep(.010,.030,fwidth(vWp.x)+fwidth(vWp.z)); gT.xy+=vec2(-gTr.y,gTr.z)*(.35+.65*pr); diffuseColor.rgb*=mix(vec3(1.),vec3(.74,.78,.86),gTr.x); }`;
-/** Et dans la lumière : ni soleil ni grand ciel au fond d'un trou. */
-export const FOND = ' reflectedLight.directDiffuse*=gTr.w; reflectedLight.directSpecular*=gTr.w; reflectedLight.indirectDiffuse*=1.-.42*gTr.x;';
+/** Et dans la lumière : ni soleil (gTr.w, matieres.js) ni grand ciel au fond d'un trou ; une flamme, basse, n'y touche presque que les bords. */
+export const FOND = ' reflectedLight.indirectDiffuse*=1.-.42*gTr.x;', PASCREUX = '1. - .8 * smoothstep( .2, .8, gTr.x )';
