@@ -1,0 +1,87 @@
+// Léon à l'écran : il prépare son feu, il attend avec les autres, il court sous le parachute qui ne s'ouvre pas ; la jambe prise, on le dégage, et on
+// l'emporte sur un brancard. Les règles sont dans leon.js (l'hôte) ; ici, chaque machine place les hommes, tient la caméra et dit quoi faire.
+import * as THREE from 'three';
+import * as L from './lieux.js';
+import * as Le from './leon.js';
+import { CACHE, CLAIRIERE } from './histoire.js';
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = v => Math.max(0, Math.min(1, v)), vers = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]);
+const PAULO = [-.30, 10.62], GASPARD = [7.55, 13.05], COURSE = .95; // où ils attendent, au bord du L ; le temps qu'il a pour courir
+/** Autour de lui, quand il est à terre : Marcel au container, Paulo à genoux contre son épaule, Baptiste debout, Gaspard derrière. */
+const SECOURS = { Marcel:[2.36, 11.24, 1], Susz:[.30, 10.98, 1], Robert:[.40, 9.50, 0], Leon:[4.15, 10.55, 0] };
+/** Une fois le brancard fait : Marcel près des pieds, Baptiste de côté ; les joueurs, un à la tête, un aux pieds. */
+const ENSUITE = { Marcel:[1.05, 8.15], Robert:[1.95, 9.30] }, JOUEURS = [[.62, 12.0], [-.75, 8.05]];
+
+export class LeonVue {
+  constructor(h) { this.h = h; this.j = h.j; }
+  get n() { return this.h.Hs?.le || 0; }
+  /** On le voit, debout ou par terre ; ensuite, c'est le brancard qu'on dessine. fait : le noir est tombé, il est dessus. */
+  get la() { const G = this.j.G; return !!G.h && (G.ph === 'retour' ? G.h.etape === 'feux' : G.ph === 'para' && !this.fait && this.n < 4); }
+  /** Où Paulo, Gaspard et lui attendent l'avion : derrière le noir. */
+  get nuitees() { return { Susz:[...PAULO, vers(PAULO, Le.ATTEND)], Leon:[...GASPARD, vers(GASPARD, [4, 9])], Inconnu:[...Le.ATTEND, 2.6] }; }
+  // ---------- les hommes
+  pnj(dt) {
+    const j = this.j, G = j.G, I = j.C.Inconnu, F = CLAIRIERE.feux; if (!this.n) this.fait = false; I.h.mal = I.terre ? 1 : 0; if (!this.la) { this.vu = false; I.terre = false; }
+    else {
+      if (!this.vu) { this.vu = true; Object.assign(I, { geste:null, genou:false, terre:false, f:0, v:0, ch:null, but:null }); I.poser(...G.ph === 'retour' ? [...Le.AU_FEU, vers(Le.AU_FEU, F[Le.FEU])] : [...Le.ATTEND, 2.6]); }
+      if (G.ph === 'para') this.nuit(dt, I, F); else if (!I.geste && G.o.some(o => o.k === 'g' && o.e === 'monte' && o.i === Le.FEU)) j.marche(I, Le.ATTEND, dt, 2.6); else this.arrange(I, F[Le.FEU], dt); }
+    if (G.ph === 'para') this.autres(dt); this.regards(dt);
+  }
+  /** Penché sur les branches : il les croise, il se redresse, il en remet. */
+  arrange(I, f, dt) { I.v = 0; I.sur = [f[0], f[1], .22]; if (I.geste !== 'range') { this.ps = (this.ps || 0) - dt; if (this.ps > 0) return; I.geste = 'range'; I.f = 0; } if ((I.f += dt / 2.3) >= 1) { I.geste = null; I.f = 0; this.ps = .5 + Math.random() * .7; } }
+  nuit(dt, I, F) {
+    const j = this.j, H = j.G.h, n = this.n, o = j.G.o.find(q => q.id === 902);
+    if (n === 1 && o?.e === 'tombe') { const u = 1 - o.tt / COURSE; if (u <= 0) { I.v = 0; I.geste = null; return; } const [x, z] = Le.ATTEND, [X, Z] = Le.TOMBE, k = u * u * .35 + u * .65; I.geste = null; I.v = 2.7; I.x = x + (X - x) * k; I.z = z + (Z - z) * k; I.ry = vers(Le.ATTEND, Le.TOMBE); return; } // il court, mais trop tard
+    if (n >= 1) { const [X, Z, a] = Le.TOMBE; if (!I.terre) { I.terre = true; I.geste = null; } I.v = 0; I.x += (X - I.x) * Math.min(1, dt * 12); I.z += (Z - I.z) * Math.min(1, dt * 12); I.ry += Math.atan2(Math.sin(a - I.ry), Math.cos(a - I.ry)) * Math.min(1, dt * 14); return; }
+    if (H.etape === 'moteur' && H.tm > 1.2 && (!H.feux[2] || I.geste)) { const f = F[2], p = [f[0] - .74, f[1] - .30]; if (I.geste || j.marche(I, p, dt, vers(p, f))) { I.sur = [f[0], f[1], .15]; if (!I.geste) { I.geste = 'range'; I.f = 0; } if ((I.f += dt / 2.2) >= 1) { I.geste = null; I.f = 0; } } return; }
+    I.geste = null; j.marche(I, Le.ATTEND, dt, 2.6);
+  }
+  autres(dt) {
+    const j = this.j, C = j.C, n = this.n, A = j.G.o.find(o => o.id === 900), va = (q, [x, z, bas], ry) => { const c = C[q]; if (c.h.joueur || c.mene || j.seLeve(c, dt)) return; c.genou = j.marche(c, [x, z], dt, ry) && !!bas; };
+    if (n === 2 || n === 3) { for (const q in SECOURS) { const p = SECOURS[q]; C[q].geste = null; C[q].presse = Math.hypot(p[0] - C[q].x, p[1] - C[q].z) > 1.5; va(q, p, vers(p, q === 'Marcel' ? [Le.CHUTE.x, Le.CHUTE.z] : Le.TOMBE)); } return; }
+    if (A?.e === 'deux' && A.p === 'Susz') va('Susz', CACHE); /* Gaspard, derrière, suit comme une remorque (histoire_vue.js, attelage) */ else { va('Susz', PAULO, vers(PAULO, Le.ATTEND)); va('Leon', GASPARD, vers(GASPARD, [4, 9])); }
+    if (n !== 4) { this.h.nuit(dt); if (n > 4) this.h.veille(dt); return; }
+    const B = [Le.POSE.x, Le.POSE.z]; if (!this.h.vient(C.Marcel, dt)) { C.Marcel.presse = false; va('Marcel', ENSUITE.Marcel, vers(ENSUITE.Marcel, B)); } va('Robert', ENSUITE.Robert, vers(ENSUITE.Robert, B));
+  }
+  /** Tout le monde lève la tête vers les parachutes, puis se tourne vers lui. */
+  regards(dt) {
+    const j = this.j, G = j.G, n = this.n, H = G.h, on = G.ph === 'para' && H.etape === 'largage' && n < 4, l = on ? G.o.filter(o => o.e === 'tombe') : [], p = this.mire ||= V(), but = this.but_ ||= V(); if (!on && !this.rg) return; this.rg = on;
+    if (n >= 2) but.set(Le.TOMBE[0], j.haut(...Le.TOMBE) + .7, Le.TOMBE[1]); else if (l.length) but.copy(this.chute(l[l.length - 1])); p.lerp(but, 1 - Math.exp(-dt * 6)); const k = on && (n >= 2 || l.length) ? .85 : 0;
+    for (const q of ['Marcel', 'Susz', 'Leon', 'Robert', 'Inconnu']) { const c = j.C[q]; if (c.h.joueur || q === 'Inconnu' && n >= 2) { c.guette = null; continue; } const g = c.guette ||= { p, k:0 }; g.p = p; g.k += (k - g.k) * Math.min(1, dt * 3); if (!on) c.guette = null; }
+  }
+  /** Où est un container qui tombe : sous sa voile ; ou, si elle ne s'est pas ouverte, comme une pierre. */
+  chute(o) { const j = this.j, t = Math.max(0, o.tt), y = j.haut(o.x, o.z); return o.to ? V(o.x - t * 1.1, y + .15 + t * 15, o.z + t * 5.2) : V(o.x - t * .7, y + 1.4 + t * 4.6, o.z + t * 2.6); }
+  voile(o, v) { const j = this.j; v.position.copy(this.chute(o)); if (!v.userData.mou) return; if (o.to) { v.children[1]?.scale.set(.15, 1.35, .15); v.rotation.set(-.33 + .07 * Math.sin(j.t * 9), j.t * 3.1, .07 * Math.cos(j.t * 7.3)); } else v.rotation.set(.055 * Math.sin(j.t * 1.15 + o.id), o.id, .05 * Math.cos(j.t * .95 + o.id)); }
+  // ---------- ce qui arrive
+  evenement(m) {
+    const j = this.j; if (m.e === 'torche') this.torche();
+    if (m.e === 'ecrase') { const p = [m.x + .5, j.haut(m.x, m.z) + .1, m.z + .55], g = j.S.recolte?.grains; j.son.chute(p); g?.nuage(p, 12, .55); g?.neige([p[0], p[1] + .3, p[2]], 90, .9, 1.9); j.secoue = .14; }
+    if (m.e === 'degage') { j.quitte(); this.h.jr.noir(['Deux perches, de la toile : un brancard.'], () => this.brancard()); }
+  }
+  /** D'abord la voile qui ne s'ouvre pas, suivie des yeux jusqu'à la neige ; puis lui. */
+  torche() {
+    const j = this.j, v = V(), T = Le.CHUTE.t; let t0 = 0; this.fait = false;
+    j.filme(T + 3.0, () => { const t = j.film.t, o = j.G.o.find(q => q.id === 902) || { ...Le.CHUTE, to:1, tt:T - t, e:'tombe' }, y = j.haut(...Le.TOMBE), dt = t - t0; t0 = t;
+      if (t < T + .55) { const p = o.e === 'tombe' ? this.chute(o) : V(1.7, y + .35, 11.1); if (!dt || t < .05) v.copy(p); else v.lerp(p, 1 - Math.exp(-dt * 7)); const c = [.62, 1.35, 7.15, v.x, v.y, v.z]; return [c, c, 0, 56]; } // entre Paulo et Baptiste : il tombe au milieu
+      return [[3.42, 1.10, 9.42, 1.22, y + .50, 10.74], [3.10, .98, 9.56, 1.20, y + .48, 10.72], cl((t - T - .55) / 2.45), 42]; });
+  }
+  /** Sur le noir : le brancard est fait. Chacun à sa place. */
+  brancard() {
+    const j = this.j, C = j.C, o = j.G.o.find(q => q.id === 900); this.fait = true; C.Inconnu.terre = false; const met = (n, [x, z], a) => { const c = C[n]; if (c.h.joueur) return; Object.assign(c, { geste:null, f:0, v:0, genou:false, presse:false, but:null, ch:null }); c.poser(x, z, a); };
+    if (o && o.e !== 'cache') { const l = L.bouts(o).sort((a, b) => Math.hypot(a[0] - CACHE[0], a[1] - CACHE[1]) - Math.hypot(b[0] - CACHE[0], b[1] - CACHE[1])); met('Susz', l[0], vers(l[1], l[0])); met('Leon', l[1], vers(l[1], l[0])); }
+    const B = [Le.POSE.x, Le.POSE.z]; for (const n in ENSUITE) met(n, ENSUITE[n], vers(ENSUITE[n], B)); const p = JOUEURS[j.autre() && this.h.ordre() ? 1 : 0]; j.c.poser(...p, vers(p, B)); j.cy = j.c.ry; j.cp = .16;
+  }
+  // ---------- ce qu'on lit et ce qu'on fait ; vrai : rien d'autre pour l'instant
+  cibles(add) {
+    const j = this.j, G = j.G, n = this.n, id = this.h.moi; if (n === 2) add(Le.BOUT, 2.1, 'Dégager Léon', () => j.fais('prend', Le.BOUT, .55, { a:'aide', id:902 }, null, Le.BOUT));
+    if (n === 4) { const B = G.o.find(o => o.k === 'B'); if (B && (B.e === 'sol' || B.e === 'attend' && B.p !== id)) for (const p of this.h.libres(B)) add(p, 1.6, B.e === 'attend' ? 'Prendre l’autre bout' : 'Porter Léon', () => j.fais('prend', p, 0, { a:'saisir', id:990 }, null, [B.x, B.z])); }
+    return n > 0 && n < 5;
+  }
+  but(lieu) {
+    const j = this.j, G = j.G, n = this.n, id = this.h.moi, duo = !!j.autre(); if (n === 1 || n === 3) return null;
+    if (n === 2) return { t:'Dégage Léon', s:'Le container lui est tombé sur la jambe.', urgent:1, l:[lieu(...Le.BOUT, 'Léon', .8)] };
+    if (n !== 4) return undefined; const B = G.o.find(o => o.k === 'B'); if (!B) return null;
+    if (B.e === 'deux' && (B.p === id || B.p2 === id)) return { t:'Porte Léon au camp', s:'Doucement. Le long de la table, près du feu.', urgent:1, l:[lieu(L.BRANCARD.x, L.BRANCARD.z, 'Ici', .6)] };
+    if (B.e === 'attend' && B.p === id) return { t:'Porte Léon au camp', s:duo ? 'Trop lourd seul : il faut quelqu’un à l’autre bout.' : 'Marcel prend les pieds.' };
+    return { t:'Porte Léon au camp', s:duo ? 'À deux : chacun un bout du brancard.' : 'À deux : toi à la tête, Marcel aux pieds.', urgent:1, l:[lieu(...this.h.libres(B)[0], 'Léon', .7)] };
+  }
+}

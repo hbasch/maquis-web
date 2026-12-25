@@ -1,0 +1,40 @@
+// La veillée du premier soir : on mange, on partage le pain, on nettoie le Lebel, et chacun dit d'où il vient ; un air d'harmonica, la question
+// de Marcel, et seulement alors on décide pour le feu. Seul l'hôte fait tourner ces règles. Une phrase ne part que quand la précédente est finie
+// (p.silence, en secondes) : personne ne se coupe la parole, et rien n'arrive en retard. Les récits de réfractaires sont ceux de l'époque :
+// le train du départ qu'on laisse partir, le fusil enterré en juin 40, l'âge qu'on a menti.
+// H.v : { i:où l'on en est, t:depuis quand, a:depuis quand Paulo joue, r:{ joueur:sa réponse } }. H.nl : le fusil est à nettoyer. H.qu : 1, Marcel a demandé ; 2, on n'attend plus. H.vo : on vote.
+import * as Rec from './recolte.js';
+export const AIR = 25.2, TEMPS = 14; // la durée de l'air ; le temps pour répondre à Marcel
+/** Ce qu'on peut répondre à « qui as-tu laissé ? » : la ferme (le père est prisonnier depuis juin 1940), ou l'appartement de l'ouvrier (le frère est parti en juin 1942). */
+export const REPONSES = [['Ma mère, toute seule à la ferme.', 'Mon père est prisonnier, depuis quarante.', 'Je n’ai pas envie d’en parler.'], ['Ma mère, toute seule.', 'Mon frère est parti là-bas. On n’a plus de nouvelles.', 'Je n’ai pas envie d’en parler.']];
+const RETOUR = [['Marcel', 'Elles attendent toutes. La mienne aussi.'], ['Gaspard', 'Il reviendra. Et nous, on sera là.'], ['Baptiste', 'Personne n’est obligé. Ici, on a tous laissé quelqu’un.']];
+
+const libre = (p, v, s) => v.t > .3 && p.silence() > s, seul = p => p.joueurs().length < 2;
+/** Une phrase, dite quand le silence a duré s secondes ; c : à quelle condition. */
+const dit = (q, s, x = .8, c) => (p, v) => c && !c(p) || libre(p, v, x) && (p.dit(q, typeof s === 'function' ? s(p.G) : s), true);
+const SUITE = [
+  (p, v) => v.t > 4.6 && (p.dit('Baptiste', Rec.mot(p.G)), true),
+  dit('Marcel', G => G.r?.li === 2 ? 'Du lièvre et des rutabagas. Mangez tout, demain on marche.' : 'Des rutabagas, encore. Mais c’est chaud.'),
+  (p, v) => { const H = p.G.h; if (H.pain === 0 && v.t > 40) H.pain = 2; return H.pain !== 0; }, // le pain de la maison ; ou il reste dans la musette
+  dit('Marcel', 'La tisane est chaude. Buvez, ça passe mieux que ça ne sent.', .8, p => Rec.tisane(p.G)),
+  (p, v) => libre(p, v, 1) && (p.G.h.nl = 1, p.dit('Baptiste', 'Le Lebel a pris l’humidité. On le nettoie ce soir, et on compte les cartouches.'), true),
+  dit('Baptiste', 'Ce fusil, mon père l’a porté à Verdun. En quarante, il l’a enterré sous les pommes de terre.', 1.4),
+  dit('Paulo', 'À Grenoble, j’étais charpentier. En Allemagne, ils m’auraient fait monter leurs baraques.', 2.2), dit('Paulo', 'J’aime mieux monter la nôtre.', .5),
+  dit('Gaspard', 'Mon nom était sur la liste du train. J’y suis allé, à la gare. Sur le quai d’en face.', 2.2),
+  dit('Émile', 'J’ai dit que j’avais vingt ans. J’en ai dix-sept. Ne le dites pas à Baptiste.', 2.2, seul), dit('Baptiste', 'Je le sais depuis le premier soir.', .5, seul),
+  dit('Marcel', 'À l’armée, je faisais la soupe pour deux cents. En quarante, j’ai tout laissé, sauf la louche.', 2.2),
+  (p, v) => p.G.h.net >= 3 || v.t > 40, // le fusil d'abord
+  dit('Baptiste', 'Joue-nous quelque chose, Paulo. Doucement.', 1.2),
+  (p, v) => libre(p, v, .5) && (p.G.h.v.a = .001, p.ev('air'), true),
+  (p, v) => v.t > 8 && libre(p, v, .5) && (p.dit('Marcel', 'Et toi, qui est-ce que tu as laissé, en bas ?'), true),
+  (p, v) => libre(p, v, .2) && ((p.G.h.qu = 1), true),
+  (p, v) => { const H = p.G.h, J = p.joueurs(); if (!J.every(j => H.v.r[j.id] != null) && v.t < TEMPS + 2) return false; H.qu = 2; for (const n of [0, 1, 2]) if (J.some(j => (H.v.r[j.id] ?? 2) === n)) p.dit(...RETOUR[n], .3); return true; },
+  p => p.G.h.v.a > AIR, // on écoute jusqu'au bout
+  dit('Baptiste', 'Tant pis pour le fusil. On vote.', .8, p => p.G.h.net < 3 && (p.G.h.netPasse = 1)),
+  dit('Gaspard', 'Un avion passe tous les matins au-dessus de la forêt. Il cherche de la fumée.', 1.6),
+  (p, v) => libre(p, v, .6) && (p.G.h.vo = 1, p.dit('Baptiste', 'Sans feu, on va geler. Alors, on le garde ou on l’éteint ?'), true),
+];
+export function pas(p, dt) {
+  const H = p.G.h, v = H.v ||= { i:0, t:0, a:0, r:{} }, f = SUITE[v.i]; v.t += dt; if (v.a) v.a += dt; if (f?.(p, v)) { v.i++; v.t = 0; p.sale(); }
+}
+export function act(p, m, id) { const H = p.G.h; if (m.a !== 'laisse' || H.qu !== 1 || H.v.r[id] != null) return false; H.v.r[id] = m.v === 0 || m.v === 1 ? m.v : 2; p.ev('laisse', { id, v:H.v.r[id], tu:m.v < 0 ? 1 : 0 }); p.sale(); return true; }

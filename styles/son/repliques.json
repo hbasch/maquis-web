@@ -1444,5 +1444,281 @@
   "Marcel",
   "Seul, tu es le chef et le poseur. Moi, je surveille la route, du rocher.",
   0.5
+ ],
+ [
+  "ar_01",
+  "Baptiste",
+  "Halte ! Qui est avec toi, Paulo ?",
+  0.5
+ ],
+ [
+  "ar_02",
+  "Paulo",
+  "Du renfort, Baptiste. Trois nuits qu’on marche.",
+  0.5
+ ],
+ [
+  "ar_03",
+  "Baptiste",
+  "Laisse-moi faire. Le Vercors est loin ?",
+  0.5
+ ],
+ [
+  "ar_04",
+  "Baptiste",
+  "C’est bon. Venez vous chauffer.",
+  0.5
+ ],
+ [
+  "ar_05",
+  "Baptiste",
+  "Ce n’est pas le mot.",
+  0.5
+ ],
+ [
+  "ar_06",
+  "Baptiste",
+  "Au moins, tu ne mens pas.",
+  0.5
+ ],
+ [
+  "ar_07",
+  "Paulo",
+  "Baisse ton fusil. J’ai vu les papiers, à la scierie.",
+  0.5
+ ],
+ [
+  "ar_08",
+  "Baptiste",
+  "Bon. Mais ici, le mot, c’est ce qui nous garde en vie.",
+  0.5
+ ],
+ [
+  "ar_09",
+  "Baptiste",
+  "Ici, il n’y a pas de bleus. Tu es le sixième du camp.",
+  0.5
+ ],
+ [
+  "ar_10",
+  "Baptiste",
+  "Ici, il n’y a pas de bleus. On est six, maintenant.",
+  0.5
+ ],
+ [
+  "ar_11",
+  "Baptiste",
+  "Ton nom de maquis, je l’écris là. Le vrai, garde-le pour toi.",
+  0.5
+ ],
+ [
+  "ar_12",
+  "Baptiste",
+  "C’est écrit. S’ils montent un jour, cette page brûle la première.",
+  0.5
+ ],
+ [
+  "ar_13",
+  "Baptiste",
+  "Approche, personne ne va te mordre. Ton nom de maquis ?",
+  0.5
+ ],
+ [
+  "ve_01",
+  "Marcel",
+  "Des rutabagas, encore. Mais c’est chaud.",
+  0.5
+ ],
+ [
+  "ve_02",
+  "Baptiste",
+  "Le Lebel a pris l’humidité. On le nettoie ce soir, et on compte les cartouches.",
+  0.5
+ ],
+ [
+  "ve_03",
+  "Baptiste",
+  "Ce fusil, mon père l’a porté à Verdun. En quarante, il l’a enterré sous les pommes de terre.",
+  0.5
+ ],
+ [
+  "ve_04",
+  "Paulo",
+  "À Grenoble, j’étais charpentier. En Allemagne, ils m’auraient fait monter leurs baraques.",
+  0.5
+ ],
+ [
+  "ve_05",
+  "Paulo",
+  "J’aime mieux monter la nôtre.",
+  0.5
+ ],
+ [
+  "ve_06",
+  "Gaspard",
+  "Mon nom était sur la liste du train. J’y suis allé, à la gare. Sur le quai d’en face.",
+  0.5
+ ],
+ [
+  "ve_07j",
+  "Émile",
+  "J’ai dit que j’avais vingt ans. J’en ai dix-sept. Ne le dites pas à Baptiste.",
+  0.5
+ ],
+ [
+  "ve_08",
+  "Baptiste",
+  "Je le sais depuis le premier soir.",
+  0.5
+ ],
+ [
+  "ve_09",
+  "Marcel",
+  "À l’armée, je faisais la soupe pour deux cents. En quarante, j’ai tout laissé, sauf la louche.",
+  0.5
+ ],
+ [
+  "ve_10",
+  "Marcel",
+  "Et toi, qui est-ce que tu as laissé, en bas ?",
+  0.5
+ ],
+ [
+  "ve_11",
+  "Marcel",
+  "Elles attendent toutes. La mienne aussi.",
+  0.5
+ ],
+ [
+  "ve_12",
+  "Gaspard",
+  "Il reviendra. Et nous, on sera là.",
+  0.5
+ ],
+ [
+  "ve_13",
+  "Baptiste",
+  "Personne n’est obligé. Ici, on a tous laissé quelqu’un.",
+  0.5
+ ],
+ [
+  "ve_14",
+  "Baptiste",
+  "Joue-nous quelque chose, Paulo. Doucement.",
+  0.5
+ ],
+ [
+  "le_01",
+  "Léon",
+  "Quatre feux. Au fournil, moi, j’en allumais un par nuit.",
+  0.5
+ ],
+ [
+  "le_03",
+  "Léon",
+  "Je rallume le four. Du pain blanc, pour toute la rue.",
+  0.5
+ ],
+ [
+  "le_04",
+  "Marcel",
+  "Et moi, je viens le manger.",
+  0.5
+ ],
+ [
+  "le_05",
+  "Baptiste",
+  "Chut. Écoutez.",
+  0.5
+ ],
+ [
+  "le_06",
+  "Léon",
+  "Ah ! Ma jambe !",
+  0.5
+ ],
+ [
+  "le_07",
+  "Baptiste",
+  "Léon est touché ! Deux perches et de la toile, vite !",
+  0.5
+ ],
+ [
+  "le_08",
+  "Léon",
+  "Je pèse plus lourd qu’un sac de farine.",
+  0.5
+ ],
+ [
+  "le_09",
+  "Marcel",
+  "La jambe est cassée. Il ne marchera pas.",
+  0.5
+ ],
+ [
+  "le_11",
+  "Baptiste",
+  "L’un tient le sentier avec la Sten. L’autre brûle les papiers et fait partir les camarades. Léon partira le dernier, à deux.",
+  0.5
+ ],
+ [
+  "le_12",
+  "Baptiste",
+  "Marcel tient le sentier. Toi : les papiers au feu, et fais partir les camarades. Léon, on le portera à deux. Puis un long coup de sifflet, et Marcel décroche.",
+  0.5
+ ],
+ [
+  "le_13",
+  "Léon",
+  "Léon. Pas debout, mais là.",
+  0.5
+ ],
+ [
+  "le_14",
+  "Léon",
+  "Laissez-moi. Vous irez plus vite.",
+  0.5
+ ],
+ [
+  "no_01j",
+  "Jeanne",
+  "C’est son écriture.",
+  0.5
+ ],
+ [
+  "no_02j",
+  "Jeanne",
+  "Ce n’est pas loin, pour qui marche.",
+  0.5
+ ],
+ [
+  "no_01o",
+  "Odette",
+  "C’est son écriture. C’est bien lui.",
+  0.5
+ ],
+ [
+  "no_02o",
+  "Odette",
+  "Pas loin, pour qui marche.",
+  0.5
+ ],
+ [
+  "ln_02",
+  "Paulo",
+  "Après la guerre, tu feras quoi, Léon ?",
+  0.5
+ ],
+ [
+  "ln_01",
+  "Paulo",
+  "Celui-là ne s’ouvre pas ! Écarte-toi, Léon !",
+  0.5
+ ],
+ [
+  "ln_10",
+  "Baptiste",
+  "Aux containers, maintenant. Vite.",
+  0.5
  ]
 ]
