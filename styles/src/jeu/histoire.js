@@ -85,6 +85,7 @@ export const pretSoir = G => !G.h || G.h.lebel >= 4;
 // ---------- 3. le soir au feu : le pain de la maison, si on l'a pris ; puis nettoyer le Lebel et compter les cartouches avant le vote
 export function soir(p, dt) {
   const G = p.G, H = G.h; if (H.net == null) { H.net = 0; H.pain = aPris(G, 'pain') ? 0 : 2; if (!G.o.some(o => o.k === 'L')) G.o.push({ id:700, k:'L', e:'table', p:null, x:LEBEL[0], z:LEBEL[1] }); p.sale(); }
+  if (Rec.tisane(G)) p.une('ti', 'Marcel', 'La tisane est chaude. Buvez, ça passe mieux que ça ne sent.', H.pain === 0 ? 22 : 34, { si:'soir' });
   H.ts = (H.ts || 0) + dt; if (H.pain === 0 && H.ts > 45) { H.pain = 2; p.sale(); } /* resté dans la musette */
   if (H.pain && !H.dl) { H.dl = 1; p.dit('Baptiste', 'Avant de voter, le Lebel. Il a pris l’humidité : on le nettoie, et on compte les cartouches.', H.pain === 1 ? 8 : 2); }
   if (H.net < 3 && !H.netPasse && H.ts > 130) { H.netPasse = 1; p.dit('Baptiste', 'Tant pis pour le fusil. On vote.', 0); p.sale(); }
@@ -98,7 +99,7 @@ export const soirFini = G => voteOuvert(G);
 export function soirFait(p) {
   const G = p.G; if (G.choix === 'feu') { G.h.feuGarde = 1; if (!G.r) repere(p, 'Le feu gardé la nuit : la fumée au petit matin'); else if (Rec.fume(G)) repere(p, 'Du bois trempé dans le feu : la fumée au petit matin'); }
   // ce qu'on a rapporté décide de la nuit : assez de bois sec, ou de vrais lits sous une toile fermée, ou un chandail
-  G.h.chaud = G.choix === 'feu' && Rec.assez(G) || Rec.lits(G) || aPris(G, 'chandail'); if (G.r) G.h.nuit = Rec.compte(G);
+  G.h.chaud = G.choix === 'feu' && Rec.assez(G) || Rec.lits(G) || aPris(G, 'chandail'); if (G.r) G.h.nuit = Rec.compte(G); // la tisane, elle, ne sert qu'à ne pas tousser au bord de la route
 }
 export function versConvoi(p) {
   const G = p.G; G.j = 2; G.h.mo = 'convoi'; Convoi.debut(p); marque(p, 'convoi');

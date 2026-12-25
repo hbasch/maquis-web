@@ -22,7 +22,7 @@ const $ = i => document.getElementById(i), V = (x = 0, y = 0, z = 0) => new THRE
 const CADRE = { blesse:[3.3, 1.65, 1.95], manette:[4.6, -1.2, 2.0], souffle:[4.9, -1.2, 2.9], caisseD:[3.2, .70, 1.66], caisseG:[3.2, -.70, 1.66], libre:[2.55, .62, 1.62], vise:[1.02, .45, 1.65], piece:[2.25, .46, 1.6], charge:[3.7, 1.75, 1.74], scie:[2.2, 1.0, 1.62], fend:[2.3, .85, 1.62], abat:[2.7, 1.05, 1.62], cloue:[1.6, .62, 1.62], tient:[1.6, .62, 1.62], ramasse:[2.3, .62, .98, .62, .22], range:[2.5, .70, 1.02, .62, .20], pelle:[2.9, .75, 1.35, .62, .16], casse:[2.25, .66, 1.42, .55, .10] };
 const tour = a => Math.atan2(Math.sin(a), Math.cos(a));
 // ce qui rend une réplique encore juste au moment de la dire
-const A_PROPOS = { debout:j => j.G.r?.a.e === 'debout', hache:j => j.G.r?.a.e === 'debout' && !j.G.o.some(o => o.k === 'H'), entaille:j => j.G.r?.a.e === 'debout' && j.G.r.a.n < .5, bille:j => j.G.r?.a.e === 'sol' && j.G.o.some(o => o.k === 'T' && o.e !== 'deux'), feu:j => j.G.r && j.G.r.b[0] + j.G.r.b[1] < j.G.r.bes.m, attend:j => j.G.o.some(o => o.k === 'T' && o.e === 'attend'), scie:j => j.G.coupes < 1, calme:j => j.G.r?.a.e !== 'tombe' && j.c.geste !== 'abat' };
+const A_PROPOS = { debout:j => j.G.r?.a.e === 'debout', hache:j => j.G.r?.a.e === 'debout' && !j.G.o.some(o => o.k === 'H'), entaille:j => j.G.r?.a.e === 'debout' && j.G.r.a.n < .5, bille:j => j.G.r?.a.e === 'sol' && j.G.o.some(o => o.k === 'T' && o.e !== 'deux'), feu:j => j.G.r && j.G.r.b[0] + j.G.r.b[1] < j.G.r.bes.m, attend:j => j.G.o.some(o => o.k === 'T' && o.e === 'attend'), scie:j => j.G.coupes < 1, calme:j => j.G.r?.a.e !== 'tombe' && j.c.geste !== 'abat', soir:j => j.G.ph === 'soir' };
 const NOM = { Baptiste:'Robert', Paulo:'Susz', Gaspard:'Leon', Marcel:'Marcel', Léon:'Inconnu', Émile:'Boby' }, GESTES = [null, 'scie', 'fend', 'cloue', 'tient', 'prend', 'pose', 'range', 'hache', 'deroule', 'garde', 'abat', 'ramasse', 'casse', 'genou', 'pelle', 'garnit'];
 const q0 = new THREE.Quaternion();
 export class Jeu {
@@ -158,6 +158,7 @@ export class Jeu {
   }
   /** Celui qui parle tourne la tête vers le joueur le plus proche. */
   regarde(q, dt) {
+    if (q.guette?.k > .02) return q.vise(q.guette.p, q.guette.k); // un bruit dans le bois : il tourne la tête de ce côté
     const D = this.dit_, parle = !!D && this.C[NOM[D.q]] === q && !q.h.joueur; q.reg = (q.reg || 0) + ((parle ? 1 : 0) - (q.reg || 0)) * (1 - Math.exp(-dt * 4)); if (q.reg < .03) return;
     const a = [this.c, this.autre() && this.C[this.lui]].filter(p => p && p !== q).sort((m, n) => Math.hypot(m.x - q.x, m.z - q.z) - Math.hypot(n.x - q.x, n.z - q.z))[0]; if (!a || Math.hypot(a.x - q.x, a.z - q.z) > 9 || Math.abs(tour(Math.atan2(a.x - q.x, a.z - q.z) - q.ry)) > 2) return;
     q.vise(V(a.x, this.haut(a.x, a.z) + 1.6, a.z), .8 * q.reg);
