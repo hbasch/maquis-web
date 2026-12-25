@@ -131,7 +131,7 @@ export class Histoire {
       return; }
     if (G.ph === 'retour') {
       if (Hs.etape === 'souliers' && !G.c.chausse[id] && !main.length) for (const o of G.o) if (o.k === 'c') add([o.x, o.z], 2.1, 'Se chausser', () => j.fais('prend', [o.x, o.z], .5, { a:'saisir', id:o.id }));
-      if (Hs.etape === 'feux') { if (!main.length && Hs.tas > 0) add(H.CLAIRIERE.tas, 2.2, 'Prendre du bois pour un feu', () => j.fais('prend', H.CLAIRIERE.tas, S.tasBois ? .80 : .6, { a:'tas' }));
+      if (Hs.etape === 'feux') { if (!main.length && Hs.tas > 0) add(H.CLAIRIERE.tas, 2.2, 'Prendre du bois pour un feu', () => j.fais('prend', H.CLAIRIERE.tas, j.S.tasBois ? .80 : .6, { a:'tas' }));
         if (tient('g')) H.CLAIRIERE.feux.forEach((f, i) => { if (i !== Le.FEU && !G.o.some(o => o.k === 'g' && o.e === 'monte' && o.i === i)) add(f, 2, 'Monter le feu ici', () => { const v = this.jr.vers = [...f, .20]; j.fais('range', f, .74, { a:'monte', i }, () => { v[2] = .34; j.fais('range', f, .74, null); }); }); }); }
       return; }
     if (G.ph === 'para') { if (this.leon.cibles(add)) return;

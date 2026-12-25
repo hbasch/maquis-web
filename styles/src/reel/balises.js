@@ -35,7 +35,7 @@ export function balises({ S, O, mx }) {
   /** Le fagot d'un feu, des bras au rond de pierres. etat, à chaque image : l'objet du jeu, s'il est allumé, et le temps passé. */
   S.fagotin = () => {
     const g = bois(); let u = -1, lache = null, avant, brule = false; ranger(g, 0, -1);
-    g.userData.etat = (o, allume, dt, joueurs) => {
+    g.userData.fagot = (o, allume, dt, joueurs) => {
       if (o.e !== 'monte') { if (lache !== null) { lache = null; u = -1; ranger(g, 0, -1); } if (avant === undefined && o.x === undefined) { const [x, z] = CLAIRIERE.tas; g.position.set(x, S.surface(x, z) + .30, z); g.rotation.y = joueurs?.find(j => j[0] === o.p)?.[1]?.ry || 0; } avant = o.e; return; } // il part du tas, pas du milieu du camp
       if (lache === null) { lache = 0; u = avant === undefined ? 9 : 0; ranger(g, o.i, u); } // celui des autres est déjà monté
       if (u < FINI) { u += dt; ranger(g, o.i, u); }
