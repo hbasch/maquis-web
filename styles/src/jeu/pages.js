@@ -49,7 +49,7 @@ function septembre() {
 }
 /** Novembre : les quatre feux en L, le sens du vent, la lettre à la lampe. */
 function novembre() {
-  const f = new Feuille(B), F = [[7, 9], [7, 14.5], [7, 20], [13, 20]]; f.mot(3.6, 4.6, 'l’avion').mot(15.4, 17.9, 'cent pas', { s:.85 }).mot(16.6, 10.4, 'la lampe', { a:'start' }).mot(16.6, 13.4, 'K', { a:'start', s:1.5, c:'bl' });
+  const f = new Feuille(B), F = [[7, 9], [7, 14.5], [7, 20], [13, 20]]; f.mot(3.6, 4.6, 'l’avion').mot(16.6, 10.4, 'la lampe', { a:'start' }).mot(16.6, 13.4, 'K', { a:'start', s:1.5, c:'bl' });
   f.trace(F.map(([x, z]) => rond(x, z + .3, .95, 9, .07) + flamme(x, z, 1.5)).join(''), 'encre', 1.2).trace(trait(F, { amp:.04 }), 'encre', .5, ' stroke-dasharray="5 7"'); f.trace(fleche([[7, 1.6], [7.05, 4.2], [7, 6.4]], { amp:.05, t:.9 }), 'bleu', 1.5);
   const y = 14.8; f.trace(trait([[16.8, y], [18.3, y]], { pas:9 }) + rond(19.2, y, .13, 6, .01) + trait([[20.1, y], [21.6, y]], { pas:9 }), 'bleu', 2.1); f.trace(rond(15.2, 12.6, .55, 9, .04) + trait([[14.0, 11.2], [13.2, 10.2]], { pas:9 }) + trait([[14.8, 10.8], [14.6, 9.5]], { pas:9 }) + trait([[13.6, 12.4], [12.4, 12.2]], { pas:9 }), 'encre', 1);
   const T = [[2.6, 25], [5, 26.4], [8.2, 25.6], [11.4, 26.6], [14.6, 25.4], [17.8, 26.4], [20.6, 25.2], [21.2, 21.6], [20.4, 6.4], [21.2, 3.6], [18.4, 3.0], [2.4, 21.2], [2.9, 16.6], [2.2, 11.6]]; return f.bois(T.map(([x, z], i) => [x, z, 1 + .3 * hash(i, 2), 'grand']));
@@ -57,7 +57,7 @@ function novembre() {
 
 /** Les feuilles, de février à novembre : la date, une ligne, ce qu'on y a écrit, le croquis, et la durée à l'écran. */
 export function annee(G) {
-  const n = Math.max(0, G.c.butin || 0), r = G.c.rep || 0, vu = r ? [[r > 1 ? `On s’est fait repérer ${r} fois.` : 'On s’est fait repérer une fois.', 'ro']] : [['Personne ne nous a repérés.']];
+  const n = Math.max(0, G.c.butin || 0), r = G.c.rep || 0, vu = r ? [[r > 1 ? `On s’est fait repérer ${r} fois.` : 'On s’est fait repérer une fois.', 'ro']] : [['Personne ne nous a suivis.']];
   return [
     { date:'Février 1943', lieu:'Le soir du camion.', l:[[n ? `${['', 'Une caisse', 'Deux caisses', 'Trois caisses', 'Quatre caisses', 'Cinq caisses'][n] || `${n} caisses`} de godillots. On a les pieds au sec.` : 'Pas une paire. On remet du carton dans les semelles.'], ...vu], d:godillots, s:3.2 },
     { date:'Avril', lieu:'La neige fond.', l:[['Plus de traces derrière nous. On respire.']], d:avril, s:3.0 },

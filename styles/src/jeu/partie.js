@@ -4,6 +4,7 @@ import { sousToit, SEUIL } from './guide.js';
 import * as J from './jours.js';
 import * as Hi from './histoire.js';
 import * as Rec from './recolte.js';
+import * as Ve from './veillee.js';
 const PNJ = 'Paulo', MOUILLE = .5;
 export const neuf = () => ({ j:1, c:J.camp(), ph:'matin', coupes:0, cp:0, u:0, g:null, d:null, coince:false, o:[], toile:0, clous:[0, 0, 0, 0], votes:{}, choix:null, mouille:0, expose:false });
 const CHUTES = [[-1.20, 3.05], [-1.35, 3.75], [-.95, 4.35], [-1.75, 3.35], [1.45, 3.75]];
@@ -29,7 +30,7 @@ export class Partie {
   debut() { if (this.G.j > 1) return J.debut(this); if (!this.G.h && !this.ancien) return Hi.debut(this); if (this.G.r) { this.une('m1', 'Baptiste', 'La nuit tombe vite, ici, et il ne reste plus rien à brûler. Du bois mort pour le feu, du sapin pour dormir dessus.', 1.5, { si:'feu' }); this.une('m2', 'Baptiste', 'Il y a un sapin mort, au bord de la clairière. Prends la hache, près de la table. Et la toile est roulée devant l’abri.', 9, { si:'hache' }); Hi.travail(this); } else { this.une('m1', 'Baptiste', 'Le ciel se charge. Avant ce soir, il faut mettre le bois à l’abri, et clouer la toile.', 1.5); this.une('m2', 'Baptiste', 'Va voir Paulo, au chevalet. Il a la scie. La toile est roulée devant l’abri.', 8); } this.G.ph = 'travail'; this.sale(); }
   sort(id) { const G = this.G; for (const b of ['g', 'd']) if (G[b] === id) { G[b] = null; delete this.tire[id]; } if (![G.g, G.d].some(q => q && q !== PNJ)) { for (const b of ['g', 'd']) if (G[b] === PNJ) G[b] = null; } this.sale(); }
   parti(id) { if (!this.partis.includes(id)) this.partis.push(id); this.sort(id); for (const o of this.G.o.slice()) if (o.p === id || o.p2 === id) this.pose(o, id); delete this.G.votes[id]; }
-  pose(o, id, i = 0) { if (Rec.pose(this, o, id)) return; if (o.k === 'L') { /* le seul fusil du camp ne se laisse pas par terre */ Object.assign(o, { e:'table', p:null, x:Hi.LEBEL[0], z:Hi.LEBEL[1] }); this.sale(); return; } const p = this.positions(id) || [0, 2.4, 0]; o.e = 'sol'; o.p = o.p2 = null; o.x = p[0] + Math.sin(p[2]) * .55 + (i % 2) * .22; o.z = p[1] + Math.cos(p[2]) * .55 + (i >> 1) * .24; o.r = p[2] + 1.5; this.sale(); }
+  pose(o, id, i = 0) { if (o.vote && !this.G.choix) delete this.G.votes[id]; if (Rec.pose(this, o, id)) return; if (o.k === 'L') { /* le seul fusil du camp ne se laisse pas par terre */ Object.assign(o, { e:'table', p:null, x:Hi.LEBEL[0], z:Hi.LEBEL[1] }); this.sale(); return; } const p = this.positions(id) || [0, 2.4, 0]; o.e = 'sol'; o.p = o.p2 = null; o.x = p[0] + Math.sin(p[2]) * .55 + (i % 2) * .22; o.z = p[1] + Math.cos(p[2]) * .55 + (i >> 1) * .24; o.r = p[2] + 1.5; this.sale(); }
   act(m, id) {
     const G = this.G, main = G.o.filter(o => o.p === id || G.j === 1 && o.p2 === id), P = m.p || this.positions(id); 
     if (m.a === 'scie') { const b = m.b, au = b === 'g' ? 'd' : 'g'; if (G.r && G.r.a.e !== 'chevalet' || G.coupes >= COUPES || (G[b] && G[b] !== PNJ) || main.length) return; G[b] = id; if (!G[au]) G[au] = PNJ; this.une('s1', 'Paulo', 'Tire vers toi, puis laisse-moi ramener la lame. Chacun son tour.'); this.sale(); }
@@ -42,19 +43,17 @@ export class Partie {
     if (m.a === 'pile') { const l = main.filter(o => o.k === 'd'); for (const o of l) { const n = G.o.filter(q => q.e === 'pile').length; Object.assign(o, { e:'pile', p:null, n, ...casePile(n) }); } if (l.length) this.ev('bois', { x:P[0], z:P[1], n:l.length }); if (G.clous.some(c => c < 1) && G.o.filter(o => o.e === 'pile').length === N_BILLETS * 2) this.une('b4', 'Baptiste', 'Tout le bois est rentré. Il reste la toile.', 1); this.sale(); }
     if (m.a === 'toile' && !G.toile) { G.toile = 1; this.ev('toile'); this.une('t1', 'Gaspard', 'Je tiens la toile. Il faut deux clous sur chaque poteau. Lève le marteau, puis laisse-le tomber droit.', .6); this.sale(); }
     if (m.a === 'clou' && G.toile && G.clous[m.i] < 1) { const droit = m.q > .7; G.clous[m.i] = Math.min(1, G.clous[m.i] + (droit ? .34 : .10) * (m.tenu ? 1.5 : 1)); if (G.clous[m.i] > .97) G.clous[m.i] = 1; this.ev('clou', { i:m.i, droit }); if (!droit) this.une('t2', 'Gaspard', 'Trop court. Lève-le bien avant de frapper.', .3); if (G.clous.every(c => c === 1)) this.une('t3', 'Gaspard', 'Elle ne bougera plus. On dormira au sec.', .5); this.sale(); }
-    if (m.a === 'vote' && G.ph === 'soir' && !G.choix && Hi.voteOuvert(G) && !(this.t - this.tAvis < 1.5)) { G.votes[id] = m.v; this.compte(); this.sale(); }
+    if (m.a === 'vote' && G.ph === 'soir' && !G.choix && Hi.voteOuvert(G)) { if (G.h && G.j === 1) { const c = Ve.tranche(this, id, P); if (c) { G.choix = c; J.decide(this, c, id); Hi.soirFait(this); this.sale(); } } else { G.votes[id] = m.v; this.compte(); this.sale(); } }
     if (G.j === 1) Rec.act(this, m, id, main, P);
     J.act(this, m, id, main, P);
   }
   /** Tout le monde a voté : d'accord, c'est fait ; sinon le chef du jour tranche, quelques secondes plus tard. */
   compte(chef) {
     const G = this.G, J_ = this.joueurs(), v = J_.map(j => G.votes[j.id]); if (!v.every(Boolean)) { this.desaccord = 0; return; }
-    // seul : Marcel a son avis, l'inverse du tien. On l'écoute, puis on tranche en votant une seconde fois
-    if (G.h && G.j === 1 && J_.length === 1 && !G.h.avis) { G.h.avis = v[0] === 'feu' ? 'eau' : 'feu'; this.tAvis = this.t; delete G.votes[J_[0].id]; this.dit('Marcel', G.h.avis === 'eau' ? Rec.charbon(G) ? 'Moi, je l’éteindrais. Même sans fumée, la lueur se voit de loin.' : 'Moi, je l’éteindrais. La fumée se voit depuis la vallée.' : 'Moi, je le garderais. Demain, on marche trois heures, et personne n’aura dormi.', .5); this.dit('Baptiste', 'Vous n’êtes pas d’accord. C’est toi qui tranches.', 4.6, { si:'vote' }); return; }
     let c = new Set(v).size === 1 ? v[0] : null;
     if (!c && !chef) { if (!this.desaccord) { this.desaccord = 1; this.tranche = 6; const n = J_.find(j => j.id === G.c.chef)?.name; this.dit('Baptiste', n ? `Vous n’êtes pas d’accord. Parlez-vous. Sinon, c’est ${n} qui tranche : c’est le chef du jour.` : 'Vous n’êtes pas d’accord. Parlez-vous, on ne fera rien à moitié.', .3); } return; }
     if (!c) c = G.votes[G.c.chef] || v[0];
-    this.desaccord = 0; G.choix = c; J.decide(this, c); if (G.h && G.j === 1) Hi.soirFait(this);
+    this.desaccord = 0; G.choix = c; J.decide(this, c);
   }
   fend(o) { const G = this.G; G.o.splice(G.o.indexOf(o), 1); const k = G.o.filter(q => q.k === 'd').length / 2; [[-.52, .10, .5], [.02, .62, -.4]].forEach(([dx, dz, r], i) => G.o.push({ id:10 + o.id * 2 + i, k:'d', e:'sol', p:null, m:o.m, x:BILLOT.x + dx + (k % 2) * (i ? .28 : -.10), z:BILLOT.z + dz + (k >> 1) * (i ? .10 : -.24), r:r + k * .7 })); }
   pas(dt) {

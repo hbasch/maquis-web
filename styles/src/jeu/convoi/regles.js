@@ -15,7 +15,7 @@ export const ROLES = { chef:'Le chef', poseur:'Le poseur', guetteur:'Le guetteur
 export const EXPLIQUE = { chef:'guide le groupe, et siffle le décrochage après le coup.', poseur:'pose la charge au fanion rouge, puis abaisse la manette au signal, sans voir la route.', guetteur:'au rocher, prévient dès que quelqu’un vient (deux coups de sifflet courts), puis fait la chouette pour dire « maintenant ».' };
 /** Les mêmes signaux qu'au camp : deux coups courts, à couvert ; un long, on décroche. Le cri de la chouette (celui des chouans) n'alerte pas un chauffeur. */
 const CODE = 'Deux coups courts : quelqu’un vient, personne ne se montre. Le cri de la chouette : on abaisse la manette.';
-export const VCAM = 4.5, LONG_CAM = 6.4, DEPART = -58; // ~16 km/h, lent et lisible
+export const VCAM = 4.1, LONG_CAM = 6.4, DEPART = -58; // ~15 km/h, dans la neige : lent et lisible
 const PILLAGE = 95, PHARES = 78, PAS_FEU = 22;
 // La fausse alerte : avant le camion, un homme du pays passe avec sa charrette à bras. x : l'essieu ; lui marche un peu devant.
 export const PASSANT = { de:-55, v:1.45, z:ROUTE + .75, devant:1.53, loin:54, assez:13 };
@@ -100,7 +100,7 @@ function tire(p, id) {
   if (F?.e === 'passe') { F.e = 'fuit'; F.v = 0; F.t = 0; if (c.e === 'loin') return rate(p, 'Trop tôt ! C’était une charrette, pas le camion. Toute la vallée a entendu.', 'Raté : c’était une charrette'); }
   if (c.e === 'loin' || d < -30) return rate(p, 'Trop tôt : la route est vide. Le camion, s’il vient, fera demi-tour.', 'Raté : trop tôt');
   if (d < -4) { c.e = 'recule'; return rate(p, 'Trop tôt : le souffle devant les phares. Le camion recule et repart.', 'Raté : trop tôt'); }
-  if (d > 7.5) return rate(p, 'Trop tard : le camion est passé.', 'Raté : trop tard');
+  if (d > 8.2) return rate(p, 'Trop tard : le camion est passé.', 'Raté : trop tard');
   c.e = 'couche'; c.v = 0; V.demi = d > 3.5 ? 1 : 0; V.ph = 'pillage'; V.tp = 0; p.cvT.feu = PAS_FEU;
   CAISSES.forEach(([dx, gros, cote], i) => G.o.push({ id:600 + i, k:'c', gros, e:'camion', x:c.x + dx, z:ROUTE + (cote ? 1.3 : -2.3), r:.3 + i * .7, p:null }));
   V.total = CAISSES.length; if (V.demi) { for (const q of G.o.slice(0, 2)) { q.e = 'feu'; V.brule++; } }
@@ -137,7 +137,7 @@ export function pas(p, dt) {
       if (q.e === 'main') { const a = p.positions(q.p); if (a) { q.x = a[0]; q.z = a[1]; if (dans(a, REPLI, 2.1) && (q.tr = (q.tr || 0) + dt) > 4) auRepli(p, q); } } }
     // le convoyeur revient, un pistolet à la main : le guetteur a le Lebel (partie du PRD v3 seulement)
     if (G.h) { const K = V.conv ||= { e:'loin', x:-16, t:0 };
-      if (K.e === 'loin' && V.tp > 16) { K.e = 'revient'; K.t = 0; une('conv', 'Marcel', V.roles.Marcel === 'guetteur' ? 'Le chauffeur revient, un pistolet à la main ! Je le tiens au Lebel, continue.' : 'Le chauffeur revient, un pistolet à la main ! Guetteur, le Lebel !', 0); p.sale(); }
+      if (K.e === 'loin' && V.tp > (V.solo && G.o.some(o => o.p2 === 'Marcel' || o.e === 'attend') ? 40 : 16)) { /* seul, Marcel finit d'abord de porter : il n'a que deux mains */ K.e = 'revient'; K.t = 0; une('conv', 'Marcel', V.roles.Marcel === 'guetteur' ? 'Le chauffeur revient, un pistolet à la main ! Je le tiens au Lebel, continue.' : 'Le chauffeur revient, un pistolet à la main ! Guetteur, le Lebel !', 0); p.sale(); }
       if (K.e === 'revient') { K.t += dt; K.x = -16 + K.t * .55; if (V.roles.Marcel === 'guetteur' && (K.t > 7 && !G.o.some(o => o.p2 === 'Marcel') || K.t > 17)) tireLebel(p, 'Marcel'); if (K.x > CH.x - 6) { K.e = 'tire'; une('conv2', 'Baptiste', 'Il nous tire dessus ! Tout le monde en arrière, laissez le reste !', 0); V.blesses = 1; V.tp = Math.max(V.tp, PILLAGE - 4); p.sale(); } }
       T.tk2 = (T.tk2 || 0) + dt; if (K.e === 'revient' && T.tk2 > .5) { T.tk2 = 0; p.sale(); } }
     if (V.tp > PHARES) une('phares', 'Baptiste', 'Des phares au bout de la route. On décroche !', 0);

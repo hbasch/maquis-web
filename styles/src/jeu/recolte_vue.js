@@ -32,7 +32,7 @@ export class Recolte {
   /** Ce que la main va prendre : la branche au sol, ou la branche basse d'un sapin. */
   vise(q, g) {
     const j = this.j, moi = q === j.c; let p = moi && (g === 'ramasse' ? this.vers : this.arbre); if (!p) { const l = g === 'ramasse' ? this.d.branches : this.d.sapins, d = this.moins(l, q); p = d && d[0] < 3 ? d[1] : { x:q.x + Math.sin(q.ry) * .5, z:q.z + Math.cos(q.ry) * .5, r:.3 }; }
-    if (g === 'ramasse') q.vers.set(p.x, j.haut(p.x, p.z) + .05, p.z); else { const D = Math.max(.01, Math.hypot(q.x - p.x, q.z - p.z)); const l = p.l || .46; q.vers.set(q.x + (p.x - q.x) / D * l, j.haut(q.x, q.z) + (p.h || 1.42), q.z + (p.z - q.z) / D * l); }
+    if (g === 'ramasse') q.vers.set(p.x, j.haut(p.x, p.z) + (p.y ?? .05), p.z); else { const D = Math.max(.01, Math.hypot(q.x - p.x, q.z - p.z)); const l = p.l || .46; q.vers.set(q.x + (p.x - q.x) / D * l, j.haut(q.x, q.z) + (p.h || 1.42), q.z + (p.z - q.z) / D * l); }
   }
   moins(l, c) { let m = null; for (const q of l) { const D = Math.hypot(q.x - c.x, q.z - c.z); if (!m || D < m[0]) m = [D, q]; } return m; }
   // ---------- ce qu'on peut faire, à portée
@@ -146,6 +146,7 @@ export class Recolte {
     this.obstacle(vu ? deb ? 'debout' : A.e === 'tombe' ? 'debout' : 'sol' : '', vu && d.four ? r.cb === 2 ? 'pose' : r.cb ? '' : 'sac' : '');
     if (A?.e === 'tombe' && this.ch > .25 && this.ch < R.CHUTE) { this.neige = (this.neige || 0) + dt * (20 + 90 * this.ch / R.CHUTE); const n = this.neige | 0; this.neige -= n; if (n) { const an = angle(this.ch), h = 2 + Math.random() * 6; d.grains.neige([S.x + S.f[0] * Math.sin(an) * h, j.haut(S.x, S.z) + S.entaille + Math.cos(an) * h, S.z + S.f[1] * Math.sin(an) * h], n, .5); } }
     if (this.frole) { for (const f of this.frole) if ((f.t += dt) > 0 && f.t < 1.5) { const k = 1 - f.t / 1.5, a = Math.random() * 6.283, l = f.q.r * (.35 + .6 * Math.random()); d.grains.neige([f.q.x + Math.sin(a) * l, j.haut(f.q.x, f.q.z) + 1.3 + 2.2 * Math.random(), f.q.z + Math.cos(a) * l], Math.ceil(5 * k), .5); if (Math.random() < 3 * dt * k) d.grains.nuage?.([f.q.x, j.haut(f.q.x, f.q.z) + 1.6, f.q.z], 1, .7); } if (this.frole.every(f => f.t > 1.5)) this.frole = null; }
+    if (this.douche > 0) { this.douche -= dt; const n = this.nd = (this.nd || 0) + dt * 26 * Math.min(1, this.douche); this.nd -= n | 0; if (n | 0) d.grains.vapeur([L.FEU.x, j.haut(L.FEU.x, L.FEU.z) + .25, L.FEU.z], n | 0, .32); } // un seau d'eau sur les braises
     d.grains.pas(dt); d.eglantiers?.pas(dt, j.c);
     // le feu : des braises à l'arrivée, de vraies flammes quand on l'a nourri
     const k0 = r ? cl(R.bois(r) / r.bes.m) : 1, but = !this.actif || G.ph !== 'travail' ? G.j === 1 && r ? .45 + .75 * k0 ** .8 : 1 : .10 + 1.12 * k0 ** .8; this.feu += (but - this.feu) * (1 - Math.exp(-dt * .8)); this.fumee = Math.max(0, (this.fumee || 0) - dt); this.fume = this.actif ? 2.4 * cl(this.fumee / 6) + .3 * r.b[1] + (r.b[1] ? 0 : .35 - .85 * k0) : 0; // des braises qui fument à l'arrivée ; un feu de bois sec ne fume presque pas
@@ -165,7 +166,7 @@ export class Recolte {
     for (const o of G.o) { if (!'mrT'.includes(o.k)) continue; vus.add(o.id); let v = this.v[o.id]; const neuf = !v; if (!v) { v = this.v[o.id] = o.k === 'T' ? this.d.bille : o.k === 'm' ? this.d.fagot() : this.d.ramee(); if (!v.parent) j.S.sc.add(v); } v.visible = true; v.userData.n?.(o.n, o.h);
       const but = V(), q = new THREE.Quaternion(); let k = 1 - Math.exp(-dt * 11);
       if (o.k === 'T') { if (j.v2.h.lv.dessine(o, v, dt)) continue; { but.set(o.x, h(o.x, o.z) + L.SAPIN.r * .72, o.z); const X = V(1, 0, 0).applyQuaternion(v.quaternion), s = !neuf && X.x * Math.cos(o.r) - X.z * Math.sin(o.r) < 0 ? -1 : 1, dx = Math.cos(o.r) * s, dz = -Math.sin(o.r) * s, y1 = h(o.x + dx, o.z + dz), y0 = h(o.x - dx, o.z - dz); but.y = (y0 + y1) / 2 + L.SAPIN.r * .72; q.setFromEuler(e0.set(0, Math.atan2(-dz, dx), Math.atan2(y1 - y0, 2), 'YXZ')); if (neuf) k = 1; } } // reposé, il garde le sens où on le tenait
-      else if (o.e === 'main') { const c = joueurs.find(p => p[0] === o.p)?.[1]; if (!c) { v.visible = false; continue; } but.copy(c.avant()).add(c.dir(0, o.k === 'm' ? -.015 : .02, o.k === 'm' ? .05 : .10)); q.setFromEuler(e0.set(o.k === 'm' ? .08 : -.12, c.ry, 0, 'YXZ')); k = neuf ? 1 : 1 - Math.exp(-dt * 14); if (o.k === 'r') but.y += .008 * Math.abs(Math.sin(this.t * 6)) * (c.v > .3); suit(v, but, q, k); continue; }
+      else if (o.e === 'main') { const c = joueurs.find(p => p[0] === o.p)?.[1]; if (!c) { v.visible = false; continue; } c.tenus.push(v); but.copy(c.avant()).add(c.dir(0, o.k === 'm' ? -.015 : .02, o.k === 'm' ? .05 : .10)); q.setFromEuler(e0.set(o.k === 'm' ? .08 : -.12, c.ry, 0, 'YXZ')); k = neuf ? 1 : 1 - Math.exp(-dt * 14); if (o.k === 'r') but.y += .008 * Math.abs(Math.sin(this.t * 6)) * (c.v > .3); suit(v, but, q, k); continue; }
       else { but.set(o.x, h(o.x, o.z) + .07, o.z); q.setFromEuler(e0.set(0, o.r || 0, 0, 'YXZ')); }
       v.userData.tn = null; v.position.lerp(but, k); v.quaternion.slerp(q, k); }
     this.lievre(dt, joueurs); this.charbon(dt, joueurs); for (const k in this.v) if (!vus.has(+k)) { const v = this.v[k]; if (v === this.d.bille) { if (j.v2.h.lv.dessineFin(v)) { v.visible = true; continue; } if (this.r.a.e === 'chevalet' || G.j !== 1) v.visible = false; } else j.S.sc.remove(v); delete this.v[k]; }
@@ -175,7 +176,7 @@ export class Recolte {
     const j = this.j, G = this.G, r = this.r, D = this.d.lievre; if (!D) return; const v = D.L, jour = !!r && G.j === 1 && G.ph !== 'cuisine', o = G.o.find(o => o.k === 'h'), h = j.haut; D.C.visible = jour; v.visible = jour && !!(o || !r.li); if (!v.visible) return;
     const p = V(), q = new THREE.Quaternion(), couche = (x, z, y, a, b = 0) => { const u = V(Math.sin(a), 0, Math.cos(a)), X = V(0, 1, 0).applyAxisAngle(u, b); q.setFromRotationMatrix(M0.makeBasis(X, u, V().crossVectors(X, u))); p.set(x, y, z).addScaledVector(u, .33); }; let k = 1;
     if (!o) { const [x, z] = L.LIEVRE.p; couche(x, z, h(x, z) + .045, L.LIEVRE.ry, .12); }
-    else if (o.e === 'main') { const c = joueurs.find(q => q[0] === o.p)?.[1]; if (!c) { v.visible = false; return; } c.h.os[14].getWorldPosition(p).lerp(c.h.os[15].getWorldPosition(V()), .62); const a = Math.min(1, c.v / 1.4); q.setFromEuler(e0.set(.10 * a * Math.sin(this.t * 6.1), c.ry + .15, .05 * a * Math.sin(this.t * 3.05), 'YXZ')); p.sub(V(0, .016, .062).applyQuaternion(q)); k = c.geste ? 1 - Math.exp(-dt * 12) : 1; }
+    else if (o.e === 'main') { const c = joueurs.find(q => q[0] === o.p)?.[1]; if (!c) { v.visible = false; return; } c.tenus.push(v); c.h.os[14].getWorldPosition(p).lerp(c.h.os[15].getWorldPosition(V()), .62); const a = Math.min(1, c.v / 1.4); q.setFromEuler(e0.set(.10 * a * Math.sin(this.t * 6.1), c.ry + .15, .05 * a * Math.sin(this.t * 3.05), 'YXZ')); p.sub(V(0, .016, .062).applyQuaternion(q)); k = c.geste ? 1 - Math.exp(-dt * 12) : 1; }
     else if (o.e === 'table') { const [x, z] = L.LIEVRE.pose; couche(x, z, h(x, z) + .845, 1.68, .05); k = 1 - Math.exp(-dt * 8); }
     else { couche(o.x, o.z, h(o.x, o.z) + .05, o.r || 0, .1); k = 1 - Math.exp(-dt * 8); }
     v.position.lerp(p, k); v.quaternion.slerp(q, k);
@@ -184,7 +185,7 @@ export class Recolte {
   charbon(dt, joueurs) {
     const j = this.j, G = this.G, r = this.r, v = this.d.four?.sac; if (!v) return; const o = G.o.find(o => o.k === 'w'), h = j.haut; v.visible = !!r && G.j === 1 && G.ph !== 'cuisine' && (r.cb !== 1 || !!o); if (!v.visible) return;
     const p = V(), q = new THREE.Quaternion(), droit = ([x, z], a) => { p.set(x, h(x, z) - .075, z); q.setFromEuler(e0.set(.05, a, -.04, 'YXZ')); }; let k = 1;
-    if (o?.e === 'main') { const c = joueurs.find(q => q[0] === o.p)?.[1]; if (!c) { v.visible = false; return; } p.copy(c.avant()).add(c.dir(0, -.405, -.015)); q.setFromEuler(e0.set(-.07 + .02 * Math.sin(this.t * 6) * Math.min(1, c.v), c.ry, .02 * Math.sin(this.t * 3) * Math.min(1, c.v), 'YXZ')); k = 1 - Math.exp(-dt * (this.sacP ? 16 : 9)); if (!this.sacP && v.position.distanceTo(p) < .05) this.sacP = 1; }
+    if (o?.e === 'main') { const c = joueurs.find(q => q[0] === o.p)?.[1]; if (!c) { v.visible = false; return; } c.tenus.push(v); p.copy(c.avant()).add(c.dir(0, -.405, -.015)); q.setFromEuler(e0.set(-.07 + .02 * Math.sin(this.t * 6) * Math.min(1, c.v), c.ry, .02 * Math.sin(this.t * 3) * Math.min(1, c.v), 'YXZ')); k = 1 - Math.exp(-dt * (this.sacP ? 16 : 9)); if (!this.sacP && v.position.distanceTo(p) < .05) this.sacP = 1; }
     else { this.sacP = 0; if (o) droit([o.x, o.z], o.r || 0); else droit(r.cb === 2 ? L.CHARBON.pose : L.CHARBON.sac, r.cb === 2 ? -.7 : .5); k = this.sacV ? 1 - Math.exp(-dt * 10) : 1; }
     this.sacV = 1; v.position.lerp(p, k); v.quaternion.slerp(q, k);
   }
@@ -205,6 +206,7 @@ export class Recolte {
     if (m.e === 'range') s.ramasse(p);
     if (m.e === 'tisane') { s.vapeur?.(p); if (moi) this.gain('Les baies dans la marmite'); }
     if (m.e === 'nourrit') { s.bois(p, Math.min(3, m.n)); if (m.h) { this.fumee = 16; s.vapeur(p); } if (!m.h) this.feu = Math.min(1.7, this.feu + .16 * m.n); if (moi) this.gain('Le feu reprend'); }
+    if (m.e === 'anse') s.ramasse(p); if (m.e === 'douche') { s.vapeur(p); this.douche = 2.2; }
     if (m.e === 'etale') { s.toile(p); }
     if (m.e === 'entaille') { this.frem = m.net ? 1 : .5; s.coup([S.x, y + .75, S.z], m.net, false); if (m.id === this.moi || !m.id) j.secoue = m.net ? .014 : .006; const n = [S.x - S.f[0] * .16, y + S.entaille, S.z - S.f[1] * .16]; g.eclats(n, m.net ? 12 : 4, [-S.f[0], .8, -S.f[1]]); g.neige([S.x, y + 4.5, S.z], m.net ? 26 : 8, 1.1); }
     if (m.e === 'plante') { s.coup([S.x, y + .75, S.z], true, false); g.eclats([S.x, y + S.entaille, S.z], 3, [-S.f[0] * .4, .5, -S.f[1] * .4]); }

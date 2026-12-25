@@ -29,7 +29,7 @@ function harmonica() {
 }
 /** S.gamelles[rang] : { g, cu } pour ceux qui mangent (1 et 3), puis pour les joueurs (4 et 5, menées par jeu/siege.js). montre(vrai) : la vaisselle du soir paraît ou disparaît. */
 export function soupe(S, F, haut) {
-  S.harmonica = harmonica; const l = []; S.gamelles = [null, null, null, null]; S.gamelles.vides = [];
+  { const h = harmonica(); h.visible = false; S.sc.add(h); S.harmonica = () => h; } /* prêt au chargement, comme le reste */ const l = []; S.gamelles = [null, null, null, null]; S.gamelles.vides = [];
   for (const i of [1, 3, 4, 5]) { const g = gamelle(true), cu = cuillere(); S.sc.add(g, cu); S.gamelles[i] = { g, cu }; if (i < 4) l.push(g, cu); else g.visible = cu.visible = false; }
   for (const [i, u, v] of [[0, .30, .30], [2, -.30, .30]]) { const [x, z] = RONDINS[i], a = Math.atan2(F[0] - x, F[2] - z), X = x + Math.cos(a) * u + Math.sin(a) * v, Z = z - Math.sin(a) * u + Math.cos(a) * v, g = gamelle(false), cu = cuillere(); cu.position.set(.030, .018, .010); cu.rotation.set(-.20, .6, -.98); g.add(cu); g.position.set(X, haut(X, Z) - .008, Z); g.rotation.set(.07, i * 2.1, -.05); S.sc.add(g); l.push(g); S.gamelles.vides.push(g); }
   const montre = on => { for (const o of l) o.visible = on; }; montre(false); return montre;
