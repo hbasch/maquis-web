@@ -1720,5 +1720,41 @@
   "Baptiste",
   "Tout ce qu’on a pu sauver est au repli.",
   0.5
+ ],
+ [
+  "br_02",
+  "Émile",
+  "Je reste avec lui. À tout à l’heure.",
+  0.5
+ ],
+ [
+  "br_01",
+  "Paulo",
+  "Donnez, on le prend. On vous attend là-haut.",
+  0.5
+ ],
+ [
+  "cb_01",
+  "Gaspard",
+  "Derrière le poêle, après les petits sapins, il y a un four de charbonniers. Va voir s’il reste du charbon.",
+  0.5
+ ],
+ [
+  "cb_02",
+  "Marcel",
+  "Du charbon de bois ! Ça chauffe toute la nuit, et ça ne fume pas.",
+  0.5
+ ],
+ [
+  "cb_03",
+  "Baptiste",
+  "On a du charbon de bois. Le feu tiendra jusqu’au matin, et il ne fumera pas.",
+  0.5
+ ],
+ [
+  "cb_04",
+  "Marcel",
+  "Venez près du feu. J’ai de la paille et du papier journal. Au fond du soulier, ça tient chaud.",
+  0.5
  ]
 ]

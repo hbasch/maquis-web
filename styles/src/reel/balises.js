@@ -1,7 +1,7 @@
 // Les quatre feux de la clairière, avant qu'on les allume : le tas où l'on se sert, le fagot dans les bras, le petit bûcher dans son rond de pierres.
 // Les bûches s'y couchent en étoile exactement où brûleront celles du feu (braises.js) ; des branches sèches se dressent par-dessus et partent les premières.
 import * as THREE from 'three'; import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { mat } from './matieres.js'; import { BUCHES, lit } from './braises.js'; import { CLAIRIERE } from '../jeu/histoire.js'; import { FEU as LEON, AU_FEU } from '../jeu/leon.js';
+import { mat } from './matieres.js'; import { BUCHES } from './braises.js'; import { CLAIRIERE } from '../jeu/histoire.js'; import { FEU as LEON, AU_FEU } from '../jeu/leon.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), X = V(1, 0, 0), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = V(), E = new THREE.Vector3(), lis = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const hasard = g => () => (g = g * 48271 % 2147483647) / 2147483647;
 /** De combien est tournée l'étoile du feu posé en (x, z) : la même, éteint ou allumé. */
@@ -18,6 +18,7 @@ function rondin(al) {
 const pose = (x, y, z, rx, ry, rz) => ({ p:V(x, y, z), q:new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')) }), entre = (a, b, tour) => ({ p:a.clone().add(b).multiplyScalar(.5), q:new THREE.Quaternion().setFromUnitVectors(X, b.clone().sub(a).normalize()).multiply(Q.setFromAxisAngle(X, tour)), l:a.distanceTo(b) });
 
 export function balises({ S, O, mx }) {
+  S.etoile = etoile;
   const al = hasard(97), sc = S.sc, [ecorce, bouts] = rondin(al), { droites, sechee } = S.recolte, NB = BUCHES.length, NR = 6, Y = -.05; // l'objet posé est tenu 5 cm au-dessus du sol (jours_vue.js)
   const maille = (g, m, n, un = true) => { const o = new THREE.InstancedMesh(g, m, n); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; o.layers.enable(1); o.userData.unParUn = un; return o; }; // un : chacun assombrit la neige sous lui (appui.js)
   // dans les bras : trois bûches, deux dessus, une au creux, et les branches par-dessus ; [hauteur, avancée] de chacune
@@ -33,25 +34,24 @@ export function balises({ S, O, mx }) {
   const bois = () => { const g = new THREE.Group(); g.add(maille(ecorce, mat('tison'), NB), maille(bouts, mat('bout'), NB, false), maille(droites[0], sechee[0], NR)); return g; };
   /** Le fagot d'un feu, des bras au rond de pierres. etat, à chaque image : l'objet du jeu, s'il est allumé, et le temps passé. */
   S.fagotin = () => {
-    const g = bois(); let u = -1, lache = null, avant; ranger(g, 0, -1);
+    const g = bois(); let u = -1, lache = null, avant, brule = false; ranger(g, 0, -1);
     g.userData.etat = (o, allume, dt, joueurs) => {
       if (o.e !== 'monte') { if (lache !== null) { lache = null; u = -1; ranger(g, 0, -1); } if (avant === undefined && o.x === undefined) { const [x, z] = CLAIRIERE.tas; g.position.set(x, S.surface(x, z) + .30, z); g.rotation.y = joueurs?.find(j => j[0] === o.p)?.[1]?.ry || 0; } avant = o.e; return; } // il part du tas, pas du milieu du camp
       if (lache === null) { lache = 0; u = avant === undefined ? 9 : 0; ranger(g, o.i, u); } // celui des autres est déjà monté
       if (u < FINI) { u += dt; ranger(g, o.i, u); }
-      avant = o.e; g.children[0].visible = g.children[1].visible = !allume; g.children[2].count = allume ? Math.max(0, Math.round(NR * (1 - lis(1.2, 5, lache += dt)))) : g.children[2].count; };
+      avant = o.e; if (allume) { brule = true; g.children[2].count = Math.max(0, Math.round(NR * (1 - lis(1.2, 5, lache += dt)))); } g.children[0].visible = g.children[1].visible = !brule; if (brule && !allume) g.children[2].count = 0; }; // éteint, il reste les bûches noires (restes.js)
     return g; };
 
   // ---------- le rond de pierres : ramassées dans le bois, toutes différentes, enfoncées dans la neige entre les bûches
   const roches = [0, 1, 2, 3, 4, 5, 6].map(k => O['rock_moss_set_02_' + k][0]).map(m => { const g = m.geometry.clone().applyMatrix4(m.userData.centre); g.computeBoundingBox(); const b = g.boundingBox, c = b.getCenter(V()), d = 1 / Math.max(b.max.x - b.min.x, b.max.z - b.min.z); g.translate(-c.x, -b.min.y, -c.z); g.scale(d, d, d); return { g, h:(b.max.y - b.min.y) * d }; }), pierre = mx(O.rock_moss_set_02_0[0].material, .8, .66);
-  const eteint = lit(new THREE.Group(), [0, 0, 0], { r:.46, graine:31, charbons:36 }); // après : les mêmes bûches, noires
   S.rond = i => {
-    const [x, z] = CLAIRIERE.feux[i], g = new THREE.Group(), T = etoile(x, z), h = hasard(211 + i * 31), A = BUCHES.map(b => b[0]), l = [], fond = eteint.clone(); fond.position.set(0, 0, 0); fond.rotation.y = T; fond.visible = false; g.add(fond);
+    const [x, z] = CLAIRIERE.feux[i], g = new THREE.Group(), T = etoile(x, z), h = hasard(211 + i * 31), A = BUCHES.map(b => b[0]), l = [];
     for (let k = 0; k < NB; k++) { const a0 = A[k], a1 = k + 1 < NB ? A[k + 1] : A[0] + 6.2832, n = a1 - a0 > .95 ? 2 : 1; for (let j = 0; j < n; j++) l.push(a0 + (a1 - a0) * (j + 1) / (n + 1) + (h() - .5) * .16); }
     const par = {}; l.forEach((a, k) => { const q = (i * 3 + k * 2 + (k / 7 | 0)) % 7, s = .15 + .11 * h() ** 1.5, r = .50 + .07 * h(), px = Math.cos(a + T) * r, pz = -Math.sin(a + T) * r; if (i === LEON && Math.hypot(x + px - AU_FEU[0], z + pz - AU_FEU[1]) < .34) return; /* ses pieds */ (par[q] ||= []).push([px, S.surface(x + px, z + pz) - S.surface(x, z) - roches[q].h * s * (.24 + .16 * h()), pz, h() * 6.2832, s]); });
     for (const q in par) { const im = maille(roches[q].g, pierre, par[q].length); par[q].forEach(([px, py, pz, a, s], k) => im.setMatrixAt(k, M.compose(P.set(px, py, pz), Q.setFromEuler(new THREE.Euler((h() - .5) * .3, a, (h() - .5) * .3)), E.set(s, s * (.85 + .3 * h()), s)))); g.add(im); }
     // celui de Léon est commencé quand on arrive : il y travaille
     let debut = null; if (i === LEON) { debut = bois(); debut.position.y = -Y; ranger(debut, i, 9, 4, 2); g.add(debut); }
-    let vu = false; g.userData.etat = (monte, allume) => { if (debut) debut.visible = !monte; if (allume) vu = true; fond.visible = vu && !allume; };
+    g.userData.etat = monte => { if (debut) debut.visible = !monte; };
     return g; };
 
   // ---------- le tas : trois brassées de rondins sciés, la neige dessus, et des branches jetées contre

@@ -24,7 +24,7 @@ export class Foyer {
   }
   qui(q) { return this.gens[q] || null; }
   /** Une réplique, une seule fois ; o.v : au-delà de ce retard (secondes), elle ne se dit plus. */
-  dit(q, s, dt = 0, o) { if (!s || this.d.has(s)) return; this.d.add(s); this.j.dits.push({ q, s, dt, at:performance.now(), foyer:1, ...o }); }
+  dit(q, s, dt = 0, o) { if (!s || this.d.has(s)) return; this.d.add(s); this.j.dits.push({ q, s, dt, at:this.j.t || 0, foyer:1, ...o }); }
   /** On est sorti : ce qui restait à dire dans cette cuisine se tait. */
   sort() { if (this.fini) return; this.fini = 1; const j = this.j; j.dits = j.dits.filter(d => !d.foyer); if (j.dit_?.foyer) { j.dit_.v?.coupe?.(); j.dit_.r = 0; } }
   /** Chaque image : c = ce que ce joueur a fait, tract = le papier est là, frappe = on a frappé. */

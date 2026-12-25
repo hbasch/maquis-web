@@ -22,9 +22,11 @@ export class VeilleeVue {
   pas(dt) {
     const j = this.j, H = this.h.Hs, on = j.G.ph === 'soir'; if (this.t && ((this.t += dt) > Ve.AIR || !on)) { this.t = 0; try { this.s?.stop(); } catch { /* déjà fini */ } }
     if (on && H.qu === 1 && !this.ch && H.v.r[this.h.moi] == null) this.ch = new Choix(Ve.REPONSES[this.h.ordre()], Ve.TEMPS, v => j.envoie({ a:'laisse', v }), 'Marcel', 'Et toi, qui est-ce que tu as laissé, en bas ?'); if (this.ch && (!on || H.qu === 2)) { this.ch.fin(); this.ch = null; } this.ch?.pas(dt); if (!this.t && this.o) this.o.visible = false;
-    // on va voter : le regard se tourne vers le feu, et les deux choix sont devant soi
-    if (!on || !H.vo) this.tv = 0; else if ((this.tv = (this.tv || 0) + dt) < 1.5 && !j.G.choix) { const c = j.c, e = Math.atan2(FEU.x - c.x, FEU.z - c.z) - j.cy, d = Math.atan2(Math.sin(e), Math.cos(e)); if (this.tv > dt * 1.5 || Math.abs(d) > .5) j.cy += d * (1 - Math.exp(-dt * 4.5)); else this.tv = 9; }
+    const M = j.C.Marcel; this.regarde('tm', on && !!this.ch && !this.ch.clos, M.x, M.z, dt); // il pose sa question : on se tourne vers lui
+    this.regarde('tv', on && !!H.vo && !j.G.choix, FEU.x, FEU.z, dt); // on va voter : le feu et les deux choix sont devant soi
   }
+  /** Le regard se tourne de lui-même vers (x, z), une seconde et demie, si ce n'est pas déjà devant soi. t : le nom de son compteur. */
+  regarde(t, on, x, z, dt) { const j = this.j; if (!on) { this[t] = 0; return; } if ((this[t] = (this[t] || 0) + dt) >= 1.5) return; const e = Math.atan2(x - j.c.x, z - j.c.z) - j.cy, d = Math.atan2(Math.sin(e), Math.cos(e)); if (this[t] > dt * 1.5 || Math.abs(d) > .5) j.cy += d * (1 - Math.exp(-dt * 4.5)); else this[t] = 9; }
   /** L'harmonica : un peigne de bois entre deux capots de métal, entre les mains de Paulo. l : ses lèvres, à cette image. */
   instrument(l) {
     const j = this.j, S = j.S, c = j.C.Susz;
