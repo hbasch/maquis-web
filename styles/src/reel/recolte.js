@@ -2,7 +2,7 @@
 // le tas derrière le feu, la litière de l'abri, la neige qui tombe des arbres et les éclats sous la hache.
 // Branché par un crochet, S.recolte, que lit jeu/recolte_vue.js. Rien n'est créé en cours de partie : tout est prêt au chargement.
 import { cellule } from './sapins.js'; import * as THREE from 'three'; import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { P, mat } from './matieres.js'; import { eglantiers } from './eglantier.js'; import { lievre } from './lievre.js'; import { LANTERNE } from './armee.js'; import * as L from '../jeu/lieux.js'; import * as Se from '../jeu/sentier.js';
+import { P, mat } from './matieres.js'; import { eglantiers } from './eglantier.js'; import { lievre } from './lievre.js'; import { charbon } from './charbon.js'; import { LANTERNE } from './armee.js'; import * as L from '../jeu/lieux.js'; import * as Se from '../jeu/sentier.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), NUL = new THREE.Matrix4().makeScale(0, 0, 0), HAUT = V(0, 1, 0), AX = V(1, 0, 0);
 const alea = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(4711), lis = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const pose = (x, y, z, rx, ry, rz, s = 1) => new THREE.Matrix4().compose(V(x, y, z), Q.setFromEuler(E.set(rx, ry, rz, 'YXZ')), typeof s === 'number' ? V(s, s, s) : V(...s));
@@ -134,5 +134,5 @@ export function recolte({ S, FORETS, SEMIS, O, mx, haut, FLOC }) {
   const Li = lievre(), piste = (() => { const c = new THREE.CatmullRomCurve3(L.LIEVRE.piste.map(([x, z]) => V(x, 0, z)), false, 'centripetal'), n = Math.round(c.getLength() / .76); return Array.from({ length:n }, (_, i) => { const u = Math.min(1, (i + .22 * (alea() - .5)) / (n - 1)), p = c.getPointAt(Math.max(0, u)), t = c.getTangentAt(Math.max(0, u)); return [p.x + .07 * (alea() - .5), p.z + .07 * (alea() - .5), Math.atan2(t.x, t.z) + .22 * (alea() - .5)]; }); })();
   { const [x, z] = L.LIEVRE.piquet, [X, Z] = L.LIEVRE.p; Li.C.position.set(x, haut(x, z), z); Li.C.rotation.y = Math.atan2(-(Z - z), X - x); sc.add(Li.C, Li.L); Li.L.visible = Li.C.visible = false; }
   for (const f of [fagot, ramee]) { const g = f(); g.visible = false; g.name = 'reserve'; sc.add(g); } // leurs programmes se préparent au chargement
-  S.recolte = { lievre:Li, piste, eglantiers:eglantiers({ S, haut }), branches, sapins, montre, fagot, ramee, bille, tas, brasier, lits, veille, arbre, plantee, grains };
+  S.recolte = { lievre:Li, piste, four:charbon({ S, haut }), eglantiers:eglantiers({ S, haut }), branches, sapins, montre, fagot, ramee, bille, tas, brasier, lits, veille, arbre, plantee, grains };
 }

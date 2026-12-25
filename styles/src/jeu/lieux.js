@@ -22,13 +22,15 @@ export const NOYAU = [abri(-.6, 1.0), abri(1.6, 1.2), abri(-1.9, .9)]; // au sec
 export const VEILLE = { Robert:[2.64, -.46], Marcel:[4.75, -.45], Inconnu:[4.2, -2.35], Leon:[2.35, -2.2], Susz:[1.55, -1.45], Boby:[4.5, .15] };
 export const ABRITE = { Leon:abri(-1.35, 1.35), Susz:abri(-.45, .80), Inconnu:abri(-2.0, .8), Boby:abri(1.75, 1.0), Marcel:abri(.45, 1.35), Robert:abri(2.45, .75) }; // à couvert quand l'avion passe
 const seg = (a, b, r) => ({ ax:a[0], az:a[1], bx:b[0], bz:b[1], r });
+/** Autour du four : la cuve, la virole basculée (elle arrête aussi la caméra), le couvercle debout, le sac renversé. */
+const four = () => { const { p:[x, z], r, vers:[a, b], vide:[p, q], rv } = CHARBON, at = (u, v) => [x + a * u - b * v, z + b * u + a * v]; return [seg([x, z], [x, z], r), { ...seg(at(1.72, -.72), at(1.72, .72), .46), haut:1 }, seg(at(-.50, -1.40), at(.50, -1.40), .20), seg([p, q], [p + Math.sin(rv) * .5, q + Math.cos(rv) * .5], .18)]; };
 export function obstacles(plan) {
   const l = [seg([0, -1.25], [0, 1.05], .62), seg([0, -1.35], [0, 1.25], .55), seg([-.88, -1.4], [-.88, 1.25], .20), seg([.88, -1.4], [.88, 1.25], .20),
     seg([FEU.x, FEU.z], [FEU.x, FEU.z], .74), seg([4.8, -1.4], [4.8, -1.4], .42), seg([5.35, -1.02], [5.35, -1.02], .18), seg([5.65, -.15], [5.95, -.15], .22), seg([BILLOT.x, BILLOT.z], [BILLOT.x, BILLOT.z], .34), seg([-2.15, 1.35], [-2.15, 1.35], .36), seg([-5, -1.5], [-5, -1.5], .34),
     seg([-3.75, -1.6], [-3.4, -1.55], .30), seg([-3.0, -2.0], [-3.0, -2.0], .36), seg([-5.72, -.35], [-5.72, -1.75], .36), seg([SCIE.x - .8, SCIE.z], [SCIE.x + .8, SCIE.z], .34),
     ...[seg(abri(-2.9, 3), abri(2.9, 3), .15), seg(abri(-2.9, .1), abri(-2.9, 3), .15), seg(abri(2.9, .1), abri(2.9, 3), .15), seg(abri(-2.8, -.12), abri(-1.15, -.12), .34)].map(o => ({ ...o, haut:1, abri:1 })), seg(abri(-.95, 0), abri(-.95, 0), .12), seg(abri(1.0, 0), abri(1.0, 0), .12), seg(abri(1.45, -.25), abri(2.6, -.25), .24), seg(abri(PILE.x, PILE.y - .32), abri(PILE.x, PILE.y + .32), .22),
     seg(abri(-3.15, 3.32), abri(3.15, 3.32), .15), ...[-3.2, 3.2].map(u => seg(abri(u, 1.75), abri(u, 3.32), .13)), // derrière et sur les côtés, la tôle descend sous la tête : on passe au large
-    seg(abri(-2, 1.5), abri(-2, 2.8), .36), seg(abri(-.4, 1.72), abri(-.4, 2.8), .34), seg(abri(1.2, 1.8), abri(1.2, 2.8), .34), seg([.6, -3.05], [6.3, -3.0], .55), ...EGLANTIERS.map(q => seg(q, q, .48))];
+    seg(abri(-2, 1.5), abri(-2, 2.8), .36), seg(abri(-.4, 1.72), abri(-.4, 2.8), .34), seg(abri(1.2, 1.8), abri(1.2, 2.8), .34), seg([.6, -3.05], [6.3, -3.0], .55), ...EGLANTIERS.map(q => seg(q, q, .48)), ...four()];
   for (const [k, L] of Object.entries(plan.inst)) { const r = { heros:.27, grand:.24, loin:.24, fond:.24, hetre:.17, jeune:.12 }[k.replace(/\d$/, '')]; if (r) for (const i of L) if (Math.hypot(i[0], i[2]) < 26) l.push({ ...seg([i[0], i[2]], [i[0], i[2]], r * i[4]), haut:1 }); if (k.startsWith('bloc')) for (const i of L) if (i[4] > .24 && Math.hypot(i[0], i[2]) < 20) l.push(seg([i[0], i[2]], [i[0], i[2]], i[4] * .9)); }
   return l;
 }
@@ -94,3 +96,5 @@ export const CASSEES = [[2.7, .75], [3.5, -.7], [4.3, .8], [5.1, -.75], [5.9, .6
 export const LITIERE = { p:abri(-.4, .75), x0:-2.55, x1:2.45, y0:1.35, y1:2.75 };
 export const TAS = [3.1, -2.12];
 export const EGLANTIERS = [[-11.5, -3.5], [9.5, -8.5], [9.5, 7.5], [-12, 2], [6.5, -11]]; // des buissons à baies rouges, loin du feu : on les trouve en s'éloignant
+// le four des charbonniers, derrière les petits sapins du côté du poêle : la cuve, le côté où s'appuie la virole haute, le sac renversé et vers où il a versé, le sac plein, et où on le pose, près du feu
+export const CHARBON = { p:[10, -3.9], r:1.12, vers:[.615, -.788], vide:[10.62, -2.32], rv:-.62, sac:[9.02, -2.62], pose:[5.05, -2.02] };

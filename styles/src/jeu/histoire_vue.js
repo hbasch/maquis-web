@@ -126,11 +126,11 @@ export class Histoire {
       if (fusil && fusil.e === 'table' && Hs.lebel >= 1 && Hs.lebel < 4) add([fusil.x, fusil.z], 1.6, pose, prend);
       if (G.ph === 'soir' && fusil && fusil.e === 'table' && Hs.net === 0 && Hs.nl) add([fusil.x, fusil.z], 1.6, main.length ? pose : 'Prendre le Lebel pour le nettoyer', prend);
       if (G.ph === 'soir' && Hs.pain === 0 && !main.length && Hs.cu[id]?.m.includes('pain')) add(H.PAIN, 1.9, 'Partager ton pain', () => j.fais('rend', [j.c.x < 0 ? -MICHE : MICHE, H.PAIN[1]], 0, { a:'pain' }, null, H.PAIN, 1.5));
-      if (G.ph === 'soir' && fusil && Hs.net === 2) add([fusil.x, fusil.z], 1.6, 'Compter les cartouches de la boîte', () => j.fais('compte', H.BORD, 0, { a:'compte' }, null, H.BALLES));
+      if (G.ph === 'soir' && fusil && Hs.net === 2 && !this.compteDeja()) add([fusil.x, fusil.z], 1.6, 'Compter les cartouches de la boîte', () => j.fais('compte', H.BORD, 0, { a:'compte' }, null, H.BALLES));
       return; }
     if (G.ph === 'retour') {
       if (Hs.etape === 'souliers' && !G.c.chausse[id] && !main.length) for (const o of G.o) if (o.k === 'c') add([o.x, o.z], 2.1, 'Se chausser', () => j.fais('prend', [o.x, o.z], .5, { a:'saisir', id:o.id }));
-      if (Hs.etape === 'feux') { if (!main.length && Hs.tas > 0) add(H.CLAIRIERE.tas, 2.2, 'Prendre du bois pour un feu', () => j.fais('prend', H.CLAIRIERE.tas, .6, { a:'tas' }));
+      if (Hs.etape === 'feux') { if (!main.length && Hs.tas > 0) add(H.CLAIRIERE.tas, 2.2, 'Prendre du bois pour un feu', () => j.fais('prend', H.CLAIRIERE.tas, .6, { a:'tas' })); if (!main.length) for (const o of G.o) if (o.k === 'g' && o.e === 'sol') add([o.x, o.z], 1.9, 'Reprendre le bois', () => j.fais('prend', [o.x, o.z], .5, { a:'saisir', id:o.id }));
         if (tient('g')) H.CLAIRIERE.feux.forEach((f, i) => { if (i !== Le.FEU && !G.o.some(o => o.k === 'g' && o.e === 'monte' && o.i === i)) add(f, 2, 'Monter le feu ici', () => j.fais('pose', f, .6, { a:'monte', i })); }); }
       return; }
     if (G.ph === 'para') { if (this.leon.cibles(add)) return;
@@ -163,6 +163,8 @@ export class Histoire {
     if (main.some(o => o.k === 'S') && Hs.sten === 2) { j.envoie({ a:'arme' }); return true; }
     return false;
   }
+  /** L'autre joueur a déjà les cartouches devant lui : on ne se met pas à sa place. */
+  compteDeja() { const j = this.j; return !!j.autre() && j.C[j.lui].geste === 'compte'; }
   /** Touches propres à ces moments. */
   touche(code) {
     const j = this.j, G = this.G, Hs = G.h; if (!Hs) return false; if (this.noel) { if (/KeyE|Space|Enter/.test(code)) this.noel.passe(); return true; } if (this.ap) { if (/KeyE|Space|Enter/.test(code)) this.ap.repond(); return true; }
@@ -188,13 +190,14 @@ export class Histoire {
       if (G.ph === 'soir' && Hs.nl && Hs.net < 3 && !Hs.netPasse) { const f = G.o.find(o => o.k === 'L'), moi = main.some(o => o.k === 'L');
         if (moi) return Hs.net === 0 ? { t:'Ouvre la culasse', s:'Clic gauche : lève et tire le levier.' } : { t:'L’écouvillon', s:'Clic droit : passe la baguette dans le canon.' };
         if (f?.e === 'main') return { t:'Le nettoyage', s:'L’autre nettoie le Lebel. Regarde.' };
+        if (Hs.net === 2 && this.compteDeja()) return { t:'Les cartouches', s:'L’autre les compte. Regarde.' };
         return { t:Hs.net === 2 ? 'Compte les cartouches' : 'Nettoie le Lebel', s:Hs.net === 2 ? 'La boîte, sur la table.' : 'Il a pris l’humidité. Prends-le sur la table.', l:Hs.net === 2 ? [lieu(...H.BALLES, 'Les cartouches', .9)] : f ? [lieu(f.x, f.z, 'Le Lebel', .9)] : [] }; }
       return G.ph === 'soir' ? this.ve.but() : undefined; }
     if (G.ph === 'retour') {
       if (Hs.etape === 'bredouille') return { t:'Autour du feu', s:'Rien ramené du camion. On se réchauffe.' };
       if (Hs.etape === 'souliers') return G.c.chausse[id] ? { t:'Attends les autres', s:'Chacun ses godillots.' } : { t:'Les godillots', s:'Les caisses du camion, près du feu.', l:G.o.filter(o => o.k === 'c').slice(0, 1).map(o => lieu(o.x, o.z, 'Les godillots', .6)) };
-      if (Hs.etape === 'feux') { const n = G.o.filter(o => o.k === 'g' && o.e === 'monte').length, libres = H.CLAIRIERE.feux.map((f, i) => [f, i]).filter(([, i]) => i !== Le.FEU && !G.o.some(o => o.k === 'g' && o.e === 'monte' && o.i === i));
-        return main.some(o => o.k === 'g') ? { t:'Monte le feu', s:'Dans la clairière, en L. Sans l’allumer.', p:[n, 4], l:libres.slice(0, 1).map(([f]) => lieu(f[0], f[1], 'Un feu ici', .5)) } : { t:'Quatre feux pour cette nuit', s:'Le bois est au bord du camp. On ne les allume qu’au bruit du moteur.', p:[n, 4], l:[lieu(...H.CLAIRIERE.tas, 'Le bois', .8)] }; }
+      if (Hs.etape === 'feux') { const n = G.o.filter(o => o.k === 'g' && o.e === 'monte').length, aTerre = G.o.find(o => o.k === 'g' && o.e === 'sol'), libres = H.CLAIRIERE.feux.map((f, i) => [f, i]).filter(([, i]) => i !== Le.FEU && !G.o.some(o => o.k === 'g' && o.e === 'monte' && o.i === i));
+        return main.some(o => o.k === 'g') ? { t:'Monte le feu', s:'Dans la clairière, en L. Sans l’allumer.', p:[n, 4], l:libres.slice(0, 1).map(([f]) => lieu(f[0], f[1], 'Un feu ici', .5)) } : { t:'Quatre feux pour cette nuit', s:Hs.tas > 0 ? 'Le bois est au bord du camp. On ne les allume qu’au bruit du moteur.' : aTerre ? 'Il en reste un par terre. On ne les allume qu’au bruit du moteur.' : j.autre() ? 'L’autre porte le dernier. On ne les allume qu’au bruit du moteur.' : 'Marcel monte le dernier. On ne les allume qu’au bruit du moteur.', p:[n, 4], l:Hs.tas > 0 ? [lieu(...H.CLAIRIERE.tas, 'Le bois', .8)] : aTerre ? [lieu(aTerre.x, aTerre.z, 'Le bois', .5)] : [] }; }
       return null; }
     if (G.ph === 'para') {
       if (Hs.etape === 'attente') return { t:'Écoute', s:'Un moteur qui n’est pas le leur. Alors, les feux.' };
@@ -481,7 +484,7 @@ export class Histoire {
     j.fin(F.tous ? 'Tout le monde est parti' : `${la} sur ${tous} sont partis à temps`, `${F.joueurs.length > 1 ? 'Vous aviez' : 'Tu avais'} ${Math.round(F.avance / 60)} minutes d’avance quand ils sont montés.`);
     const N = F.nuit, sp = (n, m) => `${n} ${m}${n > 1 ? 's' : ''}`;
     $('bilan').replaceChildren(
-      ...(N ? [lig('La première nuit', F.chaud ? 'Au chaud' : 'Dans le froid', `${sp(N.m, 'branche')} de bois mort${N.t ? `, dont ${N.t} trempée${N.t > 1 ? 's' : ''}` : ''}, ${sp(N.b, 'bûche')} au sec, ${sp(N.l, 'brassée')} de sapin. ${N.feu ? N.fume ? 'Le feu a fumé jusqu’au matin.' : N.tient ? 'Le feu a tenu sans fumer.' : 'Le feu est mort avant le jour.' : N.lits ? 'Pas de feu, mais de vrais lits et la toile fermée.' : 'Pas de feu.'}${N.ti ? ' De la tisane d’églantier pour tous.' : ''}${N.li ? ' Du lièvre dans la soupe.' : ''}${F.chaud ? '' : ' Les mains gourdes au convoi.'}`, F.chaud)] : []),
+      ...(N ? [lig('La première nuit', F.chaud ? 'Au chaud' : 'Dans le froid', `${sp(N.m, 'branche')} de bois mort${N.t ? `, dont ${N.t} trempée${N.t > 1 ? 's' : ''}` : ''}, ${sp(N.b, 'bûche')} au sec, ${sp(N.l, 'brassée')} de sapin. ${N.feu ? N.cb ? 'Le charbon de bois a chauffé jusqu’au matin, sans fumée.' : N.fume ? 'Le feu a fumé jusqu’au matin.' : N.tient ? 'Le feu a tenu sans fumer.' : 'Le feu est mort avant le jour.' : N.lits ? 'Pas de feu, mais de vrais lits et la toile fermée.' : 'Pas de feu.'}${N.ti ? ' De la tisane d’églantier pour tous.' : ''}${N.li ? ' Du lièvre dans la soupe.' : ''}${F.chaud ? '' : ' Les mains gourdes au convoi.'}`, F.chaud)] : []),
       lig('Les repérages', F.causes.length ? `${F.causes.length}` : 'Aucun', F.causes.length ? F.causes.join('. ') + '. Chaque repérage a coûté une minute d’avance.' : 'Ni fumée, ni feux, ni soie : ils ont mis du temps à trouver.', !F.causes.length),
       lig('Le camion', F.butin > 0 ? `${F.butin} caisse${F.butin > 1 ? 's' : ''}` : 'Rien', F.butin > 0 ? 'Des godillots : on a marché vite, même avec Léon.' : 'Des semelles de carton dans la neige.', F.butin > 0),
       lig('Les armes du ciel', F.recup ? `${F.sauve} paquet${F.sauve > 1 ? 's' : ''} de Sten sur 3` : 'Perdues', !F.recup ? 'Rien n’a été caché à temps.' : F.sauve >= F.recup ? `${F.recup < 3 ? `${sp(F.recup, 'container')} caché${F.recup > 1 ? 's' : ''} sur 3. ` : ''}Les armes sont parties avec les camarades.` : F.sauve ? `${F.sauve > 1 ? 'Parties' : 'Parti'} avec les camarades. Le reste est tombé entre leurs mains.` : 'Cachées, puis restées au camp : elles sont tombées entre leurs mains.', F.recup >= 3 && F.sauve >= 3),

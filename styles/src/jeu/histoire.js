@@ -248,7 +248,7 @@ export function act(p, m, id, main, P) {
   if (m.a === 'saisir') { const q = o(m.id); if (!q || main.length) return;
     if (q.k === 'A' && q.e === 'sol' && pres(P, [q.x, q.z], 2.3)) { q.e = 'main'; q.p = id; p.ev('culasse', { x:q.x, z:q.z }); p.sale(); return; }
     if (q.k === 'c' && q.e === 'sol' && pres(P, [q.x, q.z], 2.3)) { G.c.chausse[id] = 1; G.c.tous = p.joueurs().every(j => G.c.chausse[j.id]); p.ev('bois', { x:q.x, z:q.z }); p.dit('Marcel', 'Ça, c’est des souliers. Des clous dessous, du cuir épais.', .2); p.sale(); return; }
-    if (q.k === 'g' && q.e === 'tas' && pres(P, [q.x, q.z], 2.2)) { q.e = 'main'; q.p = id; p.sale(); return; }
+    if (q.k === 'g' && q.e === 'sol' && pres(P, [q.x, q.z], 2.2)) { q.e = 'main'; q.p = id; p.sale(); return; }
     if ((q.k === 'C' || q.k === 'B') && (q.e === 'sol' || q.e === 'attend') && pres(P, [q.x, q.z], 2.4)) { if (q.e === 'sol') { q.e = 'attend'; q.p = id; q.ta = q.tb = 0; if (q.k === 'B' && G.ph === 'fin7' && !H.em) { H.em = 1; p.dit('Léon', 'Laissez-moi. Vous irez plus vite.', 0, { u:1 }); if (p.joueurs().length === 1) p.dit('Émile', 'Je prends les pieds. À trois, on lève.', .1, { u:1 }); } if (p.joueurs().length > 1) p.dit('Baptiste', 'Trop lourd seul : il faut quelqu’un à l’autre bout.', 0, { si:'calme' }); } else if (q.p !== id) { q.e = 'deux'; q.p2 = id; } p.sale(); return; }
     if (q.k === 'S' && q.e === 'sol' && pres(P, [q.x, q.z], 2.2)) { q.e = 'main'; q.p = id; q.h = 0; if (H.sten < 1) H.sten = 1; p.sale(); return; }
     if (q.k === 'P' && (q.e === 'table' || q.e === 'sol') && pres(P, [q.x, q.z], 2.2)) { q.e = 'main'; q.p = id; p.sale(); return; } }

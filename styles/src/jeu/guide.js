@@ -1,7 +1,7 @@
 // Ce que le joueur doit comprendre sans aide : quoi faire maintenant, où, pourquoi, et comment faire le geste.
 import * as THREE from 'three';
 import * as L from './lieux.js';
-import { assez } from './recolte.js';
+import { assez, charbon } from './recolte.js';
 const $ = i => document.getElementById(i), P = new THREE.Vector3(), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const FLECHE = '<svg viewBox="0 0 26 26" aria-hidden="true"><path d="M4 7l9 12 9-12-9 4z" fill="#ffc65c"/></svg>';
 export const SEUIL = 3; // bûches mouillées à partir desquelles la fumée nous trahit
@@ -11,7 +11,7 @@ export function but(j) {
   if (j.G.j > 1 || j.G.h) { const b = j.v2.but(); if (b !== undefined) return b; }
   const G = j.G, c = j.c, id = j.net.self.id, a = j.autre(), nomA = a?.name || 'l’autre', D = G.o.filter(o => o.k === 'd'), rang = D.filter(o => o.e === 'pile').length, mouil = D.filter(o => o.m > .5).length, main = G.o.filter(o => o.p === id), sol = k => G.o.filter(o => o.e === 'sol' && o.k === k), g = c.geste || j.va?.g;
   const pres = l => l.map(o => [Math.hypot(o.x - c.x, o.z - c.z), o]).sort((a, b) => a[0] - b[0])[0]?.[1], lieu = (x, z, n, h = 1.1, e = '') => ({ x, z, n, h, e }), bi = L.BILLOT, por = L.PILE.porte, pluie = G.ph === 'pluie';
-  if (G.ph === 'soir') { if (G.choix || j.tph < 10.5) return null; const v = G.votes[id]; const f = (G.r ? G.mouille >= SEUIL : mouil >= SEUIL) ? 'on aura chaud, mais le bois mouillé fumera beaucoup.' : G.r && !assez(G) ? 'il n’y a pas assez de bois, il s’éteindra avant le matin.' : G.mouille || mouil ? 'on aura chaud, il fumera un peu.' : 'on aura chaud, et le bois sec fume à peine.';
+  if (G.ph === 'soir') { if (G.choix || j.tph < 10.5) return null; const v = G.votes[id]; const f = charbon(G) ? 'on aura chaud, et le charbon de bois ne fume pas.' : (G.r ? G.mouille >= SEUIL : mouil >= SEUIL) ? 'on aura chaud, mais le bois mouillé fumera beaucoup.' : G.r && !assez(G) ? 'il n’y a pas assez de bois, il s’éteindra avant le matin.' : G.mouille || mouil ? 'on aura chaud, il fumera un peu.' : 'on aura chaud, et le bois sec fume à peine.';
     const avis = G.h?.avis; return { t:v ? `Attends ${nomA}` : avis ? 'Tranche' : 'Décide pour la nuit', s:v ? 'Il faut choisir la même chose tous les deux.' : avis ? `Marcel ${avis === 'eau' ? 'éteindrait' : 'garderait'} le feu. Le dernier mot est à toi.` : 'À l’aube, un avion cherche les fumées dans la forêt.', n:v ? [] : [['Le garder : ' + f], ['L’éteindre : aucune fumée, mais il va geler cette nuit.']], l:[lieu(...L.FEU.buche, 'Garder le feu', .55), lieu(...L.FEU.seau, 'Éteindre le feu', .75)] }; }
   if (G.ph === 'aube') { if (j.tph < 5 || j.tph > 22) return null; const ok = sousToit(c.x, c.z); return ok ? { t:'Ne bouge plus', s:'Reste sous le toit jusqu’à ce que l’avion soit passé.' } : { t:'Cache-toi sous le toit de l’abri', s:'Depuis l’avion, on voit un homme à découvert.', l:[lieu(...L.abri(-.35, .15), 'À couvert', 1.7)], urgent:1 }; }
   if (G.ph !== 'travail' && G.ph !== 'pluie') return null;

@@ -1,0 +1,81 @@
+// Le four des charbonniers, laissé à l'automne au milieu du travail : la cuve de tôle rivetée encore pleine de charbon, la virole haute basculée contre elle,
+// le couvercle debout, une pelle, un sac entamé, et un sac plein qu'on peut rapporter au camp. Le charbon de bois chauffe sans fumée.
+// D'après les fours Magnien des années 1940 : cuve de 2,20 m, virole en tronc de cône (2,20 m au pied, 1,70 m en tête), gouttière au joint, poignées sur chapes.
+import * as THREE from 'three';
+import { Tas } from './cuisine.js';
+import { dehors } from './armee.js';
+import { CHARBON } from '../jeu/lieux.js';
+const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), HAUT = V(0, 1, 0);
+const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lis = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const alea = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(90721);
+
+// ---------- les matières
+// l'angle autour de l'axe : sa couture tombe du côté caché, là où s'appuie la virole
+const TOUR = 'float a=atan(dot(vLp.xz,vec2(.788,.615)),dot(vLp.xz,vec2(-.615,.788))), R=length(vLp.xz); vec2 q=vec2(a*max(R,.5),vLp.y); ';
+// la tôle : rouille en nappes, calamine sombre, coulures de haut en bas ; piquée de près
+const tole = () => dehors('four', { color:'#ffffff', roughness:.86, metalness:.10, side:2 }, TOUR + 'float n1=fb(q*2.6+3.), n2=fb(q*11.+9.), gr=vn(q*150.), pi=vn(q*46.+4.), co=fb(vec2(q.x*24.,q.y*1.3)); hB=.0014*n2+.0005*gr-.0010*smoothstep(.62,.90,pi); vec3 ro=mix(vec3(.052,.025,.017),vec3(.172,.074,.035),smoothstep(.22,.78,n2)); ro=mix(ro,vec3(.262,.128,.060),smoothstep(.60,.96,gr*.45+n2*.65)*.50); ro=mix(ro,vec3(.028,.024,.023),smoothstep(.40,.64,n1)*.82); diffuseColor.rgb=ro*mix(.60,1.14,co)*(.78+.36*pi);', { neige:.85, force:.9 });
+// dedans : la suie et le goudron, avec un reste de reflet gras
+const suie = () => dehors('fourSuie', { color:'#ffffff', roughness:.62, side:2 }, TOUR + 'float n=fb(vec2(a*5.,vLp.y*7.+R*6.)), k=fb(vec2(a*21.,vLp.y*3.+R*2.)); hB=.0014*n; diffuseColor.rgb=mix(vec3(.011,.010,.010),vec3(.050,.038,.032),smoothstep(.42,.82,n)*.7+smoothstep(.55,.85,k)*.4);', { neige:.12, force:.7 });
+const braisette = () => dehors('charbon', { color:'#ffffff', roughness:.52 }, 'float v=vn(vU*vec2(6.,70.)+vAux.y*9.), g=fb(vLp.xz*13.+vLp.y*11.); hB=.0010*v; diffuseColor.rgb=mix(vec3(.008,.008,.009),vec3(.040,.039,.040),v)*(.55+.9*vAux.y); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.125,.120,.115),smoothstep(.66,.86,g)*.4);', { neige:.10, force:.9 });
+const lit = () => dehors('charbonLit', { color:'#ffffff', roughness:.92 }, 'float f=vn(vLp.xz*34.)*.55+vn(vLp.xz*83.+3.)*.45, g=fb(vLp.xz*6.+2.); hB=.012*f; diffuseColor.rgb=mix(vec3(.005),vec3(.036,.035,.035),f); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.110,.106,.100),smoothstep(.60,.88,g)*.35);', { neige:.14, force:1 });
+// la jute : la trame, la crasse noire au fond des plis et en bas, un voile de poussier partout
+const jute = () => dehors('sacCharbon', { color:'#ffffff', roughness:.98 }, 'float t=sin(vU.x*1500.)*sin(vU.y*880.), n=fb(vLp.xy*vec2(9.,5.)+vLp.z*8.), s=fb(vLp.xy*vec2(7.,6.)-vLp.z*7.+5.), p=vn(vLp.xy*58.+vLp.z*47.); hB=.0005*t+.0022*p; diffuseColor.rgb=mix(vec3(.105,.080,.050),vec3(.215,.166,.104),n)*(.88+.14*t)*(.80+.30*p); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.022,.020,.018),clamp(smoothstep(.46,.74,s)*.75+smoothstep(.22,.0,vLp.y)*.65+(1.-vAux.x)*.55,0.,.88)); diffuseColor.rgb*=.30+.70*vAux.x;', { neige:.30, force:.9 });
+const ficelle = () => dehors('ficelleSac', { color:'#7a684a', roughness:.95 }, 'float t=vn(vU*vec2(160.,9.)); diffuseColor.rgb*=.6+.6*t;');
+const manche = () => dehors('mancheFour', { color:'#6f573c', roughness:.82 }, 'float v=vn(vU*vec2(5.,60.)); hB=.0005*v; diffuseColor.rgb*=.45+.60*v;', { neige:.4 });
+// la poussière noire autour de la cuve, là où la tôle au soleil a fait fondre la neige ; elle finit en miettes
+const poussier = () => dehors('poussier', { color:'#ffffff', roughness:1, transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-2 }, 'float r=vU.x, b=fb(vLp.xz*2.6), c=vn(vLp.xz*23.)*.55+vn(vLp.xz*57.)*.45, m=vn(vLp.xz*88.+7.); diffuseColor.rgb=mix(vec3(.020,.018,.016),vec3(.105,.090,.074),c*b*1.4); float n=smoothstep(.95,.18,r+(b-.5)*1.3)*(.45+.75*c), k=smoothstep(.70,.80,m)*smoothstep(1.02,.35,r+(b-.5)*.8); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.012),k); diffuseColor.a=clamp(max(n,k*.92),0.,.95);', { force:.01 });
+
+// ---------- les pièces
+const rivets = (t, m, l) => { for (const [x, y, z] of l) t.add(new THREE.SphereGeometry(.0125, 7, 5), m, x, y, z); };
+const couture = (r0, r1, y0, y1, a, n, k = .009) => Array.from({ length:n }, (_, i) => { const u = (i + .5) / n, r = r0 + (r1 - r0) * u + k * .35; return [Math.cos(a) * r, y0 + (y1 - y0) * u, Math.sin(a) * r]; });
+/** Une poignée de fer rond qui pend sur ses deux chapes. */
+function poignee(t, m, r, y, a) { const u = V(Math.cos(a), 0, Math.sin(a)), w = V(-Math.sin(a), 0, Math.cos(a)), P = (h, s, d) => { const p = u.clone().multiplyScalar(r + d).addScaledVector(w, s); return [p.x, y + h, p.z]; }; t.tube([P(0, -.085, .012), P(0, -.075, .040), P(-.052, -.070, .060), P(-.080, -.045, .066), P(-.080, .045, .066), P(-.052, .070, .060), P(0, .075, .040), P(0, .085, .012)], .0085, m, 22, 6); for (const s of [-.080, .080]) { const [x, , z] = P(0, s, .010); t.boite(.045, .060, .012, m, x, y, z, [0, PI / 2 - a, 0], .003); } }
+/** Une virole de tôle : dehors rouillé, dedans noir, un cordon en haut et en bas. */
+function virole(t, r0, r1, h, seg = 72) {
+  const T = tole(), S = suie(); t.tour([[r0, 0], [r0 + (r1 - r0) * .33, h * .33], [r0 + (r1 - r0) * .66, h * .66], [r1, h]], T, 0, 0, 0, undefined, seg); t.tour([[r1 - .008, h], [r0 + (r1 - r0) * .5 - .008, h * .5], [r0 - .008, 0]], S, 0, 0, 0, undefined, seg);
+  for (const [r, y] of [[r0, .006], [r1, h - .006]]) t.add(new THREE.TorusGeometry(r, .011, 6, seg).rotateX(PI / 2), T, 0, y, 0);
+}
+function morceaux(t, n, place, s = 1) { const m = braisette(); for (let i = 0; i < n; i++) { const l = (.045 + .10 * alea()) * s, r = (.013 + .017 * alea()) * s, g = new THREE.CylinderGeometry(r * (.8 + .3 * alea()), r, l, 7, 1), p = g.attributes.position; for (let k = 0; k < p.count; k++) { const f = 1 + .22 * Math.sin(k * 12.9 + i * 7.3); p.setXYZ(k, p.getX(k) * f, p.getY(k) + .10 * l * Math.sin(k * 5.1 + i), p.getZ(k) * f); } g.computeVertexNormals(); const [x, y, z] = place(i, r); t.add(g, m, x, y, z, [PI / 2 + (alea() - .5) * .8, alea() * 6.28, (alea() - .5) * .9]); } }
+const bosse = (x, z) => .36 + .11 * Math.exp(-((x - .25) ** 2 + (z + .22) ** 2) / .30) + .035 * Math.sin(x * 5 + 1) * Math.cos(z * 6) + .012 * Math.sin(x * 23 + z * 9) * Math.sin(z * 27 - x * 7) + .008 * Math.sin(x * 51 - z * 33) - .10 * Math.exp(-((x + .50) ** 2 + (z - .30) ** 2) / .16); // le tas, creusé d'un côté par la pelle
+/** La cuve, avec le charbon qu'ils n'ont pas eu le temps de sortir. */
+function cuve() {
+  const t = new Tas(), T = tole(); virole(t, 1.10, 1.10, .52); t.tour([[1.100, .505], [1.168, .500], [1.170, .556], [1.156, .556], [1.154, .516], [1.100, .518]], T, 0, 0, 0, undefined, 72);
+  rivets(t, T, [...couture(1.10, 1.10, .03, .49, .55, 7), ...couture(1.10, 1.10, .03, .49, .62, 7), ...couture(1.10, 1.10, .03, .49, 3.69, 7), ...couture(1.10, 1.10, .03, .49, 3.76, 7), ...Array.from({ length:26 }, (_, i) => { const a = i / 26 * 2 * PI; return [Math.cos(a) * 1.104, .475, Math.sin(a) * 1.104]; })]);
+  for (const a of [1.5, 3.1, 4.6, 6.1]) poignee(t, T, 1.10, .34, a);
+  const g = new THREE.RingGeometry(.001, 1.085, 56, 24).rotateX(-PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, bosse(p.getX(i), p.getZ(i))); g.computeVertexNormals(); t.add(g, lit());
+  morceaux(t, 300, (i, r) => { const a = alea() * 6.283, d = Math.sqrt(alea()) * 1.03, x = Math.cos(a) * d, z = Math.sin(a) * d; return [x, bosse(x, z) + r * (.2 + .7 * alea()), z]; }, 1.35); return t.finir();
+}
+/** La virole haute : un tronc de cône ouvert des deux bouts. */
+function haute() { const t = new Tas(), T = tole(); virole(t, 1.10, .86, .78); t.tour([[1.028, .235], [1.040, .250], [1.024, .265]], T, 0, 0, 0, undefined, 72); rivets(t, T, [...couture(1.10, .86, .04, .74, .9, 10), ...couture(1.10, .86, .04, .74, .97, 10), ...couture(1.10, .86, .04, .74, 4.0, 10), ...couture(1.10, .86, .04, .74, 4.07, 10)]); for (const a of [.1, 2.2, 4.3]) poignee(t, T, .99, .40, a); return t.finir(); }
+/** Le couvercle bombé, percé au milieu pour la cheminée. */
+function couvercle() { const t = new Tas(), T = tole(); t.tour([[.150, .115], [.152, .185], [.168, .185], [.168, .112], [.34, .098], [.60, .066], [.84, .012], [.872, -.028]], T, 0, 0, 0, undefined, 60); t.tour([[.866, -.030], [.834, .004], [.60, .058], [.34, .090], [.150, .106]], suie(), 0, 0, 0, undefined, 60); rivets(t, T, Array.from({ length:12 }, (_, i) => { const a = i / 12 * 2 * PI; return [Math.cos(a) * .205, .112, Math.sin(a) * .205]; })); for (const s of [0, PI]) poignee(t, T, .60, .070, s); return t.finir(); }
+/** Un sac de jute plein de charbon, debout, le col ficelé. Le fond à l'origine. ouvert : renversé et à moitié vidé, le col béant. */
+function sac(ouvert) {
+  const t = new Tas(), nu = 76, nv = 46, P = [], U = [], X = [], ix = [], prof = ouvert ? [[0, .10], [.03, .165], [.12, .195], [.26, .185], [.40, .135], [.52, .105], [.60, .110], [.635, .118]] : [[0, .10], [.025, .165], [.10, .200], [.24, .212], [.38, .200], [.48, .150], [.535, .078], [.560, .046], [.580, .050], [.620, .082], [.645, .094]];
+  const rayon = y => { let i = 1; while (i < prof.length - 1 && prof[i][0] < y) i++; const [a, r] = prof[i - 1], [b, q] = prof[i], u = Math.max(0, Math.min(1, (y - a) / (b - a))), s = u * u * (3 - 2 * u); return r + (q - r) * s; }, Y = prof.at(-1)[0];
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const v = j / nv, y = Y * v, a = i / nu * 2 * PI, c = Math.cos(a), s = Math.sin(a), k = lis(.36, .53, y), bo = Math.sin(7 * a + y * 31 + 2 * Math.sin(y * 19)) * Math.sin(y * 47 + 3 * Math.sin(2 * a + 1)), pli = Math.sin(3 * a + y * 9) * .5 + Math.sin(5 * a - y * 17 + 1) * .5, fr = .55 * Math.sin(9 * a + 1 + y * 3) + .45 * Math.sin(14 * a + 2);
+    const r = rayon(y) * (1 + (1 - k) * (.040 * bo + .038 * pli) + k * .15 * fr), q = (Math.abs(c) ** 3 + Math.abs(s) ** 3) ** (-1 / 3), z = r * s * (ouvert ? .58 : .74) * (1 + (q - 1) * .6); P.push(r * c * (1 + (q - 1) * .6), y + (.016 * Math.sin(2 * a + 1) + .009 * Math.sin(5 * a)) * lis(.57, Y, y), z); U.push(i / nu, v); X.push(cl(.62 + .30 * (1 - k) * (bo * .7 + pli) + .42 * k * fr) * (.45 + .55 * lis(0, .09, y)) * (1 - .45 * Math.exp(-(((y - .555) / .035) ** 2)) * (ouvert ? 0 : 1)), .5, 0); }
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + nu + 1; ix.push(a, b, a + 1, b, b + 1, a + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('aux', new THREE.Float32BufferAttribute(X, 3)); g.setIndex(ix); g.computeVertexNormals(); { const n = g.attributes.normal; for (let j = 0; j <= nv; j++) { const a = j * (nu + 1), b = a + nu, m = V(n.getX(a) + n.getX(b), n.getY(a) + n.getY(b), n.getZ(a) + n.getZ(b)).normalize(); n.setXYZ(a, m.x, m.y, m.z); n.setXYZ(b, m.x, m.y, m.z); } } // la couture ne se voit pas
+  const peau = new THREE.Mesh(g, jute()); peau.castShadow = peau.receiveShadow = true; peau.layers.enable(1); t.add(new THREE.CircleGeometry(.10, 24).rotateX(PI / 2).scale(1.05, 1, .74), jute(), 0, .004, 0);
+  if (ouvert) t.add(new THREE.CircleGeometry(.112, 24).rotateX(-PI / 2).scale(1, 1, .60), lit(), 0, .57, 0); else { for (const e of [-.006, .006]) t.add(new THREE.TorusGeometry(.049, .0042, 6, 26).rotateX(PI / 2).scale(1, 1, .76), ficelle(), 0, .560 + e, 0); t.tube([[.046, .560, .012], [.066, .548, .030], [.070, .515, .044], [.066, .470, .064]], .0036, ficelle(), 12, 5); t.tube([[.046, .562, .006], [.074, .556, .012], [.090, .530, .020], [.108, .495, .030]], .0036, ficelle(), 12, 5); }
+  const o = t.finir(); o.add(peau); return o;
+}
+function pelle() { const t = new Tas(); t.tube([[0, 0, 0], [.006, .42, .004], [-.004, .85, .010], [.004, 1.22, .004]], .0165, manche(), 24, 9); t.boite(.115, .026, .030, manche(), .004, 1.225, .004, undefined, .010); t.tube([[0, -.02, 0], [0, .13, 0]], .0215, tole(), 4, 9); const g = new THREE.PlaneGeometry(.25, .30, 8, 6), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, 2.4 * p.getX(i) ** 2); g.computeVertexNormals(); t.add(g, tole(), 0, -.16, -.005); return t.finir(); }
+
+/** Pose le tout au bord du camp. haut(x, z) : la neige. Rend { g, sac } : le décor qui ne bouge pas, et le sac plein à placer. */
+export function charbon({ S, haut }) {
+  const [cx, cz] = CHARBON.p, g = new THREE.Group(), u = V(CHARBON.vers[0], 0, CHARBON.vers[1]).normalize(), pose = (o, p, X, Y) => { const Z = V().crossVectors(X, Y); o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z)); o.position.copy(p); g.add(o); return o; };
+  // la cuve suit à demi la pente et s'enfonce un peu dans la neige
+  const px = (haut(cx + 1.1, cz) - haut(cx - 1.1, cz)) / 2.2, pz = (haut(cx, cz + 1.1) - haut(cx, cz - 1.1)) / 2.2, N = V(-px * .7, 1, -pz * .7).normalize(), y0 = haut(cx, cz) - .05, C = V(cx, y0, cz), c = cuve(); c.quaternion.setFromUnitVectors(HAUT, N); c.position.copy(C); g.add(c);
+  const bord = (d, h, r = 1.165) => { const p = V(d.x, 0, d.z).multiplyScalar(r); p.y = h - (N.x * p.x + N.z * p.z) / N.y; return p.add(C); };
+  /** Une pièce ronde (rayon R) appuyée sur le bord de la cuve, du côté d, le pied à la distance e. n : +1, son axe va vers le dehors. */
+  const appuie = (o, d, R, e, enfonce, tour) => { const G = V(cx + d.x * e, 0, cz + d.z * e); G.y = haut(G.x, G.z) - enfonce; const B = bord(d, .556), a = Math.atan2(B.y - G.y, Math.hypot(G.x - B.x, G.z - B.z)), t = d.clone().multiplyScalar(-Math.cos(a)).setY(Math.sin(a)), n = d.clone().multiplyScalar(Math.sin(a)).setY(Math.cos(a)); const X = t.clone().applyAxisAngle(n, tour); return pose(o, G.clone().addScaledVector(t, R).addScaledVector(n, .012), X, n); };
+  appuie(haute(), u, 1.10, 1.42, .05, 2.4); const w = V(-u.z, 0, u.x).multiplyScalar(-1); appuie(couvercle(), w, .872, 1.36, .16, .7);
+  { const p = pelle(), b = V(cx - .42, y0 + .50, cz + .26); p.position.copy(b); p.rotation.set(.20, .7, .34, 'YXZ'); g.add(p); }
+  // le sac entamé, renversé, et le charbon qui en a coulé
+  { const [x, z] = CHARBON.vide, a = CHARBON.rv, y = haut(x, z), s = sac(true), d = V(Math.sin(a), 0, Math.cos(a)); s.quaternion.setFromUnitVectors(HAUT, d.clone().setY(-.10).normalize()); s.position.set(x, y + .085, z); g.add(s); const t = new Tas(); morceaux(t, 34, (i, r) => { const e = .60 + .42 * alea() ** 1.4, f = (alea() - .5) * .42 * (.5 + e), X = x + d.x * e + d.z * f, Z = z + d.z * e - d.x * f; return [X, haut(X, Z) + r * .4, Z]; }, 1.3); morceaux(t, 40, () => { const b = alea() * 6.283, e = 1.18 + .60 * alea() ** 1.6, X = cx + Math.cos(b) * e, Z = cz + Math.sin(b) * e; return [X, haut(X, Z) + .004, Z]; }); g.add(t.finir()); }
+  // la neige fondue au pied de la tôle
+  { const n = 72, m = 9, P = [], U = [], ix = []; for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const a = i / n * 2 * PI, r = 1.00 + .95 * j / m, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r; P.push(x - cx, haut(x, z) + .014, z - cz); U.push(j / m, i / n); } for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + n + 1; ix.push(a, a + 1, b, b, a + 1, b + 1); } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); q.setAttribute('aux', new THREE.Float32BufferAttribute(new Float32Array(P.length).fill(1), 3)); q.setIndex(ix); q.computeVertexNormals(); const o = new THREE.Mesh(q, poussier()); o.position.set(cx, 0, cz); o.receiveShadow = true; o.renderOrder = 3; g.add(o); }
+  g.name = 'four'; S.sc.add(g); const plein = sac(false); plein.name = 'sacCharbon'; S.sc.add(plein); return { g, sac:plein };
+}
