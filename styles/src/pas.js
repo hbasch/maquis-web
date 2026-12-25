@@ -7,10 +7,14 @@ const COUCHE = /_assis$|^(lever|couche|genou|tomber)$/;   // gestes où les pied
 // où va le regard, en moyenne, dans chaque geste debout (radians vers le bas) : capturées telles quelles, les têtes regardaient en l'air
 const REGARD = { attendre:.05, parler:.02, marcher:.10, porter:.10, courir:.07, avancer:.10 };
 
+// les mains n'ont pas été filmées : dans les gestes debout, les doigts étaient pliés de 80 degrés, comme sur un verre. La part du pli qu'on garde : à la racine, au milieu, au pouce
+const DOIGTS = { attendre:[.50, .70, .80], parler:[.50, .70, .80], marcher:[.55, .72, .80] }, MAINS = [[9, 0], [15, 0], [10, 1], [16, 1], [25, 2], [26, 2], [27, 2], [28, 2]];
+
 /** Un geste capturé : n images par os. En boucle, il passe de la dernière image à la première sans marquer d'arrêt. */
 export class Acte {
-  constructor(nom, c, brut, os) {
+  constructor(nom, c, brut, os, arme) {   // arme : il en tient une, ses doigts restent fermés
     const N = os.length, n = c.n, q = this.q = Float32Array.from(brut, v => v / 32767); this.nom = nom; this.n = n; this.N = N; this.fps = c.fps; this.v = c.v || 0; this.time = 0; this.timeScale = 1; this.paused = false; this.t = Float32Array.from(c.t.flat()); this.debout = !COUCHE.test(nom);
+    if (N > 28 && DOIGTS[nom] && !arme) this.detend(DOIGTS[nom]);
     if (N > TETE) this.nivelle(REGARD[nom]); if (!this.v && /^(attendre|parler)$/.test(nom)) this.surPlace();
     // toujours le plus court chemin d'une image à la suivante, et de la dernière à la première
     const oppose = (a, b) => q[a] * q[b] + q[a + 1] * q[b + 1] + q[a + 2] * q[b + 2] + q[a + 3] * q[b + 3] < 0; for (let i = 1; i < n; i++) for (let j = 0; j < N; j++) { const a = (i * N + j) * 4; if (oppose(a, a - N * 4)) for (let k = 0; k < 4; k++) q[a + k] *= -1; }
@@ -27,6 +31,8 @@ export class Acte {
     for (let k = 0; k < 4; k++) { const v = i + k - 1; if (boucle) { im[k] = (v % n + n) % n; de[k] = v < 0 || v >= n ? 0 : 1; } else im[k] = borne(v, 0, n - 1); }
     for (let j = 0; j < N; j++) { const o = j * 4; let a = 0, b = 0, c = 0, d = 0; for (let k = 0; k < 4; k++) { const s = de[k] ? w[k] : w[k] * tour[j], r = (im[k] * N + j) * 4; a += K[r] * s; b += K[r + 1] * s; c += K[r + 2] * s; d += K[r + 3] * s; } const l = 1 / Math.sqrt(a * a + b * b + c * c + d * d); q[o] = a * l; q[o + 1] = b * l; q[o + 2] = c * l; q[o + 3] = d * l; }
     for (let c = 0; c < 3; c++) p[c] = D[im[0] * 3 + c] * w[0] + D[im[1] * 3 + c] * w[1] + D[im[2] * 3 + c] * w[2] + D[im[3] * 3 + c] * w[3]; }
+  /** Des doigts au repos, à demi ouverts. */
+  detend(part) { const { n, N, q } = this, a = Q(), b = Q(); for (let i = 0; i < n; i++) for (const [os, k] of MAINS) { const o = (i * N + os) * 4; a.fromArray(q, o); if (a.w < 0) a.set(-a.x, -a.y, -a.z, -a.w); b.identity().slerp(a, part[k]).toArray(q, o); } }
   /** Remet la tête droite : la moyenne du regard à sa place, les coups d'œil un peu moins larges. Le cou prend sa part. */
   nivelle(but) {
     const { n, N, q } = this, lu = (i, j) => Q().fromArray(q, (i * N + j) * 4), E = [], e = () => new THREE.Euler(0, 0, 0, 'YXZ'); let mx = 0;
