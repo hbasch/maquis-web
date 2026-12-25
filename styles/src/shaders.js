@@ -4,14 +4,14 @@ export const G = { uT:{value:0}, uLis:{value:1}, uM:{value:0}, uSun:{value:new T
 // uVu : le joueur (à hauteur de poitrine) et 1 quand la caméra le suit ; les branches entre les deux s'écartent (reel/matieres.js)
 export const OH = { oH:{value:null}, oM:{value:new THREE.Matrix4()}, oOn:{value:0} }; // ombre des hommes, redessinée à chaque image
 export const FW = { f1:{value:new THREE.Color()}, f2:{value:new THREE.Color()}, f3:{value:new THREE.Color()}, f4:{value:new THREE.Color()}, fSun:{value:new THREE.Color()}, fd:{value:new THREE.Vector4(6,14,26,44)} };
-export const RE = { rFog:{value:new THREE.Color()}, rSun:{value:new THREE.Color()}, rD:{value:new THREE.Vector2(.02,.12)} };
+export const RE = { rFog:{value:new THREE.Color()}, rSun:{value:new THREE.Color()}, rD:{value:new THREE.Vector2(.02,.12)}, rReb:{value:new THREE.Color(0)} };   // rReb : la lumière que la neige au soleil renvoie par en dessous, sur tout ce qui n'est pas la neige
 export const FOGFW = `uniform vec3 f1,f2,f3,f4,fSun,uSun; uniform vec4 fd;
 vec3 brume(vec3 c, vec3 wp){ vec3 v=wp-cameraPosition; float d=length(v); float s=pow(max(dot(normalize(v),uSun)*.5+.5,0.),5.);
  vec3 k1=mix(f1,f2,s*.35),k2=mix(f2,f3,s*.45),k3=mix(f3,f4,s*.6);
  float a=smoothstep(fd.x*.35,fd.x,d)*.12; vec3 r=k1; float t=smoothstep(fd.x,fd.y,d); r=mix(r,k1,t); a=mix(a,.47,t); t=smoothstep(fd.y,fd.z,d); r=mix(r,k2,t); a=mix(a,.86,t); t=smoothstep(fd.z,fd.w,d); r=mix(r,k3,t); a=mix(a,1.,t);
  a=min(1.,a+.20*smoothstep(7.,20.,d)*smoothstep(2.6,-.4,wp.y-d*.05)*(.6+.4*sin(wp.x*.35+uT*.12)*sin(wp.z*.28-uT*.09))); // nappe basse entre les troncs
  return mix(c,r+fSun*s*s*.16*t,a); }`;
-export const FOGRE = `uniform vec3 rFog,rSun,uSun; uniform vec2 rD;
+export const FOGRE = `uniform vec3 rFog,rSun,uSun,rReb; uniform vec2 rD;
 vec3 brume(vec3 c, vec3 wp){ vec3 v=wp-cameraPosition; float d=length(v); vec3 r=v/d; float h=max(.0,(1.-exp(-rD.y*max(wp.y+1.,.0)))/max(rD.y*max(wp.y+1.,.01),.01)); float T=exp(-pow(max(0.,d-9.)*rD.x*mix(.55,1.,h),1.25));
  float m=pow(max(dot(r,uSun),0.),6.); return c*T+(rFog+rSun*m)*(1.-T); }`;
 export const OMB = `uniform highp sampler2DShadow oH; uniform mat4 oM; uniform float oOn; float ombreH(vec3 w){ if(oOn<.5) return 1.; vec3 s=(oM*vec4(w,1.)).xyz*.5+.5; if(s.x<0.||s.x>1.||s.y<0.||s.y>1.) return 1.; float a=0.; for(int i=0;i<4;i++) a+=texture(oH,vec3(s.xy+(vec2(i&1,i>>1)-.5)*.0009,s.z-.0008)); return a*.25; }\n`;
@@ -42,7 +42,7 @@ export function patch(mat, {fw, head='', color='', normal='', rough='', direct='
     f = f.replace('#include <map_fragment>','#include <map_fragment>\n'+color);
     f = f.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+normal);
     f = f.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n'+rough);
-    f = f.replace('#include <aomap_fragment>','#include <aomap_fragment>\n'+(fw?'reflectedLight.indirectDiffuse*=mix(.45,1.,vAux.x);'+(mat.plat?'':LISERE):'{float ao=mix('+creux.toFixed(2)+',1.,clamp(vAux.x*1.05,0.,1.));reflectedLight.indirectDiffuse*=ao;reflectedLight.indirectSpecular*=ao*ao;reflectedLight.directDiffuse*=mix(.6,1.,ao);}')+end);
+    f = f.replace('#include <aomap_fragment>','#include <aomap_fragment>\n'+(fw?'reflectedLight.indirectDiffuse*=mix(.45,1.,vAux.x);'+(mat.plat?'':LISERE):'{float ao=mix('+creux.toFixed(2)+',1.,clamp(vAux.x*1.05,0.,1.));reflectedLight.indirectDiffuse*=ao;reflectedLight.indirectSpecular*=ao*ao;reflectedLight.directDiffuse*=mix(.6,1.,ao); reflectedLight.indirectDiffuse+=rReb*diffuseColor.rgb*(1.-metalness)*ao*'+(/gNei/.test(color+head+direct)?'(1.-gNei)*':'')+'(.62-.38*inverseTransformDirection(normal,viewMatrix).y);}')+end);
     if (fw) f = f.replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );','getDirectionalLightInfo( directionalLight, directLight ); directLight.color*=ombreH(vWp);'));
     if (direct) f = f.replace('#include <shadowmap_pars_fragment>', direct+'\n#include <shadowmap_pars_fragment>');
     f = f.replace('#include <fog_fragment>','gl_FragColor.rgb=brume(gl_FragColor.rgb,vWp);');

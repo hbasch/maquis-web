@@ -49,7 +49,7 @@ export function convoi({ S, FORETS, loin, pose }) {
     planter('grand', 74, pres, .85, 1.2, 1.25, .27); planter('lisiere', 16, pres, .9, 1.35, 1.7, .25); planter('moyen', 26, pres, .55, 1.0, .9, .12); planter('jeune', 40, pres, .7, 1.4, .55, .08);
     for (const z of [[-62, 60, -60, -18], [-62, 60, 23, 62], [-64, -36, -20, 26], [30, 64, -20, 26]]) { planter('grand', 62, z, .9, 1.35, 1.3); planter('lisiere', 26, z, 1.1, 1.9, 1.6); }
     for (const [k, l] of Object.entries(L)) { const F = FORETS.find(f => f.k === k); if (!F || !l.length) continue; for (const t of l) t.m = pose(new THREE.Vector3(t.x, t.y, t.z), [t.p[0], t.a, t.p[1]], t.s);
-      const faire = q => { if (!q) return null; const im = new THREE.InstancedMesh(q.geometry, q.material, l.length); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; g.add(im); return im; }, ms = F.ms.map(faire), mi = F.mi?.map(faire), lo = loin.ajoute(k, F.loin.morceaux, l.length, F.loin); g.add(lo.im); FORETS.push({ k:'route_' + k, l, ms, mi, loin:lo, g }); }
+      const faire = q => { if (!q) return null; const im = new THREE.InstancedMesh(q.geometry, q.material, l.length); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; if (q.customDepthMaterial) im.customDepthMaterial = q.customDepthMaterial; g.add(im); return im; }, ms = F.ms.map(faire), mi = F.mi?.map(faire), lo = loin.ajoute(k, F.loin.morceaux, l.length, F.loin); g.add(lo.im); FORETS.push({ k:'route_' + k, l, ms, mi, loin:lo, g }); }
   };
   S.solRoute = (x, z) => GR ? GR.haut(x, z) + neige(x, z)[0] : 0; S.cratere = cratere;
   S.convoi = { neige:(x, z) => neige(x, z)[0], sol, arbres, rocher:(haut, p, t, fin) => rocher(S, haut, p, t, fin) };
