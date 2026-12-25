@@ -9,19 +9,12 @@ import { forme } from './forme.js';
 import { Histoire } from './histoire_vue.js';
 import { BORD } from './histoire.js';
 import { suit } from './corps.js';
+import { bandouliere } from './bandouliere.js';
 export { forme };
 const $ = i => document.getElementById(i), q0 = new THREE.Quaternion(), DEMI = new THREE.Quaternion(0, 1, 0, 0), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lis = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const FERME = ['Une heure de marche par le bois, jusqu’à la ferme d’Henry.', 'Sa femme, sur le pas de la porte : « Henry n’est pas là. Il est descendu au village ce matin. »', '« Les gendarmes sont passés hier. Ils demandaient où sont les garçons qui ne sont pas partis en Allemagne. »', '« Le pain, je vous le donne. La paille, non : ils ont compté les bottes dans la grange. »', 'Une heure pour remonter, le pain sous le bras.'];
 
 const groupe = (...l) => { const g = new THREE.Group(); g.add(...l); return g; };
-const COU = 3; // le cou, dans l'ordre des os de hommes.json
-/** L'arme en bandoulière : en travers du dos, le canon vers l'épaule gauche, à plat contre la veste. x : l'axe du canon ; p : du cou à l'arme ; s : le flanc qui touche le dos. La Sten se porte sans son chargeur, le puits vers le dehors. */
-const BANDE = { L:{ x:[.62, .78, -.075], p:[.02, -.27, -.125], s:-1 }, S:{ x:[.62, .78, -.075], p:[.02, -.27, -.12], s:1 } };
-function bandouliere(v, c, k) { // l'arme suit l'échine quand l'homme se penche ; son dos s'arrondit, elle s'écarte d'autant
-  const B = BANDE[k] || BANDE.L, d = c.dos(), x = d(...B.x).normalize(), z = d(0, -.06 * B.s, B.s), y = V().crossVectors(z, x).normalize(); v.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, V().crossVectors(x, y)));
-  v.position.copy(c.h.os[COU].getWorldPosition(V())).add(d(B.p[0], B.p[1], B.p[2] - rond(c, d))); if (v.userData.chargeur) v.userData.chargeur.visible = false; }
-/** De combien le dos s'arrondit, en mètres, entre les hanches et le cou. */
-const rond = window.__rond = (c, d) => { const a = c.h.os[0].getWorldPosition(V()), n = d(0, 0, -1); let m = 0; for (const i of [1, 2]) m = Math.max(m, c.h.os[i].getWorldPosition(V()).sub(a).dot(n)); return m; }; window.__bande = BANDE;
 
 export class Jours {
   constructor(j) { this.j = j; window.maquisMoment = () => this.moment(); this.v = {}; this.lits = []; this.assis = {}; for (const [n, c] of Object.entries(j.C)) this.assis[n] = [c.x, c.z, c.ry, c.geste, Object.keys(c.h.a).find(k => c.h.a[k] === c.h.act)] /* sa place, et ce qu'il y fait */; this.decor(); this.cv = new Convoi(j, this); this.h = new Histoire(j, this); }
