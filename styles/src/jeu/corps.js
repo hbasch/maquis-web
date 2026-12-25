@@ -38,7 +38,7 @@ const GENOU = { y:.51, q:{ 0:[0, -.247, 0, .969], 1:[.044, 0, -.024, .999], 2:[.
 const PELLE = [[0, 0, .26, .82, -.10, .96, .06], [.20, 0, .05, .80, -.10, .97, .28], [.31, 0, -.12, .82, -.08, .82, .32], [.45, 0, -.02, 1.0, -.10, .62, .22], [.60, .16, .34, 1.02, -.12, .80, .10], [.73, .84, .60, .58, -.06, .97, .10], [.81, .92, .50, .46, -.04, .95, .12], [1, 0, .26, .82, -.10, .96, .06]];
 const R = Math.PI / 180, cl = v => Math.max(0, Math.min(1, v)), lis = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 /** Gestes joués d'un trait : durée, instant du contact, profondeur de la flexion. */
-export const TRAIT = { prend:{ d:1.5, c:.45, p:1 }, pose:{ d:1.45, c:.54, p:.42 }, range:{ d:1.3, c:.46, p:.74 }, hache:{ d:.95, c:.46, p:.30 }, deroule:{ d:2.5, c:.60, p:.92 }, leve:{ d:1.9, c:2, p:0 }, ramasse:{ d:.85, c:.42, p:.86 }, casse:{ d:2.4, c:.72, p:.10 }, pelle:{ d:3.5, c:.60, p:.4 }, garnit:{ d:1.9, c:.90, p:0 } };
+export const TRAIT = { prend:{ d:1.5, c:.45, p:1 }, pose:{ d:1.45, c:.54, p:.42 }, range:{ d:1.3, c:.46, p:.74 }, hache:{ d:.95, c:.46, p:.30 }, deroule:{ d:2.5, c:.60, p:.92 }, leve:{ d:1.9, c:2, p:0 }, ramasse:{ d:.85, c:.42, p:.86 }, casse:{ d:2.4, c:.72, p:.10 }, pelle:{ d:3.5, c:.60, p:.4 }, garnit:{ d:1.9, c:.90, p:0 }, saisit:{ d:1.25, c:.45, p:.14 }, rend:{ d:1.25, c:.50, p:.14 } }; // saisit, rend : à hauteur de table, sans se baisser
 export class Corps {
   constructor(h, haut) { this.h = h; this.haut = haut; this.x = h.g.position.x; this.z = h.g.position.z; this.ry = h.g.rotation.y; this.v = 0; this.geste = null; this.f = 0; this.port = 0; this.brasse = 0; this.vk = .95 + Math.random() * .10; this.mw = 0; this.choc = 0; this.vu = 0; this.vers = V(); this.bw = 0; this.bp = V(); }
   poser(x, z, ry) { this.x = x; this.z = z; if (ry != null) this.ry = ry; }
@@ -54,6 +54,7 @@ export class Corps {
     if (g === 'pelle') { const u = f * 2 % 1; cale('baisser', .5 * lis(0, .07, f) * (1 - lis(.93, 1, f)) * (.24 + .20 * lis(.08, .32, u) * (1 - lis(.50, .72, u)))); return; }
     if (TRAIT[g]) { // le clip « baisser » : debout, au plus bas au milieu, debout
       const p = TRAIT[g].p; cale('baisser', g === 'deroule' ? .5 * p * lis(0, .22, f) * (1 - lis(.28, .50, f)) + .10 * lis(.62, .90, f) * (1 - lis(.92, 1, f)) : p < 1 ? .5 * p * lis(0, .40, f) * (1 - lis(.60, 1, f)) : f < .40 ? .5 * f / .40 : Math.max(.5, f)); return; }
+    if (this.bas > .01 && this.v < .2) { cale('baisser', .5 * this.bas); return; } // on pose à deux : levee.js dit de combien on se baisse
     if (this.v > .14) {
       const vite = this.v > (h.act === a.courir ? 2.0 : 2.25) && this.port < .3 && this.brasse < .3, n = vite ? 'courir' : 'marcher', c = a[n], q = vite ? a.marcher : a.courir;
       if (h.act !== c) { const suite = h.act === q; h.joue(n, .22, suite ? q.time / q.getClip().duration * c.getClip().duration : .1); } c.timeScale = Math.max(.6, this.v / c.v); const pi = c.time / c.getClip().duration * 2 | 0; if (pi !== this.pied && this.v > .35) this.talon = true; this.pied = pi; }
@@ -79,6 +80,7 @@ export class Corps {
     if (g === 'leve') for (const [cuisse, a, b] of [[17, .46, .76], [21, .66, .98]]) { const u = Math.sin(Math.PI * cl((f - a) / (b - a))); if (u > .01) { this.incline(cuisse, 1, 0, 0, -1.15 * u); this.incline(cuisse + 1, 1, 0, 0, 1.75 * u); } }
     const face = g === 'cloue' || g === 'tient', fait = face || (!g && this.v < .3 && (this.port > .3 || this.brasse > .3 || this.bw > .3)) ? 1 : 0; this.dr = (this.dr || 0) + (fait - (this.dr || 0)) * (1 - Math.exp(-dt * 7)); const w = this.dr;
     if (w > .02) { const q = o[0].quaternion, y = 2 * Math.atan2(q.y, q.w); q.premultiply(q1.setFromAxisAngle(V(0, 1, 0), -Math.atan2(Math.sin(y), Math.cos(y)) * w)); const p = (face ? .03 : this.brasse > .3 ? -.02 : .02) - this.choc * .03; o[0].updateMatrixWorld(true); o[0].getWorldQuaternion(q2); o[1].quaternion.slerp(q2.invert().multiply(q1.setFromEuler(new THREE.Euler(p, this.ry, 0, 'YXZ'))), w * .9); for (const i of [2, 3]) o[i].quaternion.slerp(q1.setFromAxisAngle(X, p), w * .85); o[0].updateMatrixWorld(true); }
+    if (g === 'saisit' || g === 'rend') { const w = lis(.03, .38, f) * (1 - lis(.52, .94, f)); this.incline(1, 1, 0, 0, .34 * w); this.incline(2, 1, 0, 0, .24 * w); this.incline(4, 1, 0, 0, -.22 * w); } // penché au-dessus de la table
     if (g === 'pelle') { const u = f * 2 % 1, t = (lis(.50, .76, u) * (1 - lis(.84, 1, u)) * .62 - .10) * (this.ps || 1) * (this.pc ? -.6 : 1); this.incline(1, 0, 1, 0, t * .5); this.incline(2, 0, 1, 0, t * .5); }
     if (g === 'abat') { const t = mix(ABAT, f)[6] * R; this.incline(1, 0, 1, 0, -t * .55); this.incline(2, 0, 1, 0, -t * .45); }
     if (this.port > .05 && !g) { this.incline(1, 0, 0, 1, -.08 * this.port); this.incline(1, 1, 0, 0, (this.v > .3 ? .09 : .03) * this.port); this.incline(4, 0, 0, 1, -.10 * this.port); }
@@ -129,11 +131,11 @@ export class Corps {
     // l'exploseur : les deux mains sur la barre
     if (this.mn > .02 && this.mb && !g) for (const [q, s] of deux) { main(h, q, this.mb.clone().add(this.dir(.045 * s, 0, 0)), this.dir(.9 * s, -.15, -.5), this.dir(1, 0, 0), this.mn); serre(h, q, 1.25, 1.3, 1, this.mn); }
     // prendre et poser : les mains vont à l'objet lui-même, il ne part qu'avec elles
-    if (g === 'prend' || g === 'pose') {
+    if (g === 'prend' || g === 'pose' || g === 'saisit') {
       const n = o.pris || [], K = n[0]?.o.userData; if (g === 'prend' && (K?.k === 'T' || K?.k === 'c')) { const w = lis(.10, .40, f) * (K.tenu ? 1 : 1 - lis(.90, 1, f)), a = V(1, 0, 0).applyQuaternion(n[0].o.quaternion); if (K.k === 'T') this.dessous(n[0].o.position, a, w, w); else this.corde(n[0].o.position, a, w); }
       else for (const [q, s] of deux) {
         const v = n.length > 1 ? n[s > 0 ? 1 : 0] : n[0]; if (!v || (!v.b && q === 'L' && this.brasse > .5 && f < TRAIT[g].c)) continue;
-        const w = !v.b ? lis(.10, .40, f) * (1 - lis(.58, .74, f)) : g === 'prend' ? lis(.10, .40, f) * (v.o.userData.tenu ? 1 : 1 - (q === 'L' ? lis(.92, 1, f) : lis(.90, 1, f))) : (q === 'L' ? lis(.12, .28, f) : 1) * (1 - lis(.66, .84, f)); if (w < .02) continue;
+        const w = !v.b ? lis(.10, .40, f) * (1 - lis(.58, .74, f)) : g !== 'pose' ? lis(.10, .40, f) * (v.o.userData.tenu ? 1 : 1 - (q === 'L' ? lis(.92, 1, f) : lis(.90, 1, f))) : (q === 'L' ? lis(.12, .28, f) : 1) * (1 - lis(.66, .84, f)); if (w < .02) continue;
         const a = V(1, 0, 0).applyQuaternion(v.o.quaternion), c = v.o.position.clone(); // les deux bouts du billet, ou une bûche dans chaque main
         if (v.b || n.length < 2) { if (Math.abs(a.y) > .7) c.add(this.dir(s * .10, .02, 0)); else c.addScaledVector(a, (a.dot(this.dir(1, 0, 0)) * s < 0 ? -1 : 1) * (v.l || .17)).add(V(0, v.b ? -(v.h || .05) : .02, 0)); }
         main(h, q, c, this.dir(s * .8, -.2, -.7), null, w); serre(h, q, .55, .65, .5, w); }

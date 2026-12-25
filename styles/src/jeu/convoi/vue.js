@@ -107,7 +107,7 @@ export class Convoi {
     if (!B.h.joueur && !this.emporte) { // Baptiste : près du traîneau ; il se met à genou derrière le tronc quand on attend quelque chose
       const cache = !fini && !vide && (V.fa?.e === 'passe' || V.fil), p = fini ? [-9.0, -11.6] : cache ? D.TRONC : [-12.1, -5.0], q = vide && !j.c.geste && Math.hypot(j.c.x - B.x, j.c.z - B.z) < 5 ? j.c : null;
       this.va(B, p, dt, fini ? 2.9 : q ? Math.atan2(q.x - B.x, q.z - B.z) : .85, vide || fini ? 2.2 : 1.4); B.genou = cache && Math.hypot(p[0] - B.x, p[1] - B.z) < .5; }
-    if (M.h.joueur || vide && this.jr.h.vient(M, dt, (c, p, t, a) => this.va(c, p, t, a, 3.1))) return; // les mains prises, il suit celui qui mène
+    if (M.h.joueur || M.mene || vide && this.jr.h.vient(M, dt, (c, p, t, a) => this.va(c, p, t, a, 3.1))) return; // les mains prises, il suit celui qui mène
     if (this.emporte) { const T = this.tr, p = this.auTraineau(...this.place(M)), a = Math.PI / 2 + T.a; if (T.on && this.aide(M)) { const k = 1 - Math.exp(-dt * 9); M.x += (p[0] - M.x) * k; M.z += (p[1] - M.z) * k; M.v = T.v; M.tourne(a, dt, 7); } else this.va(M, p, dt, a, 3.1); return; }
     const guet = V.roles.Marcel === 'guetteur', but = fini ? R.ARRIVEE[2] : guet ? vide ? R.COUVRE : R.ROCHER : R.GARDE, ry = fini ? 2.9 : guet ? K?.e === 'revient' ? Math.atan2(K.x - M.x, R.ROUTE + .9 - M.z) : -1.45 : .7;
     this.va(M, but, dt, ry, vide ? 3.1 : 2.2);

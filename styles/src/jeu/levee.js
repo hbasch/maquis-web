@@ -14,6 +14,8 @@ const SORTE = {
 /** La poignée de corde d'une caisse, tendue : du bout de la ligne à la main, vers le dehors et vers le haut. */
 const CORDE = [.068, .058 + .071];
 const DESCEND = .85, LACHE = 1.30; // au chevalet : le temps de le descendre, puis de retirer les mains
+const POSE = 1.10, RETIRE = 1.50; // au traîneau : on la hisse par-dessus le bord, on la pose, on retire les mains
+const DEPOSE = .95, DEBOUT = 1.65; // sous la toile : on le descend, puis on se redresse
 
 export class Levee {
   constructor(hv) { this.hv = hv; this.j = hv.j; this.l = {}; this.fin = null; }
@@ -23,15 +25,15 @@ export class Levee {
   objet(o) { return o.k === 'T' ? this.j.rec.v[o.id] : this.hv.jr.v[o.id + 'g']; }
   /** Une fois par image, après les pas : où en est chaque charge, et la place de ceux qui la lèvent. */
   pas(dt) {
-    const j = this.j, G = j.G; for (const c of Object.values(j.C)) c.mene = false;
+    const j = this.j, G = j.G; for (const c of Object.values(j.C)) { c.mene = false; c.bas = 0; }
     for (const o of G.o) {
       if (!this.gere(o) || o.e !== 'attend' && o.e !== 'deux') continue; const A = this.hv.porteur(o.p); if (!A) continue;
       const u = this.l[o.id] ||= this.neuve(o, A); u.vu = true; u.o = o; u.A = A; u.B = o.e === 'deux' ? this.hv.porteur(o.p2) : null; u.ta += dt; this.leve(u, dt);
       // personne ne vient et l'on veut partir : on la repose
       if (o.e === 'attend' && A === j.c && j.autre()) { u.las = j.bouge && !j.c.geste ? (u.las || 0) + dt : 0; if (u.las > 1.1) { u.las = -9; j.envoie({ a:'lache' }); } }
     }
-    for (const id in this.l) { const u = this.l[id]; if (u.vu) { u.vu = false; continue; } delete this.l[id]; if (u.o.k === 'T' && u.B && u.h === 1 && G.j === 1 && G.r?.a.e === 'chevalet') this.arrive(u); }
-    if (this.fin) this.descend(dt);
+    for (const id in this.l) { const u = this.l[id]; if (u.vu) { u.vu = false; continue; } delete this.l[id]; const o = G.o.find(q => q.id === u.o.id); if (u.o.k === 'T' && u.B && u.h === 1 && G.j === 1 && G.r?.a.e === 'chevalet') this.arrive(u); else if ((o?.k === 'c' && o.e === 'repli' || o?.k === 'C' && o.e === 'cache') && !(u.B && u.h === 1 && this[o.k === 'c' ? 'range' : 'cache'](u, o))) j.son.bois([o.x, j.haut(o.x, o.z) + .5, o.z], 3); }
+    if (this.fin) this[this.fin.k === 'T' ? 'descend' : 'hisse'](dt);
   }
   neuve(o, A) {
     const x = Math.cos(o.r || 0), z = -Math.sin(o.r || 0), s = (A.x - o.x) * x + (A.z - o.z) * z < 0 ? -1 : 1, v = this.objet(o), u = { o, S:SORTE[o.k], x:o.x, z:o.z, u:[x * s, z * s], ta:0, tb:0, h:0 }; // u : du milieu vers celui qui l'a prise le premier
@@ -60,6 +62,7 @@ export class Levee {
   oriente(v, A, C, s, bas = 0) { const x = A.clone().sub(C).normalize().multiplyScalar(s), z = x.clone().cross(HAUT).normalize(), y = z.clone().cross(x); v.quaternion.setFromRotationMatrix(M.makeBasis(x, y, z)); v.position.copy(A).add(C).multiplyScalar(.5).addScaledVector(y, -bas); }
   /** Met la charge où on la tient ; faux quand le dessin habituel s'en charge (posée, ou une caisse avec laquelle on marche). */
   dessine(o, v, dt) {
+    if (this.fin?.id === o.id) return this.dessineRange(v, dt);
     const u = this.l[o.id]; if (!u || !u.B && o.e === 'deux' || u.h === 1 && o.k !== 'T' || u.h < 1 && !u.P) return false; const p0 = v.position.clone(), q0 = v.quaternion.clone(), [A, C] = this.prises(u); this.oriente(v, A, C, u.s, o.k === 'C' ? u.S.e : 0);
     if (u.ta < .3) { const m = 1 - Math.exp(-dt * 20); v.position.lerpVectors(p0, v.position.clone(), m); v.quaternion.slerpQuaternions(q0, v.quaternion.clone(), m); }
     if (o.k === 'c') { const t = Math.asin(Math.max(-1, Math.min(1, (A.y - C.y) / A.distanceTo(C)))), m = 1 - Math.exp(-dt * 14); for (const a of v.children) if (a.userData.anse) { const sien = a.userData.anse === u.s; a.rotation.z += (a.userData.anse * (sien ? 1.92 - t : u.tb ? 1.92 + t : 0) - a.rotation.z) * m; } } // la corde se tend du côté où l'on tire
@@ -67,7 +70,8 @@ export class Levee {
   }
   /** Ce que cet homme a dans les mains : l'endroit, comment on le tient, et combien chaque main y tient. Rien s'il ne lève rien. */
   prise(q) {
-    const f = this.fin; if (f) { const i = f.qui.findIndex(w => w.c === q); if (i < 0) return null; if (!f.d) return null; const p = this.poses(f)[i].clone(), w = 1 - lis(.90, LACHE, f.d), g = lis(0, DESCEND, f.d); p.tronc = f.axe; p.l = w * lis(.08, .45, g); p.r = w * lis(.02, .35, g); p.w = 1; p.penche = .22 * g * w; return p; }
+    const f = this.fin, qui = f ? f.qui.findIndex(w => w.c === q) : -1; if (f && f.k !== 'T' && qui >= 0) return f.k === 'c' ? this.poignee(f, qui) : this.dessousC(f, qui);
+    if (f?.k === 'T') { const i = qui; if (i < 0) return null; if (!f.d) return null; const p = this.poses(f)[i].clone(), w = 1 - lis(.90, LACHE, f.d), g = lis(0, DESCEND, f.d); p.tronc = f.axe; p.l = w * lis(.08, .45, g); p.r = w * lis(.02, .35, g); p.w = 1; p.penche = .22 * g * w; return p; }
     for (const id in this.l) {
       const u = this.l[id], i = u.A === q ? 0 : u.B === q ? 1 : -1; if (i < 0 || !u.P || u.h === 1 || i && !u.tb) continue; const k = u.o.k, [A, C] = this.prises(u), n = A.clone().sub(C).normalize(), p = (i ? C : A).clone(), s = i ? -1 : 1, y = V(0, 1, 0).addScaledVector(n, -n.y).normalize(); p.w = 1; p.tenu = true;
       if (k === 'T') { p.tronc = n; p.l = 1 - lis(.50, .90, u.h); p.r = 1 - lis(.40, .80, u.h); p.penche = .20 * (1 - u.h) * u.k[i]; }
@@ -77,7 +81,7 @@ export class Levee {
     return null;
   }
   /** Le poids de la charge sur l'épaule droite, de 0 à 1 ; null pour qui ne porte pas le tronc. */
-  epaule(q) { const f = this.fin; if (f) return f.qui.some(w => w.c === q) ? 1 - lis(.05, .55, lis(0, DESCEND, f.d)) : null; for (const id in this.l) { const u = this.l[id]; if (u.o.k === 'T' && (u.A === q || u.B === q)) return lis(.45, .95, u.h); } return null; }
+  epaule(q) { const f = this.fin; if (f?.k === 'T') return f.qui.some(w => w.c === q) ? 1 - lis(.05, .55, lis(0, DESCEND, f.d)) : null; for (const id in this.l) { const u = this.l[id]; if (u.o.k === 'T' && (u.A === q || u.B === q)) return lis(.45, .95, u.h); } return null; }
   /** Pour les mains qui descendent la prendre : un repère sur la prise de cet homme, avec l'écart des mains et ce qu'il y a dessous. */
   repere(q) {
     const j = this.j, m = q.manche ||= new THREE.Object3D(), p = this.prise(q), moi = q === j.c, but = moi ? j.trait?.effet?.id : q.h.joueur ? null : q.pour; m.userData.tenu = !!p; let k = null, x = null;
@@ -88,15 +92,63 @@ export class Levee {
   // ---------- le tronc arrive au chevalet : on se met le long, on le descend dans les croix, puis on retire les mains
   arrive(u) {
     const S = L.SCIE, { A, B } = u, k = (A.z + B.z) / 2 < S.z ? -1 : 1, x = [S.x - k * L.PRISE, S.x + k * L.PRISE], d = (c, i) => Math.hypot(c.x - x[i], c.z - S.z - k * .27), i = d(A, 0) + d(B, 1) <= d(A, 1) + d(B, 0) ? 0 : 1;
-    this.fin = { u, k, t:0, d:0, qui:[{ c:A, x:x[i] }, { c:B, x:x[1 - i] }], face:-k * Math.PI / 2, vers:k > 0 ? Math.PI : 0, axe:V(x[i] - x[1 - i], 0, 0).normalize(), y:this.j.haut(S.x, S.z) + S.haut };
+    this.fin = { k:'T', u, s:k, t:0, d:0, qui:[{ c:A, x:x[i] }, { c:B, x:x[1 - i] }], face:-k * Math.PI / 2, vers:k > 0 ? Math.PI : 0, axe:V(x[i] - x[1 - i], 0, 0).normalize(), y:this.j.haut(S.x, S.z) + S.haut };
   }
   /** Où sont les deux prises pendant qu'on le descend : de l'épaule de chacun au chevalet. */
   poses(f) { const g = lis(0, DESCEND, f.d); return f.qui.map(w => w.c.epaule().lerp(V(w.x, f.y, L.SCIE.z), g)); }
   descend(dt) {
     const j = this.j, f = this.fin, z = L.SCIE.z; f.t += dt; if (j.G.ph !== 'travail') { this.fin = null; return; }
-    if (!f.d) { let la = true; for (const { c, x } of f.qui) { const X = x - c.x, Z = z + f.k * .27 - c.z, D = Math.hypot(X, Z); if (D > .10) la = false; if (c !== j.c && c.h.joueur) continue; c.mene = true; c.geste = null; if (D > .03) { c.v += (Math.min(1.15, D * 3 + .15) - c.v) * (1 - Math.exp(-dt * 8)); const m = Math.min(D, c.v * dt); c.x += X / D * m; c.z += Z / D * m; } else c.v = 0; c.tourne(D > .45 ? Math.atan2(X, Z) : f.face, dt, 8); } if (la || f.t > 2.6) f.d = .001; }
-    else { f.d += dt; const g = lis(0, DESCEND, f.d); for (const { c, x } of f.qui) if (c === j.c || !c.h.joueur) this.mene(c, [x, z + f.k * mi(.27, .46, g), f.face + tour(f.vers - f.face) * g], dt); if (f.d > DESCEND * .94 && !f.son) { f.son = 1; j.son.bois(j.lieu(L.SCIE.x, z, .7), 3); } if (f.d > LACHE) this.fin = null; }
+    if (!f.d) { let la = true; for (const { c, x } of f.qui) { const X = x - c.x, Z = z + f.s * .27 - c.z, D = Math.hypot(X, Z); if (D > .10) la = false; if (c !== j.c && c.h.joueur) continue; c.mene = true; c.geste = null; if (D > .03) { c.v += (Math.min(1.15, D * 3 + .15) - c.v) * (1 - Math.exp(-dt * 8)); const m = Math.min(D, c.v * dt); c.x += X / D * m; c.z += Z / D * m; } else c.v = 0; c.tourne(D > .45 ? Math.atan2(X, Z) : f.face, dt, 8); } if (la || f.t > 2.6) f.d = .001; }
+    else { f.d += dt; const g = lis(0, DESCEND, f.d); for (const { c, x } of f.qui) if (c === j.c || !c.h.joueur) this.mene(c, [x, z + f.s * mi(.27, .46, g), f.face + tour(f.vers - f.face) * g], dt); if (f.d > DESCEND * .94 && !f.son) { f.son = 1; j.son.bois(j.lieu(L.SCIE.x, z, .7), 3); } if (f.d > LACHE) this.fin = null; }
   }
   /** Le tronc qu'on descend ; faux s'il n'y en a pas. */
-  dessineFin(v) { const f = this.fin; if (!f) return false; const [A, C] = this.poses(f); this.oriente(v, A, C, f.u.s); return true; }
+  dessineFin(v) { const f = this.fin; if (f?.k !== 'T') return false; const [A, C] = this.poses(f); this.oriente(v, A, C, f.u.s); return true; }
+  // ---------- la caisse arrive au traîneau : l'un derrière les patins, l'autre contre le bord ; ils la hissent par-dessus, la posent, la lâchent
+  range(u, o) {
+    const cv = this.hv.jr.cv, T = cv.tr, R = this.j.S.rangs?.gros[o.n], { A, B } = u; if (!R || !cv.on || !T || T.on) return false;
+    const but = V(), q = new THREE.Quaternion(); cv.surTraineau(R, but, q); const X = V(1, 0, 0).applyQuaternion(q), flanc = c => (c.x - T.x) * Math.sin(T.a) + (c.z - T.z) * Math.cos(T.a), s = flanc(A) + flanc(B) < 0 ? -1 : 1; // du côté par où l'on arrive
+    const P = [[R[0] - .94, .12 * s], [R[0] + .68, .66 * s]].map(p => cv.auTraineau(...p)), loin = (c, i) => Math.hypot(c.x - P[i][0], c.z - P[i][1]), a = loin(A, 0) + loin(B, 1) <= loin(A, 1) + loin(B, 0) ? 0 : 1; // le plus près de l'arrière passe derrière
+    const homme = (c, i) => { const e = but.clone().addScaledVector(X, i ? .54 : -.54); return { c, p:P[i], bord:i, face:Math.atan2(e.x - P[i][0], e.z - P[i][1]) }; };
+    this.fin = { k:'c', id:o.id, u, t:0, d:0, pres:0, pose:POSE, fin:RETIRE, haute:R[1] > .9, but, x:X.multiplyScalar(a ? 1 : -1), qui:[homme(A, a), homme(B, 1 - a)] }; return true;
+  }
+  /** Sous la toile : le premier entré va au fond et se met le long du container ; l'autre le pose par le bout, du côté de l'entrée. */
+  cache(u, o) {
+    const { A, B } = u, [x, y] = L.dansAbri(o.x, o.z), fond = c => L.dansAbri(c.x, c.z)[1], a = fond(A) > fond(B) ? 1 : 0, X = V(Math.cos(o.r), 0, -Math.sin(o.r)), P = [L.abri(x - u.S.g - .30, y), L.abri(x + .40, y + (o.h ? .62 : .48))], F = [Math.atan2(X.x, X.z), L.RY_ABRI], homme = (c, i) => ({ c, p:P[i], bord:i, face:F[i], ch:L.chemin(this.j.obs, P[i]) });
+    this.fin = { k:'C', id:o.id, u, t:0, d:0, pres:0, pose:DEPOSE, fin:DEBOUT, haute:!!o.h, cap:F[0], but:V(o.x, this.j.haut(o.x, o.z) + .05 + u.S.e + (o.h || 0), o.z), x:X, qui:[homme(A, a), homme(B, 1 - a)] }; return true;
+  }
+  /** Le container pendant qu'on le range : son milieu et son axe, de l'entrée vers le fond. Celui du bout le mène, l'autre glisse le long. */
+  axe(f) {
+    const [N, F] = f.qui[0].bord ? [f.qui[1].c, f.qui[0].c] : [f.qui[0].c, f.qui[1].c], H = this.j.haut, n = V(F.x - N.x, 0, F.z - N.z).normalize().lerp(f.x, f.pres).normalize(), m = V(N.x, 0, N.z).addScaledVector(n, .30 + f.u.S.g); m.y = H(m.x, m.z) + f.u.S.deux;
+    const g = lis(0, DEPOSE, f.d); return { m:m.lerp(f.but, g), n:n.lerp(f.x, g).normalize() };
+  }
+  /** Les deux bouts de la charge, des mains des deux hommes à sa place. */
+  bouts(f) {
+    if (f.k === 'C') { const { m, n } = this.axe(f), s = f.qui[0].bord ? .875 : -.875; return [m.clone().addScaledVector(n, s), m.addScaledVector(n, -s)]; }
+    const [a, b] = f.qui.map(w => w.c), H = this.j.haut, m = V((a.x + b.x) / 2, (H(a.x, a.z) + H(b.x, b.z)) / 2 + .60 + .10 * f.pres, (a.z + b.z) / 2), n = V(a.x - b.x, 0, a.z - b.z).normalize();
+    const y = mi(m.y, f.but.y + .13, lis(0, .52, f.d)) - .13 * lis(.80, POSE, f.d), g = lis(.20, .92, f.d); m.lerp(f.but, g); m.y = y; n.lerp(f.x, g).normalize(); return [m.clone().addScaledVector(n, .475), m.addScaledVector(n, -.475)];
+  }
+  hisse(dt) {
+    const j = this.j, f = this.fin, cv = this.hv.jr.cv; f.t += dt; if (f.k === 'c' ? !cv.on || cv.tr.on : j.G.ph !== 'para') { this.fin = null; return; } if (f.cap != null && f.qui.some(w => w.c === j.c)) this.regarde(f.cap, dt * .8);
+    if (!f.d) {
+      let reste = 0; for (const { c, p, face, ch } of f.qui) {
+        const D = Math.hypot(p[0] - c.x, p[1] - c.z), q = ch && D > .6 ? ch(c.x, c.z) : p, X = q[0] - c.x, Z = q[1] - c.z, E = Math.hypot(X, Z); reste = Math.max(reste, D); if (c !== j.c && c.h.joueur) continue; c.mene = true; c.geste = null;
+        c.v += ((D > .04 ? Math.min(1.35, D * 3 + .15) : 0) - c.v) * (1 - Math.exp(-dt * 8)); const m = Math.min(D, c.v * dt); if (E > .001) [c.x, c.z] = L.pousse(j.obs, c.x + X / E * m, c.z + Z / E * m, ch ? .20 : .25); c.tourne(D > .5 ? Math.atan2(X, Z) : face, dt, 8); }
+      f.pres = Math.max(f.pres, lis(1.5, .4, reste)); if (reste < .12 || f.t > (f.k === 'c' ? 3.2 : 4)) f.d = .001; return; }
+    f.d += dt; for (const { c, p, face } of f.qui) { if (c === j.c || !c.h.joueur) this.mene(c, [...p, face], dt); if (f.k === 'C') c.bas = (f.haute ? .55 : 1) * lis(0, DEPOSE * .92, f.d) * (1 - lis(DEPOSE + .14, DEBOUT + .15, f.d)); }
+    if (f.d > f.pose - .05 && !f.son) { f.son = 1; j.son.bois([f.but.x, f.but.y, f.but.z], 3); } if (f.d > f.fin) this.fin = null;
+  }
+  dessineRange(v, dt) {
+    const f = this.fin, p0 = v.position.clone(), q0 = v.quaternion.clone(), [A, C] = this.bouts(f); this.oriente(v, A, C, f.u.s, f.k === 'C' ? f.u.S.e : 0); if (f.t < .35) { const m = 1 - Math.exp(-dt * 18); v.position.lerpVectors(p0, v.position.clone(), m); v.quaternion.slerpQuaternions(q0, v.quaternion.clone(), m); }
+    for (const a of v.children) if (a.userData.anse) a.rotation.z += (a.userData.anse * (f.d < POSE + .08 ? 1.92 : 0) - a.rotation.z) * (1 - Math.exp(-dt * 12)); return true;
+  }
+  /** Sous le container : au bout, ou le long quand on s'est mis à côté. */
+  dessousC(f, i) {
+    const { m, n } = this.axe(f), w = f.qui[i], p = m.addScaledVector(n, w.bord ? mi(f.u.S.g, .40, f.pres) : -f.u.S.g), v = V(w.c.x - p.x, 0, w.c.z - p.z).normalize(), g = lis(0, DEPOSE, f.d); if (w.bord) p.addScaledVector(v, .15 * f.pres);
+    p.y -= f.u.S.e; p.w = 1 - lis(DEPOSE + .05, DEPOSE + .34, f.d); p.penche = p.w * (w.bord ? .25 : .10) * g; return p;
+  }
+  /** La main sur la corde : une seule en marchant, les deux pour la hisser. */
+  poignee(f, i) {
+    const E = this.bouts(f), n = E[i].clone().sub(E[1 - i]).setY(0).normalize(), p = E[i].addScaledVector(n, CORDE[0]), w = 1 - lis(POSE + .04, POSE + .34, f.d); p.y += CORDE[1]; p.w = w;
+    if (f.pres < .45) { p.une = true; p.penche = 0; } else { p.deux = V(-n.z, 0, n.x); p.penche = w * mi(.10, f.qui[i].bord ? f.haute ? .30 : .52 : .16, lis(.10, .80, f.d)); } return p;
+  }
 }

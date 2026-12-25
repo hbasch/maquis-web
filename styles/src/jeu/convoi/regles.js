@@ -32,7 +32,7 @@ export function debut(p) {
 
 /** La place d'une caisse sur le traîneau : après celles de sa taille qui y sont déjà. */
 const rang = (G, q) => G.o.filter(o => o.e === 'repli' && !o.gros === !q.gros).length;
-const auRepli = (p, q) => { q.n = rang(p.G, q); q.e = 'repli'; q.p = q.p2 = null; p.G.cv.ramene++; p.ev('bois', { x:q.x, z:q.z }); p.sale(); };
+const auRepli = (p, q) => { q.n = rang(p.G, q); q.e = 'repli'; q.p = q.p2 = null; p.G.cv.ramene++; if (!q.gros) p.ev('bois', { x:q.x, z:q.z }); /* une grosse sonne quand les mains la posent (levee.js) */ p.sale(); };
 const role = (G, id) => G.cv.roles[id] || '';
 const est = (G, id, r) => role(G, id).includes(r);
 const dans = (q, a, r) => q && Math.hypot(q[0] - a[0], q[1] - a[1]) < r;
