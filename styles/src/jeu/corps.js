@@ -114,7 +114,9 @@ export class Corps {
     if (this.port > .02) { const e = this.epaule(), a = this.dir(0, 0, 1); main(h, 'R', e.clone().addScaledVector(a, .10).add(this.dir(-.06, .04, 0)), this.dir(-.35, -1, .5), null, this.port); serre(h, 'R', .75, .55, .35, this.port); }
     if (this.brasse > .02) { const c = this.avant(); for (const [q, s] of deux) { main(h, q, c.clone().add(this.bc === 2 ? this.dir(.150 * s, -.095, .035) : this.bc ? this.dir(.245 * s, -.165, .06) : this.dir(.13 * s, -.085, .05)), this.dir(.7 * s, -.7, -.6), this.dir(s, .1, 0).normalize(), this.brasse, this.dir(-.2 * s, .22, 1).normalize()); serre(h, q, .55, .60, .30, this.brasse); } }
     // une charge portée à deux : les deux mains sur son bout, devant soi ou derrière
-    if (this.bw > .02 && !g && this.ha) { const c = this.avant(), y = this.dir(-.25, .80, -.55).normalize(); main(h, 'R', c.clone().add(this.dir(-.10, .13, -.10)), this.dir(-.9, -.6, -.1), y, this.bw); main(h, 'L', c.clone().add(this.dir(.03, -.04, -.03)), this.dir(.9, -.6, -.1), y, this.bw); serre(h, 'R', 1.25, 1.35, 1, this.bw); serre(h, 'L', 1.25, 1.35, 1, this.bw); } // la corde passée sur l'épaule, une main au-dessus de l'autre
+    if (this.bw > .02 && !g && this.bt) this.dessous(this.bp, this.bt, this.bw * this.bm[0], this.bw * this.bm[1]);
+    else if (this.bw > .02 && !g && this.bd) this.corde(this.bp, this.bd, this.bw);
+    else if (this.bw > .02 && !g && this.ha) { const c = this.avant(), y = this.dir(-.25, .80, -.55).normalize(); main(h, 'R', c.clone().add(this.dir(-.10, .13, -.10)), this.dir(-.9, -.6, -.1), y, this.bw); main(h, 'L', c.clone().add(this.dir(.03, -.04, -.03)), this.dir(.9, -.6, -.1), y, this.bw); serre(h, 'R', 1.25, 1.35, 1, this.bw); serre(h, 'L', 1.25, 1.35, 1, this.bw); } // la corde passée sur l'épaule, une main au-dessus de l'autre
     else if (this.bw > .02 && !g && this.pa) { const s0 = this.bu ? this.flanc() : 0; for (const [q, s] of deux) if (!s0 || s === s0) { main(h, q, this.bp.clone().add(this.dir(s0 ? 0 : .17 * s, 0, -.02)), this.dir(.6 * s, -.8, -.2), this.dir(-s, 0, 0), this.bw, this.dir(0, .9, .35).normalize()); serre(h, q, .18, .22, .3, this.bw); } } // les paumes à plat contre la caisse
     else if (this.bw > .02 && !g && this.bu) { const s = this.flanc(), q = s > 0 ? 'L' : 'R'; main(h, q, this.bp, this.dir(.35 * s, -.1, -1), this.dir(0, 0, 1), this.bw); serre(h, q, 1.3, 1.35, .9, this.bw); } // une poignée de corde, le bras tendu
     else if (this.bw > .02 && !g) { const s0 = Math.sin(this.ry), k0 = Math.cos(this.ry), av = (this.bp.x - this.x) * s0 + (this.bp.z - this.z) * k0 > 0 ? 1 : -1; for (const [q, s] of deux) { main(h, q, this.bp.clone().add(this.br ? this.dir(.27 * s, .02, 0) : this.dir(.20 * s, -.03, 0)), this.br ? this.dir(.35 * s, -.15, -1) : this.dir(.5 * s, -.3, -av), this.br ? this.dir(0, 0, 1) : null, this.bw); serre(h, q, this.br ? 1.3 : 1.1, this.br ? 1.35 : 1.15, .9, this.bw); } } // entre les poignées du brancard, elles passent le long des hanches
@@ -128,10 +130,10 @@ export class Corps {
     if (this.mn > .02 && this.mb && !g) for (const [q, s] of deux) { main(h, q, this.mb.clone().add(this.dir(.045 * s, 0, 0)), this.dir(.9 * s, -.15, -.5), this.dir(1, 0, 0), this.mn); serre(h, q, 1.25, 1.3, 1, this.mn); }
     // prendre et poser : les mains vont à l'objet lui-même, il ne part qu'avec elles
     if (g === 'prend' || g === 'pose') {
-      const n = o.pris || [];
-      for (const [q, s] of deux) {
+      const n = o.pris || [], K = n[0]?.o.userData; if (g === 'prend' && (K?.k === 'T' || K?.k === 'c')) { const w = lis(.10, .40, f) * (K.tenu ? 1 : 1 - lis(.90, 1, f)), a = V(1, 0, 0).applyQuaternion(n[0].o.quaternion); if (K.k === 'T') this.dessous(n[0].o.position, a, w, w); else this.corde(n[0].o.position, a, w); }
+      else for (const [q, s] of deux) {
         const v = n.length > 1 ? n[s > 0 ? 1 : 0] : n[0]; if (!v || (!v.b && q === 'L' && this.brasse > .5 && f < TRAIT[g].c)) continue;
-        const w = !v.b ? lis(.10, .40, f) * (1 - lis(.58, .74, f)) : g === 'prend' ? lis(.10, .40, f) * (1 - (q === 'L' ? lis(.92, 1, f) : lis(.90, 1, f))) : (q === 'L' ? lis(.12, .28, f) : 1) * (1 - lis(.66, .84, f)); if (w < .02) continue;
+        const w = !v.b ? lis(.10, .40, f) * (1 - lis(.58, .74, f)) : g === 'prend' ? lis(.10, .40, f) * (v.o.userData.tenu ? 1 : 1 - (q === 'L' ? lis(.92, 1, f) : lis(.90, 1, f))) : (q === 'L' ? lis(.12, .28, f) : 1) * (1 - lis(.66, .84, f)); if (w < .02) continue;
         const a = V(1, 0, 0).applyQuaternion(v.o.quaternion), c = v.o.position.clone(); // les deux bouts du billet, ou une bûche dans chaque main
         if (v.b || n.length < 2) { if (Math.abs(a.y) > .7) c.add(this.dir(s * .10, .02, 0)); else c.addScaledVector(a, (a.dot(this.dir(1, 0, 0)) * s < 0 ? -1 : 1) * (v.l || .17)).add(V(0, v.b ? -(v.h || .05) : .02, 0)); }
         main(h, q, c, this.dir(s * .8, -.2, -.7), null, w); serre(h, q, .55, .65, .5, w); }
@@ -146,6 +148,13 @@ export class Corps {
     // rien ne saute : un bras ou une tête ne tourne jamais plus vite qu'en vrai
     const mx = (g === 'fend' || g === 'cloue' || g === 'abat' ? 26 : g === 'prend' || g === 'pose' ? 15 : 10) * dt, P = this.pq ||= {}; for (const i of [4, 6, 7, 8, 12, 13, 14]) { const b = h.os[i], p = P[i] ||= b.quaternion.clone(), a = p.angleTo(b.quaternion); if (a > mx) b.quaternion.slerpQuaternions(p, b.quaternion.clone(), mx / a); p.copy(b.quaternion); } h.os[2].updateMatrixWorld(true);
   }
+  /** Un tronc tenu par-dessous, à deux mains : paumes en l'air, les doigts de l'autre côté. p : un point de son axe ; a : son axe ; l, r : combien chaque main y tient. */
+  dessous(p, a, l, r) {
+    const h = this.h, k = a.dot(this.dir(1, 0, 0)) < 0 ? -1 : 1, n = p.clone().sub(h.g.position).setY(0); n.addScaledVector(a, -n.dot(a)).setY(0); if (n.lengthSq() < 1e-4) n.copy(this.dir(0, 0, 1)); n.normalize().setY(.35).normalize();
+    for (const [q, s, w] of [['L', 1, l], ['R', -1, r]]) if (w > .02) { main(h, q, p.clone().addScaledVector(a, k * s * .17).add(V(0, -.15, 0)), this.dir(.8 * s, -.7, -.5), a.clone().multiplyScalar(k * s), w, n); serre(h, q, .75, .9, .4, w); }
+  }
+  /** Une poignée de corde prise à deux mains, l'une contre l'autre. a : le sens de la corde. */
+  corde(p, a, w) { for (const [q, s] of [['L', 1], ['R', -1]]) { main(this.h, q, p.clone().add(this.dir(.05 * s, 0, 0)), this.dir(.35 * s, -.1, -1), a, w); serre(this.h, q, 1.3, 1.35, .9, w); } }
   /** Outil en main : manche selon d, fer vers l'avant puis vers le bas ; k < 1 : il arrive de là où il était posé. */
   tenir(o, p, d, k = 1, axe) { o.visible = true; const ex = (axe || this.dir(1, 0, 0)).cross(d).normalize(); q1.setFromRotationMatrix(new THREE.Matrix4().makeBasis(ex, d, ex.clone().cross(d))); if (k < 1) { const u = lis(0, 1, k); o.position.lerp(p, u); o.quaternion.slerp(q1, u); } else { o.position.copy(p); o.quaternion.copy(q1); } }
 }

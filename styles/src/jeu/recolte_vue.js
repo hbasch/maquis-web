@@ -20,9 +20,9 @@ export class Recolte {
   /** Où est la hache quand personne ne la tient : dans la souche, sinon contre le billot (jeu.js). */
   get souche() { const h = this.r && R.hache(this.G); return h?.e === 'souche' && this.d.plantee || null; }
   /** On ne scie que la bille posée sur le chevalet. */
-  get scie() { return !this.actif || this.r.a.e === 'chevalet'; }
+  get scie() { return (!this.actif || this.r.a.e === 'chevalet') && !this.j.v2?.h?.lv.fin; }
   get T() { return this.G.o.find(o => o.k === 'T'); }
-  porteBille(id) { const T = this.T; return !!T && (T.e === 'attend' && T.p === id || T.e === 'deux' && (T.p === id || T.p2 === id)); }
+  porteBille(id) { const T = this.T; return !!T && T.e === 'deux' && (T.p === id || T.p2 === id); }
   /** Où en est la journée, de 0 (matin) à 1 (fin d'après-midi) : le temps passé, ou le travail fait. */
   jour() { const G = this.G, r = this.r, k = [R.bois(r) / r.bes.m, r.l / r.bes.r, r.a.e === 'debout' ? 0 : 1, G.coupes / L.COUPES, G.o.filter(o => o.k === 'd').length / 10, G.clous.filter(c => c >= 1).length / 4].map(v => cl(v)); return cl(Math.max(r.t / R.NUIT.baisse, .8 * k.reduce((a, b) => a + b) / k.length)); }
   /** Le rappel de Baptiste quand rien n'avance. */
@@ -47,7 +47,7 @@ export class Recolte {
     if (vide && a.e === 'debout' && R.hacheLibre(G) && !G.o.some(o => o.e === 'billot')) add([L.BILLOT.x, L.BILLOT.z], 1.7, 'Prendre la hache pour abattre le sapin mort', () => j.fais('hache', L.POSTE, 0, { a:'hache' }, null, L.HACHE));
     if (h && a.e === 'debout') add([L.SAPIN.x, L.SAPIN.z], 2.2, 'Abattre le sapin mort', () => j.entre('abat'));
     // quelqu'un attend à l'autre bout : on y va même les bras pleins, le bois se pose à terre
-    if (T && (vide && T.e === 'sol' || T.e === 'attend' && T.p !== this.moi && main.every(o => 'mr'.includes(o.k)))) add([T.x, T.z], 2.1, T.e !== 'attend' ? 'Porter le tronc, à deux' : vide ? 'Prendre l’autre bout' : 'Poser ton bois et prendre l’autre bout', () => j.envoie({ a:'saisir', id:711 }), -1);
+    if (T && (vide && T.e === 'sol' || T.e === 'attend' && T.p !== this.moi && main.every(o => 'mr'.includes(o.k)))) add([T.x, T.z], 2.1, T.e !== 'attend' ? 'Porter le tronc, à deux' : vide ? 'Prendre l’autre bout' : 'Poser ton bois et prendre l’autre bout', () => j.v2.h.prends(T), -1);
   }
   couteau() { return !!this.G.h?.cu?.[this.moi]?.m.includes('couteau'); }
   // ---------- ce qu'il faut faire
@@ -124,17 +124,11 @@ export class Recolte {
     const j = this.j, G = this.G, vus = new Set(), h = j.haut; if (!this.r) { for (const k in this.v) this.v[k].visible = false; return; }
     for (const o of G.o) { if (!'mrT'.includes(o.k)) continue; vus.add(o.id); let v = this.v[o.id]; const neuf = !v; if (!v) { v = this.v[o.id] = o.k === 'T' ? this.d.bille : o.k === 'm' ? this.d.fagot() : this.d.ramee(); if (!v.parent) j.S.sc.add(v); } v.visible = true; v.userData.n?.(o.n, o.h);
       const but = V(), q = new THREE.Quaternion(); let k = 1 - Math.exp(-dt * 11);
-      if (o.k === 'T') { const t = this.bille(o, but, q); if (o.e !== 'sol') k = 1 - Math.exp(-dt * 16); if (!t) { but.set(o.x, h(o.x, o.z) + L.SAPIN.r * .72, o.z); const dx = Math.cos(o.r), dz = -Math.sin(o.r), y1 = h(o.x + dx, o.z + dz), y0 = h(o.x - dx, o.z - dz); but.y = (y0 + y1) / 2 + L.SAPIN.r * .72; q.setFromEuler(e0.set(0, o.r, Math.atan2(y1 - y0, 2), 'YXZ')); if (neuf) k = 1; } }
+      if (o.k === 'T') { if (j.v2.h.lv.dessine(o, v, dt)) continue; { but.set(o.x, h(o.x, o.z) + L.SAPIN.r * .72, o.z); const X = V(1, 0, 0).applyQuaternion(v.quaternion), s = !neuf && X.x * Math.cos(o.r) - X.z * Math.sin(o.r) < 0 ? -1 : 1, dx = Math.cos(o.r) * s, dz = -Math.sin(o.r) * s, y1 = h(o.x + dx, o.z + dz), y0 = h(o.x - dx, o.z - dz); but.y = (y0 + y1) / 2 + L.SAPIN.r * .72; q.setFromEuler(e0.set(0, Math.atan2(-dz, dx), Math.atan2(y1 - y0, 2), 'YXZ')); if (neuf) k = 1; } } // reposé, il garde le sens où on le tenait
       else if (o.e === 'main') { const c = joueurs.find(p => p[0] === o.p)?.[1]; if (!c) { v.visible = false; continue; } const g = c.geste; but.copy(c.avant()).add(c.dir(0, o.k === 'm' ? -.015 : .02, o.k === 'm' ? .05 : .10)); q.setFromEuler(e0.set(o.k === 'm' ? .08 : -.12, c.ry, 0, 'YXZ')); k = neuf ? 1 : g ? 1 - Math.exp(-dt * 14) : 1; if (o.k === 'r') but.y += .008 * Math.abs(Math.sin(this.t * 6)) * (c.v > .3); }
       else { but.set(o.x, h(o.x, o.z) + .07, o.z); q.setFromEuler(e0.set(0, o.r || 0, 0, 'YXZ')); }
       v.position.lerp(but, k); v.quaternion.slerp(q, k); }
-    for (const k in this.v) if (!vus.has(+k)) { const v = this.v[k]; if (v === this.d.bille) { if (this.r.a.e === 'chevalet' || G.j !== 1) v.visible = false; } else j.S.sc.remove(v); delete this.v[k]; }
-  }
-  /** La bille : sur les deux épaules ; seul, un bout sur l'épaule et l'autre dans la neige. */
-  bille(o, but, q) {
-    if (o.e !== 'attend' && o.e !== 'deux') return false; const h = this.j.v2.h, a = h.porteur(o.p), b = o.e === 'deux' ? h.porteur(o.p2) : null; if (!a) return false; const A = a.epaule(), D = V(), bas = V();
-    if (b) D.copy(A).sub(b.epaule()); else { const ux = Math.cos(o.r), uz = -Math.sin(o.r), s = (a.x - o.x) * ux + (a.z - o.z) * uz > 0 ? -1 : 1; bas.set(o.x + ux * s * 1.0, 0, o.z + uz * s * 1.0); bas.y = this.j.haut(bas.x, bas.z) + .10; D.copy(A).sub(bas); }
-    const n = D.clone().normalize(); q.setFromUnitVectors(V(1, 0, 0), n); if (b) but.copy(A).addScaledVector(D, -.5); else but.copy(bas).addScaledVector(n, 1.02); return true;
+    for (const k in this.v) if (!vus.has(+k)) { const v = this.v[k]; if (v === this.d.bille) { if (j.v2.h.lv.dessineFin(v)) { v.visible = true; continue; } if (this.r.a.e === 'chevalet' || G.j !== 1) v.visible = false; } else j.S.sc.remove(v); delete this.v[k]; }
   }
   /** La hache portée dans le dos : en travers, le fer vers l'épaule droite. */
   dos(v, c) { const y = c.dir(-.55, .83, -.05).normalize(), z = c.dir(0, .06, -1), x = V().crossVectors(y, z).normalize(); v.quaternion.setFromRotationMatrix(M0.makeBasis(x, y, V().crossVectors(x, y))); v.position.copy(c.h.os[3].getWorldPosition(V())).add(c.dir(.20, -.52, -.17)); v.visible = true; }

@@ -60,7 +60,7 @@ export class Convoi {
     if (r.includes('poseur') && V.charge < 3 && V.ph !== 'pillage' && V.ph !== 'bilan') add([R.CH.x, R.CH.z - 1.1], 2.2, ['Creuser le trou', 'Poser la charge', 'Recouvrir de terre'][V.charge], () => j.fais(V.charge !== 1 && j.S.pelle ? 'pelle' : 'prend', [R.CH.x, R.CH.z], V.charge !== 1 && j.S.pelle ? .82 : .9, { a:'charge' }));
     if (r.includes('poseur') && V.fil && (V.ph === 'place' || V.ph === 'passage')) add(R.MANETTE, 1.6, Math.max(V.sif, V.faux || 0) >= 2 ? 'Abaisser la manette' : 'Abaisser la manette (seulement aux deux coups courts)', () => j.envoie({ a:'manette' }));
     if (V.ph === 'pillage') { if (!main.length) for (const o of this.G.o) if (['camion', 'sol', 'attend'].includes(o.e) && !(o.e === 'attend' && o.p === j.net.self.id)) add([o.x, o.z], 2.2, o.e === 'attend' ? 'Prendre l’autre bout' : o.gros ? 'Prendre la grosse caisse' : 'Prendre la caisse', () => { // on se baisse à la caisse ; une grosse se prend par un bout
-        const a = { a:'saisir', id:o.id }; if (!o.gros) { j.fais('prend', [o.x, o.z], .50, a); return; } const u = [Math.cos(o.r || 0), -Math.sin(o.r || 0)], s = (j.c.x - o.x) * u[0] + (j.c.z - o.z) * u[1] > 0 ? 1 : -1; j.fais('prend', L.pousse(j.obs, o.x + s * u[0] * .86, o.z + s * u[1] * .86, .2), 0, a, null, [o.x, o.z], .8); });
+        const a = { a:'saisir', id:o.id }; if (!o.gros) j.fais('prend', [o.x, o.z], .50, a); else this.jr.h.prends(o); });
       const mien = main.find(o => o.k === 'c' && o.e === 'main'); if (mien) add(R.REPLI, 2.5, 'Poser la caisse sur le traîneau', () => { const n = this.G.o.filter(o => o.e === 'repli' && !o.gros).length, C = j.S.rangs?.petit[n], v = V3(); if (C) { this.surTraineau(C, v); this.jr.vers = [v.x, v.z, v.y - j.haut(v.x, v.z)]; } else this.jr.vers = [...R.REPLI, .5]; j.fais('range', j.autour(R.REPLI, 1.02) || [j.c.x, j.c.z], 0, { a:'depose' }, null, R.REPLI); });
     }
     if (this.emporte && !this.pousse) add(this.auTraineau(...this.place()), 2.0, 'Pousser le traîneau', () => { this.pousse = true; });
@@ -107,11 +107,10 @@ export class Convoi {
     if (!B.h.joueur && !this.emporte) { // Baptiste : près du traîneau ; il se met à genou derrière le tronc quand on attend quelque chose
       const cache = !fini && !vide && (V.fa?.e === 'passe' || V.fil), p = fini ? [-9.0, -11.6] : cache ? D.TRONC : [-12.1, -5.0], q = vide && !j.c.geste && Math.hypot(j.c.x - B.x, j.c.z - B.z) < 5 ? j.c : null;
       this.va(B, p, dt, fini ? 2.9 : q ? Math.atan2(q.x - B.x, q.z - B.z) : .85, vide || fini ? 2.2 : 1.4); B.genou = cache && Math.hypot(p[0] - B.x, p[1] - B.z) < .5; }
-    if (M.h.joueur || G.o.some(o => o.e === 'deux' && o.p2 === 'Marcel')) return; // les mains prises, il suit celui qui mène
+    if (M.h.joueur || vide && this.jr.h.vient(M, dt, (c, p, t, a) => this.va(c, p, t, a, 3.1))) return; // les mains prises, il suit celui qui mène
     if (this.emporte) { const T = this.tr, p = this.auTraineau(...this.place(M)), a = Math.PI / 2 + T.a; if (T.on && this.aide(M)) { const k = 1 - Math.exp(-dt * 9); M.x += (p[0] - M.x) * k; M.z += (p[1] - M.z) * k; M.v = T.v; M.tourne(a, dt, 7); } else this.va(M, p, dt, a, 3.1); return; }
-    const guet = V.roles.Marcel === 'guetteur', q = V.solo && G.o.find(o => o.e === 'attend'), A = q && this.jr.h.porteur?.(q.p); let but = fini ? R.ARRIVEE[2] : guet ? vide ? R.COUVRE : R.ROCHER : R.GARDE, ry = fini ? 2.9 : guet ? K?.e === 'revient' ? Math.atan2(K.x - M.x, R.ROUTE + .9 - M.z) : -1.45 : .7;
-    if (A) { const dx = q.x - A.x, dz = q.z - A.z, d = Math.hypot(dx, dz) || 1; but = [q.x + dx / d * .9, q.z + dz / d * .9]; ry = Math.atan2(-dx, -dz); }
-    this.va(M, but, dt, ry, A || vide ? 3.1 : 2.2);
+    const guet = V.roles.Marcel === 'guetteur', but = fini ? R.ARRIVEE[2] : guet ? vide ? R.COUVRE : R.ROCHER : R.GARDE, ry = fini ? 2.9 : guet ? K?.e === 'revient' ? Math.atan2(K.x - M.x, R.ROUTE + .9 - M.z) : -1.45 : .7;
+    this.va(M, but, dt, ry, vide ? 3.1 : 2.2);
   }
   /** Tout droit, en glissant le long de ce qui gêne ; vrai une fois arrivé. */
   va(c, but, dt, ry, vm = 1.4) {

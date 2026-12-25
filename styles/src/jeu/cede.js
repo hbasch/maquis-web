@@ -12,7 +12,7 @@ export function cede(C, obs, c, but) {
 /** Personne ne reste dans le joueur : un homme debout, les mains libres, lui fait place d'un pas de côté (ses pieds suivent, voir pas.js). */
 export function ecarte(C, obs, c, dt) {
   for (const o of Object.values(C)) {
-    if (o === c || o.h.joueur || o.geste || !o.h.g.visible) continue;
+    if (o === c || o.h.joueur || o.geste || o.mene || !o.h.g.visible) continue;
     const dx = o.x - c.x, dz = o.z - c.z, d = Math.hypot(dx, dz); if (d > .57) continue;
     const a = d < .03 ? c.ry + Math.PI / 2 : Math.atan2(dx, dz), m = Math.min(.59 - d, .9 * dt); [o.x, o.z] = L.pousse(obs, o.x + Math.sin(a) * m, o.z + Math.cos(a) * m, .2);
   }
