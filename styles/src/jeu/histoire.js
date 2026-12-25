@@ -145,7 +145,7 @@ function para(p) {
 }
 function paraPas(p, dt) {
   const G = p.G, H = G.h; H.t += dt;
-  if (H.etape === 'attente' && Le.attente(p, dt, `Au moteur, les feux, et la lettre à la lampe : ${LETTRE.l}, ${LETTRE.dit}.`)) { H.etape = 'moteur'; H.tm = 0; p.ev('moteurAllie'); p.dit('Baptiste', 'Un moteur… Celui-là est pour nous ! Allumez les feux !', .3); if (p.joueurs().length === 1) { H.mfDit = 1; p.dit('Marcel', 'Je m’occupe des feux. Toi, la lampe !', 1); } p.sale(); }
+  if (H.etape === 'attente' && Le.attente(p, dt, `Au moteur, les feux, et la lettre à la lampe : ${LETTRE.l}, ${LETTRE.dit}.`)) { H.etape = 'moteur'; H.tm = 0; p.ev('moteurAllie'); p.dit('Baptiste', 'Un moteur… Celui-là est pour nous ! Allumez les feux !', .3); if (p.joueurs().length === 1) { H.mfDit = 1; p.dit('Marcel', 'Je m’occupe des feux. Toi, la lampe !', 1, { si:'lettre' }); } p.sale(); }
   if (H.etape === 'moteur') { H.tm += dt; Le.moteur(p, CLAIRIERE.feux);
     // seul, Marcel allume les feux pendant que le joueur fait la lettre
     if (p.joueurs().length === 1) { H.mf = (H.mf || 0) + dt; if (H.mf > 6) { H.mf = 0; const i = H.feux.findIndex(f => !f); if (i >= 0) { H.feux[i] = 1; p.ev('allume', { x:CLAIRIERE.feux[i][0], z:CLAIRIERE.feux[i][1], i }); p.sale(); } } }
@@ -172,10 +172,10 @@ function fin(p) {
   H.partis = []; H.pris = []; H.papiers = 0; marque(p, 'fin'); H.cart = H.cart ?? 5;
   G.o = G.o.filter(o => o.k === 'C' && o.e === 'cache'); H.sauve = 0; for (let i = 0; i < (H.recup || 0); i++) G.o.push({ id:960 + i, k:'A', e:'sol', p:null, x:PAQUETS[i][0], z:PAQUETS[i][1], r:L.RY_ABRI + Math.PI / 2 + (i - 1) * .12 });
   G.o.push({ id:980, k:'P', e:'table', p:null, x:PAPIERS[0], z:PAPIERS[1] }, { id:990, k:'B', gros:1, e:'sol', p:null, ...L.BRANCARD });
-  const J = p.joueurs(); Sentier.debut(p);
-  p.dit('Baptiste', H.causes.some(c => /feux laissés/.test(c)) ? 'Des moteurs dans la vallée. Ils ont vu les feux. Ils montent.' : 'Des moteurs dans la vallée. Ils ont entendu l’avion. Ils montent.', .5); // qui a tout éteint n'y est pour rien
-  if (aPris(G, 'photo')) p.dit('Baptiste', 'Ta photo aussi, avec les papiers. Il y a l’adresse au dos.', 9);
-  p.dit('Baptiste', J.length > 1 ? 'L’un tient le sentier avec la Sten. L’autre brûle les papiers et fait partir les camarades. Léon partira le dernier, à deux.' : 'Marcel tient le sentier. Toi : les papiers au feu, et fais partir les camarades. Léon, on le portera à deux. Puis un long coup de sifflet, et Marcel décroche.', 3.5);
+  const J = p.joueurs(); Sentier.debut(p); p.dit('Marcel', 'Écoutez, le geai !', .3);
+  p.dit('Baptiste', H.causes.some(c => /feux laissés/.test(c)) ? 'Des moteurs dans la vallée. Ils ont vu les feux. Ils montent.' : 'Des moteurs dans la vallée. Ils ont entendu l’avion. Ils montent.', 1.0); // qui a tout éteint n'y est pour rien
+  if (aPris(G, 'photo')) p.dit('Baptiste', 'Ta photo aussi, avec les papiers. Il y a l’adresse au dos.', 10);
+  p.dit('Baptiste', J.length > 1 ? 'L’un tient le sentier avec la Sten. L’autre brûle les papiers et fait partir les camarades. Léon partira le dernier, à deux.' : 'Marcel tient le sentier. Toi : les papiers au feu, et fais partir les camarades. Léon, on le portera à deux. Puis un long coup de sifflet, et Marcel décroche.', 4.5);
   p.sale();
 }
 /** Ceux qui prennent le brancard sont-ils chacun à côté de celui dont ils prennent le bout ? Sinon, il sauterait de l'un à l'autre. */

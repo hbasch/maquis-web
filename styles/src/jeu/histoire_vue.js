@@ -23,7 +23,7 @@ import { LeonVue } from './leon_vue.js';
 import { Noel } from './noel.js';
 import { Lampe } from './lampe.js';
 import { Halifax, GRAVE } from './halifax.js';
-import { Musettes } from './musette.js';
+import { Musettes } from './musette.js'; import { ForetVue } from './foret_vue.js';
 import { Adieu } from './adieu.js';
 const $ = i => document.getElementById(i), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lis = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const CONVOC = ['ÉTAT FRANÇAIS — SERVICE DU TRAVAIL OBLIGATOIRE', 'Loi du 16 février 1943.', 'Les jeunes gens nés en 1920, 1921 et 1922 sont requis.', 'Vous êtes convoqué à la gare, le 1er mars 1943 à 7 heures, avec une valise et des vivres pour deux jours.', 'Tout requis qui ne se présente pas s’expose aux sanctions prévues, et sa famille avec lui.'];
@@ -46,7 +46,7 @@ const PLACES_NUIT = [[5.4, 7.2], [4.4, 6.55]]; // où chacun attend l'avion : c�
 /** Le carton noir au retour du convoi : ce qu'on en rapporte. */
 const bilanCamion = c => !c ? '' : /^Raté/.test(c.res) ? 'Le camion nous a échappé.' : c.ramene ? `${['', 'Une caisse', 'Deux caisses', 'Trois caisses', 'Quatre caisses', 'Cinq caisses'][c.ramene]} sauvée${c.ramene > 1 ? 's' : ''} du camion.` : 'Rien sauvé du camion.';
 export class Histoire {
-  constructor(j, jours) { this.j = j; this.jr = jours; this.v = {}; this.s = sons(j.son); this.fx = []; this.etat = {}; this.se = new SentierVue(this); this.lv = new Levee(this); this.ve = new VeilleeVue(this); this.leon = new LeonVue(this); this.tor = new Lampe(this); this.hal = new Halifax(this); this.mu = new Musettes(this); }
+  constructor(j, jours) { this.j = j; this.jr = jours; this.v = {}; this.s = sons(j.son); this.fx = []; this.etat = {}; this.se = new SentierVue(this); this.lv = new Levee(this); this.ve = new VeilleeVue(this); this.leon = new LeonVue(this); this.tor = new Lampe(this); this.hal = new Halifax(this); this.mu = new Musettes(this); this.fo = new ForetVue(this); }
   eclair(p) { return eclair(this.j.S, p); }
   get G() { return this.j.G; }
   get Hs() { return this.j.G.h; }
@@ -445,7 +445,7 @@ export class Histoire {
   metal(v, n) { const p = v.position.toArray(); if (n) this.j.son.clou?.(p, false); else this.s.tic?.(p); }
   /** Les armes de service, que les règles ne comptent pas comme objets : le Lebel du guetteur au convoi, la Sten de celui qui tient le sentier. */
   armes(dt, joueurs) {
-    this.quignons(dt); this.balles(joueurs); this.hal.pas(dt); this.tor.pas(dt);
+    this.quignons(dt); this.balles(joueurs); this.hal.pas(dt); this.tor.pas(dt); this.fo.pas(dt);
     const j = this.j, G = this.G, Hs = G?.h, S = j.S; if (!S.tenir || !Hs) return; this.bras ||= {}; const vus = new Set(), cv = this.jr.cv, V_ = cv.on ? cv.V : null; // l'embuscade, jusqu'au noir du départ
     const l = [...joueurs]; if (!l.some(([id]) => id === 'Marcel') && !joueurs[1]?.[0] && j.C.Marcel) l.push(['Marcel', j.C.Marcel]); if (this.arr?.fusil) l.push(['Baptiste', j.C.Robert]); // il garde le sentier
     for (const [id, c] of l) if (id && c) { if (id !== 'Marcel') c.garnit = G.ph === 'para' && Hs.garni?.[id] > 0 && c.v < .2 && Math.hypot(c.x - H.CACHE[0], c.z - H.CACHE[1]) < 2.75;
@@ -472,7 +472,7 @@ export class Histoire {
   /** Ce qu'un joueur dit : pas de voix, mais chacun le lit, sous son nom ou sous « Toi ». */
   replique(id, s) { const j = this.j; j.dits.unshift({ q:id === this.moi ? 'Toi' : j.autre()?.name || 'Lui', s, dt:0, at:this.j.t || 0 }); }
   evenement(m) {
-    this.leon.evenement(m); this.ve.evenement(m); if (m.e === 'mot') this.arr?.reponse(m); if (m.e === 'laisse') this.ve.reponse(m); if (m.e === 'air') this.ve.joue();
+    this.leon.evenement(m); this.ve.evenement(m); this.fo.evenement(m); if (m.e === 'mot') this.arr?.reponse(m); if (m.e === 'laisse') this.ve.reponse(m); if (m.e === 'air') this.ve.joue();
     if (m.e === 'lebel') { this.s.boum?.(this.j.lieu(m.x, m.z, 1), 25); this.j.info('[ Un coup de Lebel ]'); const c = this.porteur(m.id) || this.j.C.Marcel; c.recul = 1; setTimeout(() => { c.man ||= { g:'culasse', f:0 }; }, 900); } // le recul, puis la douille qu'on éjecte
     const j = this.j, p = j.lieu(m.x ?? j.c.x, m.z ?? j.c.z, .5);
     if (m.e === 'frappe') j.info('On frappe à la porte d’entrée.');

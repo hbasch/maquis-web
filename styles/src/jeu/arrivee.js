@@ -33,6 +33,7 @@ function mot(p, id, v) {
   const H = p.G.h; H.acc = 2; H.mot = v; H.ta = 0; p.ev('mot', { id, v });
   if (v === 0) p.dit('Baptiste', ENTRE, .2);
   else { if (v === 1) p.dit('Baptiste', 'Ce n’est pas le mot.', .2); if (v === 2) p.dit('Baptiste', 'Au moins, tu ne mens pas.', .2); p.dit('Paulo', 'Baisse ton fusil. J’ai vu les papiers, à la scierie.', .3); p.dit('Baptiste', JUGE, .4); }
+  p.dit('Baptiste', 'Le geai vous a annoncés. Quand il crie, quelqu’un monte.', .9, { v:9 }); // ce cri-là, on le réentendra au bord de la route, et à la fin
   p.sale();
 }
 /** Le nom écrit dans le carnet. Qui n'en donne pas est appelé par son numéro, comme au camp C3. */

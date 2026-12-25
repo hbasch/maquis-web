@@ -95,7 +95,7 @@ export class SentierVue {
   }
   /** Le premier plan de la fin : ils montent en file entre les arbres, le fusil en travers. Baptiste vient de le dire ; ensuite, on sait qui l'on a devant soi. */
   montee() {
-    const j = this.j, A = Se.lieu(11.7, -.55), B = Se.lieu(12.3, -.35), R = Se.lieu(20.5, .1), S_ = Se.lieu(18.2, .1), y = p => j.haut(...p); if (!this.h.sol?.[0].userData.maj) return; this.file = MONTEE; this.neuf = true;
+    const j = this.j, A = Se.lieu(11.7, -.55), B = Se.lieu(12.3, -.35), R = Se.lieu(20.5, .1), S_ = Se.lieu(18.2, .1), y = p => j.haut(...p); if (!this.h.sol?.[0].userData.maj) return; this.file = MONTEE; this.neuf = true; this.h.fo.geai('fin', .2); // il file devant eux en criant
     j.filme(MONTEE, () => [[A[0], .95, A[1], R[0], y(R) + 1.05, R[1]], [B[0], .90, B[1], S_[0], y(S_) + 1.0, S_[1]], cl(j.film.t / MONTEE), 33]);
   }
   monte(dt) {

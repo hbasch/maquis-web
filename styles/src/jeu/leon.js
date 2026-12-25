@@ -26,12 +26,14 @@ export function feu(p, dt, feux) {
 const dit = (q, s, x = .8) => (p, H) => H.lw > .3 && p.silence() > x && (p.dit(q, s), true);
 const ATTENTE = [
   (p, H) => H.lw > 3.2 && (p.dit('Marcel', 'La nuit. On attend. Écoutez.'), true),
+  // un chevreuil dérangé aboie comme un chien, et tout le monde se fige (foret_vue.js)
+  (p, H) => H.lw > .3 && p.silence() > 1.2 && (p.ev('aboie'), true), (p, H) => H.lw > 2.3 && (p.dit('Paulo', 'Un chien… Ils montent avec des chiens ?'), true), dit('Gaspard', 'Non, un chevreuil. On l’a réveillé, il râle.', .5),
   (p, H, lettre) => dit('Baptiste', lettre, 1.2)(p, H),
   dit('Paulo', 'Après la guerre, tu feras quoi, Léon ?', 1.8), dit('Léon', 'Je rallume le four. Du pain blanc, pour toute la rue.', .4), dit('Marcel', 'Et moi, je viens le manger.', .4),
   dit('Baptiste', 'Chut. Écoutez.', 1.3), (p, H) => H.lw > 1 && p.silence() > .7,
 ];
 /** Vrai quand on a fini de parler : c'est là qu'on entend le moteur. */
-export function attente(p, dt, lettre) { const H = p.G.h; H.lw = (H.lw || 0) + dt; if (ATTENTE[H.li || 0]?.(p, H, lettre)) { H.li = (H.li || 0) + 1; H.lw = 0; } return H.li >= ATTENTE.length || H.t > 45; }
+export function attente(p, dt, lettre) { const H = p.G.h; H.lw = (H.lw || 0) + dt; if (ATTENTE[H.li || 0]?.(p, H, lettre)) { H.li = (H.li || 0) + 1; H.lw = 0; } return H.li >= ATTENTE.length || H.t > 58; }
 /** Au moteur, il allume le feu du coin : il est à côté. */
 export function moteur(p, feux) { const H = p.G.h; if (H.tm > 3.4 && !H.lc) { H.lc = 1; if (!H.feux[2]) { H.feux[2] = 1; p.ev('allume', { x:feux[2][0], z:feux[2][1], i:2 }); p.sale(); } } }
 
