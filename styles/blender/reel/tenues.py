@@ -196,17 +196,26 @@ def echarpe(h,T,Tv):
             y=n[1]-.004-lo*i/(K-1); x=x0+(x1-x0)*i/(K-1); w=.020+.010*i/(K-1)
             for j in range(7): u=j/3-1; g=Tv.ray_cast(Vector((x+u*w,y,.6)),Vector((0,0,-1))); z=g[0][2] if g[0] else .1; VV.append([x+u*w,y,max(z,n[2]+.05 if i<1 else 0)+.007+.005*math.cos(u*5+i*.4+x0*90)+(.012 if i==0 else 0)])
         h.add('foulard',VV,[(i*7+j,(i+1)*7+j,(i+1)*7+j+1,i*7+j+1) for i in range(K-1) for j in range(6)],(1,.5,0),'chest')
+def sans_doublure(h,p):
+    """Ôte la doublure des manches (le tissu replié à l'intérieur), sauf les deux derniers centimètres : serrée contre la peau, elle ressortait à travers la manche."""
+    N=p.normales(); ote=np.zeros(len(p.V),bool)
+    for q in'LR':
+        b,c=h.J[ID['for'+q]],h.J[ID['hand'+q]]; d=c-b; t=((p.V-b)@d)/(d@d); R=nrm(p.V-b-t[:,None]*d); ote|=(p.W[:,[ID[k+q] for k in('arm','for','hand')]].sum(1)>.6)&(t>.05)&(t<.98)&((N*R).sum(1)<-.2)
+    k=[not all(ote[i] for i in f) for f in p.F]; mp=np.unique([j for a,f in enumerate(p.F) if k[a] for j in f]); z=p.z[mp]; q=p.faces(k); q.z=z; return q
 def habiller(h,coiffe):
     c=HABITS[h.nom]; X=h.X0; corps=[f for f,g in zip(H.F,H.FT) if g=='body']; T=arbre(X,corps); vis={frozenset(h.idv[i] for i in f) for f in h.parts['visage'][0][1]}
     for m in('haut','bas','cheveux','cuir','metal','foulard','chaussette','peau'): h.parts.pop(m,None)
     h.uvf={'visage':h.uvf['visage']}
     def pose(mt,p,z=None,M=None): z=np.zeros(len(p.V)) if z is None else z; h.add(mt,p.V,p.F,np.c_[np.ones(len(p.V)),np.full(len(p.V),(h.sd*.37)%1),z],p.W,M); h.uvf.setdefault(mt,[]).extend(p.UV)
     P=pantalon(h,c,T); U,cache=haut(h,c,T); U=plis.tombe(U,c['haut'][0],'haut'); U.V=colle(T,U.V,(U.z<.5)*1.,.0075,True)   # aucun pli ne rentre dans la peau
+    U=sans_doublure(h,U)
     if c.get('manches'): U=manche_roulee(h,U,c['manches'])
     U.V=colle(T,U.V,ss(h.J[ID['neck'],1]-.10,h.J[ID['neck'],1]-.05,U.V[:,1])*(np.abs(U.V[:,0])<.12),.0075,True)   # le col ne touche pas la peau
     yt=P.V[:,1].max(); y=U.V[:,1]; cw=U.W[:,[ID[k] for k in('hips','spine','chest','legL','legR')]].sum(1)>.6
     if c.get('rentre'):
-        U.V=colle(T,U.V,cw*ss(yt-.005,yt-.045,y),.003); k=[max(y[i] for i in f)>yt-.09 or not cw[f[0]] for f in U.F]; mp=np.unique([j for a,f in enumerate(U.F) if k[a] for j in f]); z=U.z[mp]; U=U.faces(k); U.z=z
+        U.V=colle(T,U.V,cw*ss(yt-.005,yt-.045,y),.003); g=cw*ss(yt+.02,yt-.015,y); U.W=U.W.copy()
+        for i in np.where(g>0)[0]: U.W[i]=(1-g[i])*U.W[i]+g[i]*P.W[((P.V-U.V[i])**2).sum(1).argmin()]   # sous la ceinture, la chemise suit le pantalon
+        k=[max(y[i] for i in f)>yt-.06 or not cw[f[0]] for f in U.F]; mp=np.unique([j for a,f in enumerate(U.F) if k[a] for j in f]); z=U.z[mp]; U=U.faces(k); U.z=z
     else:
         U.V=colle(T,U.V,cw*(U.z<.5)*ss(1.16,1.04,y),.020,True)
         if c.get('pull'):   # côtes serrées à la taille, un peu de tissu qui retombe au-dessus
