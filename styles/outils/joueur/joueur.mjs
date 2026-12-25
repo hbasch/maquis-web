@@ -21,4 +21,4 @@ while (!fin) {
 }
 const bil = await p.evaluate(() => ({ jr:__jr(), texte:document.getElementById('fin').innerText.slice(0, 1500), T:__T }));
 console.log('\n--- temps par consigne (s)'); for (const [n, s, e] of bil.jr) console.log(String(Math.round(s)).padStart(5), e.padEnd(9), n);
-console.log('\n--- total', (bil.T / 60).toFixed(1), 'min'); console.log(bil.texte); console.log('ERREURS', errs.length, errs.slice(0, 8).join('\n')); await b.close();
+console.log('\n--- total', (bil.T / 60).toFixed(1), 'min'); console.log(bil.texte); const sv = await p.evaluate(() => [...(window.__sans || [])]); console.log('SANS VOIX', sv.length, sv.map(t => '\n   ' + t).join('')); console.log('ERREURS', errs.length, errs.slice(0, 8).join('\n')); await b.close();

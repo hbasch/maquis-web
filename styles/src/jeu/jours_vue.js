@@ -158,7 +158,7 @@ export class Jours {
     return false;
   }
   /** Un noir avec des cartons ; f() se fait quand l'image est noire. */
-  noir(l, f) { this.seq = { t:0, l, f, fait:false, d:.9 + l.length * 3.4 }; }
+  noir(l, f, vue) { this.seq = { t:0, l, f, vue, fait:false, d:vue ? vue.d : .9 + l.length * 3.4 }; } // vue : autre chose que des cartons sur ce noir (jeu/pages.js)
   /** Le moment, pour le décor : jour (1, 2, 3…), heure (décimale, 6.5 = 6 h 30), lieu (« refuge » ou « convoi »), phase.
    *  Lu par window.maquisMoment(), et annoncé par l'évènement « maquis-moment » sur window quand il change. */
   moment() {
@@ -173,7 +173,7 @@ export class Jours {
   pas(dt) {
     if (this.j.lancee) this.annonce();
     const j = this.j, G = this.G, S = this.seq, id = j.net.self.id; let txt = '', n = 0;
-    if (S) { S.t += dt; n = lis(0, .8, S.t) * (1 - lis(S.d - .8, S.d, S.t)); if (S.t > .85 && !S.fait) { S.fait = true; S.f?.(); } txt = S.t > .9 && S.t < S.d - .7 ? S.l[Math.min(S.l.length - 1, (S.t - .9) / 3.4 | 0)] : ''; if (S.t > S.d) this.seq = null; }
+    if (S) { S.t += dt; n = lis(0, .8, S.t) * (1 - lis(S.d - .8, S.d, S.t)); if (S.t > .85 && !S.fait) { S.fait = true; S.f?.(); } txt = S.t > .9 && S.t < S.d - .7 ? S.l[Math.min(S.l.length - 1, (S.t - .9) / 3.4 | 0)] || '' : ''; S.vue?.pas(S.t); if (S.t > S.d) { S.vue?.fin(); this.seq = null; } }
     // à la ferme : celui qui y est descendu entend la femme d'Henry
     const F = G.d2?.ferme; if (F === id) { this.tf = (this.tf || 0) + dt; n = Math.max(n, lis(0, .9, this.tf)); txt = FERME[Math.min(FERME.length - 1, this.tf / 4.8 | 0)]; } else if (this.tf) { this.tf = 0; const [x, z] = L.SENTIER; j.c.poser(x, z - 1, Math.PI); j.cy = j.c.ry; }
     for (const [pid, c] of [[id, j.c], [j.autre()?.id, j.C[j.lui]]]) if (pid && c) c.h.g.visible = c.h.g.visible && F !== pid;

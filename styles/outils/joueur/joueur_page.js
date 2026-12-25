@@ -1,3 +1,4 @@
+{ const s = __b.jeu.son, d = s.dit; window.__sans = new Set(); s.dit = (t, p) => { const r = d.call(s, t, p); if (!r) __sans.add(t); return r; }; } // les répliques qui n'ont pas de voix
 (() => {
   const J = __b.jeu, $ = i => document.getElementById(i), dt = 1 / 30; let T = 0; J.__t = 1; window.__T = 0;
   const jr = new Map(), etat = { cle:null, depuis:0, lu:0, E:0, bloque:0, pos:null, cote:1, evite:0, derE:-9, clic:0, dr:0, avd:null, alT:0 };

@@ -45,6 +45,7 @@ export function objet(S, k) {
   if (k === 'photo') { const f = forme(S, new THREE.BoxGeometry(.12, .16, .015), 'brun'); f.rotation.x = -.25; return f; }
   if (k === 'chandail') return forme(S, new THREE.BoxGeometry(.4, .08, .3), 'tricot2');
   if (k === 'souliers') { const g = new THREE.Group(); for (const s of [-1, 1]) { const c = forme(S, new THREE.BoxGeometry(.11, .1, .28), 'brun'); c.position.x = s * .08; g.add(c); } return g; }
+  if (k === 'quignon') return forme(S, new THREE.SphereGeometry(.064, 8, 6).scale(1, .62, .8), 'patate', { t:.8 });
   if (k === 'papier') return forme(S, new THREE.PlaneGeometry(.21, .29).rotateX(-Math.PI / 2), 'linge', { ombre:false });
 }
 /** La mère, de dos au poêle : un corps provisoire en attendant un vrai personnage. */

@@ -6,24 +6,24 @@ import * as Se from './sentier.js';
 import * as R from './convoi/regles.js';
 
 const $ = id => document.getElementById(id), U = 10; // dix unités de dessin par mètre
-const hash = (a, b = 0) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); }, r1 = v => Math.round(v * 10) / 10;
+export const hash = (a, b = 0) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); }, r1 = v => Math.round(v * 10) / 10;
 const net = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]), pl = (n, m) => `${n} ${m}${n > 1 ? 's' : ''}`;
 
 // ---------- le dessin, en mètres ; un trait à la main tremble un peu, toujours de la même façon
-function trait(p, { amp = .05, ferme = false, pas = .9 } = {}) {
+export function trait(p, { amp = .05, ferme = false, pas = .9 } = {}) {
   const l = ferme ? [...p, p[0]] : p; let d = '', k = l.length * 7.3 + l[0][0] * 3.1 + l[0][1];
   for (let i = 0; i < l.length - 1; i++) { const [ax, az] = l[i], [bx, bz] = l[i + 1], D = Math.hypot(bx - ax, bz - az) || 1, n = Math.max(1, Math.round(D / pas)), nx = -(bz - az) / D, nz = (bx - ax) / D;
     for (let j = i ? 1 : 0; j <= n; j++) { const u = j / n, w = (hash(k += 1.7) - .5) * 2 * (j === 0 || j === n ? amp * .5 : amp); d += (d ? 'L' : 'M') + r1((ax + (bx - ax) * u + nx * w) * U) + ' ' + r1((az + (bz - az) * u + nz * w) * U); } }
   return d;
 }
-const rond = (x, z, r, n = 12, amp = .06) => trait(Array.from({ length:n }, (_, i) => [x + Math.cos(i / n * 6.283) * r, z + Math.sin(i / n * 6.283) * r]), { ferme:true, amp, pas:9 });
+export const rond = (x, z, r, n = 12, amp = .06) => trait(Array.from({ length:n }, (_, i) => [x + Math.cos(i / n * 6.283) * r, z + Math.sin(i / n * 6.283) * r]), { ferme:true, amp, pas:9 });
 /** Un sapin vu de face, comme sur une carte d'état-major : trois étages et un bout de tronc. */
 const sapin = (x, z, s) => { const X = x * U, Z = z * U, h = hash(x, z), k = s * (.85 + .3 * h), e = (y, w, t) => `M${r1(X - w * k)} ${r1(Z - y * k)}L${r1(X + (h - .5) * k)} ${r1(Z - (y + t) * k)}L${r1(X + w * k)} ${r1(Z - y * k)}`; return e(0, 4.2, 4.6) + e(3.4, 3.3, 4.2) + e(6.6, 2.3, 4) + `M${r1(X)} ${r1(Z)}v${r1(2 * k)}`; };
 const hetre = (x, z, s) => rond(x, z - .75 * s, .46 * s, 9, .10) + `M${r1(x * U)} ${r1((z - .3 * s) * U)}v${r1(4 * s)}`;
 const caillou = (x, z, r) => { const k = hash(x * 3, z); return trait(Array.from({ length:7 }, (_, i) => { const a = i / 7 * 6.283 + k, q = r * (.8 + .35 * hash(i, x + z)); return [x + Math.cos(a) * q, z + Math.sin(a) * q * .72]; }), { ferme:true, amp:.03, pas:9 }) + trait([[x - r * .1, z - r * .5], [x + r * .15, z], [x - r * .05, z + r * .3]], { amp:.03, pas:9 }); };
-const flamme = (x, z, s = 1) => { const X = x * U, Z = z * U; return `M${r1(X - 3 * s)} ${r1(Z + 2 * s)}c${r1(-1.5 * s)} ${r1(-4 * s)} ${r1(2 * s)} ${r1(-4.5 * s)} ${r1(2 * s)} ${r1(-9 * s)}c${r1(2.5 * s)} ${r1(3 * s)} ${r1(5 * s)} ${r1(5 * s)} ${r1(3.6 * s)} ${r1(9 * s)}`; };
+export const flamme = (x, z, s = 1) => { const X = x * U, Z = z * U; return `M${r1(X - 3 * s)} ${r1(Z + 2 * s)}c${r1(-1.5 * s)} ${r1(-4 * s)} ${r1(2 * s)} ${r1(-4.5 * s)} ${r1(2 * s)} ${r1(-9 * s)}c${r1(2.5 * s)} ${r1(3 * s)} ${r1(5 * s)} ${r1(5 * s)} ${r1(3.6 * s)} ${r1(9 * s)}`; };
 const pointe = (a, b, t = .55) => { const d = Math.atan2(b[1] - a[1], b[0] - a[0]); return trait([[b[0] - Math.cos(d - .5) * t, b[1] - Math.sin(d - .5) * t], b, [b[0] - Math.cos(d + .5) * t, b[1] - Math.sin(d + .5) * t]], { amp:.02, pas:9 }); };
-const fleche = (p, o) => trait(p, o) + pointe(p[p.length - 2], p[p.length - 1], o?.t);
+export const fleche = (p, o) => trait(p, o) + pointe(p[p.length - 2], p[p.length - 1], o?.t);
 /** Les courbes de niveau, une par mètre, lues dans le vrai relief. */
 function niveaux(h0, [x0, z0, x1, z1], creux = 0, m = 1.25) {
   const h = (x, z) => { let s = 2 * h0(x, z); for (let a = 0; a < 6.2; a += Math.PI / 4) for (const r of [1.3, 2.4]) s += h0(x + Math.cos(a) * r, z + Math.sin(a) * r); return s / 18; }; // sans les bosses d'un pas de large
@@ -34,7 +34,7 @@ function niveaux(h0, [x0, z0, x1, z1], creux = 0, m = 1.25) {
   return d;
 }
 /** Une feuille : ce qu'on y trace, puis les mots par-dessus, et la place des repères du moment. */
-class Feuille {
+export class Feuille {
   constructor(boite) { this.b = boite; this.p = []; this.k = Math.max((boite[2] - boite[0]) / 23, (boite[3] - boite[1]) / 30); this.s = ''; this.m = ''; }
   trace(d, c = 'encre', e = 1, plus = '') { if (d) this.s += `<path class="${c}" d="${d}" stroke-width="${r1(e * this.k * 10) / 10}"${plus}/>`; return this; }
   mot(x, z, t, { c = '', a = 'middle', s = 1, r = 0 } = {}) { const w = t.length * .60 * s * this.k, X = a === 'start' ? x : a === 'end' ? x - w : x - w / 2; if (!r) this.p.push([X - .3, z - 1.1 * s * this.k, X + w + .3, z + .45 * this.k]); this.m += `<text class="${c}" x="${r1(x * U)}" y="${r1(z * U)}" text-anchor="${a}" font-size="${r1(13.5 * s * this.k)}"${r ? ` transform="rotate(${r} ${r1(x * U)} ${r1(z * U)})"` : ''}>${net(t)}</text>`; return this; }
