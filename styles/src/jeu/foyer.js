@@ -37,7 +37,7 @@ export class Foyer {
       for (const k of c.m) this.dit(MERE, m[k], .35, { v:7 }); if (c.m.length >= 3) this.dit(MERE, m.assez, 3.6, { v:9 });
       if (tract && !(c.lu & 2)) this.dit(MERE, m.tract, 1.4, { v:9 });
       if (!c.mere && t > 8 && Math.hypot(j.c.x - this.seuil[0], j.c.z - this.seuil[1]) < 1.35) this.dit(MERE, m.sans, 0, { v:3 });
-      if (c.mere) { if (!this.adieu) { this.adieu = 1; j.dits = j.dits.filter(d => !d.foyer); } this.dit(MERE, m.adieu, 2.1); this.dit(MERE, m.va, 5.6); }
+      if (c.mere) { if (!this.adieu) { this.adieu = 1; j.dits = j.dits.filter(d => !d.foyer); } this.dit(MERE, m.adieu, 2.2); this.dit(MERE, m.va, 5.0); }
     }
     this.piece.gens?.userData.maj(dt, this.tf >= 0 ? this.tf : Math.min(-.2, t - this.frappe), this.fuite); // avant le premier coup, leur lanterne approche
   }

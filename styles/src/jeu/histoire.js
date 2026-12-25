@@ -179,7 +179,7 @@ function fin(p) {
   p.sale();
 }
 /** Ceux qui prennent le brancard sont-ils chacun à côté de celui dont ils prennent le bout ? Sinon, il sauterait de l'un à l'autre. */
-const aCote = (p, B) => (B.r || []).every((k, i) => { const a = p.positions(k), b = p.positions(i ? B.p2 : B.p); return a && b && pres(a, b, 1.15); });
+const aCote = (p, B) => (B.eux || []).every((k, i) => { const a = p.positions(k), b = p.positions(i ? B.p2 : B.p); return a && b && pres(a, b, 1.15); });
 function finPas(p, dt) {
   const G = p.G, H = G.h; H.t += dt; if (H.fin) { H.tf = (H.tf || 0) + dt; return; }
   Sentier.pas(p, dt);
@@ -189,9 +189,9 @@ function finPas(p, dt) {
   const B = G.o.find(o => o.k === 'B'); deux(p, dt);
   if (!H.fievre && p.joueurs().length === 1 && H.papiers && H.partis.length >= CAMARADES.length && B?.e === 'sol') { H.fievre = 1; p.dit('Émile', 'Il a de la fièvre. Il ne faut pas traîner.', 2.5); }
   // on le passe à ceux qui attendent en haut du chemin : ils l'emportent, on le voit partir. Seul, il en faut un, Émile tient l'autre bout ; à deux, il en faut deux
-  const solo = p.joueurs().length === 1, N = solo ? 1 : 2; if (B && B.e !== 'parti' && !B.va && pres([B.x, B.z], SORTIE, 10)) for (const k of releve(G)) { const r = B.r ||= []; if (r.length < N && !r.includes(k)) { r.push(k); p.sale(); } }
-  const la = (B?.r || []).length >= N, emporte = () => { Object.assign(B, { e:'deux', va:24, p:B.r[0], p2:solo ? 'Boby' : B.r[1] }); if (B.r[0] === 'Susz' && !B.ici) p.dit('Paulo', 'Donnez, on le prend. On vous attend là-haut.', .1, { u:1 }); if (solo) p.dit('Émile', 'Je reste avec lui. À tout à l’heure.', B.ici ? .3 : 2.9, { u:1 }); p.sale(); };
-  if (B?.ici) { if (!B.va && la && B.e === 'sol') { const P = L.bouts(B); if (B.r.every((k, i) => pres(p.positions(k), P[i], .5)) || (B.tp = (B.tp || 0) + dt) > 15) emporte(); } } // posé là, les premiers qui montent l'emportent
+  const solo = p.joueurs().length === 1, N = solo ? 1 : 2; if (B && B.e !== 'parti' && !B.va && pres([B.x, B.z], SORTIE, 10)) for (const k of releve(G)) { const r = B.eux ||= []; if (r.length < N && !r.includes(k)) { r.push(k); p.sale(); } }
+  const la = (B?.eux || []).length >= N, emporte = () => { Object.assign(B, { e:'deux', va:24, p:B.eux[0], p2:solo ? 'Boby' : B.eux[1] }); if (B.eux[0] === 'Susz' && !B.ici) p.dit('Paulo', 'Donnez, on le prend. On vous attend là-haut.', .1, { u:1 }); if (solo) p.dit('Émile', 'Je reste avec lui. À tout à l’heure.', B.ici ? .3 : 2.9, { u:1 }); p.sale(); };
+  if (B?.ici) { if (!B.va && la && B.e === 'sol') { const P = L.bouts(B); if (B.eux.every((k, i) => pres(p.positions(k), P[i], .5)) || (B.tp = (B.tp || 0) + dt) > 15) emporte(); } } // posé là, les premiers qui montent l'emportent
   else if (B?.e !== 'deux') H.passe = null;
   else if (!B.va && (H.passe != null || pres([B.x, B.z], SORTIE, 2.5)) && (H.passe = (H.passe || 0) + dt, aCote(p, B) || H.passe > 5)) { H.blesse = 1; if (la) emporte(); else { Object.assign(B, { e:'sol', p:null, p2:null, ici:1 }); p.ev('ici'); p.sale(); } }
   if (B?.va && B.e === 'deux' && (B.va -= dt) <= 0) { B.e = 'parti'; p.sale(); }

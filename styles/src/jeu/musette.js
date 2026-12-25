@@ -43,7 +43,7 @@ export class Musettes {
     const y = o.userData.repos.p.y + PRISES[k].p[1], bas = cl((.78 - y) / .62), D = b[2] + PRISES[k].p[2]; let a = 0; while (a < 1.05 && Math.hypot(.16, D - .47 * Math.sin(.75 * bas + a), y - (.95 - .38 * bas + .47 * Math.cos(.75 * bas + a))) > .55) a += .05; c.pli = [bas, a]; this.prise = { k, o, t:0 }; return b;
   }
   /** L'objet retrouve sa place : il ne se voit plus, mais une autre partie peut commencer. */
-  remet() { const e = this.prise; if (!e) return; const r = e.o.userData.repos; e.o.position.copy(r.p); e.o.quaternion.copy(r.q); this.prise = null; }
+  remet() { const e = this.prise; if (!e) return; const r = e.o.userData.repos; e.o.position.copy(r.p); e.o.quaternion.copy(r.q); e.o.scale.setScalar(1); this.prise = null; }
   /** L'objet se voit-il encore dans la pièce ? la : il n'est pas encore à lui, selon l'hôte. */
   vu(k, la) { const e = this.prise; return e?.k !== k ? la : e.mis ? la && e.t > .8 : e.f > 0 || la; }
   /** La droite prend l'objet où il est, l'amène devant soi et le glisse dans le sac, que la gauche a ramené. Rend ce que font les mains (corps.js) ; e.C, e.Q : où en est l'objet. */
@@ -51,22 +51,22 @@ export class Musettes {
     const m = this.l[c.h.nom], e = this.prise; if (!m || !e || c.geste !== 'empoche' || c !== this.j.c) return null; const f = e.f = c.f, P = V(), q = Q(), k = PRISES[e.k], w = a => c.dir(...a), t = lis(.44, .70, f), mix = (a, b) => w(a).lerp(w(b), t).normalize();
     m.tire(.95 * lis(.24, .50, f) * (1 - lis(.86, 1, f))); m.hanche(P, q);
     if (!e.g) { const r = e.o.userData.repos, g = w(k.p); e.p = e.o.parent.localToWorld(r.p.clone()); e.g = g; const x = k.fin === 'bord' ? V(g.x, 0, g.z).normalize() : V(0, 0, 1).applyQuaternion(r.q); e.fin = k.fin === 'droit' ? r.q.clone().invert() : k.fin === 'pointe' ? Q().setFromAxisAngle(V(0, 0, 1), -Math.PI / 2) : repere(V(0, 1, 0), V(0, 0, 1)).multiply(repere(k.fin === 'bord' ? x : x.negate(), HAUT).invert()); } // au premier instant, tourné vers lui : par où on le tient, et dans quel sens il entrera dans le sac
-    const u = lis(.42, .70, f), d = lis(.70, .81, f), A = c.loc(.02, P.y - c.h.g.position.y + .24, .40), B = V(0, .17 - .31 * d, .05).applyQuaternion(q).add(P), T = Q().slerp(q.clone().multiply(e.fin), lis(.44, .68, f));
+    const u = lis(.42, .70, f), d = lis(.70, .81, f), A = c.loc(.02, P.y - c.h.g.position.y + .24, .40), B = V(0, .17 - .33 * d, .042).applyQuaternion(q).add(P), T = Q().slerp(q.clone().multiply(e.fin), lis(.44, .68, f));
     e.C = e.p.clone().multiplyScalar((1 - u) ** 2).addScaledVector(A, 2 * u * (1 - u)).addScaledVector(B, u * u); e.T = T; e.H = e.g.clone().applyQuaternion(T).add(e.C);
     return { H:e.H, axe:mix(k.axe, AXE), doigts:mix(k.doigts, DOIGTS), ferme:k.ferme, S:V(-.06, -.015, .07).applyQuaternion(q).add(P), r:lis(.04, .34, f) * (1 - lis(.84, .97, f)), l:lis(.22, .44, f) * (1 - lis(.84, .97, f)), vise:e.p.clone().lerp(P, u) };
   }
   /** L'objet suit la main dès qu'elle l'a pris, et disparaît dans le sac. */
   porte(dt) {
     const e = this.prise, c = this.j.c; if (!e) return; const r = e.o.userData.repos;
-    if (c.geste === 'empoche' && (e.f || 0) < .81) { if (!(e.f >= .40) || !e.C) return; e.o.position.copy(e.o.parent.worldToLocal(paume(c.h, 'R').sub(e.H).multiplyScalar(lis(.40, .52, e.f)).add(e.C))); e.o.quaternion.copy(r.q).premultiply(e.T); return; }
+    if (c.geste === 'empoche' && (e.f || 0) < .81) { if (!(e.f >= .40) || !e.C) return; e.o.position.copy(e.o.parent.worldToLocal(paume(c.h, 'R').sub(e.H).multiplyScalar(lis(.40, .52, e.f)).add(e.C))); e.o.quaternion.copy(r.q).premultiply(e.T); if (e.k === 'chandail') e.o.scale.z = 1 - .38 * lis(.42, .66, e.f); /* la laine se tasse dans la main */ return; }
     if (c.geste === 'empoche') e.mis = 1; else if (this.j.va?.g === 'empoche') return; if (!e.mis) { this.remet(); return; } // dérangé avant de l'avoir pris
     e.t += dt; if (e.t > 1.2 && c.geste !== 'empoche') this.remet();
   }
   /** Ce que contient la musette de chacun l'épaissit ; le pain n'y est plus une fois partagé. */
-  plein(n) { const G = this.j.G, l = G.h?.cu?.[this.id(n)]?.m || [], e = this.prise; return cl(l.reduce((s, k) => s + (k === 'pain' && G.h.pain > 0 && G.ph !== 'cuisine' || e?.k === k && !e.mis && this.j.C[n] === this.j.c ? 0 : PRISES[k]?.v || 0), 0)); }
+  plein(n) { const G = this.j.G, l = G.h?.cu?.[this.id(n)]?.m || [], e = this.prise; return cl(l.reduce((s, k) => s + (k === 'pain' && G.h.pain > 0 && G.ph !== 'cuisine' || e?.k === k && !(e.f > .62) && this.j.C[n] === this.j.c ? 0 : PRISES[k]?.v || 0), 0)); }
   /** Le haut de la bretelle, dans la main droite : de l'épaule, par-dessus la tête, devant soi, puis au clou. */
   passe(c, m, N, f) {
-    const g = c.h.g.position, t = c.h.os[4].getWorldPosition(V()).y - g.y, l = [m.point(.46, V()), c.loc(-.16, t + .16, .02), c.loc(.04, t + .22, .12), c.loc(.05, t - .02, .40), N.clone()]; return new THREE.CatmullRomCurve3(l, false, 'centripetal').getPoint(lis(.10, .62, f));
+    const g = c.h.g.position, t = c.h.os[4].getWorldPosition(V()).y - g.y, l = [m.point(.46, V()), c.loc(-.17, t + .09, .05), c.loc(.02, t + .145, .18), c.loc(.05, t - .04, .41), N.clone()]; return new THREE.CatmullRomCurve3(l, false, 'centripetal').getPoint(lis(.10, .62, f));
   }
   /** Une fois par image, après les corps : portée, elle bat à la hanche ; pendue, elle ne bouge plus. */
   pas(dt) {
