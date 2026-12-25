@@ -1252,5 +1252,101 @@
   "Jeanne",
   "Si on te prend, brûle-la. Ils viendraient jusqu’ici.",
   0.5
+ ],
+ [
+  "ga_1",
+  "Baptiste",
+  "Une caisse de godillots. Venez au feu, il y en a pour chacun.",
+  0.5
+ ],
+ [
+  "ga_2",
+  "Baptiste",
+  "Deux caisses de godillots. Venez au feu, il y en a pour chacun.",
+  0.5
+ ],
+ [
+  "ga_3",
+  "Baptiste",
+  "Trois caisses de godillots. Venez au feu, il y en a pour chacun.",
+  0.5
+ ],
+ [
+  "ga_4",
+  "Baptiste",
+  "Quatre caisses de godillots. Venez au feu, il y en a pour chacun.",
+  0.5
+ ],
+ [
+  "ga_5",
+  "Baptiste",
+  "Cinq caisses de godillots. Venez au feu, il y en a pour chacun.",
+  0.5
+ ],
+ [
+  "ra1_co",
+  "Baptiste",
+  "Trop tôt : la route est vide. Le camion, s’il vient, fera demi-tour.",
+  0.5
+ ],
+ [
+  "ra2_co",
+  "Baptiste",
+  "Trop tôt : le souffle devant les phares. Le camion recule et repart.",
+  0.5
+ ],
+ [
+  "ra3_co",
+  "Baptiste",
+  "Trop tard : le camion est passé.",
+  0.5
+ ],
+ [
+  "ra4_co",
+  "Baptiste",
+  "Le chauffeur a vu la terre fraîche. Le camion recule et repart.",
+  0.5
+ ],
+ [
+  "ra5_co",
+  "Baptiste",
+  "Le camion arrive et la charge n’est pas posée !",
+  0.5
+ ],
+ [
+  "ra6_co",
+  "Baptiste",
+  "Le chauffeur a vu quelqu’un dans ses phares. Il pile, recule et repart.",
+  0.5
+ ],
+ [
+  "ra7_co",
+  "Baptiste",
+  "Le camion est passé. Personne n’a abaissé la manette.",
+  0.5
+ ],
+ [
+  "ra8_co",
+  "Baptiste",
+  "Trop tard pour le reste : la patrouille arrive.",
+  0.5
+ ],
+ [
+  "ra9_co",
+  "Baptiste",
+  "Tout ce qui pouvait l’être est au repli.",
+  0.5
+ ],
+ [
+  "co_court",
+  "Marcel",
+  "Il court ! Une cartouche de moins.",
+  0.5
+ ],
+ [
+  "pa_deuxB",
+  "Baptiste",
+  "Celui-là aussi, sous la toile. Il en reste un.",
+  0.5
  ]
 ]
