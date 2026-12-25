@@ -3,7 +3,7 @@
 // Tout est créé au chargement : rien ne se fabrique quand la charge saute.
 import * as THREE from 'three';
 import { G, RE, FOGRE } from '../shaders.js';
-import { mat } from './matieres.js';
+import { mat } from './matieres.js'; import { nappe } from './feu.js';
 const PI = Math.PI, NB = 280, MOTTES = 84, PLANCHES = 12, lis = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, al = (a = 0, b = 1) => a + (b - a) * Math.random();
 const VENT = [.55, .22];   // la fumée part vers le bas de la route, comme celle du poêle au camp
 
@@ -29,13 +29,14 @@ class Nuee {
     this.a = Object.fromEntries([['aP', 4], ['aC', 4], ['aD', 4], ['aE', 2]].map(([k, n]) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(NB * n), n).setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return [k, a]; })); g.instanceCount = 1;
     this.u = { ...G, ...RE, map:{ value:choux() }, uS:{ value:new THREE.Vector3() }, uSc:{ value:new THREE.Color() }, uAm:{ value:new THREE.Color() } };
     const m = new THREE.ShaderMaterial({ uniforms:this.u, transparent:true, depthWrite:false, blending:THREE.CustomBlending, blendEquation:THREE.AddEquation, blendSrc:THREE.OneFactor, blendDst:THREE.OneMinusSrcAlphaFactor,
-      vertexShader:`attribute vec4 aP,aC,aD; attribute vec2 aE; varying vec4 vC; varying vec2 vU,vR; varying vec3 vD,vW; varying float vH;
-void main(){ vec2 q=position.xy; float feu=step(3.5,aD.y); vR=vec2(cos(aD.x),sin(aD.x)); vec2 k=vec2(q.x,(q.y+feu)*aE.x)*aP.w, r=vec2(vR.x*k.x-vR.y*k.y,vR.y*k.x+vR.x*k.y); // les flammes tiennent par le pied, les gerbes filent dans leur sens
+      vertexShader:`attribute vec4 aP,aC,aD; attribute vec2 aE; varying vec4 vC; varying vec2 vU,vR; varying vec3 vD,vW; varying float vH,vE; varying vec2 vQ;
+void main(){ vec2 q=position.xy; vQ=q; vE=step(7.5,aD.y); float feu=step(3.5,aD.y)*(1.-vE); vR=vec2(cos(aD.x),sin(aD.x)); vec2 k=vec2(q.x,(q.y+feu)*aE.x)*aP.w, r=vec2(vR.x*k.x-vR.y*k.y,vR.y*k.x+vR.x*k.y); // les flammes tiennent par le pied, les gerbes filent dans leur sens
  vec3 X=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]), Y=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]); Y=mix(Y,vec3(0.,1.,0.),.8*feu);
  vW=aP.xyz+X*r.x+Y*r.y; vH=(vW.y-aE.y)/(aP.w+.15); vC=aC; vD=vec3(aD.zw,feu*(1.+q.y)); vU=(vec2(mod(aD.y,4.),feu)+q*.49+.5)*vec2(.25,.5);
  gl_Position=projectionMatrix*viewMatrix*vec4(vW+normalize(cameraPosition-aP.xyz)*aP.w*.30,1.); }`,
-      fragmentShader:`uniform sampler2D map; uniform vec3 uS,uSc,uAm; varying vec4 vC; varying vec2 vU,vR; varying vec3 vD,vW; varying float vH; ${FOGRE}
+      fragmentShader:`uniform sampler2D map; uniform vec3 uS,uSc,uAm; varying vec4 vC; varying vec2 vU,vR; varying vec3 vD,vW; varying float vH,vE; varying vec2 vQ; ${FOGRE}
 void main(){ vec4 t=texture2D(map,vU); float e=vD.x, d=t.r;
+ if(vE>.5){ float r=length(vQ), g=exp(-r*r*6.5)*smoothstep(1.,.55,r), c=exp(-r*r*38.); gl_FragColor=vec4((vec3(1.,.42,.12)*g*1.5+vec3(1.,.80,.50)*c*7.)*vC.a*vD.y,0.); return; }
  if(vD.z>0.){ float a=smoothstep(e*.55,e*.55+.42,d+(t.a-.5)*.45*e)*vC.a; if(a<.004) discard; float h=max(0.,vD.y*(.30+.95*d)*(1.12-.30*vD.z)); gl_FragColor=vec4((vec3(1.,.17,.012)*pow(h,1.2)*1.25+vec3(1.,.50,.05)*pow(h,2.6)*1.15+vec3(.3,.42,.22)*pow(h,6.)*.55)*a,a*.34); return; }
  float a=smoothstep(e*.92,e*.92+.16+.30*(1.-e),d+(t.a-.5)*(.18+.62*e))*step(.004,d)*vC.a*smoothstep(-.04,.42,vH); if(a<.004) discard;
  vec2 n=t.gb*2.-1.; n=vec2(vR.x*n.x-vR.y*n.y,vR.y*n.x+vR.x*n.y); vec3 N=vec3(n,sqrt(max(.02,1.-dot(n,n))));
@@ -44,8 +45,8 @@ void main(){ vec4 t=texture2D(map,vU); float e=vD.x, d=t.r;
  gl_FragColor=vec4((brume(c,vW)*(1.-.7*min(h,1.))+f)*a,a*(1.-.55*min(h,1.))); }` });
     this.m = new THREE.Mesh(g, m); this.m.frustumCulled = false; this.m.renderOrder = 7; this.m.visible = false; this.m.userData.garde = true; this.m.name = 'bouffees'; S.sc.add(this.m); }
   /** Une bouffée. p : départ ; v : élan (m/s) ; s : rayon, du début à la fin ; vie : secondes ; c : couleur ; a : opacité ; u : usure, du début à la fin ; h : chaleur ; f : frein de l'air ; g : chute ; r : retard ; et : étirée en flamme ; sol : hauteur du sol */
-  lance({ p, v = [0, 0, 0], s = [.5, 1.5], vie = 1, c = [.1, .1, .1], a = 1, u = [0, .7], h = [0, 0], f = 1, g = 0, r = 0, et = 1, sol = p[1], tr = 1, m = .06, hk = 4.5 / vie, feu = 0, jet = 0 }) { if (this.l.length >= NB) return; const plat = !!feu;
-    this.l.push({ x:p[0], y:p[1], z:p[2], vx:v[0], vy:v[1], vz:v[2], s, vie, c, a, u, h, f, g, et, sol, m, t:-r, ro:plat ? al(-.30, .30) : al(0, 6.28), vr:plat ? 0 : al(-.5, .5) * tr, k:(Math.random() * 4 | 0) + (plat ? 4 : 0), hk, jet }); }
+  lance({ p, v = [0, 0, 0], s = [.5, 1.5], vie = 1, c = [.1, .1, .1], a = 1, u = [0, .7], h = [0, 0], f = 1, g = 0, r = 0, et = 1, sol = p[1], tr = 1, m = .06, hk = 4.5 / vie, feu = 0, jet = 0, eclair = 0 }) { if (this.l.length >= NB) return; const plat = !!feu;
+    this.l.push({ x:p[0], y:p[1], z:p[2], vx:v[0], vy:v[1], vz:v[2], s, vie, c, a, u, h, f, g, et, sol, m, t:-r, ro:plat ? al(-.30, .30) : al(0, 6.28), vr:plat ? 0 : al(-.5, .5) * tr, k:eclair ? 8 : (Math.random() * 4 | 0) + (plat ? 4 : 0), hk, jet }); }
   pas(dt, t) { if (t === this.t) return; this.t = t; const l = this.l; for (let i = l.length - 1; i >= 0; i--) { const b = l[i]; b.t += dt; if (b.t < 0) continue; if (b.t > b.vie) { l[i] = l[l.length - 1]; l.pop(); continue; }
       const k = 1 - Math.exp(-b.f * dt), w = Math.min(2.2, .35 + Math.max(0, b.y - b.sol) * .22); b.vx += (VENT[0] * w - b.vx) * k; b.vz += (VENT[1] * w - b.vz) * k; b.vy += -b.vy * k - b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; if (b.y < b.sol + .05) { b.y = b.sol + .05; b.vy = Math.max(0, b.vy); } b.ro += b.vr * dt; } }
   /** Juste avant le dessin : le tri, et ce que le soleil en montre. */
@@ -75,11 +76,11 @@ export function boum({ S, hemi }) {
 
   /** La charge sous la route : éclair, boule de feu, gerbes de terre et de neige, fumée noire, mottes qui retombent ; la neige des sapins tombe autour. */
   function explosion(p) {
-    const [x, , z] = p, y = neige(x, z) || p[1], F = S.lueur('#ffb468', 0, 46, 1.5), q = (dx, dy, dz) => [x + dx, y + dy, z + dz], noir = [.035, .032, .030], terre = () => { const k = al(.75, 1.3); return [.062 * k, .048 * k, .036 * k]; }, blanc = () => { const k = al(.75, 1.05); return [.44 * k, .47 * k, .52 * k]; }; F.position.set(x, y + 1.6, z); sc.add(F);
-    for (let i = 0; i < 2; i++) N.lance({ p:q(0, .7, 0), v:[0, 6, 0], s:[1.1, 2.8], vie:.13, c:noir, h:[2.6, 1.8], u:[0, .15], m:.001, sol:y - 1 });
-    for (let i = 0; i < 18; i++) { const a = al(0, 6.28), e = al(.15, 1.45), k = al(5, 12); N.lance({ p:q(Math.cos(a) * .3, .4, Math.sin(a) * .3), v:[Math.cos(a) * Math.cos(e) * k, Math.sin(e) * k + 5, Math.sin(a) * Math.cos(e) * k], s:[.42, al(1.1, 2.0)], vie:al(.7, 1.3), c:noir, a:.97, h:[al(1.2, 1.6), 0], hk:3.3, u:[.02, .60], f:5.2, g:-3, m:.012, sol:y - .4 }); }
+    const [x, , z] = p, y = neige(x, z) || p[1], F = S.lueur('#ffb468', 0, 46, 1.5), q = (dx, dy, dz) => [x + dx, y + dy, z + dz], noir = [.035, .032, .030], terre = () => { const k = al(.55, 1.25), n = Math.random() ** 3 * .05; return [.046 * k + n, .038 * k + n, .031 * k + n]; }, blanc = () => { const k = al(.75, 1.05); return [.44 * k, .47 * k, .52 * k]; }; F.position.set(x, y + 1.6, z); sc.add(F);
+    N.lance({ p:q(0, .5, 0), v:[0, 4, 0], s:[3.4, 5.2], vie:.16, c:noir, h:[1, .8], m:.001, sol:y - 9, eclair:1 });
+    for (let i = 0; i < 18; i++) { const a = al(0, 6.28), e = al(.15, 1.45), k = al(5, 12); N.lance({ p:q(Math.cos(a) * .3, .4, Math.sin(a) * .3), v:[Math.cos(a) * Math.cos(e) * k, Math.sin(e) * k + 5, Math.sin(a) * Math.cos(e) * k], s:[.30, al(.85, 1.75)], vie:al(.7, 1.4), c:noir, a:.97, h:[al(.92, 1.30), 0], hk:al(2.9, 4.4), u:[.06, .62], f:5.2, g:-3, r:al(0, .05), m:.02, sol:y - .4 }); }
     // les gerbes : la même direction reprise à plusieurs vitesses, la pointe s'effile
-    for (let j = 0; j < 13; j++) { const a = j / 13 * 6.283 + al(-.25, .25), e = j < 9 ? al(.72, 1.25) : al(1.25, 1.52), k = al(9.5, 14) + (j < 9 ? 0 : 5), neigeux = j % 4 === 1, c = neigeux ? blanc : terre; for (let i = 0; i < 8; i++) { const w = k * (1 - .108 * i), da = al(-.04, .04); N.lance({ p:q(Math.cos(a) * .4, .15, Math.sin(a) * .4), v:[Math.cos(a + da) * Math.cos(e) * w, Math.sin(e) * w, Math.sin(a + da) * Math.cos(e) * w], s:[.17 + .05 * i, .46 + .19 * i], vie:al(1.4, 2.5), c:c(), a:neigeux ? .62 : .93, u:[neigeux ? .34 : .14, .98], f:.60, g:8.8, r:.008 * i, m:.03, sol:y - .1, jet:1.9 }); } }
+    for (let j = 0; j < 13; j++) { const a = j / 13 * 6.283 + al(-.25, .25), e = j < 9 ? al(.72, 1.25) : al(1.25, 1.52), k = al(9.5, 14) + (j < 9 ? 0 : 5), neigeux = j % 4 === 1, c = neigeux ? blanc : terre; for (let i = 0; i < 8; i++) { const w = k * (1 - .108 * i), da = al(-.04, .04); N.lance({ p:q(Math.cos(a) * .4, .15, Math.sin(a) * .4), v:[Math.cos(a + da) * Math.cos(e) * w, Math.sin(e) * w, Math.sin(a + da) * Math.cos(e) * w], s:[.17 + .05 * i, .46 + .19 * i], vie:al(1.4, 2.5), c:c(), a:neigeux ? .62 : .92, u:[neigeux ? .34 : al(.20, .36), .99], f:.60, g:8.8, r:.045 + .008 * i, m:.10, sol:y - .1, jet:1.9 }); } }
     // le souffle au ras de la neige
     for (let i = 0; i < 20; i++) { const a = i / 20 * 6.283 + al(-.1, .1), k = al(8, 14); N.lance({ p:q(Math.cos(a) * .7, .22, Math.sin(a) * .7), v:[Math.cos(a) * k, al(.3, 1.4), Math.sin(a) * k], s:[.35, al(1.3, 2.4)], vie:al(1.4, 2.6), c:blanc(), a:.50, u:[.30, .98], f:3.3, g:.3, r:.02, m:.05, sol:neige(x + Math.cos(a) * 3, z + Math.sin(a) * 3) || y }); }
     // la fumée noire monte, puis blanchit et part au vent
@@ -96,14 +97,15 @@ export function boum({ S, hemi }) {
 
   /** Un incendie qui dure. k : 1, le camion ; .5, une caisse. base : d'où partent les flammes, [x, y, z, poids] autour de p. */
   function brasier(p, k, base) {
-    const gros = k > .8, F = S.lueur('#ff8a3a', 0, gros ? 13 : 7, 1.8), som = base.reduce((s, b) => s + b[3], 0), sol = neige(p[0], p[2]) || p[1] - .3, tire = () => { let r = Math.random() * som; for (const b of base) if ((r -= b[3]) <= 0) return b; return base[0]; }, au = (b, e) => [p[0] + b[0] + al(-e, e), p[1] + b[1], p[2] + b[2] + al(-e, e) * .6]; F.position.set(p[0] + (gros ? 1.2 : 0), p[1] + 1.1 * k + .3, p[2] - .9 * k); sc.add(F); let t = 0, rf = 0, rs = 0, re = 0;
+    const gros = k > .8, F = S.lueur('#ffa050', 0, gros ? 13 : 7, 1.8), som = base.reduce((s, b) => s + b[3], 0), sol = neige(p[0], p[2]) || p[1] - .3, tire = () => { let r = Math.random() * som; for (const b of base) if ((r -= b[3]) <= 0) return b; return base[0]; }, au = (b, e) => [p[0] + b[0] + al(-e, e), p[1] + b[1], p[2] + b[2] + al(-e, e) * .6]; F.position.set(p[0] + (gros ? 1.2 : 0), p[1] + 1.1 * k + .3, p[2] - .9 * k); sc.add(F); let t = 0, rs = 0, re = 0;
+    // place par rapport à p, taille, retard : le moteur d'abord, puis la cabine et la bâche
+    const NAP = (gros ? [[2.35, -.55, -.55, .82, 0], [1.15, -.50, -.75, .62, .5], [2.9, -.1, -.1, .55, .3], [.35, .30, -.30, .40, 1.2], [-.55, 1.05, .40, .34, 2.0]] : [[0, -.28, 0, 1.05, 0], [.16, -.26, -.20, .78, .3], [-.20, -.26, .18, .70, .5]]).map(([x, y, z, e, r], i) => { const f = nappe(gros ? 'nappe' : 'libre', { phase:i * 19.7 + 7, vite:gros ? 23 - i : 24 - i, miroir:i % 2 ? -1 : 1, ordre:6 }); f.position.set(p[0] + x, p[1] + y, p[2] + z); f.scale.set(e, .001, 1); f.retard = r; sc.add(f); return f; });
     if (gros) etale(1, p[0], p[2], 4.2, 2.3, neige, .8);
-    return suit({ pas(dt, T) { t += dt; const d = lis(gros ? .3 : 0, gros ? 2.2 : 2.5, t), j = .35 + .65 * d, e = gros ? 1 : .42; F.intensity = (gros ? 15 : 5) * d * (.78 + .14 * Math.sin(t * 11) + .10 * Math.sin(t * 27.3) + .08 * Math.sin(t * 5.1)); rf += dt * (gros ? 34 : 14) * j; rs += dt * (gros ? 5.4 : 2.2) * d; re += dt * (gros ? 7 : 2) * d; if (N.l.length < NB - 24) {
-        for (; rf > 0; rf--) { const b = tire(), s = e * j * al(.55, 1.05) * (.75 + .1 * b[3]); N.lance({ p:au(b, .20 * e), v:[al(-.15, .25), al(.3, 1.1), al(-.15, .15)], s:[s * .86, s], vie:al(.32, .68) * (.7 + .3 * e), a:.92, u:[.10, 1.0], h:[al(.92, 1.25), .62], f:.4, g:-1.2, et:al(1.15, 1.75), m:.09, sol:sol - 2, feu:1 }); }
+    return suit({ pas(dt, T) { t += dt; const d = lis(gros ? .3 : 0, gros ? 2.2 : 2.5, t), j = .35 + .65 * d, e = gros ? 1 : .42; F.intensity = (gros ? 15 : 5) * d * (.78 + .14 * Math.sin(t * 11) + .10 * Math.sin(t * 27.3) + .08 * Math.sin(t * 5.1)); for (const f of NAP) f.scale.y = 1.15 * lis(f.retard, f.retard + (gros ? 1.6 : 2.2), t); rs += dt * (gros ? 5.4 : 2.2) * d; re += dt * (gros ? 7 : 2) * d; if (N.l.length < NB - 24) {
         for (; re > 0; re--) N.lance({ p:au(tire(), .3 * e), v:[al(-.7, .9), al(2, 5) * (.5 + .5 * e), al(-.6, .6)], s:[.016, .008], vie:al(.6, 1.6), c:[.1, .03, .01], h:[2.2, 1.0], u:[0, 0], f:.6, g:-.8, m:.02, sol:sol - 2 });
-        for (; rs > 0; rs--) { const b = tire(), g = gros ? al(.014, .034) : al(.05, .10), q = au(b, .1); q[1] += (gros ? 1.75 : .62) * j; q[2] += .45 * e; // au-dessus et derrière les flammes, sinon elle les bouche
-          N.lance({ p:q, v:[al(-.2, .2), al(1.5, 2.6) * (.55 + .45 * e), al(-.2, .2)], s:[.38 * e, gros ? al(1.6, 2.7) : al(.6, 1.0)], vie:gros ? al(5, 7.5) : al(2.2, 3.4), c:[g * .94, g * .98, g * 1.05], a:gros ? .90 : .55, u:[.05, .94], h:[.20, 0], hk:5, f:.55, g:gros ? -.85 : -.6, m:.45, sol:sol - 2 }); } } N.pas(dt, T); },
-      fin() { F.removeFromParent(); if (gros) nappes[1].visible = false; } });
+        for (; rs > 0; rs--) { const b = tire(), g = gros ? al(.014, .034) : al(.05, .10), q = au(b, .1); q[1] += (gros ? 1.30 : .62) * j; q[2] += .45 * e; // au-dessus et derrière les flammes, sinon elle les bouche
+          N.lance({ p:q, v:[al(-.2, .2), al(1.5, 2.6) * (.55 + .45 * e), al(-.2, .2)], s:[.30 * e, gros ? al(1.6, 2.7) : al(.6, 1.0)], vie:gros ? al(5, 7.5) : al(2.2, 3.4), c:[g * .94, g * .98, g * 1.05], a:gros ? .90 : .55, u:[.05, .94], h:[.20, 0], hk:5, f:.55, g:gros ? -.85 : -.6, m:.45, sol:sol - 2 }); } } N.pas(dt, T); },
+      fin() { F.removeFromParent(); for (const f of NAP) { f.removeFromParent(); f.material.dispose(); } if (gros) nappes[1].visible = false; } });
   }
   /** Le camion retombe sur le flanc : la neige gicle tout le long, le fossé en garde la trace. l : demi-longueur. */
   function chute(x, z, l) { S.cratere?.(true, x); if (nappes[0].visible) etale(0, nappes[0].position.x, nappes[0].position.z, 4.4, 4.0, neige);
