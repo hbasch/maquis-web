@@ -23,13 +23,16 @@ for n in [m[:-5] for m in noms if m.endswith('_cuir') and m[:-5] + '_haut' in no
     # le haut du pantalon se cache dans l'épaisseur de la ceinture, tout autour : devant il s'arrêtait dessous, derrière il s'en écartait de deux centimètres
     V = points(noms[n + '_bas']); a, r = pol(V); h = V[:, 1] > yb - .02; bord = np.linspace(-np.pi, np.pi, 25)[:-1]; ht = lambda a, T=[V[h & (np.abs(np.angle(np.exp(1j * (a - q)))) < .20), 1].max() for q in bord]: np.interp(a, bord, T, period=2 * np.pi)
     y1 = V[:, 1] + (yb + .022 - ht(a)) * ss(ht(a) - .065, ht(a) - .004, V[:, 1]); r1 = r + (rc(a) - .003 - r) * ss(yb - .075, yb + .004, y1); f = r1 / r; range_(noms[n + '_bas'], np.c_[V[:, 0] * f, y1, (V[:, 2] - cz) * f + cz]); print(n, 'pantalon monté dans la ceinture, au plus', round(float(np.abs(r1 - r).max()) * 1000), 'mm')
-for n in [m[:-8] for m in noms if m.endswith('_foulard') and m[:-8] + '_haut' in noms]:   # les pans de l'écharpe touchaient la veste : ses plis perçaient au travers. Un centimètre d'air partout où ils pendent
-    V = points(noms[n + '_foulard']); h = noms[n + '_haut']; tr = points(h)[vue(J['meshes'][h]['primitives'][0]['indices'])[0].reshape(-1, 3).astype(int)]; a, u, w = tr[:, 0], tr[:, 1] - tr[:, 0], tr[:, 2] - tr[:, 0]; D = u[:, 0] * w[:, 1] - u[:, 1] * w[:, 0]; k = np.abs(D) > 1e-12; a, u, w, D = a[k], u[k], w[k], D[k]; pan = np.where((V[:, 1] < 1.43) & (V[:, 2] > .05))[0]; dz = np.zeros(len(V))
-    for i in pan:
-        q = V[i] - a; s = (q[:, 0] * w[:, 1] - q[:, 1] * w[:, 0]) / D; t = (u[:, 0] * q[:, 1] - u[:, 1] * q[:, 0]) / D; k = (s >= 0) & (t >= 0) & (s + t <= 1) & (np.abs(a[:, 2] - V[i, 2]) < .05)
-        if k.any(): dz[i] = max(0, (a[k, 2] + s[k] * u[k, 2] + t[k] * w[k, 2]).max() + .011 - V[i, 2])
-    for _ in range(3): dz[pan] = [max(dz[i], dz[pan][((V[pan] - V[i]) ** 2).sum(1) < .014 ** 2].mean()) for i in pan]
-    V[:, 2] += dz * ss(1.43, 1.39, V[:, 1]); range_(noms[n + '_foulard'], V); print(n, 'écharpe décollée, au plus', round(float(dz.max()) * 1000), 'mm')
+for n in [m[:-8] for m in noms if m.endswith('_foulard') and m[:-8] + '_haut' in noms]:   # les deux pans de l'écharpe, neuf rangs de sept points : ils tombaient dans l'encolure et frôlaient la veste. Tendus du tour de cou à la poitrine, un centimètre devant tout ce qu'ils couvrent
+    V = points(noms[n + '_foulard']); A = J['meshes'][noms[n + '_foulard']]['primitives'][0]['attributes']; N, G = vue(A['NORMAL'])[0], vue(A['COLOR_0'])[0]; tr = np.concatenate([points(noms[n + k])[vue(J['meshes'][noms[n + k]]['primitives'][0]['indices'])[0].reshape(-1, 3).astype(int)] for k in ('_haut', '_peau')]); a, u, w = tr[:, 0], tr[:, 1] - tr[:, 0], tr[:, 2] - tr[:, 0]; D = u[:, 0] * w[:, 1] - u[:, 1] * w[:, 0]; k = np.abs(D) > 1e-12; a, u, w, D = a[k], u[k], w[k], D[k]
+    def devant(p): q = p - a; s = (q[:, 0] * w[:, 1] - q[:, 1] * w[:, 0]) / D; t = (u[:, 0] * q[:, 1] - u[:, 1] * q[:, 0]) / D; k = (s >= 0) & (t >= 0) & (s + t <= 1); return (a[k, 2] + s[k] * u[k, 2] + t[k] * w[k, 2]).max() if k.any() else 0
+    for d in range(len(V) - 126, len(V), 63):
+        o = d + np.lexsort((V[d:d + 63, 0], -np.round(V[d:d + 63, 1], 3))).reshape(9, 7); y = V[o[:, 0], 1]; assert np.abs(V[o, 1] - y[:, None]).max() < .002, 'pan inattendu'
+        z = np.array([[devant(V[k]) for k in r] for r in o]) + .010; z[0], z[1] = .086, .096; z0 = z.copy()
+        for _ in range(80): z[1:-1] = np.maximum(z[1:-1], (z[:-2] * (y[1:-1] - y[2:])[:, None] + z[2:] * (y[:-2] - y[1:-1])[:, None]) / (y[:-2] - y[2:])[:, None])
+        for _ in range(3): z[:, 1:-1] = z[:, 1:-1] * .5 + (z[:, :-2] + z[:, 2:]) * .25
+        z = np.maximum(z, z0) + .0035 * np.cos(np.arange(7) * 1.67 + np.arange(9)[:, None] * .4 + V[o[0, 3], 0] * 90) * (np.arange(9)[:, None] > 1); V[o, 2] = z; X = V[o]; m = np.cross(np.gradient(X, axis=1), -np.gradient(X, axis=0)); m /= np.linalg.norm(m, axis=2, keepdims=True); m *= np.sign(m[..., 2:]); N[o] = np.round(m * 127); G[o, 0] = np.array([60, 100, 165, 215, 235, 240, 240, 240, 235])[:, None]
+    range_(noms[n + '_foulard'], V); print(n, 'pans de l’écharpe tendus')
 for i, m in enumerate(J['meshes']):
     if m['name'].endswith('_peau'):   # sous un habit, la peau s'arrête au col : à l'épaule et à la poitrine, elle perçait le tissu dès que le bras bouge
         p = m['primitives'][0]; V = points(i); I = vue(p['indices'])[0].reshape(-1); A = I.astype(int).reshape(-1, 3); C = V[A].mean(1); k = (np.abs(C[:, 0]) > .11) & (np.abs(C[:, 0]) < .20) & (C[:, 1] > 1.15); h = noms.get(m['name'][:-5] + '_haut')

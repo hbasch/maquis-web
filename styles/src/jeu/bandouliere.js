@@ -4,7 +4,7 @@ import * as THREE from 'three';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), COU = 3; // le cou, dans l'ordre des os de hommes.json
 /** x : l'axe du canon ; p : du cou à l'arme (à gauche, en haut, vers l'avant) ; b : la même gauche quand elle passe sur l'autre épaule, sa bretelle étant alors de l'autre côté du canon ; s : le flanc de l'arme qui touche le dos ; n : les anneaux, de la crosse au canon. La Sten se porte sans son chargeur, le puits vers le dehors. */
-const BANDE = { L:{ x:[.56, .825, -.075], p:[-.012, -.27, -.125], b:-.065, s:-1, n:[[-.545, -.114, 0], [.425, -.030, 0]] }, S:{ x:[.56, .825, -.075], p:[-.03, -.27, -.12], b:-.03, s:1, n:[[-.372, -.020, 0], [.285, .014, 0]] } };
+const BANDE = { L:{ x:[.56, .825, -.075], p:[-.012, -.27, -.125], b:-.065, s:-1, n:[[-.545, -.114, 0], [.425, -.030, 0]] }, S:{ x:[.56, .825, -.075], p:[-.03, -.27, -.12], b:-.055, s:1, n:[[-.372, -.020, 0], [.285, .014, 0]] } };
 const HABITS = /haut|bas|cuir|foulard|capote|veste/, TRONC = new Set([0, 1, 2, 3, 5, 11]), CARREAU = .03, LAINE = .006; // ce que le drap cède sous l'arme
 
 /** Le repère de l'arme, posé dans celui du dos (d : vers la gauche, le long de l'échine, vers l'avant). */
@@ -14,20 +14,23 @@ const ecart = (B, f) => B.b + (B.p[0] - B.b) * (f + 1) / 2;
 /** De quoi l'arme est épaisse du côté du dos, par carreau de trois centimètres le long du canon et en travers. */
 function empreinte(v, s) {
   if (v.userData.empreinte) return v.userData.empreinte; const E = new Map(), p = V(), m = new THREE.Matrix4(); v.updateWorldMatrix(true, true); const inv = v.matrixWorld.clone().invert();
-  v.traverseVisible(o => { if (!o.isMesh || o.userData.mou) return; m.multiplyMatrices(inv, o.matrixWorld); const P = o.geometry.attributes.position; for (let i = 0; i < P.count; i++) { p.fromBufferAttribute(P, i).applyMatrix4(m); const k = Math.round(p.x / CARREAU) + ',' + Math.round(p.y / CARREAU); if (!(E.get(k) >= p.z * s)) E.set(k, p.z * s); } });
+  const lis = o => { if (o !== v && !o.visible || o.userData.mou) return; o.children.forEach(lis); if (!o.isMesh) return; m.multiplyMatrices(inv, o.matrixWorld); const P = o.geometry.attributes.position; for (let i = 0; i < P.count; i++) { p.fromBufferAttribute(P, i).applyMatrix4(m); const k = Math.round(p.x / CARREAU) + ',' + Math.round(p.y / CARREAU); if (!(E.get(k) >= p.z * s)) E.set(k, p.z * s); } }; lis(v);
   if (E.size) v.userData.empreinte = E; return E;
 }
-/** Ce que ses habits touchent, choisi une fois sur le corps au repos. l : sous l'arme, le point le plus saillant de chaque tranche ; t : sous la bretelle, le plus en dehors de chaque secteur de huit degrés, tout autour du corps. */
+/** Ce que ses habits touchent, choisi une fois sur le corps au repos : sous l'arme, le point le plus saillant de chaque tranche (l) ; autour de lui, ceux qui tiennent la bretelle (t). */
 function appuis(c, v, B, k) {
   const H = (c.h.pieces || []).filter(m => m.visible && HABITS.test(m.userData.morceau || '')), cote = (c.bf ?? 1) < 0 ? -1 : 1, cle = k + cote + H.map(m => m.userData.morceau).join(), A = c.appuis ||= {}; if (A[cle]) return A[cle];
-  const E = empreinte(v, B.s), j = c.h.j, cou = V(...j[COU]), g = V(1, 0, 0), u = cou.clone().sub(V(...j[0])).normalize(), a = V().crossVectors(g, u).normalize(), d = (x, y, z) => V().addScaledVector(g, x * cote).addScaledVector(u, y).addScaledVector(a, z), R = repere(d, B), O = cou.add(d(ecart(B, cote), B.p[1], 0)), M = new THREE.Matrix4().makeBasis(R.x, R.y, R.z).setPosition(O).invert(), S = plan(B, a.clone().transformDirection(M)), T = new Map(), l = [], p = V();
-  for (const m of H) { const { position:P, normal:N, skinIndex:I, skinWeight:W } = m.geometry.attributes; for (let i = 0; i < P.count; i++) {
-    let f = 0; for (let q = 1; q < 4; q++) if (W.getComponent(i, q) > W.getComponent(i, f)) f = q; const tronc = TRONC.has(I.getComponent(i, f)); if (!tronc && !(Math.abs(P.getX(i)) < .155 && P.getY(i) > j[5][1] - .06)) continue; // le haut de l'épaule suit déjà le bras
-    p.fromBufferAttribute(P, i).applyMatrix4(M); const q = coupe(S, p, V().fromBufferAttribute(N, i).transformDirection(M)); if (Math.abs(q.y) < LARGE) l.push(Object.assign(q, { m, i })); if (!tronc) continue;
-    const t = Math.round(p.x / CARREAU), e = E.get(t + ',' + Math.round(p.y / CARREAU)); if (e === undefined || p.z * B.s > 0) continue;
-    const z = p.z * B.s - e; if (!(T.get(t)?.z <= z)) T.set(t, { m, i, e, z }); } }
-  const mt = l.reduce((s, q) => s + q.t, 0) / l.length, mf = l.reduce((s, q) => s + q.f, 0) / l.length, C = []; for (const q of l) { const r = Math.hypot(q.t - mt, q.f - mf), w = Math.round(Math.atan2(q.f - mf, q.t - mt) / .14); if (!(C[w + 30]?.r >= r)) C[w + 30] = { m:q.m, i:q.i, r }; }
-  const r = { l:[...T.values()], t:C.filter(Boolean) }; if (E.size) A[cle] = r; return r;
+  const E = empreinte(v, B.s), j = c.h.j, cou = V(...j[COU]), g = V(1, 0, 0), u = cou.clone().sub(V(...j[0])).normalize(), a = V().crossVectors(g, u).normalize(), d = (x, y, z) => V().addScaledVector(g, x * cote).addScaledVector(u, y).addScaledVector(a, z), R = repere(d, B), O = cou.add(d(ecart(B, cote), B.p[1], 0)), M = new THREE.Matrix4().makeBasis(R.x, R.y, R.z).setPosition(O).invert(), T = new Map(), p = V();
+  for (const m of H) { const P = m.geometry.attributes.position; for (let i = 0; i < P.count; i++) { if (!TRONC.has(maitre(m, i))) continue; p.fromBufferAttribute(P, i).applyMatrix4(M); const t = Math.round(p.x / CARREAU), e = E.get(t + ',' + Math.round(p.y / CARREAU)); if (e === undefined || p.z * B.s > 0) continue; const z = p.z * B.s - e; if (!(T.get(t)?.z <= z)) T.set(t, { m, i, e, z }); } }
+  const r = { H, l:[...T.values()], t:autour(H, c.h.j, plan(B, a.transformDirection(M)), (m, i, p) => p.applyMatrix4(M)), vus:{} }; if (E.size) A[cle] = r; return r;
+}
+const maitre = (m, i) => { const { skinIndex:I, skinWeight:W } = m.geometry.attributes; let f = 0; for (let q = 1; q < 4; q++) if (W.getComponent(i, q) > W.getComponent(i, f)) f = q; return I.getComponent(i, f); }; // l'os qui mène ce point
+/** Le tour du corps sous la bretelle : le point le plus en dehors de chaque secteur de huit degrés. ou : le met dans le repère de l'arme, au repos ou dans la pose du moment. Le haut de l'épaule compte, même s'il suit déjà le bras. */
+function autour(H, j, S, ou) {
+  const l = [], p = V(), n = V(); for (const m of H) { const { position:P, normal:N } = m.geometry.attributes; for (let i = 0; i < P.count; i++) {
+    const x = Math.abs(P.getX(i)), y = P.getY(i); if (y < j[0][1] - .12 || x > .30 || !(x < .175 && y > j[5][1] - .06) && !TRONC.has(maitre(m, i))) continue; ou(m, i, p.fromBufferAttribute(P, i)); const h = (p.x - S.r.x) * S.n.x + (p.y - S.r.y) * S.n.y + (p.z - S.r.z) * S.n.z; if (Math.abs(h) > LARGE) continue;
+    n.fromBufferAttribute(P, i).addScaledVector(V().fromBufferAttribute(N, i), .02); l.push(Object.assign(coupe(S, p, ou(m, i, n).sub(p).normalize()), { m, i })); } }
+  const mt = l.reduce((s, q) => s + q.t, 0) / l.length, mf = l.reduce((s, q) => s + q.f, 0) / l.length, C = []; for (const q of l) { const r = Math.hypot(q.t - mt, q.f - mf), w = Math.round(Math.atan2(q.f - mf, q.t - mt) / .14) + 30; if (!(C[w]?.r >= r)) C[w] = { m:q.m, i:q.i, r }; } return C.filter(Boolean);
 }
 /** Pose l'arme dans son dos, contre ce qui en dépasse le plus : une omoplate debout, le milieu du dos quand il se penche, les reins quand il se baisse. Elle y repose en deux endroits, un de chaque côté de son milieu : la crosse ne reste pas en l'air. */
 export function bandouliere(v, c, k) {
@@ -37,7 +40,10 @@ export function bandouliere(v, c, k) {
   m = U.penche = (U.penche ?? m) + (Math.max(-.20, Math.min(.10, m)) - (U.penche ?? m)) * .15; z = l.reduce((z, q) => Math.min(z, q.h - m * q.t), 9) / n;
   R.x.addScaledVector(R.z, m * B.s).normalize(); R.z.crossVectors(R.x, R.y);
   const M = new THREE.Matrix4().makeBasis(R.x, R.y, R.z); v.quaternion.setFromRotationMatrix(M); v.position.copy(O).addScaledVector(a, l.length ? Math.max(-.32, Math.min(-.03, z + LAINE)) : B.p[2]);
-  if (!U.sangle) return; const la = U.ou !== 0 && !(U.pa < .6); U.sangle.visible = la; if (U.bretelle) U.bretelle.visible = !la; if (la) tend(U.sangle, B, A.t, M.setPosition(v.position).invert(), a);
+  if (!U.sangle) return; const la = U.ou !== 0 && !(U.pa < .6); U.sangle.visible = la; if (U.bretelle) U.bretelle.visible = !la; if (!la || !v.visible) return;
+  // les bras baissés, puis en avant, le drap de l'épaule n'est plus celui du repos : on refait le choix une fois dans chacune de ces deux poses
+  M.setPosition(v.position).invert(); const w = c.bw || 0, pose = w > .95 ? 'mains' : w < .05 && !c.geste ? 'bas' : null; if (pose) A.pose = pose; if (pose && !A.vus[pose] && A.H.length) A.vus[pose] = autour(A.H, c.h.j, plan(B, a.clone().transformDirection(M)), (m, i, p) => m.applyBoneTransform(i, p).applyMatrix4(m.matrixWorld).applyMatrix4(M));
+  tend(U.sangle, B, A.vus[A.pose] || A.t, M, a);
 }
 const vif = (q, p) => q.m.applyBoneTransform(q.i, p.fromBufferAttribute(q.m.geometry.attributes.position, q.i)).applyMatrix4(q.m.matrixWorld);
 
@@ -55,7 +61,7 @@ export function ruban(mat, boucle) {
 }
 /** Tendue comme un fil : de la crosse au canon, elle ne touche que ce qui dépasse. Elle tourne à plat sur le tissu où elle s'appuie, et se vrille entre deux appuis. */
 function tend(o, B, pts, inv, a) {
-  const A = plan(B, a.clone().transformDirection(inv)), l = [], p = V(), m = V(); for (const q of pts) { vif(q, p).applyMatrix4(inv); const P = q.m.geometry.attributes, w = V().fromBufferAttribute(P.position, q.i).addScaledVector(m.fromBufferAttribute(P.normal, q.i), .02); q.m.applyBoneTransform(q.i, w).applyMatrix4(q.m.matrixWorld).applyMatrix4(inv).sub(p).normalize(); const r = coupe(A, p, w); r.t += r.e * JEU; r.f += r.a * JEU; if (r.f > .004) l.push(r); }
+  const A = plan(B, a.clone().transformDirection(inv)), l = [], p = V(), m = V(); for (const q of pts) { vif(q, p).applyMatrix4(inv); const P = q.m.geometry.attributes, w = V().fromBufferAttribute(P.position, q.i).addScaledVector(m.fromBufferAttribute(P.normal, q.i), .02); q.m.applyBoneTransform(q.i, w).applyMatrix4(q.m.matrixWorld).applyMatrix4(inv).sub(p).normalize(); const r = coupe(A, p, w); r.t += r.e * JEU; r.f += r.a * JEU; if (r.f > .004 && Math.abs(r.y) < .04) l.push(r); }
   // l'enveloppe, ce qu'un fil tendu contourne : du premier anneau au second, par l'avant ; elle peut dépasser l'anneau du haut et redescendre derrière l'épaule
   const a0 = { t:0, f:0 }, a1 = { t:A.L, f:0 }, demi = l => { const H = []; for (const q of l) { while (H.length > 1 && (H.at(-1).t - H.at(-2).t) * (q.f - H.at(-2).f) <= (H.at(-1).f - H.at(-2).f) * (q.t - H.at(-2).t)) H.pop(); H.push(q); } H.pop(); return H; };
   l.push(a0, a1); l.sort((q, r) => q.t - r.t || q.f - r.f); const E = demi(l).concat(demi(l.reverse())), H = []; for (let i = E.indexOf(a1), n = E.length; n--; i++) { H.unshift(E[i % E.length]); if (H[0] === a0) break; }
