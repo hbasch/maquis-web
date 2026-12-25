@@ -115,7 +115,7 @@ def brodequin(h,q,haut_=.165):
             a=2*math.pi*j/n; ca,sa=math.cos(a),math.sin(a); uu=mi+(f/2-r0/2+e)*np.sign(ca)*abs(ca)**.86; t=(uu-u0)/L
             lar=np.interp(t,[-.05,0,.08,.22,.42,.70,.86,.96,1.04],[.018,.024,.032,.034,.036,.049,.044,.030,.014]); hau=np.interp(y,[0,.03,.06,.09,.13,.2],[1,1,.90,.86,.98,1.05]); w=(lar*hau+e)*np.sign(sa)*abs(sa)**.72
             if y>.09: w=np.sign(sa)*abs(sa)**.9*(.040+.05*(y-.09)+e)
-            off=np.interp(t,[0,.3,.75,1],[0,0,v0,v0*.8])*(1-ss(.05,.10,y)); pl=.0022*H.nz((uu*40,y*55,w*40),h.sd)*(0 if sem else 1)*(1+1.5*math.exp(-((t-.60)/.08)**2)); g=tal+d*(uu+pl)+l*(w*(1+pl*8)+off); VV.append([g[0],y+.002,g[1]]); AA.append((1,.5,1 if sem else 0))
+            off=np.interp(t,[0,.3,.75,1],[0,0,v0,v0*.8])*(1-ss(.05,.10,y)); pl=.0022*H.nz((uu*40,y*55,w*40),h.sd)*(0 if sem else 1)*(1+1.5*math.exp(-((t-.60)/.08)**2)); g=tal+d*(uu+pl)+l*(w*(1+pl*8)+off); VV.append([g[0],y+.002,g[1]]); AA.append((1,min(max(t,.01),.99),1 if sem else 0))   # la deuxième valeur : du talon (0) à la pointe (1), pour les coutures
     N=len(tr); F=[(i*n+j,i*n+(j+1)%n,(i+1)*n+(j+1)%n,(i+1)*n+j) for i in range(N-1) for j in range(n)]+[tuple(range(n))[::-1]]; VV=np.array(VV)
     if np.cross(VV[F[60][2]]-VV[F[60][0]],VV[F[60][3]]-VV[F[60][1]])@(VV[F[60][0]]-VV[60:90].mean(0))<0: F=[f[::-1] for f in F]
     def poids(V): W=np.zeros((len(V),H.NJ)); u=(V[:,[0,2]]-tal)@d; t=ss(.105,.150,u)*ss(.09,.05,V[:,1]); s=ss(.10,.17,V[:,1])*.75; W[:,ID['toe'+q]]=t; W[:,ID['shin'+q]]=s*(1-t); W[:,ID['foot'+q]]=1-W.sum(1); return W
