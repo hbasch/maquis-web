@@ -145,7 +145,7 @@ function para(p) {
 }
 function paraPas(p, dt) {
   const G = p.G, H = G.h; H.t += dt;
-  if (H.etape === 'attente' && Le.attente(p, dt, `Au moteur, les feux, et la lettre à la lampe : ${LETTRE.l}, ${LETTRE.dit}.`)) { H.etape = 'moteur'; H.tm = 0; p.ev('moteurAllie'); p.dit('Baptiste', 'Un moteur… Celui-là est pour nous ! Allumez les feux !', .3); if (p.joueurs().length === 1) { H.mfDit = 1; p.dit('Marcel', 'Je m’occupe des feux. Toi, la lampe !', .2); } p.sale(); }
+  if (H.etape === 'attente' && Le.attente(p, dt, `Au moteur, les feux, et la lettre à la lampe : ${LETTRE.l}, ${LETTRE.dit}.`)) { H.etape = 'moteur'; H.tm = 0; p.ev('moteurAllie'); p.dit('Baptiste', 'Un moteur… Celui-là est pour nous ! Allumez les feux !', .3); if (p.joueurs().length === 1) { H.mfDit = 1; p.dit('Marcel', 'Je m’occupe des feux. Toi, la lampe !', 1); } p.sale(); }
   if (H.etape === 'moteur') { H.tm += dt; Le.moteur(p, CLAIRIERE.feux);
     // seul, Marcel allume les feux pendant que le joueur fait la lettre
     if (p.joueurs().length === 1) { H.mf = (H.mf || 0) + dt; if (H.mf > 6) { H.mf = 0; const i = H.feux.findIndex(f => !f); if (i >= 0) { H.feux[i] = 1; p.ev('allume', { x:CLAIRIERE.feux[i][0], z:CLAIRIERE.feux[i][1], i }); p.sale(); } } }

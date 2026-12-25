@@ -89,7 +89,7 @@ export function pas(p, dt) {
     if (!G.avFait && !G.av && (d2.retour && p.tj > d2.retour + 50 || p.tj > 170)) avion(p);
   }
   if (d3) {
-    if (!d3.imprevu && p.tj > 35) { d3.imprevu = 1; d3.ti = p.tj; G.leon = 1; G.o.push({ id:260, k:'k', e:'sol', p:null, x:L.COUTEAU[0], z:L.COUTEAU[1], r:.6 }); p.dit('Léon', 'Bonjour. C’est Morgane qui m’envoie.', 3); p.dit('Baptiste', 'Le mot de passe ?', 3.2); p.dit('Léon', 'Elle ne m’a rien dit d’autre. Je m’appelle Léon.', 2.4); p.dit('Gaspard', 'Et le couteau du camp n’est plus sur la planche. Sans lui, on ne coupe pas la fougère.', 3.5); p.sale(); }
+    if (!d3.imprevu && p.tj > 35) { d3.imprevu = 1; d3.ti = p.tj; G.leon = 1; G.o.push({ id:260, k:'k', e:'sol', p:null, x:L.COUTEAU[0], z:L.COUTEAU[1], r:.6 }); p.dit('Léon', 'Bonjour. C’est Morgane qui m’envoie.', 3); p.dit('Baptiste', 'Le mot de passe ?', 3.2); p.dit('Léon', 'Elle ne m’a rien dit d’autre. Je m’appelle Léon.', 3.4); p.dit('Gaspard', 'Et le couteau du camp n’est plus sur la planche. Sans lui, on ne coupe pas la fougère.', 3.5); p.sale(); }
     if (!G.avFait && !G.av && d3.imprevu && p.tj > d3.ti + 45) avion(p);
   }
   if (G.av) passe(p, dt);

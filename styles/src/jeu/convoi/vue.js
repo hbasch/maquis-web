@@ -32,7 +32,7 @@ export class Convoi {
     this.obs0 = [j.obs, j.murs]; j.obs = this.monde.obs; j.murs = this.monde.murs; S.feuK = 0; j.feuK = 0; j.AMP.value = 0; j.TUY.value = 0;
     j.regler('matin'); j.jk = 0; j.G_wet = 0;
     const i = j.perso === 'Weygand' ? 0 : 1; j.c.poser(...R.ARRIVEE[i], VERS); j.cy = j.c.ry; j.cp = .08; if (j.autre()) j.C[j.lui].poser(...R.ARRIVEE[1 - i], VERS);
-    for (const [c, p] of [[j.C.Marcel, R.ARRIVEE[2]], [j.C.Robert, [-11.2, -9.6]]]) if (!c.h.joueur) { c.geste = null; c.poser(...p, VERS); } this.tient = false; this.pm = 0; this.pousse = false; this.cs = 1; this.monde.fanion.visible = true; if (this.monde.traineau) { this.tr = { x:R.REPLI[0], z:R.REPLI[1], a:D.R_TRAINEAU, v:0, i:0, on:0 }; this.pose_(); } this.cx = R.DEPART; this.boum = null; this.feu = null; this.tb = 0; this.br = {}; this.fini = false; this.fx.forEach(f => f.fin?.()); this.fx = []; this.camion = this.camion || D.camion(S); S.sc.add(this.camion); this.camion.visible = false; this.char ||= D.charrette(S); S.sc.add(this.char); this.char.visible = false; this.px = null;
+    for (const [c, p] of [[j.C.Marcel, R.ARRIVEE[2]], [j.C.Robert, [-11.2, -9.6]]]) if (!c.h.joueur) { c.geste = null; c.poser(...p, VERS); } this.tient = false; this.pm = 0; this.pousse = false; this.cs = 1; this.monde.fanion.visible = true; if (this.monde.traineau) { this.tr = { x:R.REPLI[0], z:R.REPLI[1], a:D.R_TRAINEAU, v:0, i:0, on:0 }; this.pose_(); } this.cx = R.DEPART; this.boum = null; this.feu = null; this.tb = 0; this.br = {}; this.fini = false; this.fx.forEach(f => f.fin?.()); this.fx = []; if (!this.camion) { this.camion = D.camion(S); this.camion.traverse(m => { if (!m.isMesh) return; m.onBeforeRender = (r, s, cam) => { if (this.perceEpave(cam.position)) m.geometry.setDrawRange(0, 0); }; m.onAfterRender = () => m.geometry.setDrawRange(0, Infinity); }); } S.sc.add(this.camion); this.camion.visible = false; this.char ||= D.charrette(S); S.sc.add(this.char); this.char.visible = false; this.px = null;
     this.charge ||= CHARGE.map(([x, y, z, gros, ry]) => { const v = this.jr.objet({ k:'c', gros }); v.position.set(x, y, z); v.rotation.y = ry; this.camion.add(v); return v; });
     this.ui(true);
   }
@@ -242,6 +242,8 @@ export class Convoi {
     T.position.set(this.cx + .35 * k, y0 + (y1 - y0) * k + 1.05 * Math.sin(Math.PI * u) * (1 - .4 * u) + .05 * Math.abs(r), R.ROUTE - .3 + 2.3 * k); T.rotation.set(1.38 * Math.pow(u, 1.35) + .045 * r, -.05 * k, (demi ? .25 : .08) * k); T.userData.roues?.forEach((q, i) => { q.rotation.z -= dt * (9 + 3 * (i % 2)) * Math.exp(-t * .55); });
     if (a < D_ && t >= D_) { S.boum?.chute(this.cx, R.ROUTE + 2.4, 2.9); this.j.secoue = Math.max(this.j.secoue || 0, .03); }
   }
+  /** Dos à l'épave, la caméra recule au travers : tranchée, elle laisserait en l'air des bouts de châssis. Elle s'efface d'un bloc, son ombre reste. */
+  perceEpave(p) { const t = this.j.t; if (this.epave && this.j.perce && Math.abs(p.x - this.V.cam.x) < 3.5 && Math.abs(p.z - R.ROUTE - 3.25) < 1.75) this.te = t + .25; return t < (this.te || 0); }
   /** D'où vient le signal du guetteur : du rocher, ou de soi (null). */
   auRocher() { return this.role().includes('guetteur') ? null : this.j.lieu(...R.ROCHER, 1.5); }
   evenement(m) {
