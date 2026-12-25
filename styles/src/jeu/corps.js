@@ -95,7 +95,7 @@ export class Corps {
     if (g === 'abat') { const t = mix(ABAT, f)[6] * R; this.incline(1, 0, 1, 0, -t * .55); this.incline(2, 0, 1, 0, -t * .45); }
     if (this.port > .05 && !g) { this.incline(1, 0, 0, 1, -.08 * this.port); this.incline(1, 1, 0, 0, (this.v > .3 ? .09 : .03) * this.port); this.incline(4, 0, 0, 1, -.10 * this.port); }
     if (this.brasse > .05 && this.v > .3) this.incline(1, 1, 0, 0, -.07 * this.brasse);
-    if (this.pe && this.bw > .02 && !g) { const p = this.pe * this.bw; this.incline(1, 1, 0, 0, p * .62); this.incline(2, 1, 0, 0, p * .38); this.incline(4, 1, 0, 0, -p * .62); } // tout le poids en avant, pour tirer ou pousser
+    this.h.effort = this.pf && !g ? this.pf * this.bw : 0; if (this.pe && this.bw > .02 && !g) { const p = this.pe * this.bw; this.incline(1, 1, 0, 0, p * .62); this.incline(2, 1, 0, 0, p * .38); this.incline(4, 1, 0, 0, -p * .62 - this.h.effort * .7); } // tout le poids en avant, pour tirer ou pousser : le corps d'abord (effort, voir pas.js), puis le dos
     if (this.bu && !this.pa && this.bw > .05 && !g) { const s = this.flanc(); this.incline(1, 0, 0, 1, .09 * s * this.bw); this.incline(4, 0, 0, 1, -.07 * s * this.bw); } // le buste compense le poids qui tire d'un côté
     this.h.plante?.(dt, this.gw > .01 ? lis(0, 1, this.gw) : 0); if (this.gw > .01) this.h.pieds?.agenou(this.h, lis(0, 1, this.gw));   // les pieds, une fois le corps en place et avant les mains ; un genou en terre, ils ne portent plus
   }

@@ -15,7 +15,7 @@ const CHARGE = [[-2.42, 1.235, -.52, 1, .04], [-1.36, 1.235, -.50, 1, -.06], [-2
 const FOYERS = [[2.5, -.35, -.45, 3], [2.9, .15, -.30, 2], [2.0, .55, -.30, 2], [1.3, -.45, -.65, 2.6], [.7, .45, -.40, 1.8], [-.5, 1.25, .45, 1.2], [1.7, -.62, -1.05, 1.2]], CAISSE = [[-.25, -.15, 0, 1], [.25, -.15, .03, 1], [0, -.10, -.05, 1.2], [.12, -.28, -.33, .5], [-.30, -.28, .31, .5]];
 
 // le départ avec le traîneau : par où Baptiste le tire, et où l'on se tient pour pousser (dans le repère du traîneau, l'avant vers les x croissants)
-const CHEMIN = [[-8.4, -6.3], [-8.5, -8.6], [-9.0, -14.6]], POUSSE = [[-1.52, -.27], [-1.52, .27], [-.35, .98]], CORDE = 1.30;
+const CHEMIN = [[-8.4, -6.3], [-8.5, -8.6], [-9.0, -14.6]], POUSSE = [[-1.90, -.30], [-1.90, .30], [-.50, 1.00]], CORDE = 1.95;
 
 export class Convoi {
   constructor(j, jours) { this.j = j; this.jr = jours; this.on = false; this.cx = R.DEPART; this.fx = []; this.s = sons(j.son); }
@@ -184,9 +184,9 @@ export class Convoi {
   }
   /** Ce que tiennent les mains pendant le départ : la corde sur l'épaule de Baptiste, l'arrière des caisses pour ceux qui poussent. */
   prise(q) {
-    if (!this.emporte || !this.tr.on) return null; const t = this.monde.traineau; if (q === this.j.C.Robert) { const P = q.avant(); P.hale = 1; P.penche = .52; return P; }
+    if (!this.emporte || !this.tr.on) return null; const t = this.monde.traineau; if (q === this.j.C.Robert) { const P = q.avant(); P.hale = 1; P.penche = .30; P.effort = .30; return P; }
     if (!(q === this.j.c ? this.pousse : this.aide(q))) return null; const [, z] = this.place(q), gros = this.G.o.filter(o => o.e === 'repli' && o.gros).length, cote = Math.abs(z) > .6, P = t.localToWorld(cote ? V(-.35, gros ? .88 : .74, .30) : gros ? V(-.90, gros > 1 ? 1.02 : .80, Math.sign(z) * .15) : V(-.94, .41, z)); /* deux de front : chacun ses deux mains sur sa moitié de caisse ; sans grosse caisse à l'arrière, on pousse le bois du traîneau, plus bas */
-    P.paume = cote ? 1 : gros ? .085 : .15; P.penche = cote ? .12 : gros ? .42 : .95; if (cote) P.une = true; return P;
+    P.paume = cote ? 1 : gros ? .085 : .15; P.penche = cote ? .12 : gros ? .30 : .62; P.effort = cote ? .10 : .32; /* les pieds loin derrière, les bras presque tendus */ if (cote) P.une = true; return P;
   }
   traine(dt) {
     const j = this.j, T = this.tr, t = this.monde.traineau; if (!T) return; const B = j.C.Robert;
