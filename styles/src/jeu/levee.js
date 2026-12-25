@@ -32,7 +32,8 @@ export class Levee {
   objet(o) { return o.k === 'T' ? this.j.rec.v[o.id] : this.hv.jr.v[o.id + 'g']; }
   /** Une fois par image, après les pas : où en est chaque charge, et la place de ceux qui la lèvent. */
   pas(dt) {
-    const j = this.j, G = j.G; for (const c of Object.values(j.C)) { c.mene = false; c.bas = 0; }
+    const j = this.j, G = j.G; for (const c of Object.values(j.C)) { c.mene = false; c.bas = 0; c.axe = null; }
+    for (const o of G.o) { if (o.e !== 'deux' || !'BCT'.includes(o.k) || this.tient(o)) continue; const A = this.hv.porteur(o.p), B = this.hv.porteur(o.p2); if (!A || !B) continue; A.axe = Math.atan2(A.x - B.x, A.z - B.z); B.axe = A.axe + Math.PI; } // levée, elle tient chacun dans son axe (corps.js, aligne)
     for (const o of G.o) {
       if (o.k === 'B') { this.brancard(o, dt); continue; }
       if (!this.gere(o) || o.e !== 'attend' && o.e !== 'deux') continue; const A = this.hv.porteur(o.p); if (!A) continue;

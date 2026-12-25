@@ -276,8 +276,8 @@ export class Histoire {
   devant(o, A, B, dt) {
     const j = this.j, tour = a => Math.atan2(Math.sin(a), Math.cos(a)), dx = B.x - A.x, dz = B.z - A.z, d = Math.hypot(dx, dz) || 1, a = Math.atan2(dx, dz), w = tour((A === j.c && j.bouge ? j.pas_ : A.ry) - a), P = this.tetes[o.id] ||= { m:Math.abs(tour(B.ry - a)) < 1.6, d }; // il l'ouvre s'il a la charge dans le dos
     if (A.v > .25) P.m = Math.abs(w) < 1.35 ? true : Math.abs(w) > 2.1 ? false : P.m; if (!P.m) { P.d = d; return false; } if (B !== j.c && B.h.joueur) return true; // sur sa machine, il se place lui-même
-    const m = 1.25 * dt, b = a + Math.max(-m, Math.min(m, w)), e = P.d += (L.ECART[o.k] - P.d) * (1 - Math.exp(-dt * 8)) /* l'écart voulu, pas celui qu'on mesure : sinon il se resserre en marchant */, X = A.x + Math.sin(b) * e, Z = A.z + Math.cos(b) * e, [x, z] = L.pousse(j.obs, ...(o.k === 'C' ? this.lv.contourne(o.id, A, X, Z) : [X, Z]), .2), v = Math.hypot(x - B.x, z - B.z) / Math.max(dt, .001);
-    if (!B.h.joueur) { if (B.geste !== 'prend') B.geste = null; B.v += (Math.min(1.8, v) - B.v) * (1 - Math.exp(-dt * 8)); } B.tourne(b, dt, 5); B.x = x; B.z = z; return true;
+    const m = .8 * dt /* plus vite, celui de devant devrait courir de côté */, b = a + Math.max(-m, Math.min(m, w)), e = P.d += (L.ECART[o.k] - P.d) * (1 - Math.exp(-dt * 8)) /* l'écart voulu, pas celui qu'on mesure : sinon il se resserre en marchant */, X = A.x + Math.sin(b) * e, Z = A.z + Math.cos(b) * e, [x, z] = L.pousse(j.obs, ...(o.k === 'C' ? this.lv.contourne(o.id, A, X, Z) : [X, Z]), .2), v = Math.hypot(x - B.x, z - B.z) / Math.max(dt, .001);
+    if (!B.h.joueur) { if (B.geste !== 'prend') B.geste = null; B.v += (Math.min(2.2, v) - B.v) * (1 - Math.exp(-dt * 8)); } B.tourne(b, dt, 5); B.x = x; B.z = z; return true;
   }
   /** Une caisse à cordes se porte côte à côte, une poignée chacun : le second reste à la hauteur du premier, du côté où il est venu. */
   cote(o, A, B, dt) {

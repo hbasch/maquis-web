@@ -30,9 +30,9 @@ for i, m in enumerate(J['meshes']):
     else:
         bas = y.min()
         if bas < .95: W = adoucit(W, ss(.13, .05, x) * ss(bas + .20, bas + .11, y), 14)
-        else:   # une chemise rentrée : son bas suit le pantalon, point par point, sinon il passe devant la ceinture quand on se penche
+        else:   # une chemise rentrée : son bas suit le pantalon, point par point, sinon il passe devant la ceinture quand on se penche ; pas le bout des manches, qui pend à la même hauteur
             j = next(j for j, o in enumerate(J['meshes']) if o['name'] == m['name'].rsplit('_', 1)[0] + '_bas'); a = J['meshes'][j]['primitives'][0]['attributes']; P2, q2 = vue(a['POSITION']); V2 = P2.astype(float) / (32767. if q2 else 1) * place[j][0] + place[j][1]; S2, W2 = vue(a['_SI'])[0].astype(int), vue(a['_SW'])[0] / 255.
-            for k in np.where(y < bas + .13)[0]: n2 = np.argmin(((V2 - Y[k]) ** 2).sum(1)); w2 = np.zeros(256); np.add.at(w2, S2[n2], W2[n2]); t2 = ss(bas + .13, bas + .05, y[k]); W[k] = W[k] * (1 - t2) + w2 / w2.sum() * t2
+            for k in np.where((y < bas + .13) & (W0[:, 6:18].sum(1) < .3))[0]: n2 = np.argmin(((V2 - Y[k]) ** 2).sum(1)); w2 = np.zeros(256); np.add.at(w2, S2[n2], W2[n2]); t2 = ss(bas + .13, bas + .05, y[k]); W[k] = W[k] * (1 - t2) + w2 / w2.sum() * t2
         for B_ in (6, 12):   # le bras gauche, le bras droit
             r = W0[:, B_] + W0[:, B_ + 1]; e = (r > .04) & (r < .96)
             if not e.any(): continue
