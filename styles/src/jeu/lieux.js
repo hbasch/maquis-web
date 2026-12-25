@@ -14,6 +14,7 @@ export const casePile = n => { const l = n < 5 ? 0 : 1, [x, z] = abri(.42 + ((n 
 export const ROULEAU = abri(1.95, -.72), DEROULE = [abri(1.95, -1.14), abri(1.95, -.70)], TOILE = { x0:1.0, x1:2.9, haut:2.12, bas:.42, y:-.10 };
 // quatre clous : deux par poteau ; on se tient à côté du poteau, pas dans les pierres
 export const CLOUS = [[1.0, 1.60, .52, -.74], [2.9, 1.60, 3.22, -.76], [1.0, 1.12, .52, -.74], [2.9, 1.12, 3.22, -.76]].map(([x, y, a, b]) => ({ p:abri(x, -.115), y, pied:abri(a, b), lx:x }));
+export const POTEAUX = [abri(-.95, 0), abri(1.0, 0)]; // de part et d'autre de l'entrée de l'abri
 export const FEU = { x:3.3, z:-1, buche:[3.85, .38], seau:[1.72, -.30] };
 export const NOYAU = [abri(-.6, 1.0), abri(1.6, 1.2), abri(-1.9, .9)]; // au sec sous le toit
 export const VEILLE = { Robert:[2.64, -.46], Marcel:[4.75, -.45], Inconnu:[4.2, -2.35], Leon:[2.35, -2.2], Susz:[1.55, -1.45], Boby:[4.5, .15] };
@@ -31,8 +32,23 @@ export function obstacles(plan) {
 /** La toile une fois clouée : elle n'arrête pas les pas (le bas reste ouvert par endroits), elle arrête la caméra. */
 /** Le blessé de la dernière nuit, sur son brancard le long de la table : la tête vers le bas du camp, les pieds vers le haut du bois, par où l'on part. */
 export const BRANCARD = { x:-1.95, z:-.50, r:-Math.PI / 2 }, DEMI = 1.125;
-/** Où se mettre aux deux bouts d'une charge longue, posée ou tenue : d'abord le bout de la tête. */
-export const bouts = o => [1, -1].map(k => [o.x + Math.cos(o.r || 0) * DEMI * k, o.z - Math.sin(o.r || 0) * DEMI * k]);
+/** Où se mettre aux deux bouts d'une charge longue, posée ou tenue : d'abord le bout de la tête. Une grosse caisse est plus courte. */
+export const bouts = o => [1, -1].map(k => [o.x + Math.cos(o.r || 0) * (o.k === 'c' ? .86 : DEMI) * k, o.z - Math.sin(o.r || 0) * (o.k === 'c' ? .86 : DEMI) * k]);
+/** Le tronc posé se prend de côté, à PRISE du milieu : l'un devant, l'autre derrière, du même bord. Il ira sur l'épaule droite, et l'on aura le chevalet devant soi. d : vers où l'on ira ; w : du tronc vers les hommes ; vers, face : où l'on regarde en se baissant, puis debout. */
+export const PRISE = .80;
+export function aCote(o) {
+  const u = [Math.cos(o.r || 0), -Math.sin(o.r || 0)], s = u[0] * (SCIE.x - o.x) + u[1] * (SCIE.z - o.z) < 0 ? -1 : 1, d = [u[0] * s, u[1] * s], w = [d[1], -d[0]];
+  return { d, w, vers:Math.atan2(-w[0], -w[1]), face:Math.atan2(d[0], d[1]), p:[1, -1].map(k => [o.x + d[0] * PRISE * k + w[0] * .44, o.z + d[1] * PRISE * k + w[1] * .44]) };
+}
+/** Les deux places autour d'une lourde charge et vers où l'on regarde en se baissant : [x, z, angle]. */
+export const postes = o => { if (o.k === 'T') { const A = aCote(o); return A.p.map(p => [...p, A.vers]); } return bouts(o).map(([x, z]) => [x, z, Math.atan2(o.x - x, o.z - z)]); };
+/** La place qui reste quand quelqu'un, en q, tient déjà l'autre bout. */
+export const enFace = (o, q) => postes(o).sort((a, b) => Math.hypot(b[0] - q[0], b[1] - q[1]) - Math.hypot(a[0] - q[0], a[1] - q[1]))[0];
+/** L'homme du camp a-t-il l'autre bout en main ? On lève quand il est au plus bas. A : celui qui tient déjà ; M : lui, sa place et où il en est quand il se baisse (sans quoi on compte le temps). */
+export function tientAussi(o, A, M, dt) {
+  o.ta = (o.ta || 0) + dt; const [x, z] = o.k === 'B' ? bouts(o)[1] : enFace(o, A); o.tb = M && Math.hypot(M[0] - x, M[1] - z) < .45 ? (o.tb || 0) + dt : 0;
+  return (M?.[3] == null ? o.tb > .62 : o.tb && M[3] >= .44) || o.ta > 11;
+}
 export const obstacleToile = () => ({ ...seg(abri(1.02, -.16), abri(2.88, -.16), .06), abri:1 });
 const pres = (o, x, z) => { const dx = o.bx - o.ax, dz = o.bz - o.az, q = dx * dx + dz * dz, t = q ? Math.max(0, Math.min(1, ((x - o.ax) * dx + (z - o.az) * dz) / q)) : 0; return [x - o.ax - dx * t, z - o.az - dz * t]; };
 export function pousse(l, x, z, r = .26) { for (let k = 0; k < 2; k++) for (const o of l) { const [dx, dz] = pres(o, x, z), d = Math.hypot(dx, dz), m = o.r + r; if (d < m && d > 1e-4) { x += dx / d * (m - d); z += dz / d * (m - d); } } const R = Math.hypot(x, z); if (l.borne) [x, z] = l.borne(x, z); else if (R > 15) { x *= 15 / R; z *= 15 / R; } return [x, z]; }

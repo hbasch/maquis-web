@@ -14,13 +14,13 @@ export const CLAIRIERE = { feux:[[3.4, 7.6], [3.4, 10.1], [3.4, 12.6], [6.2, 12.
 export const CACHE = L.abri(-.6, 1.0); // sous la toile de l'abri : là où l'on cache les containers
 /** Une fois sous la toile, chacun a sa place ; à l'aube on en sort les armes, un paquet par container, contre le muret. */
 export const RANG = [[1.95, .34, 0], [1.95, .78, 0], [1.90, .56, .40]].map(([x, z, h]) => [...L.abri(x, z), h]), PAQUETS = [0, 1, 2].map(i => L.abri(1.05 + i * .36, -.98));
-export const POSTE = Sentier.POSTE, SORTIE = [2.5, -13.5], LOIN = [4.6, -25], PAPIERS = [.10, -.10]; // tenir le sentier ; par où l'on part, et plus haut dans le bois ; les papiers sont sur la table
+export const POSTE = Sentier.POSTE, SORTIE = [2.5, -13.5], LOIN = [4.6, -25], PAPIERS = [.14, 1.26]; // tenir le sentier ; par où l'on part, et plus haut dans le bois ; les papiers sont sur la table
 export const CAMARADES = ['Baptiste', 'Paulo', 'Gaspard'];
 const PRENDS = { Baptiste:'Je prends les armes et je passe devant. Suivez le ruisseau.', Paulo:'Donne. Je les porte jusqu’en haut.', Gaspard:'Donne. J’ai porté plus lourd que ça.' };
 export const POIGNEE = 8; // cartouches poussées à chaque geste, quand on garnit un chargeur de Sten
 export const NOEUDS = 2; // sans couteau, les suspentes de chaque parachute se défont à la main, en deux fois, avant de rouler la soie
 export const LETTRE = { l:'K', m:'-.-', dit:'trait, point, trait' }; // la lettre de code de la nuit, à la lampe
-export const LEBEL = [.55, -.35], PAIN = [.02, .62]; // le fusil posé sur la table ; la miche, à l'autre bout
+export const LEBEL = [.02, 1.30], BORD = [.16, 1.86], PAIN = [.02, .62], BALLES = [-.12, 1.43]; // le fusil posé en travers du bout de la table, et d'où on l'atteint ; la miche, plus loin ; la boîte de cartouches, au bord
 const AV = { dessus:27, fin:44 };
 const ELLIPSE = 29; // le temps que le carnet tourne ses pages, de février à novembre (jeu/pages.js)
 
@@ -207,9 +207,9 @@ function deux(p, dt) {
   const G = p.G, solo = p.joueurs().length === 1;
   for (const o of G.o) {
     if (o.e === 'attend' && (o.gros || o.k === 'T') && !pres(p.positions(o.p), [o.x, o.z], 2.9)) { o.e = 'sol'; o.p = null; p.sale(); } // on s'est éloigné : elle retombe
-    if (o.e === 'attend' && solo) { const q = aide(G, o), M = p.positions(q); o.ta = (o.ta || 0) + dt; if (o.k === 'B') o.tb = M && pres(M, L.bouts(o)[1], .45) ? (o.tb || 0) + dt : 0; /* il va au bout des pieds, il se baisse, on lève ensemble */ if ((o.k === 'B' ? o.tb > .62 : o.ta > 1.2 && (!M || pres(M, [o.x, o.z], 2.1))) || o.ta > 11) { o.e = 'deux'; o.p2 = q; if (q === 'Marcel') p.dit('Marcel', 'Je prends l’autre bout.', 0); p.sale(); } }
+    if (o.e === 'attend' && solo) { const q = aide(G, o); /* il va à l'autre bout, il se baisse, on lève ensemble */ if (L.tientAussi(o, p.positions(o.p), p.positions(q), dt)) { o.e = 'deux'; o.p2 = q; if (q === 'Marcel') p.dit('Marcel', 'Je prends l’autre bout.', 0); p.sale(); } }
     if (o.e === 'deux') { const a = p.positions(o.p), b = p.positions(o.p2); if (!a) { o.e = 'sol'; o.p = o.p2 = null; p.sale(); continue; } const m = b ? [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] : [a[0] - Math.sin(a[2]) * .7, a[1] - Math.cos(a[2]) * .7]; o.x = m[0]; o.z = m[1]; if (b && (o.k === 'B' || o.k === 'C')) o.r = Math.atan2(b[1] - a[1], a[0] - b[0]); /* reposée, elle reste dans le sens où on la portait */
-      if (o.k === 'C' && pres(m, CACHE, 2.2)) { const [x, z, h] = RANG[G.o.filter(q => q.k === 'C' && q.e === 'cache').length % 3]; Object.assign(o, { e:'cache', p:null, p2:null, x, z, h, r:L.RY_ABRI }); p.ev('pose', { x:o.x, z:o.z }); p.dit('Baptiste', ['Un. Sous la toile.', 'Celui-là aussi, sous la toile. Il en reste un.', 'Trois. Tout est là.'][G.o.filter(q => q.k === 'C' && q.e === 'cache').length - 1] || '', .2); p.sale(); } }
+      if (o.k === 'C' && pres(m, CACHE, 2.2)) { const [x, z, h] = RANG[G.o.filter(q => q.k === 'C' && q.e === 'cache').length % 3]; Object.assign(o, { e:'cache', p:null, p2:null, x, z, h, r:L.RY_ABRI }); /* le bruit et les mains : levee.js */ p.dit('Baptiste', ['Un. Sous la toile.', 'Celui-là aussi, sous la toile. Il en reste un.', 'Trois. Tout est là.'][G.o.filter(q => q.k === 'C' && q.e === 'cache').length - 1] || '', 2.8); p.sale(); } }
   }
 }
 
@@ -231,7 +231,7 @@ export function act(p, m, id, main, P) {
   if (G.j === 1 && m.a === 'culasse' && H.lebel === 3) { H.lebel = 4; const q = o(700); if (q) Object.assign(q, { e:'table', p:null, x:LEBEL[0], z:LEBEL[1] }); p.dit('Baptiste', 'Lève, tire, pousse, rabats. Voilà. Maintenant tu sais le charger. Repose-le.', .1); p.dit('Baptiste', 'On garde les cartouches pour le jour où il le faudra.', 4); p.dit('Baptiste', 'Et retiens le sifflet. Deux coups courts : à couvert. Un long : on décroche, on part.', 4); p.ev('culasse', { x:P?.[0], z:P?.[1] }); p.sale(); return; }
   if (G.ph === 'soir' && m.a === 'pain' && H.pain === 0 && H.cu[id]?.m.includes('pain')) { H.pain = 1; G.o.push({ id:702, k:'p', e:'table', p:null, x:PAIN[0], z:PAIN[1] }); p.dit('Baptiste', 'On partage le pain. Un bout chacun, et la croûte pour demain.', .6); p.dit('Paulo', 'Ça sent la maison.', 5); p.sale(); return; }
   if (G.ph === 'soir' && m.a === 'ouvre' && main.some(q => q.k === 'L') && H.net === 0) { H.net = 1; p.ev('culasse', { x:P?.[0], z:P?.[1] }); p.sale(); return; }
-  if (G.ph === 'soir' && m.a === 'ecouvillon' && main.some(q => q.k === 'L') && H.net === 1) { H.net = 2; Object.assign(main.find(q => q.k === 'L'), { e:'table', p:null, x:LEBEL[0], z:LEBEL[1] }); p.dit('Baptiste', 'Propre. Le canon brille. Maintenant, les cartouches.', .2); p.sale(); return; }
+  if (G.ph === 'soir' && m.a === 'ecouvillon' && main.some(q => q.k === 'L') && H.net === 1) { H.net = 2; Object.assign(main.find(q => q.k === 'L'), { e:'table', p:null, x:LEBEL[0], z:LEBEL[1] }); p.dit('Baptiste', 'Propre. Le canon brille. Maintenant, les cartouches.', 3.6); p.sale(); return; }
   if (G.ph === 'soir' && m.a === 'compte' && H.net === 2) { H.net = 3; p.dit('Baptiste', `${['Aucune', 'Une', 'Deux', 'Trois', 'Quatre', 'Cinq'][H.cart ?? 5]}. Pas une de plus.`, .2); p.sale(); return; }
   if (G.j === 1 && m.a === 'pose' && main.some(q => q.k === 'L')) { const q = main.find(q => q.k === 'L'); Object.assign(q, { e:'table', p:null, x:LEBEL[0], z:LEBEL[1] }); p.sale(); return; }
   if (G.j === 1) return;

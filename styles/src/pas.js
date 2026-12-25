@@ -15,6 +15,8 @@ export class Acte {
     // toujours le plus court chemin d'une image à la suivante, et de la dernière à la première
     const oppose = (a, b) => q[a] * q[b] + q[a + 1] * q[b + 1] + q[a + 2] * q[b + 2] + q[a + 3] * q[b + 3] < 0; for (let i = 1; i < n; i++) for (let j = 0; j < N; j++) { const a = (i * N + j) * 4; if (oppose(a, a - N * 4)) for (let k = 0; k < 4; k++) q[a + k] *= -1; }
     this.tour = Int8Array.from({ length:N }, (_, j) => oppose(j * 4, ((n - 1) * N + j) * 4) ? -1 : 1); this.appuis(os); }
+  /** Le même geste pour un autre homme. k : la hauteur de son bassin rapportée à celle de l'homme capturé. */
+  pour(k) { return Object.assign(Object.create(Acte.prototype), this, { t:this.t.map(v => v * k), time:0, timeScale:1, paused:false }); }
   get duration() { return this.n / this.fps; }
   getClip() { return this; }
   /** Écrit dans q et p la pose à l'instant T : une courbe douce entre quatre images, au lieu de droites bout à bout. */
