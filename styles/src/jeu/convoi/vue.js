@@ -12,7 +12,7 @@ const nom = r => r.split('+').map(q => R.ROLES[q].toLowerCase()).join(' et ');
 // les caisses sur le plateau avant le coup, dans l'ordre des règles : [x, y, z] dans le repère du camion, grosse, de travers
 const CHARGE = [[-2.42, 1.235, -.52, 1, .04], [-1.36, 1.235, -.50, 1, -.06], [-2.30, 1.235, .46, 1, -.03], [-1.25, 1.16, .44, 0, .20], [-2.40, 1.655, .42, 0, .12]];
 // d'où partent les flammes : le moteur, le réservoir et la bâche du camion couché (l'avant vers les x croissants, le dessous vers la route) ; une caisse
-const FOYERS = [[2.5, -.35, -.45, 3], [2.9, .15, -.30, 2], [2.0, .55, -.30, 2], [1.3, -.45, -.65, 2.6], [.7, .45, -.40, 1.8], [-.5, 1.25, .45, 1.2], [1.7, -.62, -1.05, 1.2]], CAISSE = [[-.25, -.15, 0, 1], [.25, -.15, .03, 1], [0, -.10, -.05, 1.2], [.12, -.28, -.33, .5], [-.30, -.28, .31, .5]];
+const FOYERS = [[2.5, .40, .85, 3], [3.1, .10, .90, 1.2], [1.25, 1.30, 1.60, 3], [1.7, .80, 1.20, 1.6], [1.4, -.45, .0, .8], [.1, 1.50, 1.95, 1]] /* le camion est sur le flanc, le dessous vers la route : le moteur, la calandre, la cabine, l'essence qui coule dessous, le bord de la bâche */, CAISSE = [[-.25, -.15, 0, 1], [.25, -.15, .03, 1], [0, -.10, -.05, 1.2], [.12, -.28, -.33, .5], [-.30, -.28, .31, .5]];
 
 // le départ avec le traîneau : par où Baptiste le tire, et où l'on se tient pour pousser (dans le repère du traîneau, l'avant vers les x croissants)
 const CHEMIN = [[-8.4, -6.3], [-8.5, -8.6], [-9.0, -14.6]], POUSSE = [[-1.90, -.30], [-1.90, .30], [-.50, 1.00]], CORDE = 1.95;
