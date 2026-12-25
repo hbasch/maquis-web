@@ -3,7 +3,7 @@
 import * as L from './lieux.js';
 import { sousToit } from './guide.js';
 import * as Convoi from './convoi/regles.js';
-import * as Hi from './histoire.js';
+import * as Hi from './histoire.js'; import * as Rec from './recolte.js';
 
 /** Ce qui survit d'un jour à l'autre. dec : bit 0 feu éteint la 1re nuit, bit 1 autre ferme, bit 2 Léon reparti. */
 export const camp = () => ({ dec:0, fumee:0, rep:0, butin:-1, chef:null, mult:1, chausse:{}, vus:[] });
@@ -70,7 +70,7 @@ export function act(p, m, id, main, P) {
 /** Le soir : on a voté. */
 export function decide(p, c) {
   const G = p.G, j = G.j;
-  if (j === 1) { p.attente = c === 'feu' ? 7.4 : 3.8; p.ev(c === 'feu' ? 'bois' : 'vapeur', { x:3.3, z:-1 }); p.dit('Gaspard', c === 'feu' ? 'Alors on le garde. À la grâce de Dieu.' : 'Bon. Serrez-vous sous les couvertures.', .5); if (c === 'feu') p.dit('Marcel', 'Une bûche à la fois. La fumée se voit de la vallée.', .9); return; }
+  if (j === 1) { p.attente = c === 'feu' ? 7.4 : 3.8; p.ev(c === 'feu' ? 'bois' : 'vapeur', { x:3.3, z:-1 }); p.dit('Gaspard', c === 'feu' ? 'Alors on le garde. À la grâce de Dieu.' : 'Bon. Serrez-vous sous les couvertures.', .5); if (c === 'feu' && !Rec.charbon(G)) p.dit('Marcel', 'Une bûche à la fois. La fumée se voit de la vallée.', .9); return; }
   const b = c === VOTES[j].b[0]; if (b) G.c.dec |= 1 << (j - 1);
   p.dit('Baptiste', { henry:'On garde Henry. Mais on ira au pain par le bois, jamais par la route.', ferme:'On cherchera une autre ferme. Plus loin, plus sûre.', reste:'Léon reste. On lui fait une place sous la toile.', part:'Léon redescend dans la nuit. Personne ne dit rien.' }[c], .5);
   if (j === 2) { p.dit('Marcel', 'Un camion allemand passe demain matin sur la route forestière. Dedans, des souliers. On part avant le jour.', 4.5); p.attente = 14; }

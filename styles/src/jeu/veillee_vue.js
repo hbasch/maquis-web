@@ -3,11 +3,12 @@ import * as THREE from 'three';
 import * as Ve from './veillee.js';
 import { forme } from './forme.js';
 import { Choix } from './choix.js';
-import { FEU } from './lieux.js';
+import { FEU, SIEGES } from './lieux.js';
+import { Siege } from './siege.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), X = V(), Y = V(), Z = V(), M = new THREE.Matrix4();
 
 export class VeilleeVue {
-  constructor(h) { this.h = h; this.j = h.j; this.t = 0; }
+  constructor(h) { this.h = h; this.j = h.j; this.t = 0; this.si = new Siege(h.j); }
   joue() { const j = this.j; this.t = .001; this.s = j.son.harmonica?.(j.bouche(j.C.Susz)); }
   /** Les deux mains autour de l'instrument, aux lèvres. */
   bout(q) { if (!this.t || q !== this.j.C.Susz) return null; const P = q.levres(); P.vent = this.tient ||= l => this.instrument(l); P.penche = .10; return P; }
@@ -17,10 +18,16 @@ export class VeilleeVue {
   touche(code) { return !!this.ch && this.ch.touche(code); }
   but() {
     const H = this.h.Hs; if (this.j.G.choix || H.vo) return undefined; if (this.ch && !this.ch.clos) return { t:'Réponds à Marcel', s:'Si tu veux. On peut aussi se taire.' };
-    return this.j.tph > 9 ? { t:'Autour du feu', s:H.v?.a ? 'Paulo joue. On écoute.' : 'On mange, on parle. Pour le feu, on décidera après.' } : null;
+    if (this.j.tph <= 9) return null; const i = this.h.ordre(), l = H.as && !this.si.e ? [{ x:SIEGES[i][0], z:SIEGES[i][1], n:'Ta place', h:.62, e:'' }] : [];
+    if (l.length && !H.nl) return { t:'Assieds-toi avec eux', s:'Il reste un rondin, près de Marcel. Ta gamelle est servie.', l };
+    return { t:'Autour du feu', s:H.v?.a ? 'Paulo joue. On écoute.' : this.si.assis && !H.nl ? 'On mange, on parle. Clic gauche : une cuillerée.' : 'On parle. Pour le feu, on décidera après.', l };
   }
+  /** S'asseoir avec eux, dès que la soupe est servie. */
+  cibles(add, main) { const H = this.h.Hs, s = SIEGES[this.h.ordre()]; if (H.as && !this.si.e && !main.length && !this.j.G.choix) add(s, this.h.ordre() ? 2.3 : 1.7, 'T’asseoir près du feu', () => this.si.va(), H.vo || H.nl && H.net < 3 && !H.netPasse ? 1 : 0); }
+  /** Assis, quand il faut se lever : le fusil à nettoyer, le vote. */
+  debout() { const H = this.h.Hs, L = this.j.G.o.find(o => o.k === 'L'); return H?.vo && !this.j.G.choix || H?.nl && H.net < 3 && !H.netPasse && L?.e !== 'main' && !this.h.compteDeja() ? [0, 'Te lever', () => this.j.quitte()] : null; }
   pas(dt) {
-    const j = this.j, H = this.h.Hs, on = j.G.ph === 'soir'; if (this.t && ((this.t += dt) > Ve.AIR || !on)) { this.t = 0; try { this.s?.stop(); } catch { /* déjà fini */ } }
+    this.si.pas(dt); const j = this.j, H = this.h.Hs, on = j.G.ph === 'soir'; if (this.t && ((this.t += dt) > Ve.AIR || !on)) { this.t = 0; try { this.s?.stop(); } catch { /* déjà fini */ } }
     if (on && H.qu === 1 && !this.ch && H.v.r[this.h.moi] == null) this.ch = new Choix(Ve.REPONSES[this.h.ordre()], Ve.TEMPS, v => j.envoie({ a:'laisse', v }), 'Marcel', 'Et toi, qui est-ce que tu as laissé, en bas ?'); if (this.ch && (!on || H.qu === 2)) { this.ch.fin(); this.ch = null; } this.ch?.pas(dt); if (!this.t && this.o) this.o.visible = false;
     const M = j.C.Marcel; this.regarde('tm', on && !!this.ch && !this.ch.clos, M.x, M.z, dt); // il pose sa question : on se tourne vers lui
     this.regarde('tv', on && !!H.vo && !j.G.choix, FEU.x, FEU.z, dt); // on va voter : le feu et les deux choix sont devant soi

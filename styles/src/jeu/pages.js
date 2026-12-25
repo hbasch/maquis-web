@@ -63,7 +63,7 @@ export function annee(G) {
     { date:'Avril', lieu:'La neige fond.', l:[['Plus de traces derrière nous. On respire.']], d:avril, s:3.0 },
     { date:'Juillet', lieu:'Un camarade de plus : Léon.', l:[['Boulanger à Romans. Il est monté avec un sac de farine sur le dos.'], ['Un berger est passé avec ses bêtes. Il a laissé un fromage. Il n’a rien vu, dit-il.', '', 2.6]], d:juillet, s:6.2 },
     { date:'8 septembre', lieu:'L’Italie capitule.', l:[['À Grenoble, les Allemands prennent la place des Italiens.'], ['Ceux-là monteront.', 'ro']], d:septembre, s:5.2 },
-    { date:'13 novembre 1943', lieu:'À la radio de la ferme.', l:[['« Nous irons visiter Marrakech. »', 'bl', 6], ['C’est notre message. L’avion vient cette nuit.', '', 8.4], [`La lettre : ${H.LETTRE.l}. ${H.LETTRE.dit[0].toUpperCase()}${H.LETTRE.dit.slice(1)}.`, 'bl', 9.8]], d:novembre, s:12.6, radio:2.6 }, // on cherche la station pendant la page d'avant
+    { date:'13 novembre 1943', lieu:'À la radio de la ferme.', l:[['« Nous irons visiter Marrakech. »', 'bl', 6], ['C’est notre message : cette nuit, un avion anglais nous lâche des armes.', '', 8.4], [`La lettre : ${H.LETTRE.l}. ${H.LETTRE.dit[0].toUpperCase()}${H.LETTRE.dit.slice(1)}.`, 'bl', 9.8]], d:novembre, s:12.6, radio:2.6 }, // on cherche la station pendant la page d'avant
   ];
 }
 /** Une seule prise de quatorze secondes : la station qu'on cherche, « Ici Londres. Les Français parlent aux Français. Veuillez écouter d'abord quelques messages personnels. », puis le message, dit deux fois (son/filtres.py). */

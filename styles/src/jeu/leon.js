@@ -40,7 +40,7 @@ const va = (p, n) => { const H = p.G.h; H.le = n; H.lt = 0; p.sale(); };
 /** Vrai tant que la scène tient tout le monde : on ne range pas les containers pendant ce temps. */
 export function scene(p, dt) {
   const G = p.G, H = G.h, B = G.o.find(o => o.k === 'B'); if (H.le >= 5) return false; H.lt = (H.lt || 0) + dt;
-  if (!H.le) { if (H.lt > FILM) { G.o.push({ id:902, k:'C', gros:1, e:'tombe', p:null, x:CHUTE.x, z:CHUTE.z, r:CHUTE.r, tt:CHUTE.t, to:1, cale:CALE }); H.soie.push({ x:.80, z:12.1, roule:0 }); va(p, 1); p.ev('torche'); p.dit('Paulo', 'Celui-là ne s’ouvre pas ! Écarte-toi, Léon !', .1, { u:1 }); } }
+  if (!H.le) { if (H.lt > FILM) { G.o.push({ id:902, k:'C', gros:1, e:'tombe', p:null, x:CHUTE.x, z:CHUTE.z, r:CHUTE.r, tt:CHUTE.t, to:1, cale:CALE }); H.soie.push({ x:.80, z:12.1, roule:0 }); va(p, 1); p.ev('torche'); p.dit('Paulo', 'Son parachute ne s’ouvre pas ! Écarte-toi, Léon !', .1, { u:1 }); } }
   else if (H.le === 1) { if (G.o.find(o => o.id === 902)?.e !== 'tombe') { va(p, 2); p.ev('ecrase', { x:BOUT[0], z:BOUT[1] }); p.dit('Léon', 'Ah ! Ma jambe !', .35, { u:1 }); p.dit('Baptiste', 'Léon est touché ! Deux perches et de la toile, vite !', .7, { u:1 }); } }
   else if (H.le === 2) { if (H.lt > SEUL) degage(p); }
   else if (H.le === 3) { if (H.lt > 1.6) { // derrière le noir : le container écarté, sa toile roulée, Léon sur le brancard ; Paulo et Gaspard partent devant avec un container
