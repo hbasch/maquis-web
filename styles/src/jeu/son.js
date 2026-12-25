@@ -26,7 +26,7 @@ export function creerSon() {
   const va = (g, v, k = .1) => g.setTargetAtTime(v, ac.currentTime, k), alea = (a, b) => a + Math.random() * (b - a);
   let sens = 0, trait = null, oiseau = 6, goutte = 0, parle = null;
   // qui chante, selon l'heure
-  const CHANT = { matin:[['grive', 2], ['rouge_gorge', 2, 'gorge'], ['pinson', 3]], jour:[['pinson', 3], ['pic', 2], ['geai', 2]], soir:[['chouette', 2, 'hulotte']], aube:[['rouge_gorge', 2, 'gorge'], ['corbeau', 1]] };
+  const GORGE = ['rouge_gorge', 2, 'gorge'], CHANT = { matin:[['grive', 2], GORGE, ['pinson', 3]], jour:[['pinson', 3], GORGE, ['corbeau', 1]], route:[['pic', 2], GORGE, ['corbeau', 1]], soir:[['chouette', 2, 'hulotte']], aube:[GORGE, ['corbeau', 1]] }; // le geai et le pic noir n'y sont pas : eux ne crient et ne frappent que pour dire quelque chose (foret_vue.js)
   return {
     pret, volume(v) { vol = v; if (ac) va(sortie.gain, v, .05); }, etat:() => ({ ac:ac?.state, prets:Object.values(tampon).filter(t => t.b).length, lit:Object.keys(lit) }),
     /** Le jeu en pause se tait. */
@@ -52,10 +52,14 @@ export function creerSon() {
     craque(p) { joue('scie1', { p, v:.5, r:.36, coupe:900, pres:5 }); [.25, .8, 1.25, 1.6, 1.85, 2.05, 2.2].forEach((dt, i) => joue('bois' + [1, 2, 4][i % 3], { p, v:.24 + i * .05, r:alea(.62, .85) + i * .05, dt, pres:5 })); joue('toile', { p, v:.7, r:.62, dt:1.6, pres:5 }); },
     chute(p) { joue('hache2', { p, v:1, r:.36, coupe:520, pres:6 }); joue('bois1', { p, v:.9, r:.45, coupe:900, dt:.03, pres:6 }); joue('toile', { p, v:.8, r:.55, dt:.02, pres:6 }); [.12, .26, .5].forEach((dt, i) => joue('bois' + [2, 4, 1][i], { p, v:.4 - i * .1, r:1.3 + i * .2, dt, pres:5 })); },
     toile(p) { joue('toile', { p, v:.8, pres:3 }); }, vapeur(p) { joue('seau', { p, v:.8, pres:3 }); },
+    /** Ce que dit la forêt (foret_vue.js) : le geai, une salve du pic noir, le chevreuil qu'on a dérangé. */
+    geai(p) { joue(['geai1', 'geai3', 'geai4'][un('g', 3).slice(1) - 1], { p, v:.95, r:alea(.97, 1.04), b:'fond', pres:7, perte:.8 }); },
+    pic(p) { joue(un('noir', 2), { p, v:1.1, r:alea(.98, 1.02), b:'fond', pres:6.5, perte:.75 }); },
+    aboie(p) { [0, 1.25, 2.7, 7.4].forEach((dt, i) => joue(un('aboie', 3), { p, v:i > 2 ? .55 : 1.15, r:alea(.96, 1.02), b:'fond', pres:9, perte:.7, dt, coupe:i > 2 ? 2600 : 9000 })); }, // le dernier, il est déjà loin
     /** L'avion : le sommet du passage tombe quinze secondes après l'appel. */
     avion(p, saut = 0, r = 1) { const a = lit.avion; if (a?.g && !a.fini) { va(a.g, 0, .3); a.stop(ac.currentTime + 1.5); } lit.avion = joue('avion', { p, r, b:'avion', v:saut ? 0 : 1, pres:40, perte:.6, saut }); if (saut && lit.avion) va(lit.avion.g, 1, .4); }, // s'il passait déjà, l'un fond dans l'autre ; r : plus bas, quatre gros moteurs
     /** À chaque image. lame = vitesse signée, feu et pluie de 0 à 1, abrite = sous le toit, avion = force du passage, heure = qui chante. */
-    fond(dt, { lame = 0, scie, feu = 0, pfeu, pluie = 0, abrite = 0, toile, avion = 0, pavion, heure, moi }) {
+    fond(dt, { lame = 0, scie, feu = 0, pfeu, pluie = 0, abrite = 0, toile, avion = 0, pavion, heure, mur, moi }) {
       if (!ac || fige) return; const V = parle?.s && !parle.s.fini ? 1 : 0, A = Math.min(1, avion * 1.3); va(bus.fond.gain, (1 - .35 * V) * (1 - .65 * A), .25); va(bus.geste.gain, (1 - .25 * V) * (1 - .4 * A), .2); va(bus.avion.gain, 1 - .35 * V, .2);
       // la scie : un trait par tirée, qui s'arrête avec la lame
       const a = Math.abs(lame), s = a > .5 ? Math.sign(lame) : 0; if (s && s !== sens) { if (trait) va(trait.g, 0, .03); trait = joue(un('scie', 6), { p:scie, v:0, r:alea(.94, 1.04) * (s > 0 ? 1 : .94), pres:3 }); sens = s; } if (!s) sens = a < .2 ? 0 : sens; if (trait) va(trait.g, Math.min(.5, a * .18), .03);
@@ -64,7 +68,7 @@ export function creerSon() {
       if (pluie > .02 && !lit.debut) { lit.debut = true; joue('pluie0', { v:.6, b:'fond' }); } if (abrite && toile && pluie > .3 && (goutte -= dt) < 0) { goutte = alea(.25, .9); joue('goutte' + [1, 3, 4][Math.random() * 3 | 0], { p:toile, v:alea(.10, .22), r:alea(.85, 1.15), b:'fond' }); }
       if (lit.avion?.lieu && pavion) place(lit.avion.lieu, ...pavion);
       // un oiseau de temps en temps, quelque part dans les arbres ; tous se taisent sous la pluie et sous l'avion
-      const C = CHANT[heure]; if (!C || pluie > .02 || avion > .02) oiseau = Math.max(oiseau, 7); else if ((oiseau -= dt) < 0) { oiseau = heure === 'soir' ? alea(14, 26) : alea(9, 20); const [n, k, f] = C[Math.random() * C.length | 0], g = Math.random() * 6.28; joue(un(f || n, k), { p:[moi.x + Math.cos(g) * 9, 5, moi.z + Math.sin(g) * 9], v:alea(.35, .7), b:'fond', pres:3, perte:1, coupe:7000 }); }
+      const C = CHANT[heure]; if (!C || pluie > .02 || avion > .02) oiseau = Math.max(oiseau, 7); else if ((oiseau -= dt) < 0) { oiseau = heure === 'soir' ? alea(14, 26) : alea(9, 20); const [n, k, f] = C[Math.random() * C.length | 0], g = Math.random() * 6.28; joue(un(f || n, k), { p:[moi.x + Math.cos(g) * 9, 5, moi.z + Math.sin(g) * 9], v:alea(.35, .7) * (mur ? .55 : 1), b:'fond', pres:3, perte:1, coupe:mur ? 900 : 7000 }); } // mur : on est dans la cuisine, on ne les entend qu'à travers la vitre
     }
   };
 }

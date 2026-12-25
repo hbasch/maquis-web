@@ -1972,5 +1972,41 @@
   "Paulo",
   "Les skis, contre l’abri, c’est à nous. Deux paires pour sept. Celui qui tombe passe son tour.",
   0.5
+ ],
+ [
+  "p34ma1",
+  "Marcel",
+  "Tu entends taper ? C’est un pic noir, sur un arbre mort. Là-bas, le bois est bien sec.",
+  0.5
+ ],
+ [
+  "p34ba1",
+  "Baptiste",
+  "Le geai vous a annoncés. Quand il crie, quelqu’un monte.",
+  0.5
+ ],
+ [
+  "p34ma2",
+  "Marcel",
+  "Écoutez, le geai !",
+  0.5
+ ],
+ [
+  "p34ga1",
+  "Gaspard",
+  "Non, un chevreuil. On l’a réveillé, il râle.",
+  0.5
+ ],
+ [
+  "p34ma3",
+  "Marcel",
+  "Il est bien sec, ce bois. Tu as suivi le pic noir ?",
+  0.5
+ ],
+ [
+  "p34pa1",
+  "Paulo",
+  "Un chien… Ils montent avec des chiens ?",
+  0.5
  ]
 ]

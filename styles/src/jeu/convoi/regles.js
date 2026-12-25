@@ -18,7 +18,7 @@ const CODE = 'Deux coups courts : quelqu’un vient, personne ne se montre. Le c
 export const VCAM = 4.1, LONG_CAM = 6.4, DEPART = -58; // ~15 km/h, dans la neige : lent et lisible
 const PILLAGE = 95, PHARES = 78, PAS_FEU = 22;
 // La fausse alerte : avant le camion, un homme du pays passe avec sa charrette à bras. x : l'essieu ; lui marche un peu devant.
-export const PASSANT = { de:-55, v:1.45, z:ROUTE + .75, devant:1.53, loin:54, assez:13 };
+export const PASSANT = { de:-55, v:1.45, z:ROUTE + .75, devant:1.53, loin:54, assez:13, geai:-52 };
 const CAISSES = [[-1.6, 1, 0], [1.1, 1, 0], [-.4, 1, 1], [3.2, 0, 0], [-2.6, 0, 1]]; // [décalage le long du camion, grosse, côté]
 const nez = c => c.x + LONG_CAM / 2;
 
@@ -75,7 +75,7 @@ function passant(p, dt, une) {
   if (T.reprend > 0 && (T.reprend -= dt) <= 0) { if (V.cam.e === 'loin') p.dit('Marcel', 'Non, pas encore ! Ce n’était pas le camion.', 0, { u:1 }); V.faux = 0; p.sale(); }
   if (F.e === 'loin') { if (V.ph === 'place' && (V.charge >= 1 || V.t > 34)) { F.e = 'passe'; F.v = PASSANT.v; p.sale(); } return; }
   if (F.e === 'fuit') { F.t = (F.t || 0) + dt; return; }
-  if (F.e !== 'passe') return;
+  if (F.e !== 'passe') return; if (!T.geai && lui > PASSANT.geai) { T.geai = 1; p.ev('geai', { x:-45, z:ROUTE - 7 }); } // le geai l'a vu avant nous : Baptiste l'a dit le premier jour
   // Marcel guette : il prend d'abord ce bruit pour le camion
   if (V.roles.Marcel === 'guetteur' && V.ph === 'place') { if (lui > -45 && !T.trompe) { T.trompe = 1; siffle(p); } if (lui > -35) une('charrette', 'Marcel', 'Une charrette à bras. Ce n’est pas pour nous, laisse-la passer.'); }
   // la nuit d'avant revient encore : sans tisane, l'un de nous tousse au plus mauvais moment ; lui s'arrête, écoute le bois, et repart
@@ -119,6 +119,7 @@ export function pas(p, dt) {
   const pret = V.charge === 3 && J.every(j => { const q = p.positions(j.id); return est(G, j.id, 'poseur') ? dans(q, MANETTE, 2) : est(G, j.id, 'guetteur') ? dans(q, ROCHER, 2.5) : true; });
   if (V.ph === 'place') { if (pret && !T.pret) { T.pret = 1; T.depart = Math.min(T.depart, V.t + 20 + Math.random() * 12); p.dit('Baptiste', 'Tout est en place. On attend. Silence.', .3); }
     const passe = V.fa?.e === 'parti' || V.fa?.x > PASSANT.assez; if (passe && V.t > T.depart * .55 && T.depart - V.t > 7) une('montre', 'Baptiste', 'Toujours rien. Il devrait déjà être là. On reste.', 0);
+    if (passe && !T.geai2 && V.t > T.depart - 2.4) { T.geai2 = 1; p.ev('geai', { x:-48, z:ROUTE - 7 }); }
     if (V.t > T.depart && passe) { V.ph = 'passage'; c.e = 'roule'; c.v = VCAM; p.ev('moteur'); une('moteur', 'Marcel', 'Un moteur, loin, dans la vallée. À vos places.', .2); p.sale(); } }
   if (c.e === 'roule') { c.x += c.v * dt; if (c.x > 70) { c.e = 'parti'; c.v = 0; } }
   if (c.e === 'recule') { c.v = Math.max(c.v - dt * 6, -5); c.x += c.v * dt; c.r = 1; if (c.x < DEPART) c.e = 'parti'; }
