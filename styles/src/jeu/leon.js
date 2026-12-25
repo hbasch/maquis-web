@@ -12,7 +12,7 @@ export const CHUTE = { x:1.68, z:11.39, r:-1.476, t:3.0 }, BOUT = [1.62, 10.62];
 export const TOMBE = [1.05, 10.60, 1.02]; // où il est par terre, tourné vers sa jambe, qui passe dessous
 const CALE = -.10, ECARTE = { x:2.42, z:11.50, r:-1.15 }; // le bout qui porte sur la jambe reste un peu levé ; où on le repousse
 export const POSE = { x:.35, z:9.60, r:-Math.PI / 2 }; // le brancard, une fois fait : la tête vers le bas de la clairière, les pieds vers le camp
-export const PRES = 1.25; // assez près de la table pour le poser
+export const PRES = 1.7; // assez près de la table pour le poser : le milieu du brancard est à 1,36 m de celui qui arrive au repère, il ne doit pas avoir à le dépasser
 const FILM = 7.7, SEUL = 45, LONG = 75; // le premier plan de l'avion ; au bout de combien Marcel le dégage, et les autres le portent
 
 const seul = p => p.joueurs().length < 2, monte = G => G.o.filter(o => o.k === 'g' && o.e === 'monte');

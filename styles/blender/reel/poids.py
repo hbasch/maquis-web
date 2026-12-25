@@ -1,8 +1,8 @@
 # poids.py <hommes.glb> <sortie.glb> : là où un habit saute d'un os à l'autre, il passe maintenant de l'un à l'autre petit à petit.
 #  - l'entrejambe des pantalons, le bas des vestes et des capotes : au milieu, un point ne suivait que les hanches et son voisin une cuisse ; accroupi, il en sortait une pointe ;
 #  - les aisselles : un point suivait le buste et son voisin, à cinq centimètres, le bras ; le bras levé, il en sortait une lame de tissu plate et sombre. Le pli y est serré quand le bras pend : son ombre peinte et ses normales s'y adoucissent aussi, sinon la lame reste noire une fois le bras levé.
-#  - les chemises rentrées : leur bas suit la ceinture, et la peau de l'épaule, cachée dessous, est retirée.
-# Les points ne bougent pas : seuls changent des nombres, à la même place dans le fichier. À passer après hommes_reel.py et soldats.py, une seule fois.
+#  - les chemises rentrées : à la taille, chemise, pantalon et bretelles suivent les hanches comme la ceinture, chacun à sa place, la chemise dessous ; sinon elle ressort par-dessus dès qu'on s'assoit. La peau de l'épaule, cachée sous la chemise, est retirée.
+# Le fichier garde sa forme : seuls changent des nombres, à leur place. À passer après hommes_reel.py et soldats.py, une seule fois.
 import sys, json, struct, numpy as np
 b = bytearray(open(sys.argv[1], 'rb').read()); n = struct.unpack('<I', b[12:16])[0]; J = json.loads(b[20:20 + n]); B = 20 + n + 8; T = {5120: 'i1', 5121: 'u1', 5122: 'i2', 5123: 'u2', 5125: 'u4', 5126: 'f4'}; K = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}
 def vue(i):   # le tableau d'un accesseur, dans le fichier même
@@ -10,13 +10,25 @@ def vue(i):   # le tableau d'un accesseur, dans le fichier même
 place = {}
 for q in J['nodes']:
     if 'mesh' in q: place[q['mesh']] = (np.array(q.get('scale', [1, 1, 1])), np.array(q.get('translation', [0, 0, 0])))
+def points(i): P, q = vue(J['meshes'][i]['primitives'][0]['attributes']['POSITION']); return P.astype(float) / (32767. if q else 1) * place[i][0] + place[i][1]
 ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
+noms = {m['name']: i for i, m in enumerate(J['meshes'])}; TAILLE = {}
+def lies(i): p = J['meshes'][i]['primitives'][0]['attributes']; return vue(p['_SI'])[0], vue(p['_SW'])[0]
+def range_(i, V): P, q = vue(J['meshes'][i]['primitives'][0]['attributes']['POSITION']); P[:] = np.round((V - place[i][1]) / place[i][0] * (32767. if q else 1)) if q else V
+for n in [m[:-5] for m in noms if m.endswith('_cuir') and m[:-5] + '_haut' in noms and m[:-5] + '_bas' in noms]:   # qui porte une ceinture sur une chemise rentrée : son bas, son haut, son rayon tout autour
+    C = points(noms[n + '_cuir']); S, Q = lies(noms[n + '_cuir']); H = points(noms[n + '_haut']); S1, Q1 = lies(noms[n + '_haut']); k = (C[:, 1] > .95) & (C[:, 1] < 1.12) & ((Q * (S == 0)).sum(1) > 252)
+    if not k.any() or H[(Q1 * ((S1 > 5) & (S1 < 17))).sum(1) < 76][:, 1].min() < .95: continue
+    C = C[k]; yb, yt = C[:, 1].min(), C[:, 1].max(); cz = C[:, 2].mean(); pol = lambda X, cz=cz: (np.arctan2(X[:, 0], X[:, 2] - cz), np.hypot(X[:, 0], X[:, 2] - cz)); c = C[np.abs(C[:, 1] - (yb + yt) / 2) > .01]; A, R = pol(c); o = np.argsort(A); rc = lambda a, A=A[o], R=R[o]: np.interp(a, A, R, period=2 * np.pi); TAILLE[n] = (yb, yt, cz, pol, rc)
+    # le haut du pantalon se cache dans l'épaisseur de la ceinture, tout autour : devant il s'arrêtait dessous, derrière il s'en écartait de deux centimètres
+    V = points(noms[n + '_bas']); a, r = pol(V); h = V[:, 1] > yb - .02; bord = np.linspace(-np.pi, np.pi, 25)[:-1]; ht = lambda a, T=[V[h & (np.abs(np.angle(np.exp(1j * (a - q)))) < .20), 1].max() for q in bord]: np.interp(a, bord, T, period=2 * np.pi)
+    y1 = V[:, 1] + (yb + .022 - ht(a)) * ss(ht(a) - .065, ht(a) - .004, V[:, 1]); r1 = r + (rc(a) - .003 - r) * ss(yb - .075, yb + .004, y1); f = r1 / r; range_(noms[n + '_bas'], np.c_[V[:, 0] * f, y1, (V[:, 2] - cz) * f + cz]); print(n, 'pantalon monté dans la ceinture, au plus', round(float(np.abs(r1 - r).max()) * 1000), 'mm')
 for i, m in enumerate(J['meshes']):
     if m['name'].endswith('_peau'):   # sous la chemise, la peau s'arrête au cou : à l'épaule, elle perçait le tissu quand le bras se lève
         p = m['primitives'][0]; P, q = vue(p['attributes']['POSITION']); s, t = place[i]; V = P.astype(float) / (32767. if q else 1) * s + t; I = vue(p['indices'])[0].reshape(-1); A = I.astype(int).reshape(-1, 3); C = V[A].mean(1); k = np.where((np.abs(C[:, 0]) > .11) & (np.abs(C[:, 0]) < .20) & (C[:, 1] > 1.15))[0]
         for j in (1, 2): I[k * 3 + j] = I[k * 3]
         print(m['name'], len(k), 'faces cachées retirées'); continue
-    if not m['name'].endswith(('_haut', '_capote', '_bas')): continue
+    nom = m['name'].rsplit('_', 1)[0]; ta = TAILLE.get(nom)
+    if not m['name'].endswith(('_haut', '_capote', '_bas') + (('_cuir',) if ta else ())): continue
     p = m['primitives'][0]; P, q = vue(p['attributes']['POSITION']); s, t = place[i]; V = P.astype(float) / (32767. if q else 1) * s + t; I = vue(p['indices'])[0].ravel().astype(int).reshape(-1, 3); SI, SW = vue(p['attributes']['_SI'])[0], vue(p['attributes']['_SW'])[0]
     _, g = np.unique(np.round(V * 4000).astype(int), axis=0, return_inverse=True); g = g.ravel(); N = g.max() + 1; W = np.zeros((N, 256)); c = np.bincount(g, minlength=N)
     for k in range(4): np.add.at(W, (g, SI[:, k].astype(int)), SW[:, k] / 255.)
@@ -25,14 +37,19 @@ for i, m in enumerate(J['meshes']):
         f = f[:, None]
         for _ in range(tours): r = np.zeros_like(W); np.add.at(r, E[:, 0], W[E[:, 1]]); np.add.at(r, E[:, 1], W[E[:, 0]]); W = W + f * .7 * (r / d - W)
         return W
+    def aux_hanches(W, f): return W * (1 - f[:, None]) + np.eye(256)[0] * f[:, None]
     if m['name'].endswith('_bas'):
         if (x < .008).any(): bas = y[x < .008].min(); W = adoucit(W, ss(.15, .05, x) * ss(bas + .20, bas + .08, y) * ss(bas - .16, bas - .06, y), 45)   # bas : le point le plus bas de l'entrejambe ; sous une capote, il n'y a que deux jambes séparées
+        if ta: W = aux_hanches(W, ss(ta[0] - .11, ta[0] - .015, y))
+    elif m['name'].endswith('_cuir'): W = aux_hanches(W, ss(ta[1] + .11, ta[1] + .01, y) * (y > ta[0] - .03))   # le bas des bretelles
     else:
         bas = y.min()
         if bas < .95: W = adoucit(W, ss(.13, .05, x) * ss(bas + .20, bas + .11, y), 14)
-        else:   # une chemise rentrée : son bas suit le pantalon, point par point, sinon il passe devant la ceinture quand on se penche ; pas le bout des manches, qui pend à la même hauteur
-            j = next(j for j, o in enumerate(J['meshes']) if o['name'] == m['name'].rsplit('_', 1)[0] + '_bas'); a = J['meshes'][j]['primitives'][0]['attributes']; P2, q2 = vue(a['POSITION']); V2 = P2.astype(float) / (32767. if q2 else 1) * place[j][0] + place[j][1]; S2, W2 = vue(a['_SI'])[0].astype(int), vue(a['_SW'])[0] / 255.
-            for k in np.where((y < bas + .13) & (W0[:, 6:18].sum(1) < .3))[0]: n2 = np.argmin(((V2 - Y[k]) ** 2).sum(1)); w2 = np.zeros(256); np.add.at(w2, S2[n2], W2[n2]); t2 = ss(bas + .13, bas + .05, y[k]); W[k] = W[k] * (1 - t2) + w2 / w2.sum() * t2
+        elif ta:   # la chemise rentrée passe derrière la ceinture, puis dans le pantalon ; pas le bout des manches, qui pend à la même hauteur
+            yb, yt, cz, pol, rc = ta; tronc = W0[:, 6:17].sum(1) < .3; a, r = pol(Y); r1 = np.minimum(r, rc(a) - .008); V2 = points(noms[nom + '_bas']); a2, r2 = pol(V2)
+            for k in np.where((y < yb + .030) & tronc)[0]: r1[k] = min(r1[k], np.median(r2[np.argsort((np.angle(np.exp(1j * (a2 - a[k]))) * .14) ** 2 + (V2[:, 1] - min(y[k], yb + .018)) ** 2)[:4]]) - .006)
+            u = 1 + (r1 / r - 1) * ss(yt + .045, yt + .002, y) * tronc; range_(i, np.c_[Y[:, 0] * u, y, (Y[:, 2] - cz) * u + cz][g])
+            k = np.where((V[I][:, :, 1] < yb - .03).all(1) & tronc[g[I]].all(1))[0]; I2 = vue(p['indices'])[0].reshape(-1); I2[k * 3 + 1] = I2[k * 3]; I2[k * 3 + 2] = I2[k * 3]; print(m['name'], int((u < .9999).sum()), 'points rentrés,', len(k), 'faces cachées retirées')
         for B_ in (6, 12):   # le bras gauche, le bras droit
             r = W0[:, B_] + W0[:, B_ + 1]; e = (r > .04) & (r < .96)
             if not e.any(): continue
@@ -43,6 +60,7 @@ for i, m in enumerate(J['meshes']):
                 C = vue(p['attributes'][nom])[0][:, :3 if nom == 'NORMAL' else 1]; M = np.zeros((N, C.shape[1])); np.add.at(M, g, C.astype(float)); M /= c[:, None]; M1 = adoucit(M, f, tours)
                 if nom == 'NORMAL': M1 *= (np.linalg.norm(M, axis=1) / np.maximum(np.linalg.norm(M1, axis=1), 1e-6))[:, None]
                 ici = (f > .02)[g]; C[ici] = np.round(M1[g[ici]]) if C.dtype.kind != 'f' else M1[g[ici]]
+    if ta and m['name'].endswith('_haut'): W = aux_hanches(W, ss(yt + .11, yt + .01, y) * tronc)
     o = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, o, 1); w /= w.sum(1, keepdims=True); u = np.round(w * 255).astype(int); u[:, 0] += 255 - u.sum(1); ch = np.abs(W - W0).sum(1) > .02
     for k in range(4): SI[:, k] = np.where(ch[g], o[g, k], SI[:, k]); SW[:, k] = np.where(ch[g], u[g, k], SW[:, k])
     e = lambda W: np.sort(np.abs(W[E[:, 0]] - W[E[:, 1]]).sum(1))[-20:].mean(); print(m['name'], len(V), 'points,', int(ch.sum()), 'adoucis ; les vingt plus grands sauts entre voisins', round(e(W0), 2), '->', round(e(W), 2))
