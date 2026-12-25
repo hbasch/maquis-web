@@ -24,7 +24,7 @@ export class Liaison {
   get fige() { return !!this.attend || this.coupe; }
   montre() {
     const e = $('lien'), a = this.attend; e.hidden = !this.fige; if (e.hidden) return; this.j.key = {}; this.j.clic(false);
-    const [t, s, k] = a ? [`On attend ${a.name}`, `Sa page s’est fermée, ou la connexion est tombée. Rien n’est perdu : la partie reprend dès son retour. Son code : ${this.j.net.self.code}.`, '<kbd>E</kbd> Continuer sans attendre'] : ['La liaison est tombée', 'On rappelle l’autre joueur. S’il recharge sa page, cela peut prendre une minute.', '<kbd>Échap</kbd> Menu'];
+    const [t, s, k] = a ? [`On attend ${a.name}`, `Sa page s’est fermée, ou la connexion est tombée. Rien n’est perdu : la partie reprend dès son retour. S’il doit retaper le code, c’est ${this.j.net.self.code}.`, '<kbd>E</kbd> Continuer sans attendre'] : ['La liaison est tombée', 'On rappelle l’autre joueur. S’il recharge sa page, cela peut prendre une minute.', '<kbd>Échap</kbd> Menu'];
     e.querySelector('strong').textContent = t; e.querySelector('p').textContent = s; e.querySelector('div').innerHTML = k;
   }
   touche(c) { if (c === 'KeyE' && this.attend) this.sans(); }
