@@ -1,17 +1,17 @@
 // L'appel des noms (PRD v3, la fin) : sur le noir, une page du carnet. Chacun dit son nom, on l'écrit ; un silence pour celui qui manque.
 // Le joueur répond lui-même (E ou clic). Rien ne bloque : sans réponse, l'appel continue. Le bilan vient après.
 import { CAMARADES } from './histoire.js';
-const VOIX = { Baptiste:'Baptiste, je suis là.', Paulo:'Je suis là. C’est Paulo.', Gaspard:'Gaspard, je suis là.', Marcel:'Je suis là. Marcel.' };
+const VOIX = { Émile:'Émile. Je suis là.', Baptiste:'Baptiste, je suis là.', Paulo:'Je suis là. C’est Paulo.', Gaspard:'Gaspard, je suis là.', Marcel:'Je suis là. Marcel.' };
 const EN_LETTRES = ['personne', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf'], el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s) e.textContent = s; return e; };
 
 /** Combien répondent à l'appel, sur combien : les joueurs, Marcel, les camarades et le blessé. */
-export const compte = F => { const N = F.joueurs.length + 1 + CAMARADES.length + 1; return [N - F.pris.length - (F.blesse ? 0 : 1), N]; };
+export const compte = F => { const N = Math.max(2, F.joueurs.length) + 1 + CAMARADES.length + 1; /* seul, le petit Émile est là aussi : à deux, c'est le second joueur */ return [N - F.pris.length - (F.blesse ? 0 : 1), N]; };
 
 export class Appel {
   constructor(j, F, suite) {
     this.j = j; this.F = F; this.suite = suite; this.t = 0; this.i = -1; const moi = j.net.self.name, present = n => !F.pris.includes(n), chef = present('Baptiste') ? 'Baptiste' : 'Marcel';
     // d'abord ceux qui répondent, puis les joueurs, le blessé, et à la fin ceux qui manquent
-    this.l = [...['Marcel', ...CAMARADES].filter(n => n !== chef && present(n)), chef].map(n => ({ n, voix:VOIX[n], etat:'là' }));
+    this.l = [...['Marcel', ...CAMARADES, ...(F.joueurs.length > 1 ? [] : ['Émile'])].filter(n => n !== chef && present(n)), chef].map(n => ({ n, voix:VOIX[n], etat:'là' }));
     for (const n of F.joueurs) this.l.push(n === moi || F.joueurs.length === 1 ? { n:F.joueurs.length === 1 && /^(Maquisard|Joueur)?$/.test(n || '') ? 'Toi' : n, moi:1, etat:'là' } : { n, lui:1, etat:'là' });
     if (F.blesse) this.l.push({ n:'Le blessé', voix:'Le blessé est avec nous. Il respire.', etat:'il respire' });
     for (const n of CAMARADES) if (!present(n)) this.l.push({ n, etat:'pris' }); if (!F.blesse) this.l.push({ n:'Le blessé', etat:'resté au camp' });

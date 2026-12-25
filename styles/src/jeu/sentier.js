@@ -6,15 +6,20 @@ export const POSTE = [-1.9, 8.6], AXE = [-.184, .983], RY = Math.atan2(-.184, .9
 export const lieu = (d, l) => [POSTE[0] + AXE[0] * d + AXE[1] * l, POSTE[1] + AXE[1] * d - AXE[0] * l];
 export const MARCEL = lieu(.06, 1.25), RELAIS = lieu(0, -1.1), REMPLIT = lieu(-1.5, 1.9); // Marcel à côté ; la place de celui qui vient en relève ; où l'on remplit ses chargeurs
 export const TRONC = { p:lieu(.92, .1), l:3.5, ry:-RY }, ROCHER = lieu(.62, -2.35), LEBEL = lieu(.30, -1.82); // les rondins empilés en travers, le rocher, et le Lebel posé contre
-export const PLEIN = 18, RAFALE = 3, PORTEE = 2.6;
+export const PLEIN = 32, RAFALE = 5, PORTEE = 2.6; // le vrai chargeur de la Sten : trente-deux cartouches
 export const GAGNE = { vise:8, vite:3, lebel:15, lebelVite:5, max:15 }; // secondes où les soldats restent couchés
 export const RELEVE = { pas:.36, tient:24, attend:38, tenu:75 }, PERDU = .8; // au-delà, ils sont au tronc : le poste ne se tient plus
 const pres = (P, q, r) => P && Math.hypot(P[0] - q[0], P[1] - q[1]) < r;
 
-/** Où en est le soldat i quand la montée en est à k (0 : au bas du sentier, 1 : dans le camp). Ils contournent les rondins. */
+/** Ils avancent par bonds, un ou deux à la fois, pendant que les autres tirent : de l'orée jusqu'aux derniers sapins, chacun ses abris.
+ *  Un arrêt : [mètres du poste, mètres sur le côté, la montée à partir de laquelle il y court]. */
+export const BONDS = [[[19.2, 1.9, 0], [15.4, 1.7, .17], [11.8, 1.5, .37], [8.4, 1.6, .60]], [[21.4, .8, 0], [17.6, .5, .08], [13.4, .75, .29], [9.8, .35, .52]],
+  [[20.2, -1.0, 0], [16.2, -.9, .23], [12.6, -.55, .44], [8.9, -.75, .68]], [[22.2, -2.2, 0], [18.4, -1.9, .12], [14.3, -2.0, .33], [10.6, -1.7, .56]]];
+/** Où en est le soldat i quand la montée en est à k (0 : au bas du sentier, 1 : dans le camp). Le sentier perdu, deux contournent les rondins, deux tirent par-dessus. */
 export function voie(k, i) {
-  const d = k < PERDU ? 19 - 13 * k / PERDU : 6 - 12 * (k - PERDU) / (1 - PERDU), l = [1.7, .55, -.6, -1.65][i], s = Math.sign(l), u = Math.max(0, Math.min(1, (5.5 - d) / 3));
-  return lieu(d, l + (s * (2.0 + Math.abs(l) * .5) - l) * u);
+  if (k < PERDU) { let s = BONDS[i][0]; for (const b of BONDS[i]) if (k >= b[2]) s = b; return lieu(s[0], s[1]); }
+  const u = (k - PERDU) / (1 - PERDU), c = i === 0 ? 1 : i === 3 ? -1 : 0; if (!c) return u < .55 ? lieu(1.75, i === 1 ? .85 : -.95) : lieu(-1.5 - 4 * (u - .55), i === 1 ? 2.9 : -3.3);
+  const d = 6 - 12 * u; return lieu(d, c * (1.7 + 1.5 * Math.max(0, Math.min(1, (5.5 - d) / 3))));
 }
 export const arme = (H, id) => (H.arm ||= {})[id] ||= { b:PLEIN, c:0, ej:0, enr:0, n:0, l:0, k:0 };
 export const munitions = a => a.b + a.c * PLEIN;
@@ -29,6 +34,7 @@ export function debut(p) {
 
 export function pas(p, dt) {
   const G = p.G, H = G.h, J = p.joueurs(), qui = tireurs(p), porte = G.o.find(o => o.k === 'B')?.e === 'deux', avant = H.plaque;
+  if (H.fuite) { H.pas = Math.min(.999, H.pas + dt * (1 - PERDU) / 15); return; } // on a décroché : plus personne ne les retient
   // couchés, ils n'avancent pas ; personne au sentier, ils montent plus vite
   if (H.plaque > 0) H.plaque = Math.max(0, H.plaque - dt); else H.pas += dt / H.av; if (!qui.length) H.pas += dt / H.av * .6;
   if (avant > 0 && !H.plaque && H.tenait && qui.some(id => id !== 'Marcel') && H.releves < 2) { H.releves++; p.dit('Marcel', 'Attention, ils se relèvent !', 0, { u:1 }); } H.tenait = H.plaque > 2 || H.plaque > 0 && H.tenait;
@@ -66,7 +72,7 @@ export function tir(p, id, m = {}) {
   if (a.l) { if (a.k || !(H.cart > 0)) return; H.cart--; a.k = 1; H.plaque = Math.min(GAGNE.max, (H.plaque || 0) + (m.v ? GAGNE.lebel : GAGNE.lebelVite)); H.tirs++; ev(1); p.sale(); return; }
   if (a.b <= 0) return;
   if (id !== 'Marcel' && ++a.n % 5 === 4) { a.enr = 1; p.ev('culasse', { x:P[0], z:P[1] }); p.dit('Marcel', 'Enrayée ! Tape sous le chargeur, et réarme.', 0); p.sale(); return; }
-  a.b -= RAFALE; H.tirs++; H.plaque = Math.min(GAGNE.max, (H.plaque || 0) + (m.v ? GAGNE.vise : GAGNE.vite)); ev(0);
+  a.b = Math.max(0, a.b - RAFALE); H.tirs++; H.plaque = Math.min(GAGNE.max, (H.plaque || 0) + (m.v ? GAGNE.vise : GAGNE.vite)); ev(0);
   // la Sten est vide et il n'y a plus de chargeur : le Lebel, posé contre le rocher, avec ce qu'il reste de cartouches
   if (id !== 'Marcel' && munitions(a) <= 0 && H.cart > 0 && !Object.entries(H.arm).some(([q, b]) => q !== id && b.l)) { a.l = 1; p.dit('Marcel', 'Le Lebel est contre le rocher. Prends-le, il reste des cartouches.', .3, { u:1 }); }
   p.sale();

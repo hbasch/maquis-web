@@ -8,6 +8,7 @@ export const CH = { x:2, z:ROUTE }; // la charge, au fanion rouge
 export const MANETTE = [-4.2, 1.6], ABRI = [-3.4, 4.4], ABRI2 = [-.75, 3.55]; // derrière deux gros rochers : on ne voit ni la route ni le fanion
 export const ROCHER = [-19.5, 4.6]; // le poste du guetteur, au-dessus de la route
 export const GARDE = [-8.9, -2.9], REPLI = [-10.5, -4.5], ARRIVEE = [[-8.5, -9.5], [-7.2, -10.4], [-9.8, -10.6]];
+export const LA = 5.5; // à cette distance du traîneau, on est au repli : le chef peut siffler le départ
 export const COUVRE = [-6.4, 7.5]; // d'où Marcel tient la route pendant qu'on vide le camion
 export const ROLES = { chef:'Le chef', poseur:'Le poseur', guetteur:'Le guetteur' };
 export const EXPLIQUE = { chef:'guide le groupe, et siffle le décrochage après le coup.', poseur:'pose la charge au fanion rouge, puis abaisse la manette au signal, sans voir la route.', guetteur:'au rocher, voit venir le camion et siffle : un long pour le camion, deux courts pour « maintenant ».' };
@@ -46,10 +47,10 @@ export function act(p, m, id, main, P) {
   if (m.a === 'siffle' && est(G, id, 'guetteur')) siffle(p);
   if (m.a === 'saisir' && V.ph === 'pillage') { const q = G.o.find(o => o.id === m.id); if (!q || !dans(P, [q.x, q.z], 2.4) || main.length) return;
     if ((q.e === 'camion' || q.e === 'sol') && !q.gros) { q.e = 'main'; q.p = id; p.sale(); }
-    else if ((q.e === 'camion' || q.e === 'sol') && q.gros) { if (V.solo) { q.e = 'attend'; q.p = id; q.ta = 0; p.dit('Marcel', 'J’arrive, je prends l’autre bout.', 0); } else { q.e = 'attend'; q.p = id; p.dit('Baptiste', 'Trop lourd seul : il faut un camarade à l’autre bout.', 0); } p.sale(); }
+    else if ((q.e === 'camion' || q.e === 'sol') && q.gros) { if (V.solo) { q.e = 'attend'; q.p = id; q.ta = 0; p.dit('Marcel', 'J’arrive, je prends l’autre bout.', 0, { v:2.5 }); } else { q.e = 'attend'; q.p = id; p.dit('Baptiste', 'Trop lourd seul : il faut un camarade à l’autre bout.', 0, { v:3 }); } p.sale(); }
     else if (q.e === 'attend' && q.p !== id) { q.e = 'deux'; q.p2 = id; p.sale(); } }
   if (m.a === 'depose' && V.ph === 'pillage' && dans(P, REPLI, 2.8)) { const q = main.find(o => o.k === 'c' && o.e === 'main'); if (q) auRepli(p, q); }
-  if (m.a === 'decroche' && V.ph === 'pillage' && est(G, id, 'chef') && dans(P, REPLI, 3.2) && !main.length) fin(p, 'Le chef siffle : on décroche.');
+  if (m.a === 'decroche' && V.ph === 'pillage' && est(G, id, 'chef') && dans(P, REPLI, LA + .4) && !main.length) { p.ev('sifflet', { n:1, qui:id, x:P[0], z:P[1] }); fin(p, 'On laisse le reste. On décroche.'); }
 }
 
 /** Le guetteur tire au Lebel sur le convoyeur qui revient : une cartouche de moins, il s'enfuit. */

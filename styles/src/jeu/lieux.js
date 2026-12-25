@@ -1,6 +1,7 @@
 // Où l'on travaille et ce qui arrête les pas. Repère three : x à droite, z vers le premier plan, en mètres.
 const A = -32 * Math.PI / 180, ca = Math.cos(A), sa = Math.sin(A);
 export const abri = (x, y) => [ca * x - sa * y - 6.6, -(sa * x + ca * y + 4.2)]; // repère de l'abri : x le long de la façade, y vers le fond
+export const dansAbri = (x, z) => { const u = x + 6.6, v = -z - 4.2; return [ca * u + sa * v, ca * v - sa * u]; }; // l'inverse
 export const RY_ABRI = A; // un objet posé avec cette rotation suit la façade
 export const N_BILLETS = 5, COUPES = N_BILLETS - 1, LONG = .42;
 export const SCIE = { x:.2, z:3.5, haut:.72, r:.112, recul:1.05 };
@@ -22,13 +23,17 @@ export function obstacles(plan) {
   const l = [seg([0, -1.25], [0, 1.05], .62), seg([0, -1.35], [0, 1.25], .55), seg([-.88, -1.4], [-.88, 1.25], .20), seg([.88, -1.4], [.88, 1.25], .20),
     seg([FEU.x, FEU.z], [FEU.x, FEU.z], .74), seg([4.8, -1.4], [4.8, -1.4], .42), seg([5.35, -1.02], [5.35, -1.02], .18), seg([5.65, -.15], [5.95, -.15], .22), seg([BILLOT.x, BILLOT.z], [BILLOT.x, BILLOT.z], .34), seg([-2.15, 1.35], [-2.15, 1.35], .36), seg([-5, -1.5], [-5, -1.5], .34),
     seg([-3.75, -1.6], [-3.4, -1.55], .30), seg([-3.0, -2.0], [-3.0, -2.0], .36), seg([-5.72, -.35], [-5.72, -1.75], .36), seg([SCIE.x - .8, SCIE.z], [SCIE.x + .8, SCIE.z], .34),
-    ...[seg(abri(-2.9, 3), abri(2.9, 3), .15), seg(abri(-2.9, .1), abri(-2.9, 3), .15), seg(abri(2.9, .1), abri(2.9, 3), .15), seg(abri(-2.8, -.12), abri(-1.15, -.12), .34)].map(o => ({ ...o, haut:1 })), seg(abri(-.95, 0), abri(-.95, 0), .12), seg(abri(1.0, 0), abri(1.0, 0), .12), seg(abri(1.45, -.25), abri(2.6, -.25), .24),
+    ...[seg(abri(-2.9, 3), abri(2.9, 3), .15), seg(abri(-2.9, .1), abri(-2.9, 3), .15), seg(abri(2.9, .1), abri(2.9, 3), .15), seg(abri(-2.8, -.12), abri(-1.15, -.12), .34)].map(o => ({ ...o, haut:1, abri:1 })), seg(abri(-.95, 0), abri(-.95, 0), .12), seg(abri(1.0, 0), abri(1.0, 0), .12), seg(abri(1.45, -.25), abri(2.6, -.25), .24),
     seg(abri(-2, 1.5), abri(-2, 2.8), .36), seg(abri(1.2, 1.8), abri(1.2, 2.8), .34), seg([.6, -3.05], [6.3, -3.0], .55)];
   for (const [k, L] of Object.entries(plan.inst)) { const r = { heros:.27, grand:.24, loin:.24, fond:.24, hetre:.17, jeune:.12 }[k.replace(/\d$/, '')]; if (r) for (const i of L) if (Math.hypot(i[0], i[2]) < 26) l.push({ ...seg([i[0], i[2]], [i[0], i[2]], r * i[4]), haut:1 }); if (k.startsWith('bloc')) for (const i of L) if (i[4] > .24 && Math.hypot(i[0], i[2]) < 20) l.push(seg([i[0], i[2]], [i[0], i[2]], i[4] * .9)); }
   return l;
 }
 /** La toile une fois clouée : elle n'arrête pas les pas (le bas reste ouvert par endroits), elle arrête la caméra. */
-export const obstacleToile = () => seg(abri(1.02, -.16), abri(2.88, -.16), .06);
+/** Le blessé de la dernière nuit, sur son brancard le long de la table : la tête vers le bas du camp, les pieds vers le haut du bois, par où l'on part. */
+export const BRANCARD = { x:-1.95, z:-.50, r:-Math.PI / 2 }, DEMI = 1.125;
+/** Où se mettre aux deux bouts d'une charge longue, posée ou tenue : d'abord le bout de la tête. */
+export const bouts = o => [1, -1].map(k => [o.x + Math.cos(o.r || 0) * DEMI * k, o.z - Math.sin(o.r || 0) * DEMI * k]);
+export const obstacleToile = () => ({ ...seg(abri(1.02, -.16), abri(2.88, -.16), .06), abri:1 });
 const pres = (o, x, z) => { const dx = o.bx - o.ax, dz = o.bz - o.az, q = dx * dx + dz * dz, t = q ? Math.max(0, Math.min(1, ((x - o.ax) * dx + (z - o.az) * dz) / q)) : 0; return [x - o.ax - dx * t, z - o.az - dz * t]; };
 export function pousse(l, x, z, r = .26) { for (let k = 0; k < 2; k++) for (const o of l) { const [dx, dz] = pres(o, x, z), d = Math.hypot(dx, dz), m = o.r + r; if (d < m && d > 1e-4) { x += dx / d * (m - d); z += dz / d * (m - d); } } const R = Math.hypot(x, z); if (l.borne) [x, z] = l.borne(x, z); else if (R > 15) { x *= 15 / R; z *= 15 / R; } return [x, z]; }
 export const libre = (l, x, z, r) => l.every(o => { const [dx, dz] = pres(o, x, z); return Math.hypot(dx, dz) > o.r + r; });

@@ -2,7 +2,8 @@
   const J = __b.jeu, $ = i => document.getElementById(i), dt = 1 / 30; let T = 0; J.__t = 1; window.__T = 0;
   const jr = new Map(), etat = { cle:null, depuis:0, lu:0, E:0, bloque:0, pos:null, cote:1, evite:0, derE:-9, clic:0, dr:0, avd:null, alT:0 };
   window.__jr = () => [...jr.values()].map(v => [v.n, v.s, v.ph]);
-  const pas = () => { J.__t += dt; T += dt; window.__T = T; J.pas(dt, J.__t); J.apresCorps(dt); J.camera(__b.cam); if (window.__suivi && T - (etat.tr || 0) > 2) { etat.tr = T; const c = J.c; (window.__tr ||= []).push([+T.toFixed(0), +c.x.toFixed(2), +c.z.toFixed(2), c.geste || '', J.key.KeyW ? 'W' : '', J.key.KeyA ? 'A' : J.key.KeyD ? 'D' : '', etat.ch?.l.length || 0, (etat.ch?.l[0] || []).map(v => +v.toFixed(2)).join(',')].join(' ')); } };
+  const pas = () => { J.__t += dt; T += dt; window.__T = T; J.pas(dt, J.__t); if (window.__film && __b.hommes?.maj) { J.camera(__b.cam); __b.cam.updateMatrixWorld(); __b.hommes.maj(FAUX, J.__t, J.moi, { x:0, y:1, z:0 }, null); } else J.apresCorps(dt); J.camera(__b.cam); if (window.__suivi && T - (etat.tr || 0) > 2) { etat.tr = T; const c = J.c; (window.__tr ||= []).push([+T.toFixed(0), +c.x.toFixed(2), +c.z.toFixed(2), c.geste || '', J.key.KeyW ? 'W' : '', J.key.KeyA ? 'A' : J.key.KeyD ? 'D' : '', etat.ch?.l.length || 0, (etat.ch?.l[0] || []).map(v => +v.toFixed(2)).join(',')].join(' ')); } };
+  const FAUX = { setRenderTarget() {}, clear() {}, render() {} }; // en film, les corps bougent à chaque pas, comme à l'écran
   const alea = (a, b) => a + Math.random() * (b - a);
   // la souris : on tourne la tête vers le but, à vitesse humaine
   const regarde = (x, z) => { const c = J.c, a = Math.atan2(x - c.x, z - c.z), e = Math.atan2(Math.sin(a - J.cy), Math.cos(a - J.cy)); J.cy += Math.max(-3.2 * dt, Math.min(3.2 * dt, e * .25)); return Math.abs(e); };
