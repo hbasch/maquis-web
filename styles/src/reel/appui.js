@@ -36,7 +36,7 @@ float ombreF(vec3 w,int b){ vec3 d=w-oF[b].xyz; float r=length(d.xz), g=oF[b].w;
  ${sol ? `float rb=99.; for(int k=0;k<${PAR};k++){ vec4 q=oG[b*${PAR}+k]; if(q.w<=0.) break; float l=dot(d.xz,q.xy), e=abs(d.x*q.y-d.z*q.x); if(l>q.z&&e*q.z<q.w*l+g*(l-q.z)*1.2) rb=min(rb,q.z+.12); } if(rb>98.) return 1.; float p=g*clamp(1./rb-1./r,.012,.9);` : 'float p=g*clamp(.72-1./r,.03,.6);'}
  float s=d.y/r, m=abs(s)+.35, v=.5+.5*s/m, dv=p*.175/(m*m), u=atan(d.x,d.z)*.15915494+.5, z=(r-.055)/${PORTEE.toFixed(1)}, j=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5, o=0.; p*=.15915494;
  for(int k=0;k<${sol ? 8 : 5};k++){ float t=(float(k)+.5+j*.8)*${sol ? '.25' : '.4'}-1.; o+=${LIT('u+t*p', `v+dv*(k%2==0?.6:-.6)*(1.-abs(t)*.5)`, 'z')}; } return o*${sol ? '.125' : '.2'}; }\n`;
-export const ECLAIRE = 'getPointLightInfo( pointLight, geometryPosition, directLight );', OMBRE_ECLAIRE = `${ECLAIRE}\nif ( directLight.visible && oI[ UNROLLED_LOOP_INDEX ] > -.5 ) directLight.color *= ombreF( vWp, int( oI[ UNROLLED_LOOP_INDEX ] + .5 ) );`;
+export const OMBRE_FLAMME = 'if ( directLight.visible && oI[ UNROLLED_LOOP_INDEX ] > -.5 ) directLight.color *= ombreF( vWp, int( oI[ UNROLLED_LOOP_INDEX ] + .5 ) );';
 const tour = new THREE.ShaderMaterial({ side:2, colorWrite:false, uniforms:{ uL:{ value:V() }, uX:{ value:new THREE.Vector2() } },
   vertexShader:`#include <common>\n#include <skinning_pars_vertex>\nuniform vec3 uL; varying vec2 vD; void main(){ #include <skinbase_vertex>
     vec3 transformed=position; #include <skinning_vertex>
