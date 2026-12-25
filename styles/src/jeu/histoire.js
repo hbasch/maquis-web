@@ -106,8 +106,8 @@ export function versConvoi(p) {
   const G = p.G; G.j = 2; G.h.mo = 'convoi'; Convoi.debut(p); marque(p, 'convoi');
   // la nuit d'avant revient : sans feu ni chandail, on a les mains gourdes et on marche moins vite
   G.h.chaud ??= aPris(G, 'chandail'); G.c.mult = (G.h.chaud ? 1 : .85) * (G.h.nuit?.li ? 1.06 : 1); // le ventre plein, on marche mieux
-  if (!G.h.chaud) p.dit('Marcel', 'Je ne sens plus mes doigts. Personne n’a pris de chandail ?', 9); else if (!G.h.feuGarde && aPris(G, 'chandail')) p.dit('Marcel', 'Sans feu, heureusement qu’il y avait ton chandail. On se l’est passé toute la nuit.', 9);
-  p.dit('Baptiste', 'À l’aube, un camion de chaussures passe sur la route forestière. On y sera avant lui.', 2);
+  if (!G.h.chaud) p.dit('Marcel', 'Je ne sens plus mes doigts. Personne n’a pris de chandail ?', 9); else if (aPris(G, 'chandail')) p.dit('Marcel', G.h.feuGarde ? 'Ton chandail est passé d’un tour de garde à l’autre, toute la nuit.' : 'Sans feu, heureusement qu’il y avait ton chandail. On se l’est passé toute la nuit.', 9);
+  p.dit('Baptiste', 'Debout. On a trois heures de marche, et il faut y être avant le camion.', 2); // le camion, on en a parlé à la veillée
 }
 
 // ---------- 5. le retour : les godillots, puis l'ellipse et les quatre feux
@@ -150,7 +150,7 @@ function paraPas(p, dt) {
     // il a vu la lettre : il passe en battant des ailes (jeu/halifax.js), il fait demi-tour, il revient larguer dans l'axe des feux
     if (H.ta != null) H.ta += dt; const pret = H.feux.every(Boolean) && H.lampe === 1, passe = H.ta != null && H.ta < AILES;
     if (H.tr == null && !passe && (pret || H.tm > 45)) { H.tr = 0; p.ev('revient'); if (!pret) { repere(p, H.lampe !== 1 ? 'Pas de lettre à la lampe : l’avion a dû repasser' : 'Les feux allumés trop tard : l’avion a dû repasser'); p.dit('Marcel', 'Trop tard, il n’a pas eu le signal. Il fait un tour de plus… on l’entend jusqu’à la vallée.', .2); } p.sale(); }
-    if (H.tr != null && (H.tr += dt) > DEMI_TOUR) { H.etape = 'largage'; H.tl = 0; H.lt = 0; H.le ??= 0; p.ev('largage'); p.dit('Baptiste', 'Les voilà ! Trois containers. À deux par container : ils pèsent le poids d’un homme et demi.', 2);
+    if (H.tr != null && (H.tr += dt) > DEMI_TOUR) { H.etape = 'largage'; H.tl = 0; H.lt = 0; H.le ??= 0; p.ev('largage'); p.dit('Baptiste', 'Les voilà ! Trois containers. À deux pour chacun : ça pèse le poids de deux hommes.', 2);
       [[4.6, 9.2], [6.6, 11.0]].forEach(([x, z], i) => { G.o.push({ id:900 + i, k:'C', gros:1, e:'tombe', p:null, x, z, r:.3 + i, tt:5.2 + i }); H.soie.push({ x:x + .9, z:z - .4, roule:0 }); });
       p.sale(); } }
   for (const o of G.o) if (o.e === 'tombe') { o.tt -= dt; if (o.tt <= 0) { o.e = 'sol'; p.ev('pose', { x:o.x, z:o.z }); p.sale(); } }
@@ -171,11 +171,13 @@ function fin(p) {
   G.o = G.o.filter(o => o.k === 'C' && o.e === 'cache'); H.sauve = 0; for (let i = 0; i < (H.recup || 0); i++) G.o.push({ id:960 + i, k:'A', e:'sol', p:null, x:PAQUETS[i][0], z:PAQUETS[i][1], r:L.RY_ABRI + Math.PI / 2 + (i - 1) * .12 });
   G.o.push({ id:980, k:'P', e:'table', p:null, x:PAPIERS[0], z:PAPIERS[1] }, { id:990, k:'B', gros:1, e:'sol', p:null, ...L.BRANCARD });
   const J = p.joueurs(); Sentier.debut(p);
-  p.dit('Baptiste', 'Des moteurs dans la vallée. Ils ont vu les feux. Ils montent.', .5);
+  p.dit('Baptiste', H.causes.some(c => /feux laissés/.test(c)) ? 'Des moteurs dans la vallée. Ils ont vu les feux. Ils montent.' : 'Des moteurs dans la vallée. Ils ont entendu l’avion. Ils montent.', .5); // qui a tout éteint n'y est pour rien
   if (aPris(G, 'photo')) p.dit('Baptiste', 'Ta photo aussi, avec les papiers. Il y a l’adresse au dos.', 9);
   p.dit('Baptiste', J.length > 1 ? 'L’un tient le sentier avec la Sten. L’autre brûle les papiers et fait partir les camarades. Léon partira le dernier, à deux.' : 'Marcel tient le sentier. Toi : les papiers au feu, et fais partir les camarades. Léon, on le portera à deux. Puis un long coup de sifflet, et Marcel décroche.', 3.5);
   p.sale();
 }
+/** Ceux qui prennent le brancard sont-ils chacun à côté de celui dont ils prennent le bout ? Sinon, il sauterait de l'un à l'autre. */
+const aCote = (p, B) => releve(p.G, p.joueurs().length > 1 ? 2 : 1).every((k, i) => { const a = p.positions(k), b = p.positions(i ? B.p2 : B.p); return a && b && pres(a, b, 1.15); });
 function finPas(p, dt) {
   const G = p.G, H = G.h; H.t += dt; if (H.fin) { H.tf = (H.tf || 0) + dt; return; }
   Sentier.pas(p, dt);
@@ -184,7 +186,7 @@ function finPas(p, dt) {
   for (const c of H.partis) if (c.t != null) { c.t -= dt; if (c.t <= 0) { c.t = null; c.ok = 1; const i = G.o.findIndex(o => o.k === 'A' && o.p === c.n); if (i >= 0) { G.o.splice(i, 1); H.sauve++; } p.sale(); } }
   const B = G.o.find(o => o.k === 'B'); deux(p, dt);
   if (!H.fievre && p.joueurs().length === 1 && H.papiers && H.partis.length >= CAMARADES.length && B?.e === 'sol') { H.fievre = 1; p.dit('Émile', 'Il a de la fièvre. Il ne faut pas traîner.', 2.5); }
-  if (B && B.e === 'deux' && !B.va && pres([B.x, B.z], SORTIE, 2.5)) { // on le passe à ceux qui attendent plus haut : ils l'emportent, on le voit partir
+  if (B?.e !== 'deux') H.passe = null; else if (!B.va && (H.passe != null || pres([B.x, B.z], SORTIE, 2.5)) && (H.passe = (H.passe || 0) + dt, aCote(p, B) || H.passe > 5)) { // on le passe à ceux qui attendent plus haut : ils l'emportent, on le voit partir
     const solo = p.joueurs().length === 1, q = releve(G, solo ? 1 : 2); H.blesse = 1; if (q.length < (solo ? 1 : 2)) B.e = 'parti'; else { Object.assign(B, { va:24, p:q[0], p2:solo ? 'Boby' : q[1] }); if (q[0] === 'Susz') p.dit('Paulo', 'Donnez, on le prend. On vous attend là-haut.', .1, { u:1 }); if (solo) p.dit('Émile', 'Je reste avec lui. À tout à l’heure.', 2.9, { u:1 }); } p.sale(); }
   if (B?.va && B.e === 'deux' && (B.va -= dt) <= 0) { B.e = 'parti'; p.sale(); }
   const tous = H.partis.filter(c => c.ok).length >= CAMARADES.length && H.papiers && H.blesse;
@@ -211,7 +213,7 @@ function terminer(p, tous) {
 // ---------- porter à deux (bille, containers, Léon) : seul, un homme du camp prend l'autre bout ; à la fin Marcel tient le sentier, c'est donc Boby
 export const aide = (G, o) => o.k === 'B' && G.ph === 'fin7' ? 'Boby' : 'Marcel';
 /** Un container à sa place sous la toile (le bruit et les mains : levee.js). */
-function cache(p, o) { const G = p.G, n = () => G.o.filter(q => q.k === 'C' && q.e === 'cache').length, [x, z, h] = RANG[n() % 3], fond = q => { const P = p.positions(q); return P ? L.dansAbri(P[0], P[1])[1] : 0; }; Object.assign(o, { e:'cache', f:fond(o.p) > fond(o.p2) ? 1 : 0 /* qui va au fond : les deux machines doivent dire pareil */, p:null, p2:null, x, z, h, r:L.RY_ABRI }); p.dit('Baptiste', ['Un. Sous la toile.', 'Celui-là aussi, sous la toile. Il en reste un.', 'Trois. Tout est là.'][n() - 1] || '', 2.8); p.sale(); }
+function cache(p, o) { const G = p.G, n = () => G.o.filter(q => q.k === 'C' && q.e === 'cache').length, [x, z, h] = RANG[n() % 3], fond = q => { const P = p.positions(q); return P ? L.dansAbri(P[0], P[1])[1] : 0; }; Object.assign(o, { e:'cache', f:fond(o.p) > fond(o.p2) ? 1 : 0 /* qui va au fond : les deux machines doivent dire pareil */, p:null, p2:null, x, z, h, r:L.RY_ABRI }); p.dit('Baptiste', ['Un container sous la toile. Il en reste deux.', 'Celui-là aussi, sous la toile. Il en reste un.', 'Trois. Tout est là.'][n() - 1] || '', 2.8); p.sale(); }
 function deux(p, dt) {
   const G = p.G, solo = p.joueurs().length === 1;
   for (const o of G.o) {
@@ -264,7 +266,7 @@ export function act(p, m, id, main, P) {
   if (m.a === 'remplit' && G.ph === 'para' && H.sten >= 3 && (H.remplis || 0) < 3 && pres(P, CACHE, 2.6)) { const g = H.garni ||= {}; g[id] = (g[id] || 0) + POIGNEE; if (g[id] === POIGNEE && !H.remplis && !H.gm && p.joueurs().length === 1) { H.gm = 1; p.dit('Marcel', 'J’en remplis un aussi. Trente-deux cartouches, une à une.', .2); }
     if (g[id] >= Sentier.PLEIN) { g[id] = 0; H.remplis = (H.remplis || 0) + 1; if (H.gm === 1) { H.gm = 2; H.remplis++; } p.ev('culasse', { x:P[0], z:P[1] }); } p.sale(); }
   if (m.a === 'chargeur' && main.some(q => q.k === 'S') && H.sten === 1) { H.sten = 2; p.ev('culasse', { x:P[0], z:P[1] }); p.sale(); }
-  if (m.a === 'arme' && main.some(q => q.k === 'S') && H.sten === 2) { H.sten = 3; Object.assign(main.find(q => q.k === 'S'), { e:'dos', p:null, de:id }); p.ev('culasse', { x:P[0], z:P[1] }); p.dit('Baptiste', 'Elle est armée. Le cran de sûreté : la culasse dans l’encoche. Ça tire par rafales, garde le doigt court.', .1); p.dit('Baptiste', 'On n’a le temps de remplir que deux chargeurs chacun. Puis on éteint tout, et on roule la soie.', 4.5); p.sale(); }
+  if (m.a === 'arme' && main.some(q => q.k === 'S') && H.sten === 2) { H.sten = 3; Object.assign(main.find(q => q.k === 'S'), { e:'dos', p:null, de:id }); p.ev('culasse', { x:P[0], z:P[1] }); p.dit('Baptiste', 'Elle est armée. Pour la sûreté, la culasse dans l’encoche. Ça part en rafale : garde le doigt léger.', .1); p.dit('Baptiste', 'On n’a le temps de remplir que deux chargeurs chacun. Puis on éteint tout, et on roule la soie.', 4.5); p.sale(); }
   // la fin
   if (G.ph === 'fin7') {
     Sentier.act(p, m, id, P);

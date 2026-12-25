@@ -15,9 +15,13 @@ const FERME = ['Une heure de marche par le bois, jusqu’à la ferme d’Henry.'
 
 const groupe = (...l) => { const g = new THREE.Group(); g.add(...l); return g; };
 const COU = 3; // le cou, dans l'ordre des os de hommes.json
-/** L'arme en bandoulière : en travers du dos, le canon vers l'épaule gauche. */
-function bandouliere(v, c) { // contre le dos : l'arme suit l'échine quand l'homme se penche
-  const d = c.dos(), x = d(.62, .78, -.04).normalize(), z = d(0, .06, -1), y = V().crossVectors(z, x).normalize(); v.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, V().crossVectors(x, y))); v.position.copy(c.h.os[COU].getWorldPosition(V())).add(d(.02, -.27, -.17)); }
+/** L'arme en bandoulière : en travers du dos, le canon vers l'épaule gauche, à plat contre la veste. x : l'axe du canon ; p : du cou à l'arme ; s : le flanc qui touche le dos. La Sten se porte sans son chargeur, le puits vers le dehors. */
+const BANDE = { L:{ x:[.62, .78, -.075], p:[.02, -.27, -.125], s:-1 }, S:{ x:[.62, .78, -.075], p:[.02, -.27, -.12], s:1 } };
+function bandouliere(v, c, k) { // l'arme suit l'échine quand l'homme se penche ; son dos s'arrondit, elle s'écarte d'autant
+  const B = BANDE[k] || BANDE.L, d = c.dos(), x = d(...B.x).normalize(), z = d(0, -.06 * B.s, B.s), y = V().crossVectors(z, x).normalize(); v.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, V().crossVectors(x, y)));
+  v.position.copy(c.h.os[COU].getWorldPosition(V())).add(d(B.p[0], B.p[1], B.p[2] - rond(c, d))); if (v.userData.chargeur) v.userData.chargeur.visible = false; }
+/** De combien le dos s'arrondit, en mètres, entre les hanches et le cou. */
+const rond = window.__rond = (c, d) => { const a = c.h.os[0].getWorldPosition(V()), n = d(0, 0, -1); let m = 0; for (const i of [1, 2]) m = Math.max(m, c.h.os[i].getWorldPosition(V()).sub(a).dot(n)); return m; }; window.__bande = BANDE;
 
 export class Jours {
   constructor(j) { this.j = j; window.maquisMoment = () => this.moment(); this.v = {}; this.lits = []; this.assis = {}; for (const [n, c] of Object.entries(j.C)) this.assis[n] = [c.x, c.z, c.ry, c.geste, Object.keys(c.h.a).find(k => c.h.a[k] === c.h.act)] /* sa place, et ce qu'il y fait */; this.decor(); this.cv = new Convoi(j, this); this.h = new Histoire(j, this); }
@@ -62,7 +66,7 @@ export class Jours {
       v.userData.fagot?.(o, this.G.ph === 'para' && !!this.h.Hs?.feux?.[o.i], dt, joueurs); if ('LS'.includes(o.k) && this.j.S.tenir && this.arme(o, v, joueurs, dt)) continue;
       if (o.gros && this.h.lv.dessine(o, v, dt)) { v.visible = true; if (o.k === 'C' && v.children[1]) v.children[1].visible = false; continue; } // on la lève
       const but = V(), q = new THREE.Quaternion(); let ry = o.r || 0, rx = 0, rz = 0, haut = 0, mou = k, rang = null;
-      if (o.e === 'dos') { const c = joueurs.find(j => j[0] === o.de)?.[1]; v.visible = !!c; if (c) { bandouliere(v, c); c.tenus.push(v); } continue; }
+      if (o.e === 'dos') { const c = joueurs.find(j => j[0] === o.de)?.[1]; v.visible = !!c; if (c) { bandouliere(v, c, o.k); c.tenus.push(v); } continue; }
       if (o.e === 'main' || o.e === 'attend' && this.G.ph !== 'convoi' || o.e === 'deux') { const j = joueurs.find(j => j[0] === o.p), c = j?.[1] || 'ABC'.includes(o.k) && this.h.porteur(o.p); if (!c || o.k === 'A' && !c.h.g.visible) { v.visible = false; continue; } v.visible = true; if (o.e === 'main') c.tenus?.push(v); if (o.k === 'A') v.children[1].visible = false;
         if (o.k === 's') { const m = c.h.os[15].getWorldPosition(V()); but.copy(m).add(V(0, -.26, 0)); ry = c.ry; } // le seau pend à la main droite
         else if ((o.k === 'c' || o.gros) && o.e === 'deux') { const b = joueurs.find(j => j[0] === o.p2)?.[1] || this.j.C[o.p2], m = b ? [(c.x + b.x) / 2, (c.z + b.z) / 2] : [c.x - Math.sin(c.ry) * .7, c.z - Math.cos(c.ry) * .7]; but.set(m[0], (b ? (h(c.x, c.z) + h(b.x, b.z)) / 2 : h(m[0], m[1])) + (o.k === 'c' ? .60 + Math.sin(this.j.t * 8.6) * .010 * Math.min(1, c.v) : .74), m[1]); ry = b ? Math.atan2(b.z - c.z, c.x - b.x) : c.ry + Math.PI / 2; if (b) rz = Math.atan2(h(c.x, c.z) - h(b.x, b.z), Math.max(.6, Math.hypot(c.x - b.x, c.z - b.z))); /* elle penche avec la pente */ mou = 1 - Math.exp(-dt * (o.k === 'c' ? 9 : 16)); if (o.k === 'B') { const u = v.userData; if (u.par !== o.p) { if (u.par && o.va) { u.tn = null; u.passe = 1.2; } u.par = o.p; } if (u.passe > 0) { u.passe -= dt; mou = 1 - Math.exp(-dt * 4.5); } } /* il change de mains : il glisse de l'un à l'autre */ if (o.k === 'B' && b) { const e = lis(0, 1, this.h.lv.b?.h ?? 1), m = q => h(q.x, q.z) + .05 + (.765 * q.h.j[4][1] / 1.55 - .05) * e, A = m(c), B = m(b); /* chacun le tient à bout de bras, selon sa taille ; ils le lèvent ensemble */ but.y = (A + B) / 2; rz = Math.atan2(A - B, Math.max(.6, Math.hypot(c.x - b.x, c.z - b.z))); } }
@@ -111,7 +115,7 @@ export class Jours {
     if (pn) add([TABLE.x, TABLE.z], 2.3, 'Poser le pain sur la table', () => j.fais('range', TABLE.p, 0, { a:'table' }, null, [TABLE.x, TABLE.z]));
     if (G.av && G.feu === 1) add([L.FEU.x - .75, L.FEU.z + .55], 1.9, 'Étouffer le feu', () => j.fais('prend', [L.FEU.x, L.FEU.z], .95, { a:'etouffe' }));
   }
-  enBandouliere(v, c) { bandouliere(v, c); }
+  enBandouliere(v, c, k) { bandouliere(v, c, k); }
   /** Où va l'objet du geste « ranger » : la pile, la marmite ou le lit. */
   rangeVers(q) { return q === this.j.c && this.vers ? this.vers : !q.h.joueur && q.sur || null; }
   // ---------- le but du moment

@@ -24,6 +24,7 @@ const SUITE = [
   dit('Émile', 'J’ai dit que j’avais vingt ans. J’en ai dix-sept. Ne le dites pas à Baptiste.', 2.2, seul), dit('Baptiste', 'Je le sais depuis le premier soir.', .5, seul),
   dit('Marcel', 'À l’armée, je faisais la soupe pour deux cents. En quarante, j’ai tout laissé, sauf la louche.', 2.2),
   (p, v) => p.G.h.net >= 3 || v.t > 40, // le fusil d'abord
+  dit('Marcel', 'Regardez mes semelles : du carton. Sans souliers, dans la neige, on ne tiendra pas l’hiver.', 1.6), dit('Baptiste', 'Demain, un camion de godillots passe par la route forestière. Il n’ira pas plus loin.', .9), // pourquoi on y va
   dit('Baptiste', 'Joue-nous quelque chose, Paulo. Doucement.', 1.2),
   (p, v) => libre(p, v, .5) && (p.G.h.v.a = .001, p.ev('air'), true),
   (p, v) => v.t > 8 && libre(p, v, .5) && (p.dit('Marcel', 'Et toi, qui est-ce que tu as laissé, en bas ?'), true),
@@ -31,8 +32,8 @@ const SUITE = [
   (p, v) => { const H = p.G.h, J = p.joueurs(); if (!J.every(j => H.v.r[j.id] != null) && v.t < TEMPS + 2) return false; H.qu = 2; for (const n of [0, 1, 2]) if (J.some(j => (H.v.r[j.id] ?? 2) === n)) p.dit(...RETOUR[n], .3); return true; },
   p => p.G.h.v.a > AIR, // on écoute jusqu'au bout
   dit('Baptiste', 'Tant pis pour le fusil. On vote.', .8, p => p.G.h.net < 3 && (p.G.h.netPasse = 1)),
-  dit('Gaspard', 'Un avion passe tous les matins au-dessus de la forêt. Il cherche de la fumée.', 1.6),
-  (p, v) => libre(p, v, .6) && (p.G.h.vo = 1, p.dit('Baptiste', 'Sans feu, on va geler. Alors, on le garde ou on l’éteint ?'), true),
+  dit('Gaspard', 'L’avion repassera à l’aube. S’il reste de la fumée, il la verra.', 1.6),
+  (p, v) => libre(p, v, .6) && (p.G.h.vo = 1, p.dit('Baptiste', Rec.lits(p.G) ? 'Avec des lits pareils, on tiendrait même sans feu. Alors, on le garde ou on l’éteint ?' : 'Sans feu, on va geler. Alors, on le garde ou on l’éteint ?'), true),
 ];
 export function pas(p, dt) {
   const H = p.G.h, v = H.v ||= { i:0, t:0, a:0, r:{} }, f = SUITE[v.i]; v.t += dt; if (v.a) v.a += dt; if (f?.(p, v)) { v.i++; v.t = 0; p.sale(); }

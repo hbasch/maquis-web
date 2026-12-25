@@ -28,7 +28,7 @@ export function debut(p) {
   G.cv = { ph:'plan', t:0, roles:{}, charge:0, tc:-9, fil:0, sif:0, cam:{ x:DEPART, v:0, e:'loin', r:0 }, res:null, demi:0, ramene:0, brule:0, blesses:0, total:0, place:0, solo, heure:7 * 60 + 40 };
   if (solo) { G.cv.roles[J[0].id] = 'chef+poseur'; G.cv.roles.Marcel = 'guetteur'; G.cv.ph = 'place'; }
   p.attente = 6.5; p.cvT = { depart:70 + Math.random() * 35, dits:{}, marcel:0 };
-  p.dit('Marcel', solo ? 'Seul, tu es le chef et le poseur. Moi, je surveille la route, du rocher.' : 'Chacun son rôle. Qui pose la charge, qui guette ?', 7.5); if (solo) p.dit('Marcel', CODE, 11);
+  p.dit('Marcel', solo ? 'La charge sous la route, et le camion au fossé. Toi, tu la poses et tu tiens la manette. Moi, je guette, du rocher.' : 'Chacun son rôle. Qui pose la charge, qui guette ?', 7.5); if (solo) p.dit('Marcel', CODE, 11);
   p.sale();
 }
 
