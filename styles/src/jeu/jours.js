@@ -12,7 +12,7 @@ export const VOTES = {
   2:{ q:'Henry a des ennuis à cause de nous. On continue d’aller chez lui, ou on cherche une autre ferme ?', a:['henry', 'Garder Henry', 'On le connaît, il a du pain. Mais les gendarmes passent chez lui.'], b:['ferme', 'Chercher une autre ferme', 'Plus loin, plus sûr. Mais demain, pas de pain.'] },
   3:{ q:'Léon ne connaissait pas le mot de passe. Il reste, ou il repart ?', a:['reste', 'Léon reste', 'Un homme de plus pour le camp.'], b:['part', 'Léon repart', 'Personne ne saura qui l’a envoyé.'] } };
 export const TABLE = { x:.10, z:-.10, p:[1.32, .25] }; // le pain se pose sur la table
-const AV = { annonce:0, dessus:27, fin:44 }; // l'avion du jour : on l'entend, il est au-dessus à 27 s, il est loin à 44 s
+const { AV } = Hi; // l'avion du jour
 
 const chefDuJour = p => { const J = p.joueurs(); return J.length > 1 ? J[(p.G.j - 1) % J.length].id : null; };
 export function multiplicateur(G) { let m = 1; if (G.j === 2 && G.c.dec & 1) m *= .75; if (G.j === 3 && G.c.dec & 2) m *= .85; if (G.j === 3 && G.c.butin > 0 && G.c.tous) m *= 1.2; return m; }

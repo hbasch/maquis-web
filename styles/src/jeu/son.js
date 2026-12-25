@@ -46,6 +46,7 @@ export function creerSon() {
     /** La récolte : une branche ramassée dans la neige, un rameau qui casse, l'arbre qui craque puis tombe. */
     ramasse(p) { joue(un('pas', 8), { p, v:.12, r:alea(1.15, 1.3), pres:1.6 }); joue('bois' + [1, 2, 4][Math.random() * 3 | 0], { p, v:alea(.12, .18), r:alea(1.5, 1.8), dt:.08, pres:1.8 }); },
     casse(p) { joue('toile', { p, v:.30, r:alea(1.4, 1.6), pres:2 }); joue('bois1', { p, v:.42, r:alea(1.8, 2.1), dt:.05, pres:2 }); joue('bois2', { p, v:.22, r:2.4, dt:.16, pres:2 }); },
+    sec(p) { joue('bois1', { p, v:.55, r:alea(2.3, 2.7), pres:2.2 }); joue('bois4', { p, v:.34, r:alea(2.8, 3.2), dt:.03, pres:2 }); joue('bois2', { p, v:.20, r:3.1, dt:.11, pres:2 }); }, // une branche morte casse net
     craque(p) { joue('scie1', { p, v:.5, r:.36, coupe:900, pres:5 }); [.25, .8, 1.25, 1.6, 1.85, 2.05, 2.2].forEach((dt, i) => joue('bois' + [1, 2, 4][i % 3], { p, v:.24 + i * .05, r:alea(.62, .85) + i * .05, dt, pres:5 })); joue('toile', { p, v:.7, r:.62, dt:1.6, pres:5 }); },
     chute(p) { joue('hache2', { p, v:1, r:.36, coupe:520, pres:6 }); joue('bois1', { p, v:.9, r:.45, coupe:900, dt:.03, pres:6 }); joue('toile', { p, v:.8, r:.55, dt:.02, pres:6 }); [.12, .26, .5].forEach((dt, i) => joue('bois' + [2, 4, 1][i], { p, v:.4 - i * .1, r:1.3 + i * .2, dt, pres:5 })); },
     toile(p) { joue('toile', { p, v:.8, pres:3 }); }, vapeur(p) { joue('seau', { p, v:.8, pres:3 }); },

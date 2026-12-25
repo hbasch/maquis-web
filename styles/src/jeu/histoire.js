@@ -21,7 +21,7 @@ export const POIGNEE = 8; // cartouches poussées à chaque geste, quand on garn
 export const NOEUDS = 2; // sans couteau, les suspentes de chaque parachute se défont à la main, en deux fois, avant de rouler la soie
 export const LETTRE = { l:'K', m:'-.-', dit:'trait, point, trait' }; // la lettre de code de la nuit, à la lampe
 export const LEBEL = [.02, 1.30], BORD = [.16, 1.86], PAIN = [0, .41], BALLES = [-.12, 1.43]; // le fusil posé en travers du bout de la table, et d'où on l'atteint ; la miche, plus loin ; la boîte de cartouches, au bord
-const AV = { dessus:27, fin:44 };
+export const AV = { annonce:0, dessus:17, fin:29 }; // l'avion du jour : on l'entend aussitôt, il est au-dessus à 17 s, il est loin à 29 s
 const ELLIPSE = 29; // le temps que le carnet tourne ses pages, de février à novembre (jeu/pages.js)
 
 const pres = (P, q, r) => P && Math.hypot(P[0] - q[0], P[1] - q[1]) < r;
@@ -70,7 +70,7 @@ export function jour1(p, dt) {
   if (G.ph !== 'travail') return;
   H.t += dt; deux(p, dt); // la bille du sapin mort se porte à deux
   // l'avion : quand le bois est coupé, ou au plus tard 5 minutes après l'arrivée
-  if (!H.avion && (G.coupes >= L.COUPES && D.length >= 4 || H.t > 300)) { H.avion = 1; G.av = { t:0, vu:null }; G.feu = G.feu || 1; p.ev('sifflet', { n:2, x:L.FEU.x, z:L.FEU.z, qui:'Baptiste' }); p.dit('Baptiste', 'Deux coups courts : à couvert ! L’avion. Étouffez le feu, et collez-vous à un tronc. Plus un geste.', .2); p.dit('Baptiste', 'Il passe tous les jours. Il cherche la fumée, et ce qui bouge.', 5); p.sale(); }
+  if (!H.avion && (G.coupes >= L.COUPES && D.length >= 4 || H.t > 300)) { H.avion = 1; G.av = { t:0, vu:null }; for (const b of ['g', 'd']) if (G[b]) p.sort(G[b]); /* on lâche la scie */ G.feu = G.feu || 1; p.ev('sifflet', { n:2, x:L.FEU.x, z:L.FEU.z, qui:'Baptiste' }); p.dit('Baptiste', 'Deux coups courts : à couvert ! L’avion. Étouffez le feu, et collez-vous à un tronc. Plus un geste.', .2, { u:1 }); p.dit('Baptiste', 'Il passe tous les jours. Il cherche la fumée, et ce qui bouge.', 5); p.sale(); }
   if (G.av) { const A = G.av; A.t += dt; if (A.t > 8 && G.feu === 1 && !H.cache) { H.cache = 1; G.feu = 2; p.ev('vapeur', { x:L.FEU.x, z:L.FEU.z }); p.dit('Baptiste', 'Je l’étouffe. La prochaine fois, c’est à vous.', .1); p.sale(); }
     if (A.t >= AV.fin) { G.av = null; G.avFait = 1; if (G.feu === 2) G.feu = 1; p.dit('Baptiste', 'Il est passé. Il n’a rien vu : cette fois, je vous ai couverts.', .3); lebel(p); p.sale(); } }
 }
@@ -150,7 +150,7 @@ function paraPas(p, dt) {
     if (p.joueurs().length === 1) { H.mf = (H.mf || 0) + dt; if (H.mf > 6) { H.mf = 0; const i = H.feux.findIndex(f => !f); if (i >= 0) { H.feux[i] = 1; p.ev('allume', { x:CLAIRIERE.feux[i][0], z:CLAIRIERE.feux[i][1], i }); if (!H.mfDit) { H.mfDit = 1; p.dit('Marcel', 'Je m’occupe des feux. Toi, la lampe !', 0); } p.sale(); } } }
     if (H.feux.every(Boolean) && H.lampe === 1 || H.tm > 45) { if (!H.feux.every(Boolean) || H.lampe !== 1) { repere(p, H.lampe !== 1 ? 'Pas de lettre à la lampe : l’avion a dû repasser' : 'Les feux allumés trop tard : l’avion a dû repasser'); p.dit('Marcel', 'Trop tard, il n’a pas eu le signal. Il fait un tour de plus… on l’entend jusqu’à la vallée.', .2); }
       H.etape = 'largage'; H.tl = 0; p.ev('largage'); p.dit('Baptiste', 'Les voilà ! Trois containers. À deux par container : ils pèsent le poids d’un homme et demi.', 2);
-      [[4.6, 9.2], [6.6, 11.0], [2.2, 11.6]].forEach(([x, z], i) => { G.o.push({ id:900 + i, k:'C', gros:1, e:'tombe', p:null, x, z, r:.3 + i, tt:3 + i * 1.3 }); H.soie.push({ x:x + .9, z:z - .4, roule:0 }); });
+      [[4.6, 9.2], [6.6, 11.0], [2.2, 11.6]].forEach(([x, z], i) => { G.o.push({ id:900 + i, k:'C', gros:1, e:'tombe', p:null, x, z, r:.3 + i, tt:5.2 + i }); H.soie.push({ x:x + .9, z:z - .4, roule:0 }); });
       p.sale(); } }
   for (const o of G.o) if (o.e === 'tombe') { o.tt -= dt; if (o.tt <= 0) { o.e = 'sol'; p.ev('pose', { x:o.x, z:o.z }); p.sale(); } }
   deux(p, dt);
@@ -190,6 +190,9 @@ function finPas(p, dt) {
   // le signal donné, ou le sentier perdu : on court par le haut, Marcel devant, jusqu'aux premiers arbres
   if (tous && (H.decroche || H.perdu) && !H.fuite) { H.fuite = 1; H.tc = 0; H.plaque = 0; H.pas = Math.max(H.pas, Sentier.PERDU); for (const id in H.postes) H.postes[id] = 'camp'; if (!H.perdu) p.dit('Marcel', 'On décroche ! Par le haut, cours !', .15, { u:1 }); H.perdu = 1; p.sale(); }
   if (H.fuite) { H.tc += dt; if (H.tc > 1.2 && p.joueurs().every(j => pres(p.positions(j.id), SORTIE, 3.4)) || H.tc > 32) terminer(p, true); } else if (H.pas >= 1) terminer(p, tous);
+  if (!H.papiers && H.t > 26) p.une('fp', 'Baptiste', 'Les papiers d’abord ! Il y a des noms, là-dedans.', 0, { v:6 });
+  if (H.papiers && !H.partis.some(c => c.n === 'Paulo') && G.o.some(o => o.k === 'A' && o.e === 'sol')) p.une('fq', 'Paulo', 'Je garnis ce que je peux. Donne-moi un paquet, et j’y vais.', 1.5, { v:8 });
+  if (H.papiers && !H.partis.some(c => c.n === 'Gaspard') && H.pas < .4 && H.partis.length === 1) p.une('fr', 'Gaspard', 'Rien encore sur le sentier. Dépêchez-vous.', 4, { v:8 });
   if (H.pas > .45 && !H.dit45) { H.dit45 = 1; p.dit('Baptiste', 'Ils sont à mi-pente. Faites vite.', 0); }
   if (H.pas > .64 && !H.dit80) { H.dit80 = 1; p.dit('Marcel', 'Je les vois entre les arbres ! Il faut partir, maintenant !', 0); }
   p.tk = (p.tk || 0) + dt; if (p.tk > .5) { p.tk = 0; p.sale(); }

@@ -6,8 +6,12 @@ import { TRACES, lire } from './traces.js'; import { BRUIT, LIRE } from './bruit
 import uRam from '../../assets/reel/rameaux.webp?inline'; import uRamN from '../../assets/reel/rameaux_n.webp?inline';
 const TX = { ...import.meta.glob('../../assets/reel/*_{diff,nor_gl}.webp', { query:'?inline', import:'default', eager:true }), ...import.meta.glob('../../assets/tex/{mud_forest,leaves_forest_ground,rock_boulder_dry,rusty_metal_sheet,denim_fabric_04,bark_brown_02,brown_planks_09,forest_leaves_02}_*.webp', { query:'?inline', import:'default', eager:true }) };
 import uCarte from '../../assets/tex/carte.webp?inline';
-export const attente = []; const tl = new THREE.TextureLoader(), par = {}; for (const k in TX) par[k.split('/').pop().slice(0, -5)] = TX[k];
-export const tex = (u, srgb, rep = true) => { let t; attente.push(new Promise(r => { t = tl.load(u, r, undefined, r); })); if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
+export const attente = []; const par = {}; for (const k in TX) par[k.split('/').pop().slice(0, -5)] = TX[k];
+// Les images sont dépliées à part par le navigateur : sinon chacune arrête la page 30 à 100 ms quand elle part à la carte graphique (283 Mo en tout). La copie est rendue dès qu'elle est partie.
+const agent = globalThis.navigator?.userAgent || '', deplie = typeof createImageBitmap === 'function' && !(/safari/i.test(agent) && !/chrome|android/i.test(agent) && +(agent.match(/version\/(\d+)/i)?.[1] || 0) < 17);
+const lireImage = (t, u, fin) => { const simple = () => new THREE.ImageLoader().load(u, i => { t.image = i; t.needsUpdate = true; fin(); }, undefined, fin); if (!deplie) return simple();
+  fetch(u).then(r => r.blob()).then(b => createImageBitmap(b, { imageOrientation:t.flipY ? 'flipY' : 'none', premultiplyAlpha:'none', colorSpaceConversion:'none' })).then(i => { t.flipY = false; t.image = i; t.onUpdate = () => { t.onUpdate = null; i.close(); }; t.needsUpdate = true; fin(); }).catch(simple); };
+export const tex = (u, srgb, rep = true) => { const t = new THREE.Texture(); attente.push(new Promise(r => lireImage(t, u, r))); if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
 const sens = (t, n) => { if (n === 'tronc' || n === 'branche') t.flipY = false; return t; }; const memo = {}, D = n => memo[n + 'd'] ||= sens(tex(par[n + '_diff'], true), n), N = n => memo[n + 'n'] ||= sens(tex(par[n + '_nor_gl'], false), n), C = h => new THREE.Color(h), v2 = (x, y = -x) => new THREE.Vector2(x, y);
 export const ram = tex(uRam, true, false), ramN = tex(uRamN, false, false); ram.flipY = ramN.flipY = false;
 export const MOUV = { on:false };   // vrai quand des hommes bougent : leur ombre vient d'une carte à part, redessinée à chaque image

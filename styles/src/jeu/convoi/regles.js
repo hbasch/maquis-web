@@ -1,5 +1,5 @@
 // Le coup du camion (repris de MaquisConvoi.cpp, version simplifiée du 20/12) : trois rôles, une charge en trois temps,
-// un sifflet, une manette qui ne voit pas la route, puis le pillage avant que le feu et la patrouille arrivent.
+// deux signaux, une manette qui ne voit pas la route, puis le pillage avant que le feu et la patrouille arrivent.
 // Seul l'hôte fait tourner ces règles. Repère : la route suit z = ROUTE, le camion roule vers les x croissants.
 import { retour } from '../jours.js';
 import * as L from '../lieux.js';
@@ -12,7 +12,9 @@ export const GARDE = [-8.9, -2.9], REPLI = [-10.5, -4.5], ARRIVEE = [[-8.5, -9.5
 export const LA = 5.5; // à cette distance du traîneau, on est au repli : le chef peut siffler le départ
 export const COUVRE = [-6.4, 7.5]; // d'où Marcel tient la route pendant qu'on vide le camion
 export const ROLES = { chef:'Le chef', poseur:'Le poseur', guetteur:'Le guetteur' };
-export const EXPLIQUE = { chef:'guide le groupe, et siffle le décrochage après le coup.', poseur:'pose la charge au fanion rouge, puis abaisse la manette au signal, sans voir la route.', guetteur:'au rocher, voit venir le camion et siffle : un long pour le camion, deux courts pour « maintenant ».' };
+export const EXPLIQUE = { chef:'guide le groupe, et siffle le décrochage après le coup.', poseur:'pose la charge au fanion rouge, puis abaisse la manette au signal, sans voir la route.', guetteur:'au rocher, prévient dès que quelqu’un vient (deux coups de sifflet courts), puis fait la chouette pour dire « maintenant ».' };
+/** Les mêmes signaux qu'au camp : deux coups courts, à couvert ; un long, on décroche. Le cri de la chouette (celui des chouans) n'alerte pas un chauffeur. */
+const CODE = 'Deux coups courts : quelqu’un vient, personne ne se montre. Le cri de la chouette : on abaisse la manette.';
 export const VCAM = 4.5, LONG_CAM = 6.4, DEPART = -58; // ~16 km/h, lent et lisible
 const PILLAGE = 95, PHARES = 78, PAS_FEU = 22;
 // La fausse alerte : avant le camion, un homme du pays passe avec sa charrette à bras. x : l'essieu ; lui marche un peu devant.
@@ -26,7 +28,7 @@ export function debut(p) {
   G.cv = { ph:'plan', t:0, roles:{}, charge:0, tc:-9, fil:0, sif:0, cam:{ x:DEPART, v:0, e:'loin', r:0 }, res:null, demi:0, ramene:0, brule:0, blesses:0, total:0, place:0, solo, heure:7 * 60 + 40 };
   if (solo) { G.cv.roles[J[0].id] = 'chef+poseur'; G.cv.roles.Marcel = 'guetteur'; G.cv.ph = 'place'; }
   p.attente = 6.5; p.cvT = { depart:70 + Math.random() * 35, dits:{}, marcel:0 };
-  p.dit('Marcel', solo ? 'Seul, tu es le chef et le poseur. Je guette au rocher, et je siffle pour toi.' : 'Chacun son rôle. Qui pose la charge, qui guette ?', 7.5);
+  p.dit('Marcel', solo ? 'Seul, tu es le chef et le poseur. Moi, je surveille la route, du rocher.' : 'Chacun son rôle. Qui pose la charge, qui guette ?', 7.5); if (solo) p.dit('Marcel', CODE, 11);
   p.sale();
 }
 
@@ -40,7 +42,7 @@ const dans = (q, a, r) => q && Math.hypot(q[0] - a[0], q[1] - a[1]) < r;
 export function act(p, m, id, main, P) {
   if (m.a === 'lebel' && (p.G.cv?.roles[id] || '').includes('guetteur')) return tireLebel(p, id);
   const G = p.G, V = G.cv; if (!V) return;
-  if (m.a === 'role' && V.ph === 'plan') { const pris = Object.entries(V.roles).find(([k, r]) => r === m.r && k !== id); if (pris) return; V.roles[id] = m.r; const J = p.joueurs(); if (J.every(j => V.roles[j.id])) { if (!Object.values(V.roles).includes('guetteur')) V.roles.Marcel = 'guetteur'; if (!Object.values(V.roles).includes('poseur')) { const c = J.find(j => V.roles[j.id] === 'chef'); if (c) V.roles[c.id] = 'chef+poseur'; } if (!Object.values(V.roles).some(r => r.includes('chef'))) { const g = J.find(j => V.roles[j.id] === 'guetteur') || J[0]; V.roles[g.id] += '+chef'; } V.ph = 'place'; p.dit('Baptiste', 'Les rôles sont donnés. Sur la route : le poseur met la charge au fanion rouge, le guetteur est au rocher, la manette est derrière le gros rocher.', 1); } p.sale(); }
+  if (m.a === 'role' && V.ph === 'plan') { const pris = Object.entries(V.roles).find(([k, r]) => r === m.r && k !== id); if (pris) return; V.roles[id] = m.r; const J = p.joueurs(); if (J.every(j => V.roles[j.id])) { if (!Object.values(V.roles).includes('guetteur')) V.roles.Marcel = 'guetteur'; if (!Object.values(V.roles).includes('poseur')) { const c = J.find(j => V.roles[j.id] === 'chef'); if (c) V.roles[c.id] = 'chef+poseur'; } if (!Object.values(V.roles).some(r => r.includes('chef'))) { const g = J.find(j => V.roles[j.id] === 'guetteur') || J[0]; V.roles[g.id] += '+chef'; } V.ph = 'place'; p.dit('Baptiste', 'Les rôles sont donnés. Sur la route : le poseur met la charge au fanion rouge, le guetteur est au rocher, la manette est derrière le gros rocher.', 1); p.dit('Marcel', CODE, 10); } p.sale(); }
   if (m.a === 'charge' && est(G, id, 'poseur') && V.charge < 3 && dans(P, [CH.x, CH.z - 1.1], 2.2)) {
     if (V.t - V.tc < 1.6) { p.dit('Marcel', 'Doucement : la terre se tasse. Attends un instant.', 0); return; }
     V.charge++; V.tc = V.t; p.ev('creuse', { x:CH.x, z:CH.z }); if (V.charge === 3) V.fil = 1; p.sale(); }
@@ -58,12 +60,13 @@ export function act(p, m, id, main, P) {
 export function tireLebel(p, id) { const G = p.G, V = G.cv, K = V?.conv; if (!K || K.e !== 'revient' || !G.h || G.h.cart <= 0) return;
   // le Lebel pas nettoyé la veille : la culasse encrassée refuse le premier coup
   if ((G.h.net ?? 3) < 2 && !G.h.rate) { G.h.rate = 1; K.t = Math.max(0, K.t - 3); p.ev('culasse', { x:K.x, z:ROUTE }); p.dit('Marcel', 'Le coup ne part pas ! Le fusil est sale… Recommence !', 0); p.sale(); return; } G.h.cart--; K.e = 'fuit'; p.ev('lebel', { x:K.x, z:ROUTE, id }); p.dit('Marcel', id === 'Marcel' ? 'Je l’ai fait courir. Une cartouche de moins.' : 'Il court ! Une cartouche de moins.', .3); p.sale(); }
-/** Le guetteur siffle : le premier coup, long, annonce le camion ; le second, deux coups courts, veut dire « maintenant ».
- *  Sans camion sur la route, le signal est faux : il trompe celui qui tient la manette, et Marcel le reprend. */
+/** Le guetteur prévient : d'abord deux coups courts, quelqu'un vient ; puis le cri de la chouette, « maintenant ».
+ *  Pour la charrette, les deux coups courts sont justes. Une route vide, ou la chouette sans camion : Marcel le reprend. */
+const signal = (p, n) => { if (n > 1) p.ev('chouette'); else p.ev('sifflet', { n:2 }); p.sale(); };
 function siffle(p) {
   const V = p.G.cv; if (V.sif >= 2 || V.ph === 'pillage' || V.ph === 'bilan') return;
-  if (V.cam.e === 'loin') { if ((V.faux || 0) >= 2) return; V.faux = (V.faux || 0) + 1; p.cvT.reprend = 2.6; p.ev('sifflet', { n:V.faux }); p.sale(); return; }
-  V.sif++; p.ev('sifflet', { n:V.sif }); p.sale();
+  if (V.cam.e === 'loin') { if ((V.faux || 0) >= 2) return; V.faux = (V.faux || 0) + 1; if (V.faux > 1 || V.fa?.e !== 'passe') p.cvT.reprend = 2.6; signal(p, V.faux); return; }
+  V.sif++; signal(p, V.sif);
 }
 
 /** L'homme à la charrette : il vient de l'ouest, à son pas, et ne sait rien de nous. */
@@ -83,7 +86,7 @@ function passant(p, dt, une) {
   const ecoute = T.toux > 0 && (T.toux -= dt) > 0 && T.toux < 4.8; if (V.ecoute !== ecoute) { V.ecoute = ecoute; p.sale(); }
   // quelqu'un debout sur la route, devant lui : il s'arrête, il attend, puis il continue son chemin
   const face = p.joueurs().some(j => { const q = p.positions(j.id); return q && Math.abs(q[1] - ROUTE) < LARGE + .5 && q[0] > lui - .5 && q[0] - lui < 7; }), v = ecoute || face && (F.st = (F.st || 0) + dt) < 9 ? 0 : PASSANT.v;
-  if (face) une('vus', 'Marcel', 'Il nous a vus. Il ne dira rien.', .9); if (v !== F.v) { F.v = v; p.sale(); } F.x += F.v * dt; if (F.x > PASSANT.loin) { F.e = 'parti'; p.sale(); }
+  if (face) une('vus', 'Marcel', 'Il nous a vus. Il ne dira rien.', .9); if (v !== F.v) { F.v = v; p.sale(); } F.x += F.v * dt; if (F.x > PASSANT.loin) { F.e = 'parti'; p.sale(); } if (V.faux === 1 && lui > PASSANT.assez && !(T.reprend > 0)) { V.faux = 0; p.sale(); } /* il est passé : on attend de nouveau */
 }
 
 /** La manette : on juge où était le nez du camion quand la charge a sauté. */
