@@ -61,7 +61,7 @@ export class Corps {
     if (g === 'scie' || g === 'fend') { cale(g === 'scie' ? 'scier' : 'fendre', f, .35); return; }
     if (g === 'abat') { cale('fendre', f < .5 ? f * .55 : f < .64 ? .275 + (f - .5) / .14 * .345 : f, .35); return; }
     if (g === 'leve') { cale('lever', f / .42, .3); return; }
-    if (g === 'table') return;
+    if (g === 'table') { if (this.auFeu && Math.hypot(this.x - this.auFeu[0], this.z - this.auFeu[1]) < .05) { const n = h.parle && a.parler_assis ? 'parler_assis' : 'ecouter_assis'; if (h.act !== a[n]) h.joue(n, .5); } return; } // au feu, le soir, on ne parle avec les mains que quand on parle
     if (g === 'pelle') { const u = f * 2 % 1; cale('baisser', .5 * lis(0, .07, f) * (1 - lis(.93, 1, f)) * (.24 + .20 * lis(.08, .32, u) * (1 - lis(.50, .72, u)))); return; }
     if (TRAIT[g]) { // le clip « baisser » : debout, au plus bas au milieu, debout
       const p = TRAIT[g].p * (g === 'prend' && this.peu || 1); cale('baisser', g === 'deroule' ? .5 * p * lis(0, .22, f) * (1 - lis(.28, .50, f)) + .10 * lis(.62, .90, f) * (1 - lis(.92, 1, f)) : p < 1 ? .5 * p * lis(0, .40, f) * (1 - lis(.60, 1, f)) : f < .40 ? .5 * f / .40 : Math.max(.5, f)); return; }

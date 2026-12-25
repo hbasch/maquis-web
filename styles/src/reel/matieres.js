@@ -125,7 +125,7 @@ export function emballer(rd) {
   for (const k in PAQ) { const p = PAQ[k]; if (p.fait) continue; p.fait = true; o.material.uniforms.d.value = p.d; o.material.uniforms.n.value = p.n; o.material.uniforms.deb.value = k === 'snow_02' ? 1 : 0; rd.setRenderTarget(p.rt); rd.render(s, c); if (p.seul) p.d.dispose(); p.n.dispose(); }
   rd.setRenderTarget(null); o.geometry.dispose(); o.material.dispose();
 }
-const SOLTETE = `uniform sampler2D uTr,t1,t2,t3,t3n,t4,t5; uniform float uA; vec3 gT; float gK; vec4 gTr;
+const SOLTETE = `uniform vec2 uIci; uniform sampler2D uTr,t1,t2,t3,t3n,t4,t5; uniform float uA; vec3 gT; float gK; vec4 gTr;
 #define BR(q,s) textureGrad(uBr,(q)*(s)*.015625,gx*(s)*.015625,gy*(s)*.015625).rg
 #define TX(t,M,k,o) textureGrad(t,M*p*k+o,M*gx*k,M*gy*k)
 // une neige lue sous deux angles pour que sa répétition ne se voie pas ; on ne lit que l'angle qui se montre. x : clarté, yz : pente, ramenée dans le monde

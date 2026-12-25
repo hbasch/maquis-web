@@ -1,0 +1,4 @@
+// node soies.mjs <entrée.glb> <../../assets/reel/soies.glb> : range les nombres de soies.py au plus court (positions 14 bits, normales 8, uv 14, couleurs 8), sans rien simplifier. Demande @gltf-transform/core, /extensions et /functions.
+import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { quantize, prune, dedup } from '@gltf-transform/functions';
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS), d = await io.read(process.argv[2]); await d.transform(dedup(), quantize({ quantizePosition:14, quantizeNormal:8, quantizeTexcoord:14, quantizeColor:8 }), prune({ keepAttributes:true })); await io.write(process.argv[3], d);
+for (const m of d.getRoot().listMeshes()) for (const p of m.listPrimitives()) console.log(m.getName(), p.listSemantics().join(','), p.getAttribute('POSITION').getCount(), 'points', p.getIndices().getCount() / 3, 'triangles');

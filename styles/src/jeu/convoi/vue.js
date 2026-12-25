@@ -186,7 +186,7 @@ export class Convoi {
   /** Le traîneau épouse la pente, sous ses deux bouts. */
   pose_() {
     const T = this.tr, t = this.monde.traineau, m = this.monde.mt, sol = ([x, z]) => this.j.haut(x, z) /* neige comprise */, ya = sol(this.auTraineau(.72, 0)), yb = sol(this.auTraineau(-.86, 0));
-    t.position.set(T.x, yb + (ya - yb) * .544 - D.ENFONCE, T.z); t.rotation.set(0, T.a, Math.atan2(ya - yb, 1.58)); t.updateMatrixWorld(true); [m.ax, m.az] = this.auTraineau(-.65, 0); [m.bx, m.bz] = this.auTraineau(.65, 0);
+    t.position.set(T.x, yb + (ya - yb) * .544 - D.ENFONCE, T.z); t.rotation.set(0, T.a, Math.atan2(ya - yb, 1.58)); t.updateMatrixWorld(true); this.j.S.glisse?.(T.x, T.z, T.a); [m.ax, m.az] = this.auTraineau(-.65, 0); [m.bx, m.bz] = this.auTraineau(.65, 0);
   }
   /** Ce que tiennent les mains pendant le départ : la corde sur l'épaule de Baptiste, l'arrière des caisses pour ceux qui poussent. */
   prise(q) {

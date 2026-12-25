@@ -11,10 +11,12 @@ const REGARD = { attendre:.05, parler:.02, marcher:.10, porter:.10, courir:.07, 
 export class Acte {
   constructor(nom, c, brut, os) {
     const N = os.length, n = c.n, q = this.q = Float32Array.from(brut, v => v / 32767); this.nom = nom; this.n = n; this.N = N; this.fps = c.fps; this.v = c.v || 0; this.time = 0; this.timeScale = 1; this.paused = false; this.t = Float32Array.from(c.t.flat()); this.debout = !COUCHE.test(nom);
-    if (N > TETE) this.nivelle(REGARD[nom]);
+    if (N > TETE) this.nivelle(REGARD[nom]); if (!this.v && /^(attendre|parler)$/.test(nom)) this.surPlace();
     // toujours le plus court chemin d'une image à la suivante, et de la dernière à la première
     const oppose = (a, b) => q[a] * q[b] + q[a + 1] * q[b + 1] + q[a + 2] * q[b + 2] + q[a + 3] * q[b + 3] < 0; for (let i = 1; i < n; i++) for (let j = 0; j < N; j++) { const a = (i * N + j) * 4; if (oppose(a, a - N * 4)) for (let k = 0; k < 4; k++) q[a + k] *= -1; }
     this.tour = Int8Array.from({ length:N }, (_, j) => oppose(j * 4, ((n - 1) * N + j) * 4) ? -1 : 1); this.appuis(os); }
+  /** Qui attend reste à sa place. Filmés en train de piétiner, certains en faisaient le tour, un demi-mètre à la ronde : le bassin ne balance plus que de quelques centimètres, et les pieds suivent à petits pas. */
+  surPlace() { const { n, t } = this; for (const c of [0, 2]) { let a = Infinity, b = -Infinity; for (let i = 0; i < n; i++) { const v = t[i * 3 + c]; a = Math.min(a, v); b = Math.max(b, v); } const m = (a + b) / 2, k = Math.min(1, .14 / (b - a)); for (let i = 0; i < n; i++) t[i * 3 + c] = (t[i * 3 + c] - m) * k; } }
   /** Le même geste pour un autre homme. k : la hauteur de son bassin rapportée à celle de l'homme capturé. */
   pour(k) { return Object.assign(Object.create(Acte.prototype), this, { t:this.t.map(v => v * k), time:0, timeScale:1, paused:false }); }
   get duration() { return this.n / this.fps; }
