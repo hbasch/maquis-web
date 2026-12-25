@@ -3,6 +3,7 @@
 #  - les aisselles : un point suivait le buste et son voisin, à cinq centimètres, le bras ; le bras levé, il en sortait une lame de tissu plate et sombre. Le pli y est serré quand le bras pend : son ombre peinte et ses normales s'y adoucissent aussi, sinon la lame reste noire une fois le bras levé.
 #  - les chemises rentrées : à la taille, chemise, pantalon et bretelles suivent les hanches comme la ceinture, chacun à sa place, la chemise dessous ; sinon elle ressort par-dessus dès qu'on s'assoit. La peau de l'épaule, cachée sous la chemise, est retirée.
 #  - les pans de l'écharpe : décollés de la veste, dont les plis passaient au travers.
+#  - la naissance des cheveux : toute la chevelure flottait à deux ou trois millimètres de la peau et son bord faisait une visière ; il se pose maintenant sur le front, les tempes et la nuque. Les sourcils ne sont plus percés par l'arcade, et les cils disent leur hauteur à la matière.
 # Le fichier garde sa forme : seuls changent des nombres, à leur place. À passer après hommes_reel.py et soldats.py, une seule fois.
 import sys, json, struct, numpy as np
 b = bytearray(open(sys.argv[1], 'rb').read()); n = struct.unpack('<I', b[12:16])[0]; J = json.loads(b[20:20 + n]); B = 20 + n + 8; T = {5120: 'i1', 5121: 'u1', 5122: 'i2', 5123: 'u2', 5125: 'u4', 5126: 'f4'}; K = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}
@@ -33,6 +34,35 @@ for n in [m[:-8] for m in noms if m.endswith('_foulard') and m[:-8] + '_haut' in
         for _ in range(3): z[:, 1:-1] = z[:, 1:-1] * .5 + (z[:, :-2] + z[:, 2:]) * .25
         z = np.maximum(z, z0) + .0035 * np.cos(np.arange(7) * 1.67 + np.arange(9)[:, None] * .4 + V[o[0, 3], 0] * 90) * (np.arange(9)[:, None] > 1); V[o, 2] = z; X = V[o]; m = np.cross(np.gradient(X, axis=1), -np.gradient(X, axis=0)); m /= np.linalg.norm(m, axis=2, keepdims=True); m *= np.sign(m[..., 2:]); N[o] = np.round(m * 127); G[o, 0] = np.array([60, 100, 165, 215, 235, 240, 240, 240, 235])[:, None]
     range_(noms[n + '_foulard'], V); print(n, 'pans de l’écharpe tendus')
+for n in [m[:-8] for m in noms if m.endswith('_cheveux') and m[:-8] + '_visage' in noms]:   # la naissance des cheveux : à seize millimètres du bord la chevelure garde sa place, au bord elle touche la peau. Les mèches qui pendent plus loin de la nuque restent libres
+    X = points(noms[n + '_cheveux']); tris = lambda m: vue(J['meshes'][noms[m]]['primitives'][0]['indices'])[0].reshape(-1, 3).astype(int); d_ = {}; g = np.array([d_.setdefault(tuple(np.round(c, 5)), k) for k, c in enumerate(X)]); I = g[tris(n + '_cheveux')]; pere = np.arange(len(X))
+    def tete(k):
+        while pere[k] != k: k = pere[k]
+        return k
+    aretes, combien = np.unique(np.sort(np.concatenate([I[:, [0, 1]], I[:, [1, 2]], I[:, [2, 0]]]), 1), axis=0, return_counts=True)
+    for a, c in aretes: pere[tete(a)] = tete(c)
+    M = np.array([tete(k) for k in g]); gros = np.bincount(M[I[:, 0]], minlength=len(X)) > 200; bord = np.unique(aretes[(combien == 1) & (aretes[:, 0] != aretes[:, 1])]); bord = bord[gros[M[bord]]]
+    H, S = points(noms[n + '_visage']), points(noms[n + '_peau']); S = S[tris(n + '_peau')]; T3 = np.concatenate([H[tris(n + '_visage')], S[S[:, :, 1].min(1) > H[:, 1].min() - .1]]); a, u, w = T3[:, 0], T3[:, 1] - T3[:, 0], T3[:, 2] - T3[:, 0]; nf = np.cross(u, w); nf /= np.maximum(np.linalg.norm(nf, axis=1, keepdims=True), 1e-12)
+    def peau(p):   # le point de la peau le plus proche, la hauteur au-dessus d'elle, et de quel côté monter
+        q = p - a; d1, d2 = (u * q).sum(1), (w * q).sum(1); uu, uw, ww = (u * u).sum(1), (u * w).sum(1), (w * w).sum(1); D = np.maximum(uu * ww - uw * uw, 1e-20); s, t = (ww * d1 - uw * d2) / D, (uu * d2 - uw * d1) / D; de = (s >= 0) & (t >= 0) & (s + t <= 1)
+        c0, c1, c2 = np.clip(d1 / np.maximum(uu, 1e-20), 0, 1), np.clip(d2 / np.maximum(ww, 1e-20), 0, 1), np.clip(((w - u) * (q - u)).sum(1) / np.maximum(((w - u) ** 2).sum(1), 1e-20), 0, 1)
+        Q = np.stack([a + u * np.where(de, s, 0)[:, None] + w * np.where(de, t, 0)[:, None], a + u * c0[:, None], a + w * c1[:, None], a + u + (w - u) * c2[:, None]]); E = ((Q - p) ** 2).sum(2); E[0, ~de] = 9; k = np.unravel_index(E.argmin(), E.shape); r = p - Q[k]; h = np.sqrt(E[k]); c = 1 if r @ nf[k[1]] >= 0 else -1
+        return Q[k], h * c, nf[k[1]] if h < 4e-4 else r / h * c
+    Y = X.copy(); vus = np.unique(g[gros[M]]); loin = np.array([np.sqrt(((X[bord] - X[k]) ** 2).sum(1).min()) for k in vus]); vus, loin = vus[loin < .016], loin[loin < .016]; sens = {}
+    for k, l in zip(vus, loin): q, h, v = peau(X[k]); sens[k] = v; Y[k] = q + v * (h + (.0009 - h) * (1 - ss(0, .016, l)) * ss(.0065, .0042, h))
+    F = I[np.isin(I, vus).any(1)]; P4 = np.array([[.5, .5, 0], [0, .5, .5], [.5, 0, .5], [1 / 3] * 3]); mi = lambda V: np.einsum('ka,fad->fkd', P4, V[F]).reshape(-1, 3); avant = np.array([peau(p)[1] for p in mi(X)]).reshape(-1, 4)
+    for _ in range(4):   # entre deux points, la peau bombe : on remonte ceux dont une face passerait dessous
+        h = np.array([peau(p)[1] for p in mi(Y)]).reshape(-1, 4); m_ = np.where(avant > .0004, np.maximum(0, .0004 - h), 0).max(1); up = np.zeros(len(X)); np.maximum.at(up, F.ravel(), np.repeat(m_, 3))
+        for k in vus: Y[k] += sens[k] * up[k]
+    if n + '_sourcils' in noms:   # les sourcils : une bande au-dessus de la peau, que l'arcade perçait par endroits
+        Z = points(noms[n + '_sourcils']); K4 = tris(n + '_sourcils'); P6 = np.array([[a_, b_, 5 - a_ - b_] for a_ in range(6) for b_ in range(6 - a_)]) / 5.
+        for _ in range(6):
+            hz = np.array([peau(p)[1] for p in np.einsum('ka,fad->fkd', P6, Z[K4]).reshape(-1, 3)]).reshape(len(K4), -1).min(1); up = np.zeros(len(Z)); np.maximum.at(up, K4.ravel(), np.repeat(np.maximum(0, .0007 - hz), 3)); up = np.array([up[np.abs(Z - p).max(1) < 1e-5].max() for p in Z]); Z[:, 2] += up * 1.1
+        range_(noms[n + '_sourcils'], Z); print(n, 'sourcils : au plus bas', round(float(hz.min()) * 1000, 2), 'mm de la peau')
+    range_(noms[n + '_cheveux'], Y[g]); print(n, 'cheveux :', len(bord), 'points au bord,', len(vus), 'posés ; faces passées sous la peau', int(((h < 0) & (avant > .0004)).sum()))
+for m in [m for m in noms if m.endswith('_cils')]:   # les cils : une bande de trois millimètres collée à la paupière, un trait de maquillage. Le bleu dit la hauteur au-dessus du bord de la paupière (0 à 3 mm) : la matière (reel/peau.js) n'en garde qu'un trait et quelques poils
+    V = points(noms[m]) * 1000; p = J['meshes'][noms[m]]['primitives'][0]; I = vue(p['indices'])[0].reshape(-1, 3).astype(int); E = V[np.unique(np.sort(np.concatenate([I[:, [0, 1]], I[:, [1, 2]], I[:, [2, 0]]]), 1), axis=0)]; G = vue(p['attributes']['COLOR_0'])[0]
+    for k, (x, y, _) in enumerate(V): a, c = E[(E[:, 0, 0] * x > 0) & (E[:, :, 0].min(1) - 1e-6 <= x) & (x <= E[:, :, 0].max(1) + 1e-6)].transpose(1, 0, 2); d = c[:, 0] - a[:, 0]; G[k, 2] = round(min(1, (y - (a[:, 1] + np.clip((x - a[:, 0]) / np.where(np.abs(d) > 1e-6, d, 1), 0, 1) * (c[:, 1] - a[:, 1])).min()) / 3) * 255)
 for i, m in enumerate(J['meshes']):
     if m['name'].endswith('_peau'):   # sous un habit, la peau s'arrête au col : à l'épaule et à la poitrine, elle perçait le tissu dès que le bras bouge
         p = m['primitives'][0]; V = points(i); I = vue(p['indices'])[0].reshape(-1); A = I.astype(int).reshape(-1, 3); C = V[A].mean(1); k = (np.abs(C[:, 0]) > .11) & (np.abs(C[:, 0]) < .20) & (C[:, 1] > 1.15); h = noms.get(m['name'][:-5] + '_haut')
