@@ -2,7 +2,7 @@
 // L'hôte ne connaît que trois états (au sol ; « attend », un homme tient un bout ; « deux »). Ici, chaque machine en fait un seul mouvement : du sol à la hanche, de la hanche à l'épaule, puis de l'épaule au chevalet.
 import * as THREE from 'three';
 import * as L from './lieux.js';
-import { REPLI } from './convoi/regles.js';
+import { REPLI } from './convoi/regles.js'; import { CLAIRIERE } from './histoire.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), HAUT = V(0, 1, 0), M = new THREE.Matrix4(), Q = new THREE.Quaternion();
 const lis = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, tour = a => Math.atan2(Math.sin(a), Math.cos(a)), mi = (a, b, k) => a + (b - a) * k;
@@ -103,6 +103,7 @@ export class Levee {
   /** Pour les mains qui descendent la prendre : un repère sur la prise de cet homme, avec l'écart des mains et ce qu'il y a dessous. */
   repere(q) {
     const j = this.j, m = q.manche ||= new THREE.Object3D(), p = this.prise(q), moi = q === j.c, but = moi ? j.trait?.effet?.id : q.h.joueur ? null : q.pour; m.userData.tenu = !!p; let k = null, x = null;
+    if (moi && j.trait?.effet?.a === 'tas') { if (j.trait.fait) { q.cible = []; return m; } const [X, Z] = CLAIRIERE.tas; m.position.set(X, j.haut(X, Z) + [.15, .15, .24, .33][Math.min(3, j.G.h.tas || 0)], Z); m.quaternion.copy(Q.setFromUnitVectors(V(1, 0, 0), V(Math.cos(q.ry), 0, -Math.sin(q.ry)))); Object.assign(m.userData, { k:'g', prise:[.19, .02], peu:[.95, .95, .88, .80][Math.min(3, j.G.h.tas || 0)] }); return m; } // le bois des feux : la brassée du dessus
     if (p) { m.position.copy(p); k = p.tronc ? 'T' : p.deux || p.une ? 'c' : 'C'; x = p.tronc || p.deux || q.dir(1, 0, 0); }
     else for (const o of j.G.o) { if (!this.gere(o) || !['sol', 'attend', 'camion'].includes(o.e) || (moi || but != null) && but !== o.id) continue; const v = this.objet(o); if (!v) continue; const X = V(1, 0, 0).applyQuaternion(v.quaternion); for (const s of [1, -1]) { const e = v.position.clone().addScaledVector(X, s * (o.k === 'c' ? .519 : SORTE[o.k].g)); if (Math.hypot(e.x - q.x, e.z - q.z) > (but != null ? .75 : .52)) continue; k = o.k; m.position.copy(e); if (k === 'c') m.position.y -= .03; x = k === 'T' ? X : V(0, 0, 1).applyQuaternion(v.quaternion); } }
     if (!k) return null; m.userData.k = k; m.quaternion.copy(Q.setFromUnitVectors(V(1, 0, 0), V(x.x, x.y, x.z).normalize())); m.userData.prise = k === 'T' ? [.17, .11] : k === 'c' ? [.055, .001] : [.19, .02]; return m;
