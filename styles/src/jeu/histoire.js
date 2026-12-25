@@ -26,7 +26,7 @@ export const POIGNEE = 8; // cartouches poussées à chaque geste, quand on garn
 export const NOEUDS = 2; // sans couteau, les suspentes de chaque parachute se défont à la main, en deux fois, avant de rouler la soie
 export const LETTRE = { l:'K', m:'-.-', dit:'trait, point, trait' }; // la lettre de code de la nuit, à la lampe
 const AILES = 5.6, DEMI_TOUR = 4.2; // l'avion : le temps de passer en battant des ailes ; puis, les feux allumés, de revenir au-dessus
-export const { LEBEL, BORD } = Arr, PAIN = [0, .41], BALLES = [-.12, 1.43]; // le fusil posé en travers du bout de la table, et d'où on l'atteint ; la miche, plus loin ; la boîte de cartouches, au bord
+export const { LEBEL, BORD } = Arr, PAIN = [0, .41], BALLES = [.35, 1.45]; // le fusil posé en travers du bout de la table, et d'où on l'atteint ; la miche, plus loin ; la boîte de cartouches, au coin, du côté de la main droite
 export const AV = { annonce:0, dessus:17, fin:29 }; // l'avion du jour : on l'entend aussitôt, il est au-dessus à 17 s, il est loin à 29 s
 const ELLIPSE = 30.3; // le temps que le carnet tourne ses pages, de février à novembre (jeu/pages.js)
 
@@ -123,7 +123,7 @@ export function retour(p) {
 function retourPas(p, dt) {
   const G = p.G, H = G.h; H.t += dt;
   if (H.etape === 'souliers' && (G.c.tous || H.t > 45)) { H.etape = 'ellipse'; H.te = 0; H.t0 = Math.random(); p.sale(); }
-  if (H.etape === 'ellipse') { H.te = (H.te || 0) + dt; if (H.te > ELLIPSE) { H.etape = 'feux'; H.tas = 3; G.feu = 1; /* le quatrième fagot est déjà parti avec Léon */
+  if (H.etape === 'ellipse') { H.te = (H.te || 0) + dt; if (H.te > ELLIPSE) { H.etape = 'feux'; G.o = G.o.filter(o => o.k !== 'c'); /* neuf mois ont passé */ H.tas = 3; G.feu = 1; /* le quatrième fagot est déjà parti avec Léon */
     p.dit('Baptiste', 'Quatre feux dans la clairière, en L, comme sur le croquis. Le bois est au bord du camp. On ne les allume qu’au bruit du moteur.', 1);
     p.sale(); } }
   if (H.etape === 'feux' && G.o.filter(o => o.k === 'g' && o.e === 'monte').length >= 4) { H.te2 = (H.te2 || 0) + dt; if (H.te2 > 2) para(p); }
@@ -133,7 +133,7 @@ function retourPas(p, dt) {
 function marcelPorte(p, dt) {
   const G = p.G, H = G.h; if (p.joueurs().length > 1) return; H.mp = (H.mp || 0) + dt; if (H.mp < 26) return; H.mp = 0;
   const i = CLAIRIERE.feux.findIndex((_, i) => i !== Le.FEU && !G.o.some(o => o.k === 'g' && o.i === i)); if (i < 0) return;
-  G.o.push({ id:820 + i, k:'g', e:'monte', p:null, i, x:CLAIRIERE.feux[i][0], z:CLAIRIERE.feux[i][1] }); p.dit('Marcel', 'Celui-là, je l’ai monté.', .2); p.sale();
+  G.o.push({ id:820 + i, k:'g', e:'monte', p:null, i, x:CLAIRIERE.feux[i][0], z:CLAIRIERE.feux[i][1] }); H.tas = Math.max(0, H.tas - 1); p.dit('Marcel', 'Celui-là, je l’ai monté.', .2); p.sale();
 }
 
 // ---------- 6. le parachutage
@@ -184,7 +184,7 @@ function finPas(p, dt) {
   const B = G.o.find(o => o.k === 'B'); deux(p, dt);
   if (!H.fievre && p.joueurs().length === 1 && H.papiers && H.partis.length >= CAMARADES.length && B?.e === 'sol') { H.fievre = 1; p.dit('Émile', 'Il a de la fièvre. Il ne faut pas traîner.', 2.5); }
   if (B && B.e === 'deux' && !B.va && pres([B.x, B.z], SORTIE, 2.5)) { // on le passe à ceux qui attendent plus haut : ils l'emportent, on le voit partir
-    const solo = p.joueurs().length === 1, q = releve(G, solo ? 1 : 2); H.blesse = 1; if (q.length < (solo ? 1 : 2)) B.e = 'parti'; else { Object.assign(B, { va:15, p:q[0], p2:solo ? 'Boby' : q[1] }); if (q[0] === 'Susz') p.dit('Paulo', 'Donnez, on le prend. On vous attend au ruisseau.', .1, { u:1 }); } p.sale(); }
+    const solo = p.joueurs().length === 1, q = releve(G, solo ? 1 : 2); H.blesse = 1; if (q.length < (solo ? 1 : 2)) B.e = 'parti'; else { Object.assign(B, { va:24, p:q[0], p2:solo ? 'Boby' : q[1] }); if (q[0] === 'Susz') p.dit('Paulo', 'Donnez, on le prend. On vous attend là-haut.', .1, { u:1 }); if (solo) p.dit('Émile', 'Je reste avec lui. À tout à l’heure.', 2.9, { u:1 }); } p.sale(); }
   if (B?.va && B.e === 'deux' && (B.va -= dt) <= 0) { B.e = 'parti'; p.sale(); }
   const tous = H.partis.filter(c => c.ok).length >= CAMARADES.length && H.papiers && H.blesse;
   // tout est fait : on attend le long coup de sifflet du décrochage (sinon, les soldats arrivent)

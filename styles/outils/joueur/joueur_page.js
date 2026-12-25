@@ -35,7 +35,7 @@
       // il lit la consigne avant d'agir
       if (etat.lu > 0) { etat.lu -= dt; stop(); pas(); continue; }
       // 0. on lui parle : une phrase à choisir, après l'avoir lue ; son nom de maquis, qu'il écrit
-      if (J.dit_ && J.dit_ !== etat.dd) { etat.dd = J.dit_; (window.__texte ||= []).push([T, J.G.ph, J.dit_.q, J.dit_.s]); if (J.dit_.q === 'Toi' || [...J.net.players.values()].some(p => p.name === J.dit_.q)) __sans.delete(J.dit_.s); } // les joueurs parlent sans voix
+      if (J.dit_ && J.dit_ !== etat.dd) { etat.dd = J.dit_; (window.__texte ||= []).push([T, J.G.ph, J.dit_.q, $('dit').textContent.slice(J.dit_.q.length).trim()]); if (J.dit_.q === 'Toi' || [...J.net.players.values()].some(p => p.name === J.dit_.q)) __sans.delete(J.dit_.s); } // les joueurs parlent sans voix
       { const m = document.getElementById('mots'); if (m) { stop(); etat.mo = (etat.mo || 0) + dt; if (etat.mo > 2.6) { etat.mo = 0; J.v2.touche('Digit' + (1 + Math.floor(Math.random() * m.querySelectorAll('p').length))); } pas(); continue; } etat.mo = 0; }
       { const n = document.querySelector('#appel.noms input'); if (n && !n.disabled) { stop(); etat.no = (etat.no || 0) + dt; if (etat.no > 2.4) { etat.no = 0; n.value = J.net.isHost ? 'Fil' : 'Cerise'; n.onkeydown({ key:'Enter', stopPropagation() {}, preventDefault() {} }); } pas(); continue; } }
       const c = J.c, ordre = J.guide.dirait || '', v = J.vise?.[1] || '', tx = B ? B.t + ' ' + B.s : '';

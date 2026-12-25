@@ -32,11 +32,12 @@ const MANOEUVRE = { 'l3>l4':'culasse', 'n0>n1':'ouvre', 'n1>n2':'ecouvillon', 's
 const PAUME = V(0, 0, 0), TIENT = new THREE.Quaternion(), v1 = V(), v2 = V(), v3 = V(), q1 = new THREE.Quaternion(); // le quignon dans la main droite
 const ATTEND_NUIT = [6.9, 8.6]; // la nuit du parachutage, Marcel attend au bord de la clairière, hors des pas du joueur
 // l'avion du premier jour : au bout de combien de secondes chacun court se mettre à couvert (Baptiste étouffe d'abord le feu) ; puis où l'on se tient autour du fusil, au bout de la table
-const COURT = { Leon:.5, Marcel:.7, Susz:.9, Boby:1.2, Robert:8.6 }, LECON = { Robert:[-.86, 1.80], Boby:[1.06, 1.86] };
+const COURT = { Leon:.5, Marcel:.7, Susz:.9, Boby:1.2, Robert:8.6 }, LECON = { Robert:[-1.34, .62], Boby:[1.06, 1.86] }; // Baptiste de l'autre côté de la table : on le voit parler, il ne se cache pas derrière celui qui tient le fusil
 // la dernière nuit, ce que font ceux qui ne sont pas encore partis : Baptiste va du feu à l'entrée du camp, Paulo garnit des chargeurs, Gaspard guette le sentier
 const OCCUPE = { Baptiste:[[2.18, .36, 2.45], [2.75, 2.55, -.66]], Paulo:[[1.78, -1.80, 1.10]], Gaspard:[[-.42, 2.72, -.25]] };
 const OFS = [V(0, 0, -200), V(40, 0, -200)]; // les deux cuisines, loin du camp ; la seconde pour le second joueur
 const SALUT = ['La porte de derrière donne sur le jardin, puis sur le bois.'];
+const ETALE = [[.50, -1.60], [.76, -1.29], [.74, 1.31]]; // les trois soies, affalées à côté de l'endroit où l'on se met pour les rouler, loin des feux
 const MICHE = 1.20; // du milieu de la table à celui qui y pose la miche, les genoux contre le banc
 const PLACES_NUIT = [[5.4, 7.2], [4.4, 6.55]]; // où chacun attend l'avion : côte à côte, pas l'un dans l'autre
 
@@ -321,8 +322,9 @@ export class Histoire {
   /** L'un d'eux : il redescend, se met à côté de celui dont il prend le bout, puis il remonte avec. Celui qui tient l'autre bout suit (attelage). */
   prend(c, B, i, dt) {
     const j = this.j; c.genou = c.garnit = false; if (!c.redescend) { c.redescend = 1; c.geste = null; c.poser(H.LOIN[0] + i * .9, H.LOIN[1] + 1, 0); }
-    if (B.va) { c.presse = false; if (B.p !== c.h.nom) return; j.marche(c, H.FUITE, dt); return; }
-    const q = this.porteur(i ? B.p2 : B.p) || j.c, s = i ? -1 : 1, but = [q.x + Math.cos(q.ry) * .85 * s, q.z - Math.sin(q.ry) * .85 * s], d = Math.hypot(but[0] - c.x, but[1] - c.z); c.presse = d > 2.2; j.marche(c, but, dt, q.ry);
+    if (B.va) { c.presse = false; if (B.p === c.h.nom) j.marche(c, c.z > H.LOIN[1] + 1.2 ? H.LOIN : H.FUITE, dt); return; } // le même chemin que les autres, puis plus haut
+    const S = H.SORTIE, q = this.porteur(i ? B.p2 : B.p) || j.c, la = [S[0] + .95, S[1] + 1.0 + i * 2.7], D = Math.hypot(q.x - c.x, q.z - c.z), cote = s => [q.x + Math.cos(q.ry) * .85 * s, q.z - Math.sin(q.ry) * .85 * s], g = cote(-1); // il attend au bord du chemin, là où l'on arrive ; quand le brancard est à sa hauteur, il marche à côté
+    const but = D > 1.9 ? la : (L.libre(j.obs, ...g, .3) ? g : cote(1)).map(v => Math.round(v * 3) / 3), d = Math.hypot(but[0] - c.x, but[1] - c.z); c.presse = d > (D > 1.9 ? 2.2 : .6); j.marche(c, but, dt, D > 1.9 ? Math.atan2(q.x - c.x, q.z - c.z) : q.ry);
   }
   /** Le petit veille Léon, un genou en terre à côté du brancard ; quand on l'emporte, il prend l'autre bout. */
   veille(dt) {
@@ -383,16 +385,20 @@ export class Histoire {
   }
   // ---------- la clairière : le tas de bois, les quatre feux
   feux(dt) {
-    const j = this.j, S = j.S, G = this.G, Hs = G.h, vis = G.ph === 'retour' && Hs.etape === 'feux' || G.ph === 'para';
-    if (!this.clair) { this.clair = new THREE.Group(); S.sc.add(this.clair); const t = tas(S); t.position.set(H.CLAIRIERE.tas[0], j.haut(...H.CLAIRIERE.tas), H.CLAIRIERE.tas[1]); this.clair.add(t); this.flammes = H.CLAIRIERE.feux.map(([x, z]) => { const r = rond(S); r.position.set(x, j.haut(x, z), z); this.clair.add(r); return null; }); }
-    this.clair.visible = vis;
-    H.CLAIRIERE.feux.forEach(([x, z], i) => { const on = G.ph === 'para' && Hs.feux[i]; if (on && !this.flammes[i]) { this.flammes[i] = CD.feu(S, [x, j.haut(x, z) + .1, z], .35); } if (!on && this.flammes[i]) { this.flammes[i].fin?.(); this.flammes[i] = null; } this.flammes[i]?.pas?.(dt, j.t); });
+    const j = this.j, S = j.S, G = this.G, Hs = G.h, vis = G.ph === 'retour' && Hs.etape === 'feux' || G.ph === 'para' || G.ph === 'fin7';
+    if (!this.clair) { this.clair = new THREE.Group(); S.sc.add(this.clair); const t = tas(S); t.position.set(H.CLAIRIERE.tas[0], j.haut(...H.CLAIRIERE.tas), H.CLAIRIERE.tas[1]); this.clair.add(t); this.reserve = t; this.brules = []; this.morts = []; this.flammes = H.CLAIRIERE.feux.map(([x, z]) => { const r = rond(S); r.position.set(x, j.haut(x, z), z); this.clair.add(r); return null; }); }
+    this.clair.visible = vis; const n = G.ph === 'retour' ? 3 * (Hs.tas || 0) : 0; this.reserve.children.forEach((b, i) => { b.visible = i < n; }); // trois rondins par feu à monter
+    H.CLAIRIERE.feux.forEach(([x, z], i) => { const on = G.ph === 'para' && Hs.feux[i]; if (on) this.brules[i] = 1; { const m = this.mort(i); if (m && !this.morts[i] && S.feuMort) { const r = this.morts[i] = S.feuMort(i); r.position.set(x, j.haut(x, z), z); this.clair.add(r); } if (this.morts[i]) this.morts[i].visible = m; } if (on && !this.flammes[i]) { this.flammes[i] = CD.feu(S, [x, j.haut(x, z) + .1, z], .35); } if (!on && this.flammes[i]) { this.flammes[i].fin?.(); this.flammes[i] = null; } this.flammes[i]?.pas?.(dt, j.t); });
   }
+  /** Un des quatre feux, brûlé puis éteint. */
+  mort(i) { const G = this.G; return !!this.brules?.[i] && (G.ph === 'fin7' || G.ph === 'para' && !G.h.feux[i]); }
   // ---------- l'avion allié, les parachutes, les containers qui tombent
   parachutes(dt) {
     const j = this.j, S = j.S, G = this.G, Hs = G.h; if (G.ph !== 'para') { if (this.voiles) for (const v of Object.values(this.voiles)) v.visible = false; return; }
     this.voiles ||= {}; for (const o of G.o) if (o.k === 'C') { let v = this.voiles[o.id]; if (!v) { v = this.voiles[o.id] = S.voile?.() || voile(S); S.sc.add(v); } const tombe = o.e === 'tombe'; v.visible = tombe; if (tombe) { if (!j.net.isHost) o.tt = Math.max(.03, o.tt - dt); /* l'hôte compte la chute ; chez l'autre, on la suit */ this.leon.voile(o, v); } }
-    this.soieV ||= Hs.soie.map(() => null); Hs.soie.forEach((s, i) => { let m = this.soieV[i]; if (!m) { m = this.soieV[i] = S.soie?.(i) || forme(S, new THREE.PlaneGeometry(2.4, 1.6, 4, 3).rotateX(-Math.PI / 2), 'linge', { ombre:false }); const ec = S.soie ? 1.5 : 0; m.position.set(s.x - ec * Math.cos(i * 2.1), 0, s.z - ec * Math.sin(i * 2.1)); m.position.y = j.haut(m.position.x, m.position.z) + .04; m.rotation.y = i; S.sc.add(m); } m.visible = !s.roule && !G.o.some(o => o.e === 'tombe' && o.id === 900 + i); });
+    this.soieV ||= Hs.soie.map(() => null); Hs.soie.forEach((s, i) => { let m = this.soieV[i]; if (!m) { m = this.soieV[i] = S.soie?.(i) || forme(S, new THREE.PlaneGeometry(2.4, 1.6, 4, 3).rotateX(-Math.PI / 2), 'linge', { ombre:false }); const [ox, oz] = S.soie && ETALE[i] || [0, 0]; m.position.set(s.x + ox, 0, s.z + oz); m.position.y = j.haut(m.position.x, m.position.z) + .04; m.rotation.y = i; S.sc.add(m); } const u = m.userData, R = s.roule ? u.r = Math.min(1, (u.r || 0) + dt / .9) : 0; m.visible = R < 1 && !G.o.some(o => o.e === 'tombe' && o.id === 900 + i);
+      if (!s.roule) return; u.p0 ||= m.position.clone(); const k = R * R * (3 - 2 * R); m.scale.set(1 - .78 * k, 1 + 1.2 * k, 1 - .88 * k); const X = s.x + (u.p0.x - s.x) * .5, Z = s.z + (u.p0.z - s.z) * .5; m.position.lerpVectors(u.p0, V(X, j.haut(X, Z) + .04, Z), k); // elle se ramasse vers celui qui la roule
+      if (R >= 1 && !u.paquet && S.rouleau) { const p = u.paquet = S.rouleau(), b = S.recolte?.ramee?.(); p.position.set(X, j.haut(X, Z) - .02, Z); p.rotation.y = i * 1.3 + .5; if (b) { b.userData.n(1); b.scale.setScalar(.72); b.position.set(.24, .13, .02); b.rotation.set(.10, 1.25, -.10); p.add(b); } S.sc.add(p); } /* ficelée, cachée sous une branche de sapin */ });
   }
   /** Le pain de la maison : la miche posée sur la table, puis un bout dans la main de chacun. Fait sur le noir de l'arrivée au camp, dessiné une fois tout petit, pour que rien ne se prépare au moment du partage. */
   mie() { return this.mi ||= [K.objet(this.j.S, 'pain'), ...[0, 1, 2, 3, 4].map(() => K.objet(this.j.S, 'quignon'))].map(o => { o.traverse(m => { m.frustumCulled = false; }); return o; }); }
@@ -409,7 +415,7 @@ export class Histoire {
   // ---------- les soldats : des silhouettes entre les arbres, qui montent le sentier (sentier_vue.js)
   soldats() { const S = this.j.S, on = this.G.ph === 'fin7'; if (!this.sol) this.sol = [0, 1, 2, 3].map(i => { const s = S.soldat?.(i) || soldat(S); S.sc.add(s); return s; }); for (const s of this.sol) s.visible = on; }
   /** La boîte de cartouches, au soir : où elle est, où l'on range chaque cartouche, et où la main gauche s'appuie. */
-  compte() { const [x, z] = H.BALLES, y = this.j.haut(x, z) + .772; return this.cpt = { b:V(x, y, z), r:i => V(x + .115 + i * .034, y, z + .012), g:V(x - .16, y + .03, z + .03), n:Math.min(5, this.Hs.cart ?? 5) }; }
+  compte() { const [x, z] = H.BALLES, y = this.j.haut(x, z) + .772; return this.cpt = { b:V(x, y, z), r:i => V(x - .135 - i * .034, y, z + .012), g:V(x - .50, y + .03, z + .03), n:Math.min(5, this.Hs.cart ?? 5) }; }
   balles(joueurs) {
     const G = this.G, S = this.j.S, on = G.ph === 'soir' && this.Hs?.net != null; if (!S.balles || !on && !this.bl) return; const b = this.bl ||= S.balles(); if (!b.parent) S.sc.add(b); b.visible = on; if (!on) return;
     const B = this.compte(), q = joueurs.find(([, c]) => c?.geste === 'compte')?.[1], f = q ? q.f : this.Hs.net >= 3 ? 1 : 0, { k, e } = compteur(f, B.n); b.position.copy(B.b); if (q && k !== this.kb && k > 0) this.s.tic?.(B.b.toArray()); this.kb = q ? k : -1;
@@ -492,7 +498,7 @@ const NOMS = { Baptiste:'Robert', Paulo:'Susz', Gaspard:'Leon', Marcel:'Marcel' 
 // ---------- décors provisoires (une fonction par objet, à remplacer)
 function arme(S, long, bois) { const g = new THREE.Group(), c = forme(S, new THREE.BoxGeometry(long * .55, .06, .045), bois); c.position.x = -long * .2; const t = forme(S, new THREE.CylinderGeometry(.014, .014, long * .6, 6).rotateZ(Math.PI / 2), 'acier'); t.position.set(long * .22, .03, 0); g.add(c, t); return g; }
 function tas(S) { const g = new THREE.Group(); for (let i = 0; i < 9; i++) { const b = forme(S, new THREE.CylinderGeometry(.05, .06, .9, 5).rotateZ(Math.PI / 2), 'rondin'); b.position.set((i % 3 - 1) * .05, .06 + (i / 3 | 0) * .1, (i % 3 - 1) * .12); b.rotation.y = .1 * (i % 2); g.add(b); } return g; }
-function rond(S) { const g = new THREE.Group(); for (let i = 0; i < 7; i++) { const a = i / 7 * 6.28, p = forme(S, new THREE.DodecahedronGeometry(.1, 0), 'pierre'); p.position.set(Math.cos(a) * .42, .04, Math.sin(a) * .42); p.scale.y = .6; g.add(p); } return g; }
+function rond(S) { const P = S.pierres?.(); if (P) return P; const g = new THREE.Group(); for (let i = 0; i < 7; i++) { const a = i / 7 * 6.28, p = forme(S, new THREE.DodecahedronGeometry(.1, 0), 'pierre'); p.position.set(Math.cos(a) * .42, .04, Math.sin(a) * .42); p.scale.y = .6; g.add(p); } return g; }
 function voile(S) { const g = new THREE.Group(), v = forme(S, new THREE.SphereGeometry(1.6, 14, 6, 0, 6.3, 0, 1.3), 'linge', { ombre:false }); v.position.y = 4.2; const c = forme(S, new THREE.CylinderGeometry(.21, .21, 1.75, 10), 'acier'); c.position.y = .9; g.add(v, c); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28, f = forme(S, new THREE.CylinderGeometry(.006, .006, 3.3, 3), 'linge', { ombre:false }); f.position.set(Math.cos(a) * .75, 2.9, Math.sin(a) * .75); f.lookAt(0, 1.8, 0); f.rotateX(Math.PI / 2); g.add(f); } return g; }
 /** Un soldat allemand de 1943, provisoire : capote feldgrau, casque, fusil. Enfants : [0] le corps, [1] le casque, [2] le fusil. */
 function soldat(S) {

@@ -226,4 +226,4 @@ export function armee(S) { LIEU = S; lueurs(S); corde(S); const R = new THREE.Gr
     // une caisse par objet : la forme est partagée ; « brule » retire ce qui part au feu avant le bois (cordes, pochoir)
     caisse:gros => { const g = CA[gros ? 1 : 0].clone(); g.userData = { h:CA[gros ? 1 : 0].userData.h, prise:[.255, .10], brule:v => v.traverse(m => { if (m.isMesh && m.material !== BC) m.visible = false; }) }; return g; } }); return lire(); }
 // pour les objets rangés dans leur propre fichier (charrette.js)
-export { dehors, cyl, bte, bronze };
+export { dehors, cyl, bte, bronze, soieSol };
