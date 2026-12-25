@@ -23,8 +23,14 @@ for n in [m[:-5] for m in noms if m.endswith('_cuir') and m[:-5] + '_haut' in no
     V = points(noms[n + '_bas']); a, r = pol(V); h = V[:, 1] > yb - .02; bord = np.linspace(-np.pi, np.pi, 25)[:-1]; ht = lambda a, T=[V[h & (np.abs(np.angle(np.exp(1j * (a - q)))) < .20), 1].max() for q in bord]: np.interp(a, bord, T, period=2 * np.pi)
     y1 = V[:, 1] + (yb + .022 - ht(a)) * ss(ht(a) - .065, ht(a) - .004, V[:, 1]); r1 = r + (rc(a) - .003 - r) * ss(yb - .075, yb + .004, y1); f = r1 / r; range_(noms[n + '_bas'], np.c_[V[:, 0] * f, y1, (V[:, 2] - cz) * f + cz]); print(n, 'pantalon monté dans la ceinture, au plus', round(float(np.abs(r1 - r).max()) * 1000), 'mm')
 for i, m in enumerate(J['meshes']):
-    if m['name'].endswith('_peau'):   # sous la chemise, la peau s'arrête au cou : à l'épaule, elle perçait le tissu quand le bras se lève
-        p = m['primitives'][0]; P, q = vue(p['attributes']['POSITION']); s, t = place[i]; V = P.astype(float) / (32767. if q else 1) * s + t; I = vue(p['indices'])[0].reshape(-1); A = I.astype(int).reshape(-1, 3); C = V[A].mean(1); k = np.where((np.abs(C[:, 0]) > .11) & (np.abs(C[:, 0]) < .20) & (C[:, 1] > 1.15))[0]
+    if m['name'].endswith('_peau'):   # sous un habit, la peau s'arrête au col : à l'épaule et à la poitrine, elle perçait le tissu dès que le bras bouge
+        p = m['primitives'][0]; V = points(i); I = vue(p['indices'])[0].reshape(-1); A = I.astype(int).reshape(-1, 3); C = V[A].mean(1); k = (np.abs(C[:, 0]) > .11) & (np.abs(C[:, 0]) < .20) & (C[:, 1] > 1.15); h = noms.get(m['name'][:-5] + '_haut')
+        if h is not None:   # cachée : le tissu est devant, à moins de six centimètres ; on garde cinq centimètres autour de ce qui se voit, pour qui regarde dans l'encolure
+            tr = points(h)[vue(J['meshes'][h]['primitives'][0]['indices'])[0].reshape(-1, 3).astype(int)]; e1, e2 = tr[:, 1] - tr[:, 0], tr[:, 2] - tr[:, 0]; nf = np.cross(V[A[:, 1]] - V[A[:, 0]], V[A[:, 2]] - V[A[:, 0]]); nf /= np.maximum(np.linalg.norm(nf, axis=1), 1e-12)[:, None]; buste = (np.abs(C[:, 0]) < .24) & (C[:, 1] > 1) & (C[:, 1] < 1.60); vus = buste & (C[:, 1] >= 1.52)
+            for f in np.where(buste & ~vus)[0]:
+                c = np.cross(nf[f], e2); q = (e1 * c).sum(1); r = np.where(np.abs(q) > 1e-12, 1 / np.where(np.abs(q) > 1e-12, q, 1), 0); s_ = C[f] - tr[:, 0]; u = (s_ * c).sum(1) * r; w = np.cross(s_, e1); v = (w @ nf[f]) * r; d = (e2 * w).sum(1) * r; vus[f] = not ((u >= 0) & (v >= 0) & (u + v <= 1) & (d > 1e-5) & (d < .06)).any()
+            for f in np.where(buste & ~vus)[0]: k[f] |= not vus.any() or np.sqrt(((C[vus] - C[f]) ** 2).sum(1).min()) > .05
+        k = np.where(k)[0]
         for j in (1, 2): I[k * 3 + j] = I[k * 3]
         print(m['name'], len(k), 'faces cachées retirées'); continue
     nom = m['name'].rsplit('_', 1)[0]; ta = TAILLE.get(nom)
