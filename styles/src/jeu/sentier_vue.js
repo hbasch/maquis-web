@@ -63,7 +63,7 @@ export class SentierVue {
   pas(dt) {
     const h = this.h, j = this.j, S = j.S, G = j.G, Hs = this.Hs, c = j.c, on = this.on, vu = on || G.ph === 'para' || G.ph === 'retour' && Hs?.etape === 'feux';
     // les rondins en travers du sentier : montés pour l'automne, on les contourne
-    if (S.barricade && vu !== this.vu) { this.vu = vu; S.barricade(vu); this.mur ||= { ax:Se.TRONC.p[0] - Se.AXE[1] * 1.7, az:Se.TRONC.p[1] + Se.AXE[0] * 1.7, bx:Se.TRONC.p[0] + Se.AXE[1] * 1.7, bz:Se.TRONC.p[1] - Se.AXE[0] * 1.7, r:.34 }; const i = j.obs.indexOf(this.mur); if (vu && i < 0) j.obs.push(this.mur); if (!vu && i >= 0) j.obs.splice(i, 1); delete j.obs.dur; }
+    if (S.barricade && vu !== this.vu) { this.vu = vu; S.barricade(vu); this.mur ||= { ax:Se.TRONC.p[0] - Se.AXE[1] * 1.7, az:Se.TRONC.p[1] + Se.AXE[0] * 1.7, bx:Se.TRONC.p[0] + Se.AXE[1] * 1.7, bz:Se.TRONC.p[1] - Se.AXE[0] * 1.7, r:.34 }; this.rocs ||= [this.mur, ...Se.COUVERTS.map(([p, t]) => ({ ax:p[0], az:p[1], bx:p[0], bz:p[1], r:t[0] * .85 }))]; const i = j.obs.indexOf(this.mur); if (vu && i < 0) j.obs.push(...this.rocs); if (!vu && i >= 0) j.obs.splice(i, this.rocs.length); delete j.obs.dur; }
     this.zoom += ((this.vise ? 1 : 0) - this.zoom) * (1 - Math.exp(-dt * 10)); if (this.zoom < .002) this.zoom = 0; this.recul *= Math.exp(-dt * 9); if (this.leve > .0005) { const r = this.leve * (1 - Math.exp(-dt * 5)); j.cp += r; this.leve -= r; } // l'arme retombe presque d'elle-même
     if (!on) { if (this.la) for (const q of Object.values(j.C)) q.genou = false; this.la = false; if (this.lb) this.lb.visible = false; if (this.tm != null) { this.tm = null; h.s.moteur(null); } this.quitte = false; return; }
     this.la = true;
@@ -84,10 +84,10 @@ export class SentierVue {
   /** Ils montent par bonds, chacun sur son bord du sentier ; couchés, ils ne bougent plus. Debout, ils tirent, et leurs balles entrent dans les rondins. */
   soldats(dt) {
     const h = this.h, j = this.j, S = j.S, Hs = this.Hs; if (!h.sol) return;
-    for (const [i, s] of h.sol.entries()) { const [x, z] = Se.voie(cl(Hs.pas || 0), i), u = s.userData, bas = (Hs.plaque || 0) > 0; let tire = false, b;
-      if (u.maj) { u.maj(dt, j.t, [x, z], Hs.fuite ? [j.c.x, j.c.z] : Se.POSTE, j.haut, bas); tire = u.tire; b = u.p || [x, z]; }
+    for (const [i, s] of h.sol.entries()) { const [x, z, abri] = Se.voie(cl(Hs.pas || 0), i), u = s.userData, bas = (Hs.plaque || 0) > 0; let tire = false, b;
+      if (u.maj) { u.maj(dt, j.t, [x, z, abri], Hs.fuite ? [j.c.x, j.c.z] : Se.POSTE, j.haut, bas); tire = u.tire; b = u.p || [x, z]; }
       else { b = [x, z]; s.position.set(x, j.haut(x, z), z); s.rotation.y = Math.atan2(Se.POSTE[0] - x, Se.POSTE[1] - z); const k = bas || Math.sin(j.t * 1.3 + i * 1.7) > .5; u.b = (u.b || 0) + ((k ? 1 : 0) - (u.b || 0)) * (1 - Math.exp(-dt * 8)); s.position.y -= .62 * u.b; tire = !k; }
-      if (tire && (!Hs.perdu || Hs.fuite) && Math.random() < dt * (Hs.fuite ? .7 : .26)) this.riposte(s, b); }
+      if (tire && (!Hs.perdu || Hs.fuite) && Math.random() < dt * (Hs.fuite ? 1.1 : .42)) { this.riposte(s, b); u.feu?.(); } }
   }
   riposte(s, b) {
     const h = this.h, j = this.j, S = j.S, m = s.userData.bouche?.() || V(b[0], j.haut(...b) + 1.3, b[1]); h.fx.push(S.eclair ? S.eclair(m, 1.8) : h.eclair(m.toArray())); h.s.tir(m.toArray(), 'loin');

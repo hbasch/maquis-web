@@ -12,12 +12,14 @@ export const RELEVE = { pas:.36, tient:24, attend:38, tenu:75 }, PERDU = .8; // 
 const pres = (P, q, r) => P && Math.hypot(P[0] - q[0], P[1] - q[1]) < r;
 
 /** Ils avancent par bonds, un ou deux à la fois, pendant que les autres tirent : de l'orée jusqu'aux derniers sapins, chacun ses abris.
- *  Un arrêt : [mètres du poste, mètres sur le côté, la montée à partir de laquelle il y court]. */
-export const BONDS = [[[19.2, 1.9, 0], [15.4, 1.7, .17], [11.8, 1.5, .37], [8.4, 1.6, .60]], [[21.4, .8, 0], [17.6, .5, .08], [13.4, .75, .29], [9.8, .35, .52]],
-  [[20.2, -1.0, 0], [16.2, -.9, .23], [12.6, -.55, .44], [8.9, -.75, .68]], [[22.2, -2.2, 0], [18.4, -1.9, .12], [14.3, -2.0, .33], [10.6, -1.7, .56]]];
+ *  Un arrêt : [mètres du poste, mètres sur le côté, la montée à partir de laquelle il y court, 1 derrière un rocher]. */
+export const BONDS = [[[19.2, 1.9, 0], [15.4, 1.7, .17], [11.8, 1.5, .37, 1], [8.4, 1.6, .60]], [[21.4, .8, 0], [17.6, .5, .08], [13.4, .75, .29, 1], [9.8, .35, .52]],
+  [[20.2, -1.0, 0], [16.2, -.9, .23, 1], [12.6, -.55, .44], [8.9, -.75, .68]], [[22.2, -2.2, 0], [18.4, -1.9, .12], [14.3, -2.0, .33], [10.6, -1.7, .56]]];
+/** Les rochers derrière lesquels ils s'arrêtent : [où, demi-largeur, hauteur et épaisseur]. */
+export const COUVERTS = [[12.58, .76, .64, .90, .44], [15.40, -.92, .56, .84, .42], [11.02, 1.52, .48, .82, .40]].map(([d, l, ...t]) => [lieu(d, l), t]);
 /** Où en est le soldat i quand la montée en est à k (0 : au bas du sentier, 1 : dans le camp). Le sentier perdu, deux contournent les rondins, deux tirent par-dessus. */
 export function voie(k, i) {
-  if (k < PERDU) { let s = BONDS[i][0]; for (const b of BONDS[i]) if (k >= b[2]) s = b; return lieu(s[0], s[1]); }
+  if (k < PERDU) { let s = BONDS[i][0]; for (const b of BONDS[i]) if (k >= b[2]) s = b; return [...lieu(s[0], s[1]), s[3] || 0]; }
   const u = (k - PERDU) / (1 - PERDU), c = i === 0 ? 1 : i === 3 ? -1 : 0; if (!c) return u < .55 ? lieu(1.75, i === 1 ? .85 : -.95) : lieu(-1.5 - 4 * (u - .55), i === 1 ? 2.9 : -3.3);
   const d = 6 - 12 * u; return lieu(d, c * (1.7 + 1.5 * Math.max(0, Math.min(1, (5.5 - d) / 3))));
 }

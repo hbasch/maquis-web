@@ -32,8 +32,8 @@ function cratere(on, cx = null) {
   for (const a of [P, A, N]) { a.clearUpdateRanges(); a.addUpdateRange(d, f - d); a.needsUpdate = true; }
 }
 /** Un bloc de calcaire : grandes cassures, petites aspérités, arêtes usées. */
-function rocher(S, haut, p, [a, b0, c]) { const b = b0 * .84;
-  const g = mergeVertices(new THREE.IcosahedronGeometry(1, 22).deleteAttribute('uv').deleteAttribute('normal')), q = g.attributes.position, n = q.count, A = new Float32Array(n * 3), U = new Float32Array(n * 2), v = new THREE.Vector3(), PL = Array.from({ length:11 }, (_, i) => { const t = h2(i + p[0], 3) * 6.28, y = h2(i, p[1] + 5) * 1.5 - .5; return [new THREE.Vector3(Math.cos(t), y, Math.sin(t)).normalize(), .68 + .22 * h2(i, 9 + p[0])]; });
+function rocher(S, haut, p, [a, b0, c], fin = 22) { const b = b0 * .84;
+  const g = mergeVertices(new THREE.IcosahedronGeometry(1, fin).deleteAttribute('uv').deleteAttribute('normal')), q = g.attributes.position, n = q.count, A = new Float32Array(n * 3), U = new Float32Array(n * 2), v = new THREE.Vector3(), PL = Array.from({ length:11 }, (_, i) => { const t = h2(i + p[0], 3) * 6.28, y = h2(i, p[1] + 5) * 1.5 - .5; return [new THREE.Vector3(Math.cos(t), y, Math.sin(t)).normalize(), .68 + .22 * h2(i, 9 + p[0])]; });
   for (let i = 0; i < n; i++) { v.fromBufferAttribute(q, i); let r = 1.02; for (const [d, h] of PL) { const k = v.dot(d); if (k > .1) { const e = h / k; r = Math.min(r, e) - .035 * Math.exp(-(((r - e) / .05) ** 2)); } } r += .05 * (vn(v.x * 3 + v.y * 2 + 9, v.z * 3 - v.y) - .5) + .025 * (vn(v.x * 9 + v.y * 5, v.z * 9 + v.y * 6) - .5); { const e = v.y * r * b / .62 + p[0] + 1.3 * vn(v.x * 1.5 + 5, v.z * 1.5) + .45 * v.x - .3 * v.z, f = e - Math.floor(e), l = h2(Math.floor(e), p[1]), s = Math.pow(Math.abs(Math.cos(Math.asin(Math.max(-1, Math.min(1, v.y))))), .6); r += s * ((l - .5) * .15 * ss(0, .16, f) * ss(0, .10, 1 - f) - .035 * vn(v.x * 4 + 3, v.z * 4) * Math.exp(-((f / .07) ** 2))) + .13 * s * (Math.floor(vn(v.x * 3.4 + l * 9, v.z * 3.4 + l * 5) * 4) / 4 - .4); } q.setXYZ(i, v.x * r * a, v.y * r * b, v.z * r * c); A.set([.62 + .38 * ss(-.5, .3, v.y), .5, 0], i * 3); U.set([v.x * a + v.y * .4, v.z * c + v.y * b], i * 2); }
   g.setAttribute('aux', new THREE.BufferAttribute(A, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.computeVertexNormals(); const m = new THREE.Mesh(g, S.get('pierre')); m.castShadow = m.receiveShadow = true; m.position.set(p[0], haut(p[0], p[1]) + b * .30, p[1]); m.rotation.y = p[0]; return m;
 }
@@ -52,5 +52,5 @@ export function convoi({ S, FORETS, loin, pose }) {
       const faire = q => { if (!q) return null; const im = new THREE.InstancedMesh(q.geometry, q.material, l.length); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; g.add(im); return im; }, ms = F.ms.map(faire), mi = F.mi?.map(faire), lo = loin.ajoute(k, F.loin.morceaux, l.length, F.loin); g.add(lo.im); FORETS.push({ k:'route_' + k, l, ms, mi, loin:lo, g }); }
   };
   S.solRoute = (x, z) => GR ? GR.haut(x, z) + neige(x, z)[0] : 0; S.cratere = cratere;
-  S.convoi = { neige:(x, z) => neige(x, z)[0], sol, arbres, rocher:(haut, p, t) => rocher(S, haut, p, t) };
+  S.convoi = { neige:(x, z) => neige(x, z)[0], sol, arbres, rocher:(haut, p, t, fin) => rocher(S, haut, p, t, fin) };
 }
