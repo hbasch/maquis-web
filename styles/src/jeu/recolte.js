@@ -63,7 +63,7 @@ const voit = P => { if (!pres(P, L.PIC.p, 4.9)) return false; const [u, v] = L.d
 /** Le pic noir, au bout de l'abri : une salve toutes les demi-minutes, et il s'envole dès qu'on arrive au pied de son arbre. On l'entend d'abord ; Marcel dit ensuite ce que ça veut dire.
  *  r.pc : il est parti ; r.ph : Marcel en a parlé ; r.pb : on a pris du bois là-bas. */
 function pic(p, dt) {
-  const G = p.G, r = G.r; if (r.pc || G.av || r.a.e === 'tombe') return; if (p.joueurs().some(j => voit(p.positions(j.id)))) { r.pc = 1; p.ev('envol'); p.sale(); return; }
+  const G = p.G, r = G.r; if (r.pc || G.av || G.h?.tait || r.a.e === 'tombe') return; if (p.joueurs().some(j => voit(p.positions(j.id)))) { r.pc = 1; p.ev('envol'); p.sale(); return; }
   if ((p.tape = (p.tape ?? 15) - dt) > 0) return; p.tape = 23 + 11 * Math.random(); p.ev('tape');
   if (r.t > 52 && !r.ph) { r.ph = 1; if (!r.pb && bois(r) < r.bes.m) p.dit('Marcel', 'Tu entends taper ? C’est un pic noir, sur un arbre mort. Là-bas, le bois est bien sec.', 3.0, { v:10 }); p.sale(); }
 }

@@ -10,6 +10,7 @@ import * as Sentier from './sentier.js';
 import * as Arr from './arrivee.js';
 import * as Ve from './veillee.js';
 import * as Le from './leon.js';
+import * as Av from './avion.js';
 
 export const MUSETTE = { pain:'Le pain', couteau:'Le couteau', photo:'La photo', chandail:'Le chandail', souliers:'Les souliers de rechange' };
 export const CUI = { frappe:120, fuite:22, fin:170 }; // on frappe à 2 min ; après, on a 22 s pour sortir sans être vu
@@ -28,7 +29,7 @@ export const NOEUDS = 2; // sans couteau, les suspentes de chaque parachute se d
 export const LETTRE = { l:'K', m:'-.-', dit:'trait, point, trait' }; // la lettre de code de la nuit, à la lampe
 const AILES = 5.6, DEMI_TOUR = 4.2; // l'avion : le temps de passer en battant des ailes ; puis, les feux allumés, de revenir au-dessus
 export const { LEBEL, BORD } = Arr, PAIN = [0, .41], BALLES = [.35, 1.45]; // le fusil posé en travers du bout de la table, et d'où on l'atteint ; la miche, plus loin ; la boîte de cartouches, au coin, du côté de la main droite
-export const AV = { annonce:0, dessus:17, fin:29 }; // l'avion du jour : on l'entend aussitôt, il est au-dessus à 17 s, il est loin à 29 s
+export const { AV } = Av; // l'avion du jour
 const ELLIPSE = 30.3; // le temps que le carnet tourne ses pages, de février à novembre (jeu/pages.js)
 
 const pres = (P, q, r) => P && Math.hypot(P[0] - q[0], P[1] - q[1]) < r;
@@ -79,9 +80,10 @@ export function jour1(p, dt) {
   if (H.mie === 0 && H.t > 16 && p.silence() > 2 && !G.av) { H.mie = 1; p.dit('Baptiste', 'Du pain de chez toi ? Garde-le pour ce soir. On le partagera.', 0); }
   H.t += dt; deux(p, dt); // la bille du sapin mort se porte à deux
   // l'avion : quand le bois est coupé, ou au plus tard 5 minutes après l'arrivée
-  if (!H.avion && (G.coupes >= L.COUPES && D.length >= 4 || H.t > 300)) { H.avion = 1; G.av = { t:0, vu:null }; for (const b of ['g', 'd']) if (G[b]) p.sort(G[b]); /* on lâche la scie */ G.feu = G.feu || 1; p.ev('sifflet', { n:2, x:L.FEU.x, z:L.FEU.z, qui:'Baptiste' }); p.dit('Baptiste', 'Deux coups courts : à couvert ! L’avion. Étouffez le feu, et collez-vous à un tronc. Plus un geste.', .2, { u:1 }); p.dit('Baptiste', 'Il passe tous les jours. Il cherche la fumée, et ce qui bouge.', 5); p.sale(); }
+  if (!H.avion && (H.tu || G.coupes >= L.COUPES && D.length >= 4 || H.t > 300) && Av.avant(p, dt)) { H.avion = 1; G.av = { t:0, vu:null }; for (const b of ['g', 'd']) if (G[b]) p.sort(G[b]); /* on lâche la scie */ G.feu = G.feu || 1; p.ev('sifflet', { n:2, x:L.FEU.x, z:L.FEU.z, qui:'Baptiste' }); p.dit('Baptiste', 'Deux coups courts : à couvert ! L’avion. Étouffez le feu, et collez-vous à un tronc. Plus un geste.', .2, { u:1 }); p.dit('Baptiste', 'Il passe tous les jours. Il cherche la fumée, et ce qui bouge.', 5); p.sale(); }
   if (G.av) { const A = G.av; A.t += dt; if (A.t > 8 && G.feu === 1 && !H.cache) { H.cache = 1; G.feu = 2; p.ev('vapeur', { x:L.FEU.x, z:L.FEU.z }); p.dit('Baptiste', 'Je l’étouffe. La prochaine fois, c’est à vous.', .1); p.sale(); }
-    if (A.t >= AV.fin) { G.av = null; G.avFait = 1; if (G.feu === 2) G.feu = 1; p.dit('Baptiste', 'Il est passé. Il n’a rien vu : cette fois, je vous ai couverts.', .3); lebel(p); p.sale(); } }
+    if (A.t > 20 && A.t < 23.6 && p.silence() > .8) p.une('tait', 'Marcel', 'Tu as remarqué ? Avant lui, plus un oiseau. Quand la forêt se tait, méfie-toi.', 0); // en novembre, personne ne sifflera (avion.js)
+    if (A.t >= AV.fin) { G.av = null; G.avFait = 1; H.tait = 0; if (G.feu === 2) G.feu = 1; p.dit('Baptiste', 'Il est passé. Il n’a rien vu : cette fois, je vous ai couverts.', .3); lebel(p); p.sale(); } }
 }
 function lebel(p) {
   const G = p.G; G.h.lebel = 1; if (!G.o.some(o => o.k === 'L')) G.o.push({ id:700, k:'L', e:'table', p:null, x:LEBEL[0], z:LEBEL[1] });
@@ -129,8 +131,9 @@ function retourPas(p, dt) {
   if (H.etape === 'ellipse') { H.te = (H.te || 0) + dt; if (H.te > ELLIPSE) { H.etape = 'feux'; G.o = G.o.filter(o => o.k !== 'c'); /* neuf mois ont passé */ H.tas = 3; G.feu = 1; /* le quatrième fagot est déjà parti avec Léon */
     p.dit('Baptiste', 'Quatre feux dans la clairière, en L, comme sur le croquis. Le bois est au bord du camp. On ne les allume qu’au bruit du moteur.', 1);
     p.sale(); } }
-  if (H.etape === 'feux' && G.o.filter(o => o.k === 'g' && o.e === 'monte').length >= 4) { H.te2 = (H.te2 || 0) + dt; if (H.te2 > 2) para(p); }
-  if (H.etape === 'feux') { Le.feu(p, dt, CLAIRIERE.feux); marcelPorte(p, dt); H.tf = (H.tf || 0) + dt; if (H.tf > 20 && p.silence() > 2.5) p.une('ski', 'Paulo', 'Les skis, contre l’abri, c’est à nous. Deux paires pour sept. Celui qui tombe passe son tour.', 0); }
+  if (H.etape === 'feux') { H.tf = (H.tf || 0) + dt; const n = G.o.filter(o => o.k === 'g' && o.e === 'monte').length; if (Av.second(p, dt, n, repere)) return; // l'avion : plus personne ne monte de feu
+    if (n >= 4 && H.av2 === 3) { H.te2 = (H.te2 || 0) + dt; if (H.te2 > 2 && p.silence() > .8 || H.te2 > 9) return para(p); }
+    Le.feu(p, dt, CLAIRIERE.feux); marcelPorte(p, dt); if (H.tf > 20 && (!H.av2 || H.av2 === 3) && p.silence() > 2.5) p.une('ski', 'Paulo', 'Les skis, contre l’abri, c’est à nous. Deux paires pour sept. Celui qui tombe passe son tour.', 0); }
 }
 /** Seul, Marcel monte les feux avec le joueur : il en porte un de temps en temps. */
 function marcelPorte(p, dt) {
@@ -240,6 +243,7 @@ export function act(p, m, id, main, P) {
     if (G.ph === 'fin7' && (m.n || 1) === 1 && H.pret && (p.joueurs().length > 1 || pres(P, POSTE, 3))) { H.decroche = 1; p.sale(); }
     else if (G.ph === 'fin7' && (m.n || 1) === 1 && H.pret) p.dit('Marcel', 'Pas encore ! Viens me couvrir au sentier, d’abord.', 0);
     return; }
+  if (m.a === 'etouffe') return Av.etouffe(p, id, main);
   if (G.ph === 'cuisine') { const c = H.cu[id] ||= { m:[], parti:0, lu:0, mere:0 }; if (c.parti) return;
     if (m.a === 'musette' && MUSETTE[m.o] && !c.m.includes(m.o) && c.m.length < 3) { c.m.push(m.o); p.sale(); }
     if (m.a === 'lu') { c.lu |= m.v; p.sale(); }

@@ -1,16 +1,17 @@
 // Ce que dit la forêt, à l'écran et à l'oreille. Un cri y a toujours une cause, et quelqu'un du camp l'explique une fois : le geai crie quand on monte,
-// le pic noir frappe sur l'arbre mort où le bois est sec, le chevreuil dérangé aboie comme un chien. Les règles restent à leur place
-// (arrivee.js, recolte.js, leon.js, convoi/regles.js) ; ici, on voit et on entend. Les oiseaux dessinés viennent de reel/oiseaux.js (S.oiseaux).
+// le pic noir frappe sur l'arbre mort où le bois est sec, le chevreuil dérangé aboie comme un chien, et tous se taisent avant l'avion. Les règles restent à leur place
+// (arrivee.js, recolte.js, leon.js, avion.js, convoi/regles.js) ; ici, on voit et on entend. Les oiseaux dessinés viennent de reel/oiseaux.js (S.oiseaux).
 import * as THREE from 'three';
 import { PIC } from './lieux.js'; import { lieu } from './sentier.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lis = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const SALVE = 2.35, COUPS = 16; // une salve du pic : combien de temps, combien de coups par seconde
+const LA_HAUT = [-36, 30, -27]; // d'où vient l'avion : c'est là qu'on regarde quand les oiseaux se taisent
 export const ABOIE = [-15.5, 13.0]; // d'où le chevreuil aboie, la nuit du parachutage : de l'autre côté du sentier
 /** Le geai coupe le sentier devant l'objectif : [mètres vers le bas, mètres sur la gauche, hauteur]. */
 const TRAVERSE = { arrivee:[[10.2, 2.9, 2.9], [7.9, 1.6, 1.7], [5.6, .5, 1.3], [3.4, -.5, 1.35], [1.2, -1.9, 1.9], [-1.6, -4.2, 3.4], [-8, -8, 7]], fin:[[22.4, 2.6, 2.7], [20.2, 1.3, 1.75], [17.9, .3, 1.45], [15.8, -.8, 1.7], [13.6, -2.2, 2.5], [10, -4.6, 4.2], [4, -8, 7]] };
 
 export class ForetVue {
-  constructor(h) { this.h = h; this.j = h.j; this.vols = []; this.t = 0; this.salve = null; this.cris = []; }
+  constructor(h) { this.h = h; this.j = h.j; this.vols = []; this.t = 0; this.salve = null; this.cris = []; this.vifs = this.muet = 0; }
   get O() { return this.j.S.oiseaux; }
   /** Le pic noir est sur son arbre : le premier jour, dès qu'on arrive, tant que personne n'est venu à son pied. */
   get la() { const G = this.j.G; return !!this.O && G.j === 1 && (G.ph === 'travail' || G.ph === 'matin') && !G.r?.pc; }
@@ -20,6 +21,8 @@ export class ForetVue {
     if (m.e === 'envol' && this.O) this.envol();
     if (m.e === 'geai') { this.crie([[0, m.x, m.z], [1.5, m.x + 5, m.z - 2], [2.9, m.x + 11, m.z - 5]]); j.info('[ Un geai crie ]'); }
     if (m.e === 'aboie') { const p = [ABOIE[0], j.haut(...ABOIE) + .9, ABOIE[1]]; s.aboie(p); j.info('[ Un aboiement, dans le bois ]'); this.ecoute = { t:0, p:V(...p) }; }
+    if (m.e === 'chants') { this.vifs = m.d; this.muet = 0; }
+    if (m.e === 'tait') { this.vifs = 0; this.muet = m.d; this.salve = null; j.info('[ Les oiseaux se taisent ]'); this.ecoute = { t:0, p:V(...LA_HAUT) }; }
   }
   /** Des cris à venir : [dans combien de secondes, x, z]. */
   crie(l) { for (const [t, x, z] of l) this.cris.push([this.t + t, [x, this.j.haut(x, z) + 6, z]]); }
@@ -36,7 +39,7 @@ export class ForetVue {
     this.vols = this.vols.filter(v => v.o !== this.O.geai); this.vols.push({ o:this.O.geai, c:new THREE.CatmullRomCurve3(l, false, 'centripetal'), t:-dans, T:4.1, f:4.6, w:0, cris:[-.55, .75, 2.1] });
   }
   pas(dt) {
-    const O = this.O, j = this.j; this.t += dt; this.cris = this.cris.filter(([t, p]) => t > this.t || (j.son.geai(p), false)); this.regards(dt); if (!O) return;
+    const O = this.O, j = this.j; this.t += dt; this.vifs = Math.max(0, this.vifs - dt); this.muet = Math.max(0, this.muet - dt); this.cris = this.cris.filter(([t, p]) => t > this.t || (j.son.geai(p), false)); this.regards(dt); if (!O) return;
     // sur son arbre : il frappe, puis il écoute, la tête de côté
     if (this.la && !this.vols.some(v => v.o === O.pic)) { let f = null; if (this.salve != null) { this.salve += dt; const s = this.salve - .12; if (s > SALVE) this.salve = null; else if (s > 0) f = 1 - (.5 - .5 * Math.cos(s * COUPS * 2 * Math.PI)) * (1 - .55 * lis(1.2, SALVE, s)); else f = 0; } O.pic.accroche(O.sol, f, this.t); } else if (!this.vols.some(v => v.o === O.pic)) O.pic.g.visible = false;
     for (const v of this.vols) {

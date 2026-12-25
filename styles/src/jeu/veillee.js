@@ -23,6 +23,7 @@ const SUITE = [
   (p, v) => v.t > 1 && assis(p) || v.t > 18, // on attend qu'ils soient assis, mais pas toute la nuit
   dit('Marcel', G => G.r?.li === 2 ? 'Du lièvre et des rutabagas. Mangez tout, demain on marche.' : 'Des rutabagas, encore. Mais c’est chaud.', 1.2),
   dit('Paulo', 'Ici, au moins, on n’a froid que dans le dos.', 1.6, assis),
+  dit('Baptiste', 'Reculez vos souliers. Trop près du feu, le cuir cuit, et il casse.', 1.6), // ceux qui sèchent sur leurs piquets (souliers.js)
   (p, v) => !seul(p) || !!p.G.h.emile || libre(p, v, 1.4) && (p.G.h.emile = 1, p.dit('Émile', 'Salut. Je m’appelle Émile. Je suis arrivé la semaine dernière.'), true), // le garçon roux : il ne l'a pas encore dit
   dit('Marcel', 'La tisane est chaude. Buvez, ça passe mieux que ça ne sent.', 1.2, p => Rec.tisane(p.G)),
   dit('Paulo', 'À Grenoble, j’étais charpentier. En Allemagne, ils m’auraient fait monter leurs baraques.', 2.2), dit('Paulo', 'J’aime mieux monter la nôtre.', .5),
