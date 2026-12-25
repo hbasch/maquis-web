@@ -56,7 +56,7 @@ export class Histoire {
   installe() {
     const j = this.j, S = j.S, plan = j.plan; if (this.on) return; this.on = true;
     if (!this.cu) { this.cu = [0, 1].map(i => { const p = K.piece(S, i ? 'ouvrier' : 'ferme'); p.g.position.copy(OFS[i]); p.obs = p.obs.map(o => ({ ...o, ax:o.ax + OFS[i].x, az:o.az + OFS[i].z, bx:o.bx + OFS[i].x, bz:o.bz + OFS[i].z })); const m = K.mere(S); m.position.set(OFS[i].x + K.PTS.mere[0], 0, OFS[i].z + K.PTS.mere[1]); m.rotation.y = -2.3; p.g.add(m); m.position.sub(OFS[i]); p.mere = m;
-      p.obj = {}; for (const [k, q] of Object.entries(K.PTS.objets)) { const o = K.objet(S, k); o.position.set(q[0], k === 'souliers' ? .05 : k === 'photo' ? 1.0 : k === 'chandail' ? .5 : .83, q[1]); p.g.add(o); p.obj[k] = o; }
+      p.obj = {}; for (const [k, q] of Object.entries(K.PTS.objets)) { const o = K.objet(S, k, i ? 'ouvrier' : 'ferme'); o.position.set(q[0], k === 'souliers' ? .05 : k === 'photo' ? 1.0 : k === 'chandail' ? .5 : .83, q[1]); p.g.add(o); p.obj[k] = o; }
       const cv = K.objet(S, 'papier'); cv.position.set(K.PTS.convocation[0], .8, K.PTS.convocation[1]); cv.rotation.y = .3; p.g.add(cv); p.cv = cv; const tr = K.objet(S, 'papier'); tr.position.set(K.PTS.tract[0], .01, K.PTS.tract[1]); tr.visible = false; p.g.add(tr); p.tract = tr; p.gens = K.gens?.(p.g); S.sc.add(p.g); return p; }); }
     this.garde = { h:plan.h, hg:plan.hg }; plan.h = { n:plan.h.n, ext:plan.h.ext }; plan.hg = new Float32Array(plan.h.n * plan.h.n);
     const garder = new Set([S.sun, S.sun.target, S.hemi, S.feu, S.lampe, S.ciel, ...Object.values(j.hommes.h).map(h => h.g), ...this.cu.map(p => p.g)]);
