@@ -66,7 +66,7 @@ export class Corps {
     if (this.bas > .01 && this.v < .2) { cale('baisser', .5 * this.bas); return; } // on pose à deux : levee.js dit de combien on se baisse
     if (this.v > .14) {
       const vite = this.v > (h.act === a.courir ? 2.0 : 2.25) && this.port < .3 && this.brasse < .3, n = vite ? 'courir' : 'marcher', c = a[n], q = vite ? a.marcher : a.courir;
-      if (h.act !== c) { const suite = h.act === q; h.joue(n, .22, suite ? q.time / q.getClip().duration * c.getClip().duration : .1); } c.timeScale = Math.max(.6, this.v / c.v); const pi = c.time / c.getClip().duration * 2 | 0; if (pi !== this.pied && this.v > .35) this.talon = true; this.pied = pi; }
+      if (h.act !== c) { const suite = h.act === q; h.joue(n, .22, suite ? q.time / q.getClip().duration * c.getClip().duration : .1); } c.timeScale = Math.max(.6, this.v / c.v * (vite ? 1 : 1 + .24 * Math.min(1, this.bw || 0) + .08 * Math.min(1, this.port || 0))) /* à deux sur une charge, on marche à petits pas pressés */; const pi = c.time / c.getClip().duration * 2 | 0; if (pi !== this.pied && this.v > .35) this.talon = true; this.pied = pi; }
     else { const n = h.parle && a.parler && !g ? 'parler' : 'attendre'; if (h.act !== a[n]) h.joue(n, .34, n === 'parler' ? 0 : this.dec ||= Math.random() * 2); }
   }
   loc(x, y, z) { return V(x, y, z).applyAxisAngle(V(0, 1, 0), this.ry).add(this.h.g.position); }

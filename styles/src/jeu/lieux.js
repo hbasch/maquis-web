@@ -34,9 +34,9 @@ export function obstacles(plan) {
 }
 /** La toile une fois clouée : elle n'arrête pas les pas (le bas reste ouvert par endroits), elle arrête la caméra. */
 /** Le blessé de la dernière nuit, sur son brancard le long de la table : la tête vers le bas du camp, les pieds vers le haut du bois, par où l'on part. */
-export const BRANCARD = { x:-1.95, z:-.50, r:-Math.PI / 2 }, DEMI = 1.125, ECART = { B:2.5, C:2.25, c:2.25 }; // ECART : d'un porteur à l'autre ; au brancard, la tête du blessé ne touche pas celui qui suit
+export const BRANCARD = { x:-1.95, z:-.58, r:-Math.PI / 2 }, DEMI = { B:1.36, C:1.125, c:.86 }, ECART = { B:2.72, C:2.25, c:2.25 }; // DEMI : du milieu à l'homme qui le prend à terre. ECART : d'un porteur à l'autre ; au brancard, la tête du blessé ne touche pas celui qui suit
 /** Où se mettre aux deux bouts d'une charge longue, posée ou tenue : d'abord le bout de la tête. Une grosse caisse est plus courte. */
-export const bouts = o => [1, -1].map(k => [o.x + Math.cos(o.r || 0) * (o.k === 'c' ? .86 : DEMI) * k, o.z - Math.sin(o.r || 0) * (o.k === 'c' ? .86 : DEMI) * k]);
+export const bouts = o => [1, -1].map(k => [o.x + Math.cos(o.r || 0) * (DEMI[o.k] || 1.125) * k, o.z - Math.sin(o.r || 0) * (DEMI[o.k] || 1.125) * k]);
 /** Le tronc posé se prend de côté, à PRISE du milieu : l'un devant, l'autre derrière, du même bord. Il ira sur l'épaule droite, et l'on aura le chevalet devant soi. d : vers où l'on ira ; w : du tronc vers les hommes ; vers, face : où l'on regarde en se baissant, puis debout. */
 export const PRISE = .80;
 export function aCote(o) {

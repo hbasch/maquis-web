@@ -16,12 +16,13 @@ const CORDE = [.068, .058 + .071];
 const DESCEND = .85, LACHE = 1.30; // au chevalet : le temps de le descendre, puis de retirer les mains
 const POSE = 1.10, RETIRE = 1.50; // au traîneau : on la hisse par-dessus le bord, on la pose, on retire les mains
 const DEPOSE = .95, DEBOUT = 1.65; // sous la toile : on le descend, puis on se redresse
+const ENSEMBLE = 1.15; // le brancard : le temps de se lever à deux
 
 export class Levee {
   constructor(hv) { this.hv = hv; this.j = hv.j; this.l = {}; this.fin = null; }
   gere(o) { return !!SORTE[o.k] && (o.k !== 'c' || !!o.gros); }
   /** On la lève encore : personne ne marche avec. */
-  tient(o) { const u = o && this.l[o.id]; return !!u && u.h < 1; }
+  tient(o) { if (o?.k === 'B') return !!this.b?.vu && this.b.h < 1; const u = o && this.l[o.id]; return !!u && u.h < 1; }
   /** Un container passe à côté des deux poteaux de l'entrée, jamais au travers : le bout qui suit tourne autour. a : l'homme qui mène ; x, z : où l'autre irait. */
   contourne(id, a, x, z) {
     const M = (this.cotes ||= {})[id] ||= [], d = Math.hypot(x - a.x, z - a.z); let b = Math.atan2(x - a.x, z - a.z);
@@ -33,6 +34,7 @@ export class Levee {
   pas(dt) {
     const j = this.j, G = j.G; for (const c of Object.values(j.C)) { c.mene = false; c.bas = 0; }
     for (const o of G.o) {
+      if (o.k === 'B') { this.brancard(o, dt); continue; }
       if (!this.gere(o) || o.e !== 'attend' && o.e !== 'deux') continue; const A = this.hv.porteur(o.p); if (!A) continue;
       const u = this.l[o.id] ||= this.neuve(o, A); u.vu = true; u.o = o; u.A = A; u.B = o.e === 'deux' ? this.hv.porteur(o.p2) : null; u.ta += dt; this.leve(u, dt);
       // personne ne vient et l'on veut partir : on la repose
@@ -40,6 +42,14 @@ export class Levee {
     }
     for (const id in this.l) { const u = this.l[id]; if (u.vu) { u.vu = false; continue; } delete this.l[id]; const o = G.o.find(q => q.id === u.o.id); if (u.o.k === 'T' && u.B && u.h === 1 && G.j === 1 && G.r?.a.e === 'chevalet') this.arrive(u); else if ((o?.k === 'c' && o.e === 'repli' || o?.k === 'C' && o.e === 'cache') && !(u.B && u.h === 1 && this[o.k === 'c' ? 'range' : 'cache'](u, o))) j.son.bois([o.x, j.haut(o.x, o.z) + .5, o.z], 3); }
     if (this.fin) this[this.fin.k === 'T' ? 'descend' : 'hisse'](dt);
+  }
+  /** Le blessé sur son brancard. Le premier s'accroupit entre les bras, les mains aux poignées, et attend ; quand l'autre y est aussi, ils se lèvent ensemble. h : de 0, à terre, à 1, porté. */
+  brancard(o, dt) {
+    const j = this.j, b = this.b ||= { h:0, las:0 }; if (o.e !== 'attend' && o.e !== 'deux') { b.h = b.las = 0; b.vu = false; return; }
+    if (!b.vu && o.e === 'deux') b.h = 1; b.vu = true; if (b.h >= 1) return; // on arrive en cours de route : il est déjà levé
+    const A = this.hv.porteur(o.p), B = o.e === 'deux' ? this.hv.porteur(o.p2) : null, P = L.bouts(o), i = A && Math.hypot(A.x - P[0][0], A.z - P[0][1]) > Math.hypot(A.x - P[1][0], A.z - P[1][1]) ? 1 : 0; if (B) b.h = Math.min(1, b.h + dt / ENSEMBLE);
+    [A, B].forEach((c, n) => { if (!c) return; const ici = c === j.c || !c.h.joueur; if (c.geste === 'prend' && ici) { c.geste = null; c.f = c.vu = 0; } c.bas = 1 - lis(0, 1, b.h); if (ici) this.mene(c, [...P[n ? 1 - i : i], c.ry], dt); });
+    if (o.e === 'attend' && A === j.c && j.autre()) { b.las = j.bouge ? b.las + dt : 0; if (b.las > 1.1) { b.las = -9; j.envoie({ a:'lache' }); } } // personne ne vient et l'on veut partir
   }
   neuve(o, A) {
     const x = Math.cos(o.r || 0), z = -Math.sin(o.r || 0), s = (A.x - o.x) * x + (A.z - o.z) * z < 0 ? -1 : 1, v = this.objet(o), u = { o, S:SORTE[o.k], x:o.x, z:o.z, u:[x * s, z * s], ta:0, tb:0, h:0 }; // u : du milieu vers celui qui l'a prise le premier
