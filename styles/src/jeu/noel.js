@@ -13,9 +13,10 @@ const CHEZ = [
   { couteau:'Le couteau coupe encore.', souliers:'Les souliers tiennent, avec du papier au fond.', brule:'J’ai brûlé la photo, comme tu l’avais dit. Je te vois quand même.', dit:'C’est son écriture.', fin:'Ce n’est pas loin, pour qui marche.' },
   { couteau:'Le couteau sert à tout, comme tu disais.', souliers:'Les semelles de cuir tiennent. Tout le monde me les envie.', brule:'J’ai dû brûler la photo. Je te vois quand même.', dit:'C’est son écriture. C’est bien lui.', fin:'Pas loin, pour qui marche.' },
 ];
-/** Ce que le joueur écrit chez lui. F : l'état de la fin (histoire.js) ; c : sa cuisine (la musette, l'adieu) ; i : sa maison ; mus : sa musette, 1 restée à son clou, 2 reprise. */
-export function lettre(F, c, i, mus) {
+/** Ce que le joueur écrit chez lui. F : l'état de la fin (histoire.js) ; c : sa cuisine (la musette, l'adieu) ; i : sa maison ; mus : sa musette, 1 restée à son clou, 2 reprise ; moi : son nom dans les règles. */
+export function lettre(F, c, i, mus, moi) {
   const m = c?.m || [], [la, tous] = compte(F), autres = F.pris.length, l = ['Maman,', 'Tu m’avais dit de ne pas écrire. Celle-ci ne passe pas par la poste.'];
+  if (c?.bal) l.push(F.balai && F.balai === moi ? 'Je t’ai entendue balayer la neige, derrière moi. Ici, j’ai fait pareil pour les autres.' : 'Je t’ai entendue balayer la neige, derrière moi.');
   if (m.includes('pain')) l.push(F.pain === 1 ? 'Ton pain, on l’a partagé le premier soir, un bout chacun.' : 'Ton pain a durci dans la musette. J’aurais dû le partager.');
   if (m.includes('chandail')) l.push('Ton chandail a fait le tour du camp, la nuit où il a gelé.');
   for (const k of ['couteau', 'souliers']) if (m.includes(k)) l.push(CHEZ[i][k]);
@@ -33,7 +34,7 @@ export class Noel {
   /** Derrière le noir : la maison, dix mois plus tard. Ce qu'on a emporté n'y est plus. */
   entre() {
     const h = this.h, j = this.j, i = this.i; h.installe(); j.c.poser(0, 4, 0); const p = this.p = h.cu[i], pris = h.Hs.cu?.[h.moi]?.m || []; for (const [k, o] of Object.entries(p.obj)) o.visible = /photo|souliers/.test(k) && !pris.includes(k); p.tract.visible = false; if (p.cv) p.cv.visible = false; h.cu.forEach(q => { q.g.visible = q === p; });
-    this.f = K.objet(j.S, 'lettre') || K.objet(j.S, 'papier'); p.g.add(this.f); this.f.visible = false; this.l = lettre(this.F, h.Hs.cu?.[h.moi], i, this.F.mus?.[h.moi]);
+    this.f = K.objet(j.S, 'lettre') || K.objet(j.S, 'papier'); p.g.add(this.f); this.f.visible = false; this.l = lettre(this.F, h.Hs.cu?.[h.moi], i, this.F.mus?.[h.moi], h.moi);
     const r = this.r_ = j.S.recolte?.ramee?.(); if (r) { r.userData.n?.(2); r.scale.setScalar(.62); r.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(0, -1, 0), V(0, 0, 1), V(-1, 0, 0))); r.position.set(K.PTS.derriere[0], 1.66, K.PTS.derriere[1] + .12); p.g.add(r); } // un rameau de sapin pendu à la porte du jardin : c'est tout le Noël de cette année-là
     const e = this.e = el('div', 'noms lettre'), q = el('div', 'papier'); e.id = 'appel'; q.append(this.u = el('div')); e.append(q); e.style.opacity = 0; document.getElementById('dit').before(e);
   }

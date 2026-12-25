@@ -9,6 +9,7 @@ export const CH = { x:2, z:ROUTE }; // la charge, au fanion rouge
 export const MANETTE = [-4.2, 1.6], ABRI = [-3.4, 4.4], ABRI2 = [-.75, 3.55]; // derrière deux gros rochers : on ne voit ni la route ni le fanion
 export const ROCHER = [-19.5, 4.6]; // le poste du guetteur, au-dessus de la route
 export const GARDE = [-8.9, -2.9], REPLI = [-10.5, -4.5], ARRIVEE = [[-8.5, -9.5], [-7.2, -10.4], [-9.8, -10.6]];
+export const EN_HAUT = [-8.8, -12.6], ASSEZ = 7; // où l'on se retrouve avec le traîneau chargé ; de combien de mètres de sillons il faut effacer la trace
 export const LA = 5.5; // à cette distance du traîneau, on est au repli : le chef peut siffler le départ
 export const COUVRE = [-6.4, 7.5]; // d'où Marcel tient la route pendant qu'on vide le camion
 export const ROLES = { chef:'Le chef', poseur:'Le poseur', guetteur:'Le guetteur' };
@@ -53,6 +54,12 @@ export function act(p, m, id, main, P) {
     else if ((q.e === 'camion' || q.e === 'sol') && q.gros) { if (V.solo) { q.e = 'attend'; q.p = id; q.ta = 0; p.dit('Marcel', 'J’arrive, je prends l’autre bout.', 0, { v:2.5 }); } else { q.e = 'attend'; q.p = id; p.dit('Baptiste', 'Trop lourd seul : il faut un camarade à l’autre bout.', 0, { v:3 }); } p.sale(); }
     else if (q.e === 'attend' && q.p !== id) { q.e = 'deux'; q.p2 = id; p.sale(); } }
   if (m.a === 'depose' && V.ph === 'pillage' && dans(P, REPLI, 2.8)) { const q = main.find(o => o.k === 'c' && o.e === 'main'); if (q) auRepli(p, q); }
+  // le départ : l'un pousse le traîneau, l'autre efface les traces à la branche de sapin (balai.js). Seul, Marcel fait ce que le joueur ne fait pas
+  if (V.ph === 'bilan' && V.ramene) {
+    if (m.a === 'pousse' && V.solo && !V.br) { V.br = 'Marcel'; p.dit('Marcel', 'Pousse. Moi, je m’occupe des traces.', .2, { u:1 }); p.sale(); }
+    if (m.a === 'branche' && !V.br) { V.br = id; if (V.solo) p.dit('Marcel', 'Toi, la branche. Je pousse.', .2, { u:1 }); p.sale(); }
+    if (m.a === 'balaie' && (V.br === id || V.br === 'Marcel') && m.n > (V.bal || 0)) { V.bal = m.n; p.sale(); }
+  }
   if (m.a === 'decroche' && V.ph === 'pillage' && est(G, id, 'chef') && dans(P, REPLI, LA + .4) && !main.length) { p.ev('sifflet', { n:1, qui:id, x:P[0], z:P[1] }); fin(p, 'On laisse le reste. On décroche.'); }
 }
 
@@ -112,7 +119,7 @@ function rate(p, s, titre) { const V = p.G.cv; V.res = titre; V.ph = 'bilan'; V.
 function fin(p, s) { const V = p.G.cv; for (const q of p.G.o) if (q.e !== 'repli' && q.e !== 'feu') q.e = 'perdu'; V.res = !V.ramene ? 'Rien ramené' : V.demi ? 'À moitié : seul l’arrière a sauté' : 'Réussi'; V.ph = 'bilan'; V.tb = 0; p.dit('Baptiste', s, .3); p.sale(); }
 
 export function pas(p, dt) {
-  const G = p.G, V = G.cv, T = p.cvT, c = V.cam, J = p.joueurs(); V.t += dt; const une = (k, q, s, d = 0) => { if (T.dits[k]) return; T.dits[k] = 1; p.dit(q, s, d); };
+  const G = p.G, V = G.cv, T = p.cvT, c = V.cam, J = p.joueurs(); V.t += dt; const une = (k, q, s, d = 0, o) => { if (T.dits[k]) return; T.dits[k] = 1; p.dit(q, s, d, o); };
   if (V.ph !== 'plan') passant(p, dt, une);
   if (V.ph === 'plan') { if (V.t > 40) { for (const [i, j] of J.entries()) if (!V.roles[j.id]) V.roles[j.id] = ['poseur', 'chef', 'guetteur'].find(r => !Object.values(V.roles).includes(r)) || 'chef'; act(p, { a:'role', r:V.roles[J[0].id] }, J[0].id, [], null); } return; }
   // le camion part à son heure, prêt ou pas
@@ -144,7 +151,11 @@ export function pas(p, dt) {
     if (V.tp > PHARES) une('phares', 'Baptiste', 'Des phares au bout de la route. On décroche !', 0);
     if (V.tp > PILLAGE || !G.o.some(o => o.e === 'camion' || o.e === 'main' || o.e === 'deux' || o.e === 'attend')) fin(p, V.tp > PILLAGE ? 'Trop tard pour le reste : la patrouille arrive.' : 'Tout ce qu’on a pu sauver est au repli.');
   }
-  if (V.ph === 'bilan') { V.tb += dt; const bien = !V.res?.startsWith('Raté'), la = J.every(j => dans(p.positions(j.id), ARRIVEE[0], 3)); if (V.tb > (bien ? 3.2 : 8)) une('rentre', 'Marcel', 'On rentre. Par le haut, et en silence.');
-    if (V.tb > 26 || la && V.tb > (bien ? 7 : 12)) { const ok = V.res === 'Réussi' || V.res === 'Rien ramené' || V.res?.startsWith('À moitié'); G.c.butin = ok ? V.ramene : 0; if (!ok) { G.h?.causes.push('Le camion manqué : la route sera surveillée'); G.c.rep++; G.c.vus.push('convoi'); } G.c.cv = { res:V.res, ramene:V.ramene, total:V.total, brule:V.brule, blesses:V.blesses }; G.cv = null; retour(p); } }
+  if (V.ph === 'bilan') { V.tb += dt; const bien = !V.res?.startsWith('Raté'), traine = bien && V.ramene > 0, la = J.every(j => traine && V.br === j.id ? V.bal >= ASSEZ : dans(p.positions(j.id), traine ? EN_HAUT : ARRIVEE[0], traine ? 3.4 : 3)); /* en haut ; celui qui efface, lui, a fini son travail */ if (!traine && V.tb > (bien ? 3.2 : 8)) une('rentre', 'Marcel', 'On rentre. Par le haut, et en silence.');
+    if (traine) { // le traîneau laisse deux sillons : quelqu'un les efface, ou on les suivra
+      if (V.tb > 3) une('tr1', 'Baptiste', 'Et toutes ces traces ? Un enfant les suivrait jusqu’au camp.', .1); if (V.tb > 3.2 && !V.br) une('tr2', 'Baptiste', 'L’un pousse, l’autre efface. La branche de sapin est contre le tronc.', .2, { si:'branche' });
+      if (V.bal >= ASSEZ) une('tr3', 'Baptiste', 'Plus rien derrière nous. Personne n’est passé par ici.', .3); else if (la && V.tb > 10 && !V.br || V.tb > 40) une('tr4', 'Baptiste', 'Personne n’a effacé nos traces. Ils n’auront qu’à les suivre.', 0);
+      V.th = la && V.tb > 10 && (!V.br || V.bal >= ASSEZ) ? (V.th || 0) + dt : 0; }
+    if (V.tb > (traine ? 45 : 26) || (traine ? V.th > 4.2 : la && V.tb > (bien ? 7 : 12))) { const ok = V.res === 'Réussi' || V.res === 'Rien ramené' || V.res?.startsWith('À moitié'); G.c.butin = ok ? V.ramene : 0; if (!ok) { G.h?.causes.push('Le camion manqué : la route sera surveillée'); G.c.rep++; G.c.vus.push('convoi'); } const net = traine && V.bal >= ASSEZ; if (G.h && traine && !net) { G.h.causes.push('Les traces du traîneau, restées dans la neige'); G.c.rep++; G.c.vus.push('traces'); } G.c.cv = { res:V.res, ramene:V.ramene, total:V.total, brule:V.brule, blesses:V.blesses, traces:traine ? net ? 1 : 2 : 0, br:V.br || null }; G.cv = null; retour(p); } }
   T.tick = (T.tick || 0) + dt; if (T.tick > .4 && (c.e === 'roule' || c.e === 'recule' || V.fa?.e === 'passe' || G.o.some(o => o.e === 'main' || o.e === 'deux'))) { T.tick = 0; p.sale(); }
 }

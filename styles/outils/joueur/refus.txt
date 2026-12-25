@@ -1,0 +1,22 @@
+cuisine|travail|120|pour la musette|
+cuisine|travail|120|Embrasser|
+convoi|retour|180|Creuser|
+convoi|retour|180|caisse|
+convoi|retour|180|traîneau|
+convoi|retour|180|branche|
+convoi|retour|180|branche;Pousser|
+retour|para|180|chausser|
+retour|para|180|pour un feu|
+retour|para|180|Étouffer|
+para|fin|180|Soulever le container|
+para|fin|180|Léon|
+para|fin|180|Prendre la Sten|
+para|fin|180|container|
+para|fin|180|Éteindre|
+para|fin|180|soie|
+para|fin|180|chargeur|
+fin||400|papiers|
+fin||150|partir|
+fin||400|Léon|
+fin||150|autre bout|
+fin||400|paquet de Sten|

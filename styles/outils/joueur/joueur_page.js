@@ -62,9 +62,10 @@
       // LENT=1 : quelqu'un qui découvre : il lit deux fois plus lentement, met une demi-seconde à voir un verbe, et souffle un peu entre deux tâches
       { const v = J.vise?.[1] || ''; if (v !== etat.vv) { etat.vv = v; etat.tv = T; } }
       // il lit la consigne avant d'agir
+      // ce qu'il entend, même pendant qu'il lit (TEXTE=1)
+      if (J.dit_ && J.dit_ !== etat.dd) { etat.dd = J.dit_; (window.__texte ||= []).push([T, J.G.ph, J.dit_.q, $('dit').textContent.slice(J.dit_.q.length).trim()]); if (J.dit_.q === 'Toi' || [...J.net.players.values()].some(p => p.name === J.dit_.q)) __sans.delete(J.dit_.s); } // les joueurs parlent sans voix
       if (etat.lu > 0) { etat.lu -= dt; stop(); pas(); continue; }
       // 0. on lui parle : une phrase à choisir, après l'avoir lue ; son nom de maquis, qu'il écrit
-      if (J.dit_ && J.dit_ !== etat.dd) { etat.dd = J.dit_; (window.__texte ||= []).push([T, J.G.ph, J.dit_.q, $('dit').textContent.slice(J.dit_.q.length).trim()]); if (J.dit_.q === 'Toi' || [...J.net.players.values()].some(p => p.name === J.dit_.q)) __sans.delete(J.dit_.s); } // les joueurs parlent sans voix
       { const m = document.getElementById('mots'); if (m) { stop(); etat.mo = (etat.mo || 0) + dt; if (etat.mo > 2.6) { etat.mo = 0; J.v2.touche('Digit' + (1 + Math.floor(Math.random() * m.querySelectorAll('p').length))); } pas(); continue; } etat.mo = 0; }
       { const n = document.querySelector('#appel.noms input'); if (n && !n.disabled) { stop(); etat.no = (etat.no || 0) + dt; if (etat.no > 2.4) { etat.no = 0; n.value = J.net.isHost ? 'Fil' : 'Cerise'; n.onkeydown({ key:'Enter', stopPropagation() {}, preventDefault() {} }); } pas(); continue; } }
       const c = J.c, ordre = J.guide.dirait || '', v = J.vise?.[1] || '', tx = B ? B.t + ' ' + B.s : '';
@@ -72,6 +73,7 @@
       if (c.geste === 'scie' || c.geste === 'fend' || c.geste === 'cloue' || c.geste === 'abat') { stop(); if (!$('geste').hidden) { if (/^(Garde le clic|Tire)/.test(ordre) || ordre === 'Attends…') { if (!etat.clic) { etat.clic = 1; J.clic(true); } } else if (/^(Rel|L)âche/.test(ordre)) { if (etat.clic) { etat.lache = (etat.lache || 0) + dt; if (etat.lache > .16) { etat.lache = 0; etat.clic = 0; J.clic(false); } } } else if (etat.clic) { etat.clic = 0; J.clic(false); } } else if (etat.clic) { etat.clic = 0; J.clic(false); }
         if (c.geste === 'fend' && v && /Poser|Ramasser|encore/.test(v) && !J.arme && !J.frappe) E(); // la hache en main, un verbe s'affiche
         if (c.geste === 'fend' && $('geste').hidden && B?.l?.[0] && Math.hypot(B.l[0].x - c.x, B.l[0].z - c.z) > 1.4) { J.key.KeyW = 1; } pas(); continue; }
+      if (c.geste === 'balaie') { stop(); if (/clic gauche/i.test(tx) || window.__continue) { if (window.__lent) { etat.bt = (etat.bt || 0) + dt; if (etat.bt > 1.5) { etat.bt = 0; J.clic(true); J.clic(false); } } else if (!etat.clic) { etat.clic = 1; J.clic(true); } } else if (etat.clic) { etat.clic = 0; J.clic(false); } pas(); continue; } // la branche de sapin : il garde le clic ; lent, un coup à la fois
       if (etat.clic) { etat.clic = 0; J.clic(false); }
       if (c.geste === 'assis') { stop(); if (/^Te lever/.test(v || '')) { if ((etat.leve = (etat.leve || 0) + dt) > .9) { etat.leve = 0; E(); } } else if (T - (etat.bouchee || 0) > 7) { etat.bouchee = T; J.clic(true); J.clic(false); } pas(); continue; } // assis au feu : une cuillerée de temps en temps, et l'on se lève quand il le faut
       if (c.geste || J.va || J.v2.seq || J.intro || J.fondu || J.film) { stop(); if (J.intro && T > 3) J.passe(); pas(); continue; }
@@ -92,6 +94,7 @@
       // 5. le vote : on va vers son choix
       if (/^Vous êtes d’accord/.test(S)) { stop(); pas(); continue; } // l'autre a la bûche ou le seau : il le fait
       if (/Décide/.test(S)) { const l = B.l.find(l => /Garder/.test(l.n) === (__vote === 'feu')); if (new RegExp(__vote === 'feu' ? 'garder le feu' : 'éteindre le feu').test(v)) { stop(); E(); } else avance(l.x, l.z, .6); pas(); continue; }
+      { const R = window.__branche ? /branche/ : window.__pousse ? /traîneau/ : null; if (R && /sans laisser de traces/.test(S)) { const l = B.l.find(l => R.test(l.n)); if (l) { if (R.test(v)) { stop(); E(); } else avance(l.x, l.z, .6); pas(); continue; } } } // BRANCHE=1 : c'est lui qui efface les traces du traîneau ; POUSSE=1 : il pousse
       // 6. le convoi à deux : les rôles, puis le guetteur qui siffle quand il voit le camion
       if (/Choisis ton rôle/.test(S)) { stop(); J.v2.touche(__role); pas(); continue; }
       if (/^Quelque chose vient/.test(S) && /Préviens/.test(B.s)) { stop(); etat.pv = (etat.pv || 0) + dt; if (etat.pv > .7) { etat.pv = -3; J.v2.touche('KeyT'); } pas(); continue; }

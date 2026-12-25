@@ -2056,5 +2056,53 @@
   "Baptiste",
   "Reculez vos souliers. Trop près du feu, le cuir cuit, et il casse.",
   0.5
+ ],
+ [
+  "p36pa1",
+  "Paulo",
+  "Marchez dans mes pas. Vu d’en haut, un seul homme est passé.",
+  0.5
+ ],
+ [
+  "p36ga1b",
+  "Gaspard",
+  "L’avion prend des photos. Vus de là-haut, nos chemins font une étoile, et nous sommes au milieu.",
+  0.5
+ ],
+ [
+  "p36ba1b",
+  "Baptiste",
+  "Et toutes ces traces ? Un enfant les suivrait jusqu’au camp.",
+  0.5
+ ],
+ [
+  "p36ba2",
+  "Baptiste",
+  "L’un pousse, l’autre efface. La branche de sapin est contre le tronc.",
+  0.5
+ ],
+ [
+  "p36ma1b",
+  "Marcel",
+  "Pousse. Moi, je m’occupe des traces.",
+  0.5
+ ],
+ [
+  "p36ma2",
+  "Marcel",
+  "Toi, la branche. Je pousse.",
+  0.5
+ ],
+ [
+  "p36ba3",
+  "Baptiste",
+  "Plus rien derrière nous. Personne n’est passé par ici.",
+  0.5
+ ],
+ [
+  "p36ba4",
+  "Baptiste",
+  "Personne n’a effacé nos traces. Ils n’auront qu’à les suivre.",
+  0.5
  ]
 ]

@@ -53,7 +53,7 @@ export class Jours {
   aTerre(o, but) { const h = this.j.haut, [a, b] = L.bouts(o).map(p => h(...p)); but.set(o.x, Math.max((a + b) / 2, h(o.x, o.z)) + .05, o.z); return Math.atan2(a - b, 2 * L.DEMI.B); }
   /** À chaque image, après les corps : où sont le seau, le pain, la fougère, le couteau, les caisses. */
   objets(dt, joueurs) {
-    if (this.cv.on && this.G.ph !== 'convoi') { this.cv.arrime(this.v); this.cv.corde(); this.h?.armes(dt, joueurs); return; } // on quitte la route, l'écran se noircit : on tire, on pousse et on porte jusqu'au noir
+    if (this.cv.on && this.G.ph !== 'convoi') { this.cv.arrime(this.v); this.cv.corde(); this.cv.ba.pas(dt); this.h?.armes(dt, joueurs); return; } // on quitte la route, l'écran se noircit : on tire, on pousse et on porte jusqu'au noir
     const G = this.G, vus = new Set(), h = this.j.haut, k = 1 - Math.exp(-dt * 10); this.deco.visible = G.ph !== 'convoi' && G.ph !== 'cuisine' && G.j > 1; if (this.marmite) this.marmite.visible = this.deco.visible;
     for (const o of G.o) { if ('bdmrTHhw'.includes(o.k)) continue; /* le bois et la récolte ont leur propre dessin */ const cle = o.id + (o.gros ? 'g' : ''); vus.add(cle); let v = this.v[cle]; if (!v) { v = this.v[cle] = this.objet(o); if (o.k !== 'p') v.position.set(o.x ?? 0, h(o.x ?? 0, o.z ?? 0), o.z ?? 0); else if (!(this.j.t - this.h.tMain < 1)) v.position.set(o.x ?? 0, h(o.x ?? 0, o.z ?? 0) + (o.e === 'table' ? .795 : 0), o.z ?? 0); if (o.k === 'L') this.h.arr?.pose(v); } // la miche part des mains qui la posent, le Lebel de celles de Baptiste
       v.userData.fagot?.(o, this.G.ph === 'para' && !!this.h.Hs?.feux?.[o.i], dt, joueurs); if ('LS'.includes(o.k) && this.j.S.tenir && this.arme(o, v, joueurs, dt)) continue;
@@ -75,7 +75,7 @@ export class Jours {
       const u = v.userData, tenu = o.e === 'main' || o.e === 'deux'; // tenue, elle avance avec les mains : seul l'écart du début s'efface, elle ne traîne pas derrière celui qui marche
       if (tenu) suit(v, but, q, mou); else { u.tn = null; v.position.lerp(but, mou); v.quaternion.slerp(q, mou); } }
     for (const c in this.v) if (!vus.has(c)) { this.j.S.sc.remove(this.v[c]); delete this.v[c]; }
-    if (this.cv.on) this.cv.corde(); this.h?.armes(dt, joueurs);
+    if (this.cv.on) { this.cv.corde(); this.cv.ba.pas(dt); } this.h?.armes(dt, joueurs);
     // le seau du décor (vote du soir au jour 1) laisse la place au vrai seau
     const S_ = G.o.some(o => o.k === 's'); this.j.seau.visible = G.j === 1 && !S_ || G.ph === 'soir' && !S_; if (G.ph === 'convoi') this.j.seau.visible = this.j.buche.visible = false; else this.j.buche.visible = !G.o.some(o => o.vote === 'feu');
   }

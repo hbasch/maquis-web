@@ -110,8 +110,11 @@ export function createNet({ params = {} }) {
     if (!parti) { parti = true; self.status = 'déconnecté'; emit('lost', {}); }
   }
   // Un mot toutes les deux secondes : une liaison morte ne prévient pas toujours.
+  // Si c'est notre page qui s'est figée (un chargement lourd), le silence vient de nous : on ne le reproche pas à l'autre.
+  let tour = Date.now();
   setInterval(() => {
-    const t = Date.now();
+    const t = Date.now(), fige = t - tour - 2000; tour = t;
+    if (fige > 1500) { vuHote += fige; for (const c of conns.values()) c.vu += fige; }
     if (self.host) for (const c of [...conns.values()]) { if (t - c.vu > SILENCE) c.close(); else if (c.open) c.send({ t: 'ping' }); }
     else if (hostConn) { if (t - vuHote > SILENCE) hostConn.close(); else if (hostConn.open) hostConn.send({ t: 'ping' }); }
   }, 2000);
