@@ -36,13 +36,13 @@ function auPied(m) {
   if (!GR) return m; const { g, nx, nz } = GR, P = g.attributes.position.array, A = g.attributes.aux, r = m.userData.pied, K = r.length, L = Math.max(...r) + .8, si = Math.sin(m.rotation.y), co = Math.cos(m.rotation.y);
   for (let k = 0; k < nx * nz; k++) { const u = P[k * 3] - m.position.x, v = P[k * 3 + 2] - m.position.z; if (Math.abs(u) > L || Math.abs(v) > L) continue; const x = co * u - si * v, z = si * u + co * v, a = (Math.atan2(z, x) / 2 / Math.PI + 1) * K - .5, i = Math.floor(a), f = a - i, d = Math.max(0, Math.hypot(x, z) - r[(i + K) % K] * (1 - f) - r[(i + 1) % K] * f); A.array[k * 3] *= 1 - .45 * Math.exp(-d / .16); }
   A.needsUpdate = true; return m; }
-/** Par où l'on est venu avant le jour : les deux sillons du traîneau, tourné à la main au repli, Baptiste devant à la corde, les autres à côté. duo : un pas de plus dans la neige. */
+/** Par où l'on est venu avant le jour : les deux sillons du traîneau, retourné à la main au repli, et tout le monde derrière, en file, dans ses traces ; chacun ne s'en écarte qu'en bas. C'est le chemin du retour (CHEMIN, jeu/convoi/vue.js) : la branche de sapin qui efface l'un efface l'autre. duo : un pas de plus dans la neige. */
 export function venus(S, duo) {
   const suit = (l, pas, f) => { const c = new THREE.CatmullRomCurve3(l.map(([x, z]) => new THREE.Vector3(x, 0, z))), n = Math.round(c.getLength() / pas); for (let i = 0; i <= n; i++) { const p = c.getPointAt(i / n), t = c.getTangentAt(i / n); f(p.x, p.z, Math.atan2(t.x, t.z), i); } };
   const pieds = (l, k) => suit(l, .60 + .05 * h2(k, 1), (x, z, a, i) => { const s = i % 2 ? 1 : -1, w = s * .10 + .10 * (h2(i, k) - .5), d = .12 * (h2(i, k + 9) - .5); S.marque(x + Math.cos(a) * w + Math.sin(a) * d, z - Math.sin(a) * w + Math.cos(a) * d, a + s * .11 + .16 * (h2(i, k + 5) - .5)); });
-  const [x, z] = R.REPLI, haut = [[-8.3, -19.4], [-8.9, -14.6], [-10.3, -10.4], [-12.3, -7.6], [-12.9, -5.9]]; suit([...haut, [-12.55, -4.75], [x - 1.17, z + .26], [x - .4, z + .09]], .14, (u, v, a, i) => S.sillon(u, v, a, .35, Math.min(1, .10 + i * .035))); /* en haut de la pente, le vent les a presque comblés */ S.sillon(x - .2, z + .04, Math.PI / 2 + .22, .82);
-  pieds([...haut, [-12.0, -4.7], [x + 1.6, z - .5], [x + 1.2, z - 1.5]], 1); pieds([[x + 1.2, z - 1.5], [-10.4, -7.4], [-11.2, -9.5]], 2); pieds([[-9.4, -19.2], [-10.2, -14.4], [-11.4, -10.6], [-13.7, -7.4], [-13.6, -5.2], [-12.4, -5.6], [-9.9, -10.4]], 3);
-  pieds([[-7.3, -19.2], [-7.7, -14.3], [-8.4, -9.7]], 4); if (duo) pieds([[-6.3, -19.1], [-6.6, -14.6], [-7.1, -10.6]], 6);
+  const [x, z] = R.REPLI, haut = [[-8.5, -19.4], [-9.0, -14.6], [-8.6, -9.0], [-8.75, -6.9]]; suit([...haut, [-9.6, -5.25], [x + .15, z - .12]], .14, (u, v, a, i) => S.sillon(u, v, a, .35, Math.min(1, .10 + i * .035))); /* en haut de la pente, le vent les a presque comblés */ S.sillon(x - .2, z + .04, Math.PI / 2 + .22, .82);
+  const file = d => [[-8.5 + d, -19.2], [-9.0 + d, -14.6]]; pieds([...haut, [x + 1.3, z - .9]], 1); pieds([[x + 1.2, z - 1.5], [-10.4, -7.4], [-11.2, -9.5]], 2); pieds([...file(-.22), [-9.2, -12.2], [-9.8, -10.7]], 3);
+  pieds([...file(.12), [-8.8, -11.9], [-8.5, -9.6]], 4); if (duo) pieds([...file(.26), [-8.4, -12.4], [-7.2, -10.5]], 6);
 }
 /** S.convoi : ce que jeu/convoi/decor.js appelle à la place de ses formes simples. */
 export function convoi({ S, FORETS, loin, pose }) {

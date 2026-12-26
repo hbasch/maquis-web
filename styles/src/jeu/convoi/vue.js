@@ -2,6 +2,7 @@
 // Le décor du camp est caché le temps de la mission ; tout ce qui est construit ici passe par decor.js (remplaçable).
 import * as THREE from 'three';
 import * as R from './regles.js';
+import { Balai, PRISE } from './balai.js';
 import * as D from './decor.js';
 import * as L from '../lieux.js'; import { cede } from '../cede.js';
 import { sons } from './sons.js';
@@ -15,10 +16,10 @@ const CHARGE = [[-2.42, 1.235, -.52, 1, .04], [-1.36, 1.235, -.50, 1, -.06], [-2
 const FOYERS = [[2.5, .40, .85, 3], [3.1, .10, .90, 1.2], [1.25, 1.30, 1.60, 3], [1.7, .80, 1.20, 1.6], [1.4, -.45, .0, .8], [.1, 1.50, 1.95, 1]] /* le camion est sur le flanc, le dessous vers la route : le moteur, la calandre, la cabine, l'essence qui coule dessous, le bord de la bâche */, CAISSE = [[-.25, -.15, 0, 1], [.25, -.15, .03, 1], [0, -.10, -.05, 1.2], [.12, -.28, -.33, .5], [-.30, -.28, .31, .5]];
 
 // le départ avec le traîneau : par où Baptiste le tire, et où l'on se tient pour pousser (dans le repère du traîneau, l'avant vers les x croissants)
-const CHEMIN = [[-8.4, -6.3], [-8.5, -8.6], [-9.0, -14.6]], POUSSE = [[-1.90, -.30], [-1.90, .30], [-.50, 1.00]], CORDE = 1.95;
+const CHEMIN = [[-8.4, -6.3], [-8.5, -8.6], [-9.0, -14.6], [-8.5, -18.4]], POUSSE = [[-1.90, -.30], [-1.90, .30], [-.55, .74]], CORDE = 1.95;
 
 export class Convoi {
-  constructor(j, jours) { this.j = j; this.jr = jours; this.on = false; this.cx = R.DEPART; this.fx = []; this.s = sons(j.son); }
+  constructor(j, jours) { this.j = j; this.jr = jours; this.on = false; this.cx = R.DEPART; this.fx = []; this.s = sons(j.son); this.ba = new Balai(this); }
   get G() { return this.j.G; }
   /** L'état de l'embuscade. Au départ, l'hôte l'efface et l'écran se noircit : on garde le dernier connu, on tire et on pousse jusqu'au noir. */
   get V() { const G = this.j.G; return G.ph === 'convoi' ? this.V0 = G.cv : this.on ? this.V0 : null; }
@@ -32,14 +33,14 @@ export class Convoi {
     this.obs0 = [j.obs, j.murs]; j.obs = this.monde.obs; j.murs = this.monde.murs; S.feuK = 0; j.feuK = 0; j.AMP.value = 0; j.TUY.value = 0;
     j.regler('matin'); j.jk = 0; j.G_wet = 0;
     const i = j.perso === 'Weygand' ? 0 : 1; j.c.poser(...R.ARRIVEE[i], VERS); j.cy = j.c.ry; j.cp = .08; if (j.autre()) j.C[j.lui].poser(...R.ARRIVEE[1 - i], VERS);
-    for (const [c, p] of [[j.C.Marcel, R.ARRIVEE[2]], [j.C.Robert, [-11.2, -9.6]]]) if (!c.h.joueur) { c.geste = null; c.poser(...p, VERS); } this.tient = false; this.pm = 0; this.pousse = false; this.cs = 1; this.monde.fanion.visible = true; if (this.monde.traineau) { this.tr = { x:R.REPLI[0], z:R.REPLI[1], a:D.R_TRAINEAU, v:0, i:0, on:0 }; this.pose_(); } this.cx = R.DEPART; this.boum = null; this.feu = null; this.tb = 0; this.br = {}; this.fini = false; this.fx.forEach(f => f.fin?.()); this.fx = []; if (!this.camion) { this.camion = D.camion(S); this.camion.traverse(m => { if (!m.isMesh) return; m.onBeforeRender = (r, s, cam) => { if (this.perceEpave(cam.position)) m.geometry.setDrawRange(0, 0); }; m.onAfterRender = () => m.geometry.setDrawRange(0, Infinity); }); } S.sc.add(this.camion); this.camion.visible = false; this.char ||= D.charrette(S); S.sc.add(this.char); this.char.visible = false; this.px = null;
+    for (const [c, p] of [[j.C.Marcel, R.ARRIVEE[2]], [j.C.Robert, [-11.2, -9.6]]]) if (!c.h.joueur) { c.geste = null; c.poser(...p, VERS); } this.tient = false; this.pm = 0; this.pousse = false; this.cs = 1; this.monde.fanion.visible = true; if (this.monde.traineau) { this.tr = { x:R.REPLI[0], z:R.REPLI[1], a:D.R_TRAINEAU, v:0, i:0, on:0 }; this.pose_(); this.ba.debut(); } this.cx = R.DEPART; this.boum = null; this.feu = null; this.tb = 0; this.br = {}; this.fini = false; this.fx.forEach(f => f.fin?.()); this.fx = []; if (!this.camion) { this.camion = D.camion(S); this.camion.traverse(m => { if (!m.isMesh) return; m.onBeforeRender = (r, s, cam) => { if (this.perceEpave(cam.position)) m.geometry.setDrawRange(0, 0); }; m.onAfterRender = () => m.geometry.setDrawRange(0, Infinity); }); } S.sc.add(this.camion); this.camion.visible = false; this.char ||= D.charrette(S); S.sc.add(this.char); this.char.visible = false; this.px = null;
     this.charge ||= CHARGE.map(([x, y, z, gros, ry]) => { const v = this.jr.objet({ k:'c', gros }); v.position.set(x, y, z); v.rotation.y = ry; this.camion.add(v); return v; });
     this.ui(true);
   }
   desinstalle() {
     for (const b of Object.values(this.br || {})) if (b.mur) { const l = this.monde.obs, i = l.indexOf(b.mur); if (i >= 0) l.splice(i, 1); delete l.dur; b.mur = null; }
     if (this.epave) { for (const l of new Set([this.monde.obs, this.monde.murs])) { const i = l.indexOf(this.epave); if (i >= 0) l.splice(i, 1); delete l.dur; } this.epave = null; } if (this.pel) this.pel.visible = false;
-    const j = this.j, S = j.S; if (!this.on) return; this.on = false; j.plan.h = this.garde.h; j.plan.hg = this.garde.hg; for (const o of this.caches) o.visible = true; this.monde.g.visible = false; this.camion.visible = this.char.visible = false; [j.obs, j.murs] = this.obs0; S.feuK = 1; this.s.moteur(null); this.s.grince(null); j.C.Inconnu.v = 0; for (const c of Object.values(j.C)) { c.genou = false; c.mn = 0; } this.tient = this.pousse = false; this.fx.forEach(f => f.fin?.()); this.fx = []; this.ui(false);
+    const j = this.j, S = j.S; if (!this.on) return; this.on = false; j.plan.h = this.garde.h; j.plan.hg = this.garde.hg; for (const o of this.caches) o.visible = true; this.monde.g.visible = false; this.camion.visible = this.char.visible = false; [j.obs, j.murs] = this.obs0; S.feuK = 1; this.s.moteur(null); this.s.grince(null); j.C.Inconnu.v = 0; for (const c of Object.values(j.C)) { c.genou = false; c.mn = 0; } this.tient = this.pousse = false; this.ba.fin(); this.fx.forEach(f => f.fin?.()); this.fx = []; this.ui(false);
   }
   // ---------- le choix des rôles : un carton à l'écran, touches 1 à 3
   ui(o) {
@@ -64,14 +65,19 @@ export class Convoi {
         const a = { a:'saisir', id:o.id }; if (!o.gros) j.fais('prend', [o.x, o.z], .50, a); else this.jr.h.prends(o); });
       const mien = main.find(o => o.k === 'c' && o.e === 'main'); if (mien) add(R.REPLI, 2.5, 'Poser la caisse sur le traîneau', () => { const n = this.G.o.filter(o => o.e === 'repli' && !o.gros).length, C = j.S.rangs?.petit[n], v = V3(); if (C) { this.surTraineau(C, v); this.jr.vers = [v.x, v.z, v.y - j.haut(v.x, v.z)]; } else this.jr.vers = [...R.REPLI, .5]; j.fais('range', j.autour(R.REPLI, 1.02) || [j.c.x, j.c.z], 0, { a:'depose' }, null, R.REPLI); });
     }
-    if (this.emporte && !this.pousse) add(this.auTraineau(...this.place()), 2.0, 'Pousser le traîneau', () => { this.pousse = true; });
+    if (this.emporte && !this.pousse && V.br !== j.net.self.id) { add(this.auTraineau(...this.place()), 2.0, 'Pousser le traîneau', () => { this.pousse = true; if (!V.br) j.envoie({ a:'pousse' }); });
+      if (!V.br && this.ba.g) add(PRISE, 1.7, 'Prendre la branche de sapin', () => j.fais('prend', PRISE, .34, { a:'branche' })); }
+    if (this.emporte && V.br === j.net.self.id && this.ba.pret) add(this.ba.ou(), 1.7, 'Effacer les traces', () => this.ba.entre());
   }
   // ---------- le but du moment, selon son rôle
   but(main) {
     const j = this.j, V = this.V, r = this.role(), c = j.c, lieu = (x, z, n, h = 1.1, e = '') => ({ x, z, n, h, e }), pres = (p, d) => Math.hypot(c.x - p[0], c.z - p[1]) < d; if (!V || this.jr.seq) return null;
     if (V.conv?.e === 'revient' && r.includes('guetteur') && this.G.h?.cart > 0) return { t:'Le chauffeur revient', s:`Clic gauche : un coup de Lebel pour le faire courir (${this.G.h.cart} cartouches).`, urgent:1, l:[lieu(V.conv.x, R.ROUTE + .9, 'Le chauffeur', 1.8)] };
     if (V.ph === 'plan') return { t:'Choisis ton rôle', s:'Touches 1, 2 ou 3. Un rôle par personne.' };
-    if (this.emporte) return this.pousse ? { t:'Pousse le traîneau', s:'Avance : la côte est raide, et la patrouille n’est pas loin.' } : { t:'On rentre avec les caisses', s:'Baptiste tire, il faut des bras derrière.', l:[lieu(...this.auTraineau(...this.place()), 'Le traîneau', .9)] };
+    if (this.emporte) { const T = lieu(...this.auTraineau(...this.place()), 'Le traîneau', .9), B = lieu(...PRISE, 'La branche', .5), loin = q => Math.hypot(q.x - c.x, q.z - c.z);
+      if (V.br === j.net.self.id) { const p = [Math.min(R.ASSEZ, V.bal || 0), R.ASSEZ], fait = p[0] >= R.ASSEZ; return c.geste === 'balaie' ? { t:'Efface les traces', s:fait ? 'Plus rien ne monte vers le camp.' : 'Clic gauche : un coup de branche, à reculons.', p, l:[] } : { t:'Efface les traces', s:fait ? 'Plus rien ne monte vers le camp.' : this.ba.pret ? 'Derrière le traîneau, tourné vers la route.' : 'Laisse-les monter un peu, puis passe derrière.', p, l:fait ? [] : [lieu(...this.ba.ou(), 'Les sillons', .3)] }; }
+      if (this.pousse) return { t:'Pousse le traîneau', s:V.br || V.solo ? 'Avance : la côte est raide, et la patrouille n’est pas loin.' : 'Avance. Personne n’efface les traces, derrière vous.' };
+      return V.br ? { t:'On rentre avec les caisses', s:'Baptiste tire, il faut des bras derrière.', l:[T] } : { t:'On rentre, sans laisser de traces', s:'L’un pousse le traîneau, l’autre efface les sillons.', l:[T, B].sort((a, b) => loin(a) - loin(b)) }; }
     if (V.ph === 'bilan') return { t:'On rentre', s:'Par le haut, et en silence.', l:[lieu(...R.ARRIVEE[0], 'Vers le camp', 1.3)] };
     const F = V.fa, lui = F?.e === 'passe' ? F.x + R.PASSANT.devant : null, n = Math.max(V.sif, V.faux || 0); // lui : où en est l'homme à la charrette
     if (V.ph === 'pillage') {
@@ -97,7 +103,7 @@ export class Convoi {
     if (V.charge < 3) return { t:'Garde la route', s:`${V.solo ? 'Pose la charge' : 'Le poseur pose la charge'}. Personne sur la route quand le camion arrive.`, l:[lieu(...R.REPLI, 'Le repli', 1.2)] };
     return { t:'Hors de la route', s:lui != null && Math.abs(lui - c.x) < 22 ? 'Un homme passe avec sa charrette. Ne te montre pas.' : 'Après le coup, c’est toi qui siffles le décrochage, au repli.', l:pres(R.REPLI, 4) ? [] : [lieu(...R.REPLI, 'Le repli', 1.2)] };
   }
-  lignes() { const V = this.V; if (!V) return []; return [[`Ton rôle : ${this.role() ? nom(this.role()) : 'à choisir (1 à 3)'}`, !!this.role()], [`La charge : ${V.charge} sur 3`, V.charge >= 3], ['Le camion : ' + (V.res || (V.ph === 'pillage' ? 'au fossé' : V.cam.e === 'roule' ? 'il arrive' : 'pas encore')), !!V.res && !V.res.startsWith('Raté')], ...(V.ph === 'pillage' || V.ph === 'bilan' ? [[`Caisses au repli : ${V.ramene} sur ${V.total - V.brule}`, false]] : [])]; }
+  lignes() { const V = this.V; if (!V) return []; return [[`Ton rôle : ${this.role() ? nom(this.role()) : 'à choisir (1 à 3)'}`, !!this.role()], [`La charge : ${V.charge} sur 3`, V.charge >= 3], ['Le camion : ' + (V.res || (V.ph === 'pillage' ? 'au fossé' : V.cam.e === 'roule' ? 'il arrive' : 'pas encore')), !!V.res && !V.res.startsWith('Raté')], ...(V.ph === 'pillage' || V.ph === 'bilan' ? [[`Caisses au repli : ${V.ramene} sur ${V.total - V.brule}`, false]] : []), ...(this.emporte ? [['Effacer les traces du traîneau', V.bal >= R.ASSEZ]] : [])]; }
   // ---------- les hommes : Marcel guette ou aide, Baptiste garde le traîneau, les autres sont restés au camp
   vis() { if (!this.on) return; for (const [n, c] of Object.entries(this.j.C)) if (!c.h.joueur && n !== 'Marcel' && n !== 'Robert' && !(n === 'Inconnu' && this.lui)) c.h.g.visible = false; }
   /** La barre de la charrette, pour les mains de celui qui la pousse. */
@@ -110,6 +116,7 @@ export class Convoi {
       this.va(B, p, dt, fini ? 2.9 : q ? Math.atan2(q.x - B.x, q.z - B.z) : .85, vide || fini ? 2.2 : vient ? 2.7 : 1.4); B.genou = attend && bas(B, p); }
     if (M.h.joueur) return; M.genou = false; if (vide && this.jr.h.vient(M, dt, (c, p, t, a) => this.va(c, p, t, a, 3.1)) || M.mene) return; // il se redresse pendant qu'on lève ; puis, les mains prises, il suit celui qui mène
     if (this.emporte) { // il pousse avec moi : il arrive par son côté, et passe derrière moi si je suis entre lui et sa place
+      if (V.br === 'Marcel') { this.ba.marcel(M, dt); return; }
       const T = this.tr, dx = M.x - T.x, dz = M.z - T.z, lx = dx * Math.cos(T.a) - dz * Math.sin(T.a), lz = dx * Math.sin(T.a) + dz * Math.cos(T.a); if (!this.pousse && !j.autre() && Math.abs(lz) > .5) this.cs = Math.sign(lz);
       const P = this.place(M), tour = this.pousse && P[0] < -1 && lx > -2.75 - 1 && lz * P[1] < .02, p = this.auTraineau(...(tour ? lx > -2.6 ? [-2.95, Math.sign(lz) * Math.max(.9, Math.abs(lz))] : [-2.95, P[1] * 1.3] : P)), a = Math.PI / 2 + T.a; if (T.on && this.aide(M)) { const k = 1 - Math.exp(-dt * 9); M.x += (p[0] - M.x) * k; M.z += (p[1] - M.z) * k; M.v = T.v; M.tourne(a, dt, 7); } else this.va(M, p, dt, a, 3.1, T.v); return; }
     const guet = V.roles.Marcel === 'guetteur', but = fini ? R.ARRIVEE[2] : guet ? vide ? R.COUVRE : R.ROCHER : attend ? D.TRONC2 : R.GARDE, ry = fini ? 2.9 : guet ? K?.e === 'revient' ? Math.atan2(K.x - M.x, R.ROUTE + .9 - M.z) : -1.45 : attend ? .85 : .7;
@@ -194,7 +201,7 @@ export class Convoi {
   }
   /** Ce que tiennent les mains pendant le départ : la corde sur l'épaule de Baptiste, l'arrière des caisses pour ceux qui poussent. */
   prise(q) {
-    if (!this.emporte || !this.tr.on) return null; const t = this.monde.traineau; if (q === this.j.C.Robert) { const P = q.avant(); P.hale = 1; P.penche = .30; P.effort = .30; return P; }
+    const br = this.emporte && this.ba.prise(q); if (br) return br; if (!this.emporte || !this.tr.on) return null; const t = this.monde.traineau; if (q === this.j.C.Robert) { const P = q.avant(); P.hale = 1; P.penche = .30; P.effort = .30; return P; }
     if (!(q === this.j.c ? this.pousse : this.aide(q)) || Math.cos(q.ry - Math.PI / 2 - this.tr.a) < .5) return null; /* on se tourne d'abord vers le traîneau, puis on pose les mains */ const [, z] = this.place(q), s = Math.sign(z), gros = this.grosses, cote = Math.abs(z) > .6; if (cote && !gros) return null; // rien à tenir de ce côté : il marche à hauteur, le fusil en main
     let y = gros > 1 ? 1.02 : .80, P = t.localToWorld(cote ? V(-.35, .88, .30) : gros ? V(-.90, y, s * .15) : V(-.90, .395, s * .20)); const trop = P.y - this.j.haut(q.x, q.z) - 1.15; if (!cote && gros && trop > 0) P = t.localToWorld(V(-.90, y = Math.max(.47, y - trop / Math.cos(t.rotation.z)), s * .15)); /* deux de front : chacun ses deux mains sur sa moitié, jamais plus haut que l'épaule ; sans grosse caisse à l'arrière, on pousse le bois du traîneau, plus bas */
     P.paume = cote ? 1 : gros ? .085 : -.12; P.incl = t.rotation.z; /* négatif : posées sur le bois, les doigts devant */ P.effort = cote ? .10 : .33 - .13 * this.raide; P.penche = cote ? .12 : this.penche(q, P, gros ? .30 * (1 - this.raide) : 0); /* les pieds loin derrière, les bras presque tendus */ if (cote) P.une = true; return P;
