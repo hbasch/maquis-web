@@ -17,11 +17,11 @@ function empreinte(v, s) {
   const lis = o => { if (o !== v && !o.visible || o.userData.mou) return; o.children.forEach(lis); if (!o.isMesh) return; m.multiplyMatrices(inv, o.matrixWorld); const P = o.geometry.attributes.position; for (let i = 0; i < P.count; i++) { p.fromBufferAttribute(P, i).applyMatrix4(m); const k = Math.round(p.x / CARREAU) + ',' + Math.round(p.y / CARREAU); if (!(E.get(k) >= p.z * s)) E.set(k, p.z * s); } }; lis(v);
   if (E.size) v.userData.empreinte = E; return E;
 }
-/** Ce que ses habits touchent, choisi une fois sur le corps au repos : sous l'arme, le point le plus saillant de chaque tranche (l) ; autour de lui, ceux qui tiennent la bretelle (t). */
+/** Ce que ses habits touchent, choisi une fois sur le corps au repos : sous l'arme, le point le plus saillant de chaque carreau (l), car celui qui dépasse n'est plus le même quand il se penche ; autour de lui, ceux qui tiennent la bretelle (t). */
 function appuis(c, v, B, k) {
   const H = (c.h.pieces || []).filter(m => m.visible && HABITS.test(m.userData.morceau || '')), cote = (c.bf ?? 1) < 0 ? -1 : 1, cle = k + cote + H.map(m => m.userData.morceau).join(), A = c.appuis ||= {}; if (A[cle]) return A[cle];
   const E = empreinte(v, B.s), j = c.h.j, cou = V(...j[COU]), g = V(1, 0, 0), u = cou.clone().sub(V(...j[0])).normalize(), a = V().crossVectors(g, u).normalize(), d = (x, y, z) => V().addScaledVector(g, x * cote).addScaledVector(u, y).addScaledVector(a, z), R = repere(d, B), O = cou.add(d(ecart(B, cote), B.p[1], 0)), M = new THREE.Matrix4().makeBasis(R.x, R.y, R.z).setPosition(O).invert(), T = new Map(), p = V();
-  for (const m of H) { const P = m.geometry.attributes.position; for (let i = 0; i < P.count; i++) { if (!TRONC.has(maitre(m, i))) continue; p.fromBufferAttribute(P, i).applyMatrix4(M); const t = Math.round(p.x / CARREAU), e = E.get(t + ',' + Math.round(p.y / CARREAU)); if (e === undefined || p.z * B.s > 0) continue; const z = p.z * B.s - e; if (!(T.get(t)?.z <= z)) T.set(t, { m, i, e, z }); } }
+  for (const m of H) { const P = m.geometry.attributes.position; for (let i = 0; i < P.count; i++) { if (!TRONC.has(maitre(m, i))) continue; p.fromBufferAttribute(P, i).applyMatrix4(M); const t = Math.round(p.x / CARREAU) + ',' + Math.round(p.y / CARREAU), e = E.get(t); if (e === undefined || p.z * B.s > 0) continue; const z = p.z * B.s - e; if (!(T.get(t)?.z <= z)) T.set(t, { m, i, e, z }); } }
   const r = { H, l:[...T.values()], t:autour(H, c.h.j, plan(B, a.transformDirection(M)), (m, i, p) => p.applyMatrix4(M)), vus:{} }; if (E.size) A[cle] = r; return r;
 }
 const maitre = (m, i) => { const { skinIndex:I, skinWeight:W } = m.geometry.attributes; let f = 0; for (let q = 1; q < 4; q++) if (W.getComponent(i, q) > W.getComponent(i, f)) f = q; return I.getComponent(i, f); }; // l'os qui mène ce point
@@ -37,7 +37,7 @@ export function bandouliere(v, c, k) {
   const U = v.userData; if (U.chargeur) U.chargeur.visible = false;
   const B = BANDE[k] || BANDE.L, d = c.dos(), R = repere(d, B), a = d(0, 0, 1), O = c.h.os[COU].getWorldPosition(V()).add(d(ecart(B, c.bf ?? 1), B.p[1], 0)), n = R.z.dot(a) * B.s, p = V(), A = appuis(c, v, B, k), l = A.l.map(q => (vif(q, p).sub(O), { t:p.dot(R.x), h:p.dot(R.z) * B.s - q.e })); let z = 9, m = 0;
   for (const q of l) if (q.t <= 0) for (const r of l) if (r.t > 0) { const w = (q.h * r.t - r.h * q.t) / (r.t - q.t); if (w < z) { z = w; m = (r.h - q.h) / (r.t - q.t); } }
-  m = U.penche = (U.penche ?? m) + (Math.max(-.20, Math.min(.10, m)) - (U.penche ?? m)) * .15; z = l.reduce((z, q) => Math.min(z, q.h - m * q.t), 9) / n;
+  m = Math.max(-.20, Math.min(.10, m)); m = U.penche = (U.penche ?? m) + (m - (U.penche ?? m)) * (1 - Math.exp(-9.75 * Math.max(0, (c.vecu ?? 1) - (U.vu ?? 0)))); U.vu = c.vecu; z = l.reduce((z, q) => Math.min(z, q.h - m * q.t), 9) / n;
   R.x.addScaledVector(R.z, m * B.s).normalize(); R.z.crossVectors(R.x, R.y);
   const M = new THREE.Matrix4().makeBasis(R.x, R.y, R.z); v.quaternion.setFromRotationMatrix(M); v.position.copy(O).addScaledVector(a, l.length ? Math.max(-.32, Math.min(-.03, z + LAINE)) : B.p[2]);
   if (!U.sangle) return; const la = U.ou !== 0 && !(U.pa < .6); U.sangle.visible = la; if (U.bretelle) U.bretelle.visible = !la; if (!la || !v.visible) return;
