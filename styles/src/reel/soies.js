@@ -1,17 +1,28 @@
-// La soie des parachutes, affalée sur la neige : trois coupoles qui se sont vidées et couchées toutes seules dans un calcul de tissu (blender/reel/soies.py), avec leurs fuseaux cousus et leurs suspentes coupées.
+// La soie des parachutes, affalée sur la neige, puis roulée en ballot : trois coupoles qui se sont vidées et couchées toutes seules dans un calcul de tissu (blender/reel/soies.py), avec leurs fuseaux cousus et leurs suspentes coupées.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { octets } from '../octets.js'; import glb from '../../assets/reel/soies.glb?inline';
-import { dehors } from './armee.js';
+import { octets } from '../octets.js'; import glb from '../../assets/reel/soies.glb?inline'; import glbBallot from '../../assets/reel/ballot.glb?inline';
+import { dehors } from './armee.js'; import { jetees, aiguilles } from './lits.js';
+/** Où elles s'étalent dans la clairière : les places de jeu/histoire.js et leon.js, et ETALE de histoire_vue.js. */
+export const SOIES = [[7.30, 6.80], [8.26, 9.31], [1.54, 13.41]];
 // uv.x : le fuseau (0 à 22, une couture à chaque nombre entier) ; uv.y : du sommet à l'ourlet. q : la même chose en mètres sur la toile, pour que les plis fins suivent le tissu et pas le sol
 const toile = () => dehors('soieAffalee', { color:'#dad7ce', roughness:.70, side:2 }, `vec2 q=vec2(vU.x*.742*vU.y,vU.y*2.6); float dc=(.5-abs(fract(vU.x)-.5))*.742*vU.y,ou=(1.-vU.y)*2.6,net=smoothstep(.0042,.0014,fwidth(dc)+fwidth(ou)),co=1.-smoothstep(.009,.012,min(dc,ou));
   hB=.0040*pl(vec2(q.x*6.,q.y*1.9)+3.)+.0016*pl(vec2(q.x*17.,q.y*7.))+.0013*exp(-dc*dc*900.)*sin(q.y*88.+5.*fb(q*7.))+.0010*co;
   diffuseColor.rgb*=.90+.16*fb(q*2.4+7.); diffuseColor.rgb*=1.-.10*co; diffuseColor.rgb*=1.-.34*net*(1.-smoothstep(.0008,.0020,abs(min(dc,ou)-.0085)));`);
 const corde = () => dehors('corde', { color:'#a39d8c', roughness:.9 }, '');
-/** Charge les trois soies et les garde cachées ; S.soie(i) donne la sienne à chaque parachute. */
+/** Les formes d'un fichier, par leur nom. */
+async function formes(u) {
+  const sc = (await new Promise((r, j) => new GLTFLoader().parse(octets(u), '', r, j))).scene, F = {}; sc.updateMatrixWorld(true);
+  sc.traverse(o => { if (!o.isMesh) return; const s = o.geometry.attributes, n = s.position.count, g = new THREE.BufferGeometry(), lit = (a, k) => { const t = new Float32Array(n * k); for (let i = 0; i < n; i++) for (let c = 0; c < k; c++) t[i * k + c] = a ? a.getComponent(i, c) : c ? 0 : 1; return new THREE.BufferAttribute(t, k); }; g.setAttribute('position', lit(s.position, 3)); g.setAttribute('normal', lit(s.normal, 3)); g.setAttribute('uv', lit(s.uv, 2)); g.setAttribute('aux', lit(s.color, 3)); g.setIndex(o.geometry.index); g.applyMatrix4(o.matrixWorld); F[o.name.replace(/_\d+$/, '')] = g; }); return F;
+}
+/** Le ballot (blender/reel/ballot.py), long de quatre-vingts centimètres, et deux branches jetées dessus : elles plient jusqu'à terre et laissent voir ses bouts. */
+function ballot(F) {
+  const g = new THREE.Group(), JET = [[-.10, .30, 1], [.13, -.12, -1]], v = jetees(2, 1311, (i, x, y, z) => { const [ox, a, s] = JET[i], c = Math.cos(a) * .86, d = Math.sin(a) * .86, X = ox + s * (z * c + x * d), Z = s * (x * c - z * d), h = .262 * Math.exp(-((Z / .27) ** 2) - (Math.max(0, Math.abs(X) - .30) / .14) ** 2); return [X, h + .012 + i * .016 + y * .7, Z, Math.max(.25, Math.min(1, .45 + .16 * i + 2.2 * h * .6 + 1.5 * y))]; });
+  for (const [f, m] of [[F.ballot, toile()], [F.ficelle, corde()], [v, aiguilles()]]) { const o = new THREE.Mesh(f, m); o.castShadow = o.receiveShadow = true; o.layers.enable(1); g.add(o); } return g;
+}
+/** Charge les trois soies et les garde cachées ; S.soie(i) donne la sienne à chaque parachute, S.rouleau() ce qu'elle devient une fois roulée, sous ses branches. */
 export async function soies(S) {
-  const sc = (await new Promise((r, j) => new GLTFLoader().parse(octets(glb), '', r, j))).scene, F = {}, garde = new THREE.Group(); garde.visible = false; S.sc.add(garde); sc.updateMatrixWorld(true);
-  sc.traverse(o => { if (!o.isMesh) return; const s = o.geometry.attributes, n = s.position.count, g = new THREE.BufferGeometry(), lit = (a, k) => { const t = new Float32Array(n * k); for (let i = 0; i < n; i++) for (let c = 0; c < k; c++) t[i * k + c] = a ? a.getComponent(i, c) : c ? 0 : 1; return new THREE.BufferAttribute(t, k); }; g.setAttribute('position', lit(s.position, 3)); g.setAttribute('normal', lit(s.normal, 3)); g.setAttribute('uv', lit(s.uv, 2)); g.setAttribute('aux', lit(s.color, 3)); g.setIndex(o.geometry.index); g.applyMatrix4(o.matrixWorld); F[o.name.replace(/_\d+$/, '')] = g; });
+  const [F, roule] = await Promise.all([formes(glb), formes(glbBallot)]), garde = new THREE.Group(), R0 = ballot(roule); garde.visible = false; S.sc.add(garde); S.rouleau = () => R0.clone();
   const l = [0, 1, 2].map(i => { const g = new THREE.Group(); for (const [k, m] of [['soie', toile()], ['suspentes', corde()]]) { const o = new THREE.Mesh(F[k + i], m); o.castShadow = o.receiveShadow = true; o.layers.enable(1); g.add(o); } g.userData.drape = true; garde.add(g); return g; });
   S.soie = i => { const g = l[i % 3]; g.removeFromParent(); return g; };
   // La seconde coupole descend en dérive, penchée du côté de la clairière : droite au-dessus de son container, elle passait dans les branches du sapin voisin. pe : de combien, à la hauteur de la toile, dans son repère
