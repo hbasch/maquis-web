@@ -409,7 +409,7 @@ export class Histoire {
     const main = G.o.filter(o => o.p === this.moi);
     if (j.droit && !this.droitVu) { this.droitVu = 1; if (G.j === 1 && main.some(o => o.k === 'L') && Hs.lebel === 2) j.envoie({ a:'epaule' }); if (G.ph === 'soir' && main.some(o => o.k === 'L') && Hs.net < 2) j.envoie({ a:Hs.net ? 'ecouvillon' : 'ouvre' }); if (main.some(o => o.k === 'S') && Hs.sten === 1) j.envoie({ a:'chargeur' }); this.se.droit(); }
     if (!j.droit) this.droitVu = 0;
-    { const nov = G.ph === 'para' || G.ph === 'fin7' || G.ph === 'noms' || G.ph === 'retour' && Hs.etape === 'feux'; if (!(G.ph === 'retour' && Hs.etape === 'ellipse')) { const a = j.S.lessive?.(!nov), b = j.bucher(nov); if ((a || b) && j.rd) j.rd.shadowMap.needsUpdate = true; } } // neuf mois ont passé : plus de linge dehors, et le bois de l'hiver est rentré
+    { const nov = G.ph === 'para' || G.ph === 'fin7' || G.ph === 'noms' || G.ph === 'retour' && Hs.etape === 'feux'; j.nov = nov; if (!(G.ph === 'retour' && Hs.etape === 'ellipse')) { const a = j.S.lessive?.(!nov), b = j.bucher(nov); if ((a || b) && j.rd) j.rd.shadowMap.needsUpdate = true; } } // neuf mois ont passé : plus de linge dehors, et le bois de l'hiver est rentré
     if (this.arr) { this.arr.pas(dt); if (this.arr.vide) this.arr = null; } { const a = j.autre(), n = a && Hs.noms?.[a.id]; if (n) a.name = n; }
     this.ve.pas(dt); this.feux(dt); this.parachutes(dt); this.soldats(); this.se.pas(dt); this.ap?.pas(dt); if (this.ap?.fini > 1) this.ap = null; this.noel?.pas(dt); this.convoyeur(dt);
     for (const f of this.fx) f.pas?.(dt, j.t); this.fx = this.fx.filter(f => !f.mort);

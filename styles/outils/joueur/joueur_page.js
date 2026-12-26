@@ -50,6 +50,7 @@
   window.__tour = async (duree = 40) => {
     const t0 = T;
     while (T - t0 < duree) {
+      if (window.__or) await __or.tic(); // OREILLE=1 : les sons demandés au pas d'avant partent
       if (window.__trace) for (const o of J.G.o) if (window.__trace.includes(o.k)) { const n = q => q == null ? '-' : q === J.net.self.id ? 'moi' : q === J.autre()?.id ? 'lui' : q, s = [o.k + o.id, o.e, n(o.p), n(o.p2), (+o.x).toFixed(2), (+o.z).toFixed(2), (+o.r || 0).toFixed(2), o.ici ? 'ici' : '', o.va ? 'va' : ''].join(' '); if ((etat.trace ||= {})[o.id] !== s) { etat.trace[o.id] = s; const c = J.c; console.log('TRACE ' + T.toFixed(1) + ' ' + s + ' | ' + [c.x, c.z, c.ry].map(v => v.toFixed(2)) + ' ' + (c.geste || '-') + ' ' + (J.v2.h.lv.b?.h ?? '')); } } // suit un objet : TRACE=B, le brancard
       if (window.__singe) { if ((etat.nv = (etat.nv || 0) + 1) % 15 === 0) verifie(); if (etat.an) { const a = etat.an; etat.an = null; return { alerte:a, T, ph:J.G.ph, t:etat.cle || '' }; } if (ecart()) continue; }
       if (window.__film) { const m = $('mois'), g = m && !m.hidden && m.querySelector('.pg.g'), d = g && g.querySelector('h2')?.textContent; if (d && d !== etat.page && [...g.querySelectorAll('p:not(.lieu)')].every(p => p.classList.contains('on'))) { etat.page = d; return { nouveau:1, T, ph:J.G.ph, t:'Carnet, ' + d }; } } // une image de chaque page du carnet qui tourne, une fois écrite

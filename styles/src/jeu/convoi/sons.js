@@ -1,8 +1,7 @@
 // Les sons du convoi, fabriqués dans le navigateur : le sifflet à bille du guetteur, le moteur du camion, la charge.
 // Pas de fichier : ils partent du même contexte audio que le reste du jeu, et du même réglage de volume.
-import { lire } from '../menu.js';
 export function sons(son) {
-  let ac, sortie, mot = null, cha = null, BR = null; const prep = () => { ac ||= son.pret(); if (!ac) return null; if (!sortie) { sortie = ac.createGain(); sortie.connect(ac.destination); } sortie.gain.value = lire().v; return ac; };
+  let ac, sortie, mot = null, cha = null, BR = null; const prep = () => { ac ||= son.pret(); if (!ac) return null; if (!sortie) { sortie = ac.createGain(); sortie.gain.value = .8; sortie.connect(son.entree()); } return ac; };
   const lieu = (n, p, ref = 3) => { if (!p) return n; const a = ac.createPanner(); a.panningModel = 'equalpower'; a.distanceModel = 'inverse'; a.refDistance = ref; a.rolloffFactor = .8; a.positionX.value = p[0]; a.positionY.value = p[1]; a.positionZ.value = p[2]; n.connect(a); return a; };
   const bruit = s => { const b = ac.createBuffer(1, ac.sampleRate * s, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; };
   return {
