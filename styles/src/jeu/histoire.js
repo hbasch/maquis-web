@@ -21,6 +21,9 @@ export const CACHE = L.abri(-.6, 1.0), STEN = L.abri(-.4, 1.58), AU_LIT = L.abri
 export const RANG = [[1.95, .34, 0], [1.95, .78, 0], [1.90, .56, .40]].map(([x, z, h]) => [...L.abri(x, z), h]), PAQUETS = [0, 1, 2].map(i => L.abri(1.05 + i * .36, -.98));
 export const POSTE = Sentier.POSTE, SORTIE = [2.5, -13.5], LOIN = [4.6, -25], PAPIERS = [.14, 1.26]; // tenir le sentier ; par où l'on part, et plus haut dans le bois ; les papiers sont sur la table
 export const CAMARADES = ['Baptiste', 'Paulo', 'Gaspard'], FUITE = [6.4, -38]; // FUITE : bien plus haut, par où le brancard s'en va
+/** L'avance qu'on a sur eux, en secondes, selon le nombre de fois où l'on s'est fait repérer. Qui ne traîne pas vide le camp en cent secondes : avec une seule minute, personne n'y arrivait. */
+export const AVANCE = [240, 180, 120, 100];
+const SURSIS = [26, 44], COUVRENT = { Baptiste:'Courez, tous ! Je les retiens !', Paulo:'Allez-y, courez ! Je les occupe !', Gaspard:'Filez, les petits ! Je vous couvre !' }; // le sentier perdu, ce qu'il reste pour finir : plus long quand on porte Léon ; ce que dit celui qu'on n'a pas fait partir
 const PART = 30, MONTE = 19; // on ne le voit plus trente secondes après qu'il est parti ; ce qu'il en reste quand il arrive en haut du chemin
 /** Ceux qui peuvent prendre le brancard à SORTIE : les camarades partis, une fois montés jusque-là. Leurs noms de corps (jeu.C). */
 const releve = G => [['Paulo', 'Susz'], ['Gaspard', 'Leon'], ['Baptiste', 'Robert']].filter(([c]) => G.h.partis?.some(q => q.n === c && (q.ok || q.t < MONTE))).map(c => c[1]);
@@ -32,7 +35,7 @@ const AILES = 5.6, DEMI_TOUR = 4.2; // l'avion : le temps de passer en battant d
 export const { LEBEL, BORD } = Arr, PAIN = [0, .41], BALLES = [.35, 1.45]; // le fusil posé en travers du bout de la table, et d'où on l'atteint ; la miche, plus loin ; la boîte de cartouches, au coin, du côté de la main droite
 export const { AV } = Av; // l'avion du jour
 /** Le carnet, de février à novembre (jeu/pages.js) : les secondes laissées à chaque page, le temps de la lire (seize signes par seconde) et de regarder le croquis. Une page que tout le monde a lue se tourne avant (Espace). */
-export const MOIS = [5.4, 3.6, 14.8, 5.6, 14.6], NOIR_MOIS = .85, AVANT_RADIO = 2.6 /* on cherche la station pendant la page de septembre */, LETTRE_VUE = 13;
+export const MOIS = [5.7, 3.6, 16.4, 6.3, 14.6], NOIR_MOIS = .85, AVANT_RADIO = 2.6 /* on cherche la station pendant la page de septembre */, LETTRE_VUE = 13;
 export const debutPage = i => MOIS.slice(0, i).reduce((a, b) => a + b, NOIR_MOIS), pageA = t => MOIS.reduce((n, _, i) => t >= debutPage(i) ? i : n, 0);
 const ELLIPSE = debutPage(MOIS.length) - .75;
 /** Où l'on va si l'on tourne maintenant ; null : trop tôt (elle vient d'arriver, la lettre n'est pas écrite), ou plus rien à gagner. */
@@ -58,7 +61,8 @@ export function debut(p) {
 function cuisine(p, dt) {
   const G = p.G, H = G.h; H.t += dt;
   for (const j of p.joueurs()) H.cu[j.id] ||= { m:[], parti:0, lu:0, mere:0 };
-  if (H.t > 40 && !H.glisse) { H.glisse = 1; p.sale(); } // un papier passe sous la porte d'entrée : le mot de passe
+  const pret = p.joueurs().some(j => { const c = H.cu[j.id]; if (c.mere && c.m.length >= 3 && !c.parti) c.fa = (c.fa || 0) + dt; return c.fa > 9; }); // la musette est faite, il vient d'embrasser sa mère : il n'attend pas
+  if ((H.t > 40 || pret) && !H.glisse) { H.glisse = 1; p.sale(); } // un papier passe sous la porte d'entrée : le mot de passe
   if (H.t >= CUI.frappe && !H.frappe) { H.frappe = 1; p.ev('frappe'); p.sale(); }
   const reste = p.joueurs().filter(j => !H.cu[j.id].parti);
   if (H.t >= CUI.fin) for (const j of reste) sortir(p, j.id, true);
@@ -187,7 +191,7 @@ function paraPas(p, dt) {
 // ---------- 7. l'arrivée des Allemands
 function fin(p) {
   const G = p.G, H = G.h; G.ph = 'fin7'; H.mo = 'fin'; H.t = 0; G.feu = 0;
-  const av = Math.max(60, 240 - 60 * G.c.rep); H.av = av; H.gagne = 0; H.pas = 0; H.tirs = 0;
+  H.av = AVANCE[Math.min(G.c.rep, AVANCE.length - 1)]; H.gagne = 0; H.fuite = H.sursis = H.haut = 0; H.pas = 0; H.tirs = 0;
   H.partis = []; H.pris = []; H.papiers = 0; marque(p, 'fin'); H.cart = H.cart ?? 5;
   G.o = G.o.filter(o => o.k === 'C' && o.e === 'cache'); H.sauve = 0; for (let i = 0; i < (H.recup || 0); i++) G.o.push({ id:960 + i, k:'A', e:'sol', p:null, x:PAQUETS[i][0], z:PAQUETS[i][1], r:L.RY_ABRI + Math.PI / 2 + (i - 1) * .12 });
   G.o.push({ id:980, k:'P', e:'table', p:null, x:PAPIERS[0], z:PAPIERS[1] }, { id:990, k:'B', gros:1, e:'sol', p:null, ...L.BRANCARD });
@@ -217,22 +221,27 @@ function finPas(p, dt) {
   const tous = H.partis.filter(c => c.ok).length >= CAMARADES.length && H.papiers && H.blesse;
   // tout est fait : on attend le long coup de sifflet du décrochage (sinon, les soldats arrivent)
   if (tous && !H.pret) { H.pret = 1; if (!H.perdu) p.dit('Marcel', p.joueurs().length > 1 ? 'Les autres sont en haut ! Donnez un long coup de sifflet, et on décroche.' : 'Les autres sont en haut ! Viens me couvrir, et siffle : je décroche derrière toi.', .3, { si:'couvrir', u:1 }); p.sale(); }
-  // le signal donné, ou le sentier perdu : on court par le haut, Marcel devant, jusqu'aux premiers arbres
-  if (tous && (H.decroche || H.perdu) && !H.fuite) { H.fuite = 1; H.tc = 0; H.plaque = 0; H.pas = Math.max(H.pas, Sentier.PERDU); for (const id in H.postes) H.postes[id] = 'camp'; if (!H.perdu) p.dit('Marcel', 'On décroche ! Par le haut, cours !', .15, { u:1 }); H.perdu = 1; p.sale(); }
-  if (H.fuite) { H.tc += dt; if (H.tc > 1.2 && p.joueurs().every(j => pres(p.positions(j.id), SORTIE, 3.4)) || H.tc > 32) terminer(p, true); } else if (H.pas >= 1) terminer(p, tous);
-  if (!H.papiers && H.t > 26 && encore(H, 'Baptiste')) p.une('fp', 'Baptiste', 'Les papiers d’abord ! Il y a des noms, là-dedans.', 0, { v:6 });
+  // le signal donné, ou le sentier perdu : on court par le haut, Marcel devant, jusqu'aux premiers arbres. Perdu avant d'avoir fini, on a une demi-minute, puis on court quand même, sans ceux qui restent
+  const faits = H.partis.length >= CAMARADES.length && H.papiers && H.blesse, porte = B?.e === 'deux' && !B.va && !H.blesse, en_haut = p.joueurs().every(j => pres(p.positions(j.id), SORTIE, 3.4));
+  if (H.perdu && !H.fuite) { if (!H.sursis && B?.e === 'sol' && !H.blesse) p.dit('Léon', 'Partez ! Ne m’attendez pas !', 3.4, { u:1, si:'laisse' }); const s = H.sursis || 0; H.sursis = s + dt; if (s < 13 && H.sursis >= 13 && !faits) p.dit('Marcel', 'Vite ! Je ne les tiendrai pas longtemps !', 0, { u:1, poli:3, v:5 }); H.haut = en_haut && !porte ? (H.haut || 0) + dt : 0; }
+  if (!H.fuite && (tous && H.decroche || H.perdu && (faits || H.sursis > SURSIS[porte || B?.e === 'attend' ? 1 : 0] || H.haut > 4))) {
+    if (!H.perdu || !faits) p.dit('Marcel', 'On décroche ! Par le haut, cours !', .15, { u:1 }); Object.assign(H, { fuite:1, tc:0, plaque:0, perdu:1, pas:Math.max(H.pas, Sentier.PERDU) }); for (const id in H.postes) H.postes[id] = 'camp';
+    if (B?.e === 'attend') Object.assign(B, { e:'sol', p:null }); const restent = CAMARADES.filter(n => !H.partis.some(c => c.n === n)); for (const n of restent) { Sentier.arme(H, n); H.postes[n] = 'couvre'; } if (restent.length) p.dit(restent[0], COUVRENT[restent[0]], 1.7, { u:1 }); p.sale();
+  }
+  if (H.fuite) { H.tc += dt; if (H.tc > 1.2 && en_haut && !porte || H.tc > 32) terminer(p); }
+  if (!H.papiers && H.t > (G.o.some(o => o.k === 'P' && o.p) /* il les a en main : on ne le presse que s'il traîne */ ? 48 : 26) && encore(H, 'Baptiste')) p.une('fp', 'Baptiste', 'Les papiers d’abord ! Il y a des noms, là-dedans.', 0, { v:6 });
   if (H.papiers && !H.partis.some(c => c.n === 'Paulo') && G.o.some(o => o.k === 'A' && o.e === 'sol')) p.une('fq', 'Paulo', 'Je remplis un dernier chargeur. Donne-moi un paquet, et j’y vais.', 1.5, { v:8 });
   if (H.papiers && !H.partis.some(c => c.n === 'Gaspard') && H.pas < .4 && H.partis.length === 1) p.une('fr', 'Gaspard', 'Rien encore sur le sentier. Dépêchez-vous.', 4, { v:8 });
-  if (H.pas > .45 && !H.dit45) { H.dit45 = 1; if (!H.pret && !H.fuite) { if (H.partis.some(c => c.n === 'Baptiste')) p.dit('Marcel', 'Ils sont à mi-pente ! Dépêchez-vous !', 0); else p.dit('Baptiste', 'Ils sont à mi-pente. Faites vite.', 0); } }
-  if (H.pas > .64 && !H.dit80) { H.dit80 = 1; if (!H.decroche && !H.fuite) p.dit('Marcel', 'Je les vois entre les arbres ! Il faut partir, maintenant !', 0); }
+  if (H.pas > .45 && !H.dit45) { H.dit45 = 1; if (!H.pret && !H.fuite && !H.perdu) { if (H.partis.some(c => c.n === 'Baptiste')) p.dit('Marcel', 'Ils sont à mi-pente ! Dépêchez-vous !', 0); else p.dit('Baptiste', 'Ils sont à mi-pente. Faites vite.', 0); } }
+  if (H.pas > .64 && !H.dit80) { H.dit80 = 1; if (!H.decroche && !H.fuite && !H.perdu) p.dit('Marcel', 'Je les vois entre les arbres ! Il faut partir, maintenant !', 0); }
   p.tk = (p.tk || 0) + dt; if (p.tk > .5) { p.tk = 0; p.sale(); }
 }
-function terminer(p, tous) {
-  const G = p.G, H = G.h; if (H.fin) return; const J = p.joueurs();
-  const partis = H.partis.filter(c => c.ok).map(c => c.n), pris = CAMARADES.filter(n => !partis.includes(n));
+function terminer(p) {
+  const G = p.G, H = G.h; if (H.fin) return; const J = p.joueurs(), a = k => G.o.filter(o => o.k === k && o.p && o.e === 'main').length;
+  const partis = H.partis.map(c => c.n), pris = CAMARADES.filter(n => !partis.includes(n)), papiers = H.papiers ? 1 : a('P') ? 2 : 0 /* 2 : on court avec */, tous = !pris.length && !!H.blesse; H.sauve = (H.sauve || 0) + a('A'); // les paquets de ceux qui courent avec
   const M = (H.marques || []).map(([mo, t], i, a) => [mo, Math.round(((a[i + 1]?.[1] ?? Date.now()) - t) / 1000)]);
-  H.fin = { net:H.net ?? 3, rate:!!H.rate, pain:H.pain, duree:Math.round((Date.now() - (H.debut || Date.now())) / 1000), moments:M, musette:[...new Set(Object.values(H.cu).flatMap(c => c.m))], photo:aPris(G, 'photo'), mus:{ ...H.mus }, chaud:!!H.chaud, nuit:H.nuit || null, remplis:H.remplis || 0, sif:!!H.decroche, tous, partis, pris, blesse:!!H.blesse, papiers:!!H.papiers, film:!!H.film, joueurs:J.map(j => j.name), avance:H.av, causes:H.causes.slice(), recup:H.recup || 0, sauve:H.sauve || 0, rechange:H.rechange || 0, butin:G.c.butin, cart:H.cart, balai:G.c.cv?.traces === 1 ? G.c.cv.br : null };
-  G.ph = 'noms'; H.mo = 'noms'; p.dit('Baptiste', tous ? 'Tout le monde est parti. On ne se retourne pas.' : 'Ils sont dans le camp. Ceux qui restent, on ne peut plus rien pour eux.', .2); p.sale();
+  H.fin = { net:H.net ?? 3, rate:!!H.rate, pain:H.pain, duree:Math.round((Date.now() - (H.debut || Date.now())) / 1000), moments:M, musette:[...new Set(Object.values(H.cu).flatMap(c => c.m))], photo:aPris(G, 'photo'), mus:{ ...H.mus }, chaud:!!H.chaud, nuit:H.nuit || null, remplis:H.remplis || 0, sif:!!H.decroche, tous, partis, pris, blesse:!!H.blesse, papiers, film:!!H.film, joueurs:J.map(j => j.name), avance:H.av, causes:H.causes.slice(), recup:H.recup || 0, sauve:H.sauve || 0, rechange:H.rechange || 0, butin:G.c.butin, cart:H.cart, balai:G.c.cv?.traces === 1 ? G.c.cv.br : null };
+  G.ph = 'noms'; H.mo = 'noms'; if (pris.includes('Baptiste')) p.dit('Marcel', 'Ils sont dans le camp. Baptiste les a retenus. On ne s’arrête pas.', .2); else p.dit('Baptiste', tous ? 'Tout le monde est parti. On ne se retourne pas.' : 'Ils sont dans le camp. Ceux qui restent, on ne peut plus rien pour eux.', .2); p.sale();
 }
 
 // ---------- porter à deux (bille, containers, Léon) : seul, un homme du camp prend l'autre bout ; à la fin Marcel tient le sentier, c'est donc Boby
@@ -306,7 +315,7 @@ export function act(p, m, id, main, P) {
   if (G.ph === 'fin7') {
     Sentier.act(p, m, id, P);
     if (m.a === 'brule' && main.some(q => q.k === 'P') && pres(P, [L.FEU.x, L.FEU.z], 2.2)) { const q = main.find(q => q.k === 'P'), dx = P[0] - L.FEU.x, dz = P[1] - L.FEU.z, l = Math.hypot(dx, dz) || 1; Object.assign(q, { e:'brule', p:null, x:L.FEU.x + dx / l * .40 + dz / l * .34, z:L.FEU.z + dz / l * .40 - dx / l * .34 }); /* dans les braises, au bord de la marmite */ H.papiers = 1; p.ev('flamme', { x:q.x, z:q.z }); if (encore(H, 'Baptiste')) { p.dit('Baptiste', 'Les noms, les adresses : plus rien.', .1); if (G.o.some(o => o.k === 'A' && o.e === 'sol')) p.dit('Baptiste', 'Maintenant, les Sten. Un paquet à chacun, et qu’ils partent.', .3); } p.sale(); }
-    if (m.a === 'appelle' && CAMARADES.includes(m.n) && !H.partis.some(c => c.n === m.n)) { const A = main.find(q => q.k === 'A'); H.partis.push({ n:m.n, t:PART }); if (A) H.don = { id:A.id, de:id, n:m.n, t:.85 }; /* « Donne. », et le paquet passe d'un homme à l'autre */ p.dit(m.n, A ? PRENDS[m.n] : m.n === 'Baptiste' ? 'Je passe devant. Suivez le ruisseau.' : 'J’y vais. On se retrouve en haut.', .1); if (m.n === 'Paulo' && !H.film) { H.filmDit = 1; p.dit('Paulo', 'Ma pellicule ! Au fond de l’abri, dans la boîte. Il y a toutes nos têtes, là-dessus.', 2.6, { si:'film', v:9, re:2 }); } p.sale(); }
+    if (m.a === 'appelle' && CAMARADES.includes(m.n) && !H.partis.some(c => c.n === m.n)) { const A = main.find(q => q.k === 'A'); H.partis.push({ n:m.n, t:PART }); if (A) H.don = { id:A.id, de:id, n:m.n, t:.85 }; /* « Donne. », et le paquet passe d'un homme à l'autre */ p.dit(m.n, A ? PRENDS[m.n] : m.n === 'Baptiste' ? 'Je passe devant. Suivez le ruisseau.' : 'J’y vais. On se retrouve en haut.', .1, { v:6 }); if (m.n === 'Paulo' && !H.film) { H.filmDit = 1; p.dit('Paulo', 'Ma pellicule ! Au fond de l’abri, dans la boîte. Il y a toutes nos têtes, là-dessus.', 2.6, { si:'film', v:24, re:2 }); } p.sale(); }
   }
 }
 

@@ -135,7 +135,8 @@ function tire(p, id) {
   p.dit('Marcel', 'Tout au point de repli, derrière les arbres. Petite caisse seul, grosse caisse à deux.', 5.5);
   p.sale();
 }
-function rate(p, s, titre) { const V = p.G.cv; V.res = titre; V.ph = 'bilan'; V.tb = 0; p.dit('Baptiste', s, 1.4); p.dit('Baptiste', 'Repérés : ils savent maintenant qu’un groupe se cache dans la forêt.', 4); p.sale(); }
+/** suite : ce qui nous trahit. Un camion passé sans que rien n'ait sauté n'a rien vu ; c'est ce qu'on laisse sur la route qui parlera. */
+function rate(p, s, titre, suite = 'Repérés : ils savent maintenant qu’un groupe se cache dans la forêt.') { const V = p.G.cv; V.res = titre; V.ph = 'bilan'; V.tb = 0; p.dit('Baptiste', s, 1.4); p.dit('Baptiste', suite, 4); p.sale(); }
 function fin(p, s) { const V = p.G.cv; for (const q of p.G.o) if (q.e !== 'repli' && q.e !== 'feu') q.e = 'perdu'; V.res = !V.ramene ? 'Rien ramené' : V.demi ? 'À moitié : seul l’arrière a sauté' : 'Réussi'; V.ph = 'bilan'; V.tb = 0; p.dit('Baptiste', s, .3); p.sale(); }
 
 export function pas(p, dt) {
@@ -154,9 +155,9 @@ export function pas(p, dt) {
     // Marcel guette pour celui qui est seul (ou pour le groupe s'il n'y a pas de guetteur)
     if (V.roles.Marcel === 'guetteur' || !p.joueurs().some(j => (V.roles[j.id] || '').includes('guetteur'))) { /* Marcel guette, ou remplace un guetteur parti */ if (V.sif === 0 && c.x > -46) siffle(p); if (V.sif === 1 && nez(c) >= CH.x - 3.5) siffle(p); }
     // la charge mal recouverte se voit, un homme sur la route se voit dans les phares
-    if (V.charge < 3 && nez(c) > CH.x - 18) { c.e = 'recule'; c.v = 0; return rate(p, V.charge ? 'Le chauffeur a vu la terre fraîche. Le camion recule et repart.' : 'Le camion arrive et la charge n’est pas posée !', 'Raté : la charge n’était pas prête'); }
+    if (V.charge < 3 && nez(c) > CH.x - 18) { if (V.charge) { c.e = 'recule'; c.v = 0; return rate(p, 'Le chauffeur a vu la terre fraîche. Le camion recule et repart.', 'Raté : la charge n’était pas prête'); } une('nue', 'Baptiste', 'Le camion arrive et la charge n’est pas posée !', 0, { u:1 }); }
     for (const j of J) { const q = p.positions(j.id); if (q && Math.abs(q[1] - ROUTE) < LARGE + .4 && q[0] > nez(c) && q[0] - nez(c) < 32) { c.e = 'recule'; c.v = 0; return rate(p, 'Le chauffeur a vu quelqu’un dans ses phares. Il pile, recule et repart.', 'Raté : quelqu’un était dans les phares'); } }
-    if (nez(c) - CH.x > 12) { c.e = 'roule'; return rate(p, 'Le camion est passé. Personne n’a abaissé la manette.', 'Raté : le camion est passé'); }
+    if (nez(c) - CH.x > 12) return V.charge ? rate(p, 'Le camion est passé. Personne n’a abaissé la manette.', 'Raté : le camion est passé', 'La charge est restée sous la route. Ils la trouveront, et ils sauront qu’on est là.') : rate(p, 'Il est passé, et rien n’a sauté.', 'Raté : la charge n’était pas prête', 'Et notre fanion rouge est resté au bord de la route. Ils vont le trouver.');
   }
   if (V.ph === 'pillage') {
     V.tp += dt; T.feu -= dt; if (T.feu < 0) { T.feu = PAS_FEU; const q = G.o.find(o => o.e === 'camion'); if (q) { q.e = 'feu'; V.brule++; p.ev('flamme', { x:q.x, z:q.z }); p.sale(); } }

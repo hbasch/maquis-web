@@ -97,6 +97,9 @@ export class Convoi {
       return q ? { t:'Prends les caisses au camion', s:r.includes('chef') ? 'Le feu gagne. Pour laisser le reste et partir : au repli, un long coup de sifflet (T).' : 'Le feu gagne : une caisse brûle toutes les vingt secondes.', p:[V.ramene, V.total - V.brule], l:[lieu(q.x, q.z, q.gros ? 'Grosse caisse (à deux)' : 'Caisse', .7)] } : { t:'On décroche', s:'Tout le monde au repli.', l:[lieu(...R.REPLI, 'Le repli', 1.2)] };
     }
     if (r.includes('poseur')) {
+      const dessus = Math.abs(c.z - R.ROUTE) < R.LARGE + .5; // encore sur la route quand quelqu'un arrive
+      if (dessus && V.sif && V.cam.e === 'roule') return { t:'Quitte la route !', s:'Le camion arrive. Dans ses phares, il te verrait.', urgent:1, l:V.charge < 3 ? null : [lieu(...R.MANETTE, 'La manette', .8)] };
+      if (dessus && V.charge < 3 && lui != null && lui > c.x - 13 && lui < c.x + 3) return { t:'Quelqu’un vient', s:'Quitte la route un instant : qu’il ne te voie pas creuser.' };
       if (V.charge < 3) return { t:'Pose la charge au fanion rouge', s:'E trois fois : creuser, poser, recouvrir. Laisse la terre se tasser entre deux.', p:[V.charge, 3], l:[lieu(R.CH.x, R.CH.z, 'Le fanion', 1.1)] };
       if (!pres(R.MANETTE, 1.8)) return { t:'Va à la manette', s:'Derrière le gros rocher. Le fil s’est déroulé jusque-là.', l:[lieu(...R.MANETTE, 'La manette', .8)] };
       if (n >= 2) return { t:'Maintenant ! E', s:'La chouette : abaisse la manette.', urgent:1 };
