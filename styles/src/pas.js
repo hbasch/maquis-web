@@ -12,21 +12,43 @@ const DOIGTS = { attendre:[.50, .70, .80], parler:[.50, .70, .80], marcher:[.55,
 // et de face, un bras qui pend tendait une pince : le pouce en face des doigts. Bras baissé, on garde encore moins du pli (racine, milieu), et le coude se tend un peu (part)
 const REPOS = { attendre:[.28, .46, .28], parler:[.30, .48, .20], marcher:[.36, .54, 0] }, BRAS = [['L', [0, 1, 2, 5, 6], 7, 8, 9, 25, 1], ['R', [0, 1, 2, 11, 12], 13, 14, 15, 27, -1]];
 
+/** Comment chacun se tient debout. m : le geste filmé, la gauche à droite ; e : la part de l'écart des pieds qu'on garde ; a : le pied libre un peu en avant (m) ; o : les pieds tournés vers dehors (radians). */
+export const POSE = { Weygand:{ e:.80, a:.05, o:.12 }, Robert:{ e:.88, a:.02, o:.18 }, Leon:{ m:1, e:.72, a:.03, o:.22 }, Inconnu:{ m:1, e:.70, a:.08, o:.08 }, Marcel:{ e:.85, a:.03, o:.12 }, Susz:{ m:1, e:.80, a:.05, o:.14 }, Boby:{ e:.82, a:.04, o:.10 }, Jeanne:{ e:.62, a:.02, o:.08 }, Odette:{ e:.60, a:.04, o:.10 }, Soldat1:{ e:.82, a:.05, o:.10 }, Soldat2:{ e:.90, a:.02, o:.16 }, Soldat3:{ e:.70, a:.00, o:.20 }, Soldat4:{ e:.85, a:.06, o:.08 }, Chauffeur:{ e:.75, a:.04, o:.14 } };
+
 // les gestes où les mains sont libres : elles descendent avec l'épaule. Dans les autres elles tiennent quelque chose ou s'appuient, et restent où elles étaient
 const LIBRE = /^(attendre|parler|marcher|courir)$/, CHUTE = .155;
 
 /** Un geste capturé : n images par os. En boucle, il passe de la dernière image à la première sans marquer d'arrêt. */
 export class Acte {
-  constructor(nom, c, brut, os, arme, mains) {   // arme : il en tient une, ses doigts restent fermés ; mains : l'axe de pliure de ses doigts, s'il a les mains libres
-    const N = os.length, n = c.n, q = this.q = Float32Array.from(brut, v => v / 32767); this.nom = nom; this.n = n; this.N = N; this.fps = c.fps; this.v = c.v || 0; this.time = 0; this.timeScale = 1; this.paused = false; this.t = Float32Array.from(c.t.flat()); this.debout = !COUCHE.test(nom);
+  constructor(nom, c, brut, os, arme, mains, facon) {   // arme : il en tient une, ses doigts restent fermés ; mains : l'axe de pliure de ses doigts, s'il a les mains libres ; facon : sa façon de se tenir debout
+    const N = os.length, n = c.n, q = this.q = Float32Array.from(brut, v => v / 32767); this.nom = nom; this.n = n; this.N = N; this.fps = c.fps; this.v = c.v || 0; this.time = 0; this.timeScale = 1; this.paused = false; this.t = Float32Array.from(c.t.flat()); this.debout = !COUCHE.test(nom); const calme = !this.v && /^(attendre|parler)$/.test(nom); if (calme && facon?.m && N > 28) this.miroir();
     if (N > 28) this.epaules(os, !!arme || !LIBRE.test(nom));
     if (N > 28 && DOIGTS[nom] && !arme) { this.serre(os); const brutes = mains && q.slice(); this.detend(DOIGTS[nom]); if (mains) this.repose(REPOS[nom], brutes, os, mains); }
-    if (N > TETE) this.nivelle(REGARD[nom]); if (!this.v && /^(attendre|parler)$/.test(nom)) this.surPlace();
+    if (N > TETE) this.nivelle(REGARD[nom]); if (calme) { if (N > 24) this.aplomb(os, facon); this.surPlace(); }
     // toujours le plus court chemin d'une image à la suivante, et de la dernière à la première
     const oppose = (a, b) => q[a] * q[b] + q[a + 1] * q[b + 1] + q[a + 2] * q[b + 2] + q[a + 3] * q[b + 3] < 0; for (let i = 1; i < n; i++) for (let j = 0; j < N; j++) { const a = (i * N + j) * 4; if (oppose(a, a - N * 4)) for (let k = 0; k < 4; k++) q[a + k] *= -1; }
     this.tour = Int8Array.from({ length:N }, (_, j) => oppose(j * 4, ((n - 1) * N + j) * 4) ? -1 : 1); this.appuis(os); }
   /** Qui attend reste à sa place. Filmés en train de piétiner, certains en faisaient le tour, un demi-mètre à la ronde : le bassin ne balance plus que de quelques centimètres, et les pieds suivent à petits pas. */
   surPlace() { const { n, t } = this; for (const c of [0, 2]) { let a = Infinity, b = -Infinity; for (let i = 0; i < n; i++) { const v = t[i * 3 + c]; a = Math.min(a, v); b = Math.max(b, v); } const m = (a + b) / 2, k = Math.min(1, .14 / (b - a)); for (let i = 0; i < n; i++) t[i * 3 + c] = (t[i * 3 + c] - m) * k; } }
+  /** Le même geste, la gauche à droite : deux hommes filmés sur le même acteur ne se tiennent plus pareil. */
+  miroir() { const { n, N, q, t } = this, pair = j => j < 5 ? j : j < 11 ? j + 6 : j < 17 ? j - 6 : j < 21 ? j + 4 : j < 25 ? j - 4 : j < 27 ? j + 2 : j - 2, o = q.slice(); for (let i = 0; i < n; i++) { t[i * 3] *= -1; for (let j = 0; j < N; j++) { const a = (i * N + j) * 4, b = (i * N + pair(j)) * 4; q[a] = o[b]; q[a + 1] = -o[b + 1]; q[a + 2] = -o[b + 2]; q[a + 3] = o[b + 3]; } } }
+  /** Debout sans rien faire, on se tient sur ses os, comme sur la photo des quatre hommes à la porte de la ferme : la jambe qui porte est droite et la hanche monte de ce côté, l'autre genou plie, les épaules penchent à l'inverse. La capture pliait les deux genoux de quinze à vingt degrés et portait le bassin onze centimètres en avant : tout le monde avait l'air en chaussures de ski. e, a, o : la façon de chacun (POSE). */
+  aplomb(os, { e = 1, a: avance = 0, o: dehors = 0 } = {}) {
+    const { n, N, q, t, fps } = this, lu = (i, j) => Q().fromArray(q, (i * N + j) * 4), met = (r, i, j) => r.normalize().toArray(q, (i * N + j) * 4), de = (a, b) => os[b].clone().sub(os[a]), F = [], hw = de(PIEDS[1][0], PIEDS[0][0]).x / 2, K = Math.round(fps * .4); let recul = 0, cote = 0;
+    const lisse = l => l.map((_, i) => { let v = 0, w = 0; for (let k = -K; k <= K; k++) { const p = K + 1 - Math.abs(k); v += l[(i + k + n) % n] * p; w += p; } return v / w; });
+    for (let i = 0; i < n; i++) {
+      const T = V().fromArray(t, i * 3), B = lu(i, 0), av = V(0, 0, 1).applyQuaternion(B); av.y = 0; av.normalize(); const ga = V(av.z, 0, -av.x), J = PIEDS.map(([a, b, c]) => { const h = de(0, a).applyQuaternion(B).add(T), qa = B.clone().multiply(lu(i, a)), g = de(a, b).applyQuaternion(qa).add(h), qb = qa.clone().multiply(lu(i, b)); return { h, qa, g, qb, c:de(b, c).applyQuaternion(qb).add(g), qc:qb.clone().multiply(lu(i, c)), l1:de(a, b).length(), l2:de(b, c).length() }; });
+      const [g, d] = J, m = g.c.clone().add(d.c).multiplyScalar(.5), x = g.c.clone().sub(d.c).dot(ga) / 2, c = T.clone().sub(m).dot(ga); F.push({ T, B, av, ga, J, x, c }); recul += g.h.clone().add(d.h).multiplyScalar(.5).sub(m).dot(av) / n; cote += c / n; }
+    recul = borne(recul - .052, 0, .08); const libre = cote > 0 ? 1 : 0;   // le pied qui ne porte pas, le plus souvent
+    for (const f of F) { f.J.forEach((j, k) => { const s = k ? -1 : 1; j.b0 = j.c.clone(); j.b1 = j.c.clone().addScaledVector(f.ga, -s * f.x * (1 - e)).addScaledVector(f.av, k === libre ? avance : 0); j.qc.premultiply(Q().setFromAxisAngle(HAUT, s * dehors * (k === libre ? 1 : .35))); });
+      f.p = lis(-.45, .45, borne(f.c / Math.max(.04, Math.abs(f.x) * e), -1, 1)); }   // la part du poids sur la jambe gauche
+    const poids = lisse(F.map(f => f.p)), monte = F.map(({ av, J }, i) => J.map((j, k) => { const M = (j.l1 + j.l2) * (.9845 + .0145 * (k ? 1 - poids[i] : poids[i])), dh = (j.b1.x - j.h.x + av.x * recul) ** 2 + (j.b1.z - j.h.z + av.z * recul) ** 2; return j.b1.y + Math.sqrt(Math.max(0, M * M - dh)) - j.h.y; }));
+    const roule = lisse(monte.map(([g, d]) => borne((g - d) / (2 * hw), -.09, .09))), haut = lisse(monte.map(([g, d], i) => borne(Math.min(g - hw * roule[i], d + hw * roule[i]), -.02, .04)));
+    F.forEach(({ T, B, av, J }, i) => {
+      const r = Q().setFromAxisAngle(av, roule[i]), B1 = B.clone().premultiply(r), dos = B.clone().multiply(lu(i, 1)).premultiply(Q().setFromAxisAngle(av, -.35 * roule[i])); T.addScaledVector(av, -recul); T.y += haut[i]; T.toArray(t, i * 3); met(B1.clone(), i, 0); met(dos.premultiply(B1.clone().invert()), i, 1);
+      J.forEach((j, k) => { const [a, b, c] = PIEDS[k], h = de(0, a).applyQuaternion(B1).add(T), u = j.b1.clone().sub(h), d = Math.min(u.length(), (j.l1 + j.l2) * .9995), v0 = j.g.clone().sub(j.h).normalize(), v1 = j.b0.clone().sub(j.g).normalize(), pli = v0.clone().sub(v1); u.normalize(); pli.addScaledVector(u, -pli.dot(u)).normalize();   // le genou reste dans son plan
+        const x = (j.l1 * j.l1 - j.l2 * j.l2 + d * d) / (2 * d), g = h.clone().addScaledVector(u, x).addScaledVector(pli, Math.sqrt(Math.max(0, j.l1 * j.l1 - x * x))); j.qa.premultiply(Q().setFromUnitVectors(v0, g.clone().sub(h).normalize())); j.qb.premultiply(Q().setFromUnitVectors(v1, h.addScaledVector(u, d).sub(g).normalize()));
+        met(j.qc.premultiply(j.qb.clone().invert()), i, c); met(j.qb.premultiply(j.qa.clone().invert()), i, b); met(j.qa.premultiply(B1.clone().invert()), i, a); }); }); }
   /** Le même geste pour un autre homme. k : la hauteur de son bassin rapportée à celle de l'homme capturé. */
   pour(k) { return Object.assign(Object.create(Acte.prototype), this, { t:this.t.map(v => v * k), time:0, timeScale:1, paused:false }); }
   get duration() { return this.n / this.fps; }
