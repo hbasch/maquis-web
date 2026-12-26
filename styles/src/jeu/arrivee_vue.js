@@ -8,6 +8,8 @@ import { Choix } from './choix.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; return e; };
 const MONTE = Math.atan2(-AXE[0], -AXE[1]), LOIN = 5.8, PAS = 1.32, FILM = 6.4, CRI = 3.4, TEMPS = 15; // le cap de qui monte ; d'où l'on part, à quel pas ; le plan dure tant ; quand il crie ; le temps pour répondre
 const GUETTE = ['Marcel', 'Leon', 'Boby']; // ceux qui lèvent la tête
+// On monte l'un derrière l'autre, dans la trace creusée par l'hiver, le second joueur en dernier ; chacun ne gagne sa place qu'aux derniers pas. d : ce qu'il reste de chemin, en mètres
+const enFile = (q, d) => { const u = Math.min(1, d / 2.8), k = u * u * (3 - 2 * u); return lieu(q[0] + d + (q === A.PLACES.deux[1] ? k : 0), q[1] * (1 - k)); };
 
 export class Arrivee {
   /** Derrière le noir : chacun à sa place, au bas du sentier. suite : on revient dans la partie, les nouveaux sont déjà à la table. */
@@ -15,10 +17,9 @@ export class Arrivee {
     const j = h.j, C = j.C, duo = !!j.autre(), i = j.perso === 'Weygand' ? 0 : 1; Object.assign(this, { h, j, t:0, tm:0, e:suite ? 'libre' : 'noir', bas:!!suite });
     this.moi = duo ? A.PLACES.deux[i] : A.PLACES.seul[0]; const B = C.Robert, P = C.Susz; for (const c of [B, P]) { c.geste = null; c.v = 0; c.ch = null; c.but = null; } B.sorti = 1; // la journée venue, il retournera à sa marmite (histoire_vue.js, alerte)
     if (suite) { B.poser(...A.TABLE, 2.4); return; } B.poser(...A.GARDE, Math.atan2(lieu(4, 0)[0] - A.GARDE[0], lieu(4, 0)[1] - A.GARDE[1])); this.monte(LOIN); j.cy = MONTE; j.cp = .04;
-    if (duo) { const o = C[j.lui]; o.poser(...lieu(A.PLACES.deux[1 - i][0] + LOIN, A.PLACES.deux[1 - i][1]), MONTE); }
+    if (duo) { const o = C[j.lui]; o.poser(...enFile(A.PLACES.deux[1 - i], LOIN), MONTE); }
   }
-  /** d : ce qu'il reste de chemin, en mètres. */
-  monte(d) { const j = this.j, c = j.c, P = j.C.Susz, x = [[c, this.moi], [P, A.PLACES.Paulo]]; for (const [q, [a, b]] of x) { [q.x, q.z] = lieu(a + d, b); q.ry = MONTE; } }
+  monte(d) { const j = this.j; for (const [q, p] of [[j.c, this.moi], [j.C.Susz, A.PLACES.Paulo]]) { [q.x, q.z] = enFile(p, d); const [x, z] = enFile(p, Math.max(0, d - .05)); q.ry = d > .06 ? Math.atan2(x - q.x, z - q.z) : MONTE; } }
   arrete() { const j = this.j; this.monte(0); j.c.v = j.C.Susz.v = 0; j.cy = MONTE; j.cp = .04; this.e = 'halte'; this.t = 0; if (!this.dit) { this.dit = 1; j.envoie({ a:'arrive' }); } }
   /** On ne fait pas un pas tant que le fusil est levé, ni pendant qu'on écrit son nom. */
   get halte() { return !this.finie && !this.bas || !!this.pg && !this.ecrit; }

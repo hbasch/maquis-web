@@ -222,7 +222,7 @@ export class Jours {
   matin() {
     const j = this.j, C = j.C; this.cv.desinstalle(); j.regler('matin'); j.jk = 0; j.jv = -1; j.G_wet = 0; this.tCouteau = 0;
     for (const n of ['Robert', 'Marcel', 'Boby', 'Inconnu', 'Susz', 'Leon']) { const c = C[n]; if (c.h.joueur) continue; const [x, z, ry, g, clip] = this.assis[n]; c.poser(x, z, ry); c.geste = g; if (g === 'table') c.h.joue(clip, .01); c.f = 0; c.sorti = 0; c.genou = c.garnit = false; c.ch = null; c.but = null; c.v = 0; c.h.g.visible = true; }
-    C.Marcel.geste = null; C.Marcel.poser(4.55, -.15, -1.2); C.Inconnu.cache = true;
+    C.Marcel.geste = null; C.Marcel.poser(4.55, -.15, -1.2); C.Marcel.h.joue('attendre', .01); /* debout tout de suite : il finissait sinon de se lever */ C.Inconnu.cache = true;
     const s = L.PLACES.matin[j.perso === 'Weygand' ? 0 : 1]; j.c.poser(...L.pousse(j.obs, ...s), -2.4); j.cy = j.c.ry; j.cp = .06; if (j.autre()) { const o = L.PLACES.matin[j.perso === 'Weygand' ? 1 : 0]; j.C[j.lui].poser(...o, -2.4); }
   }
   // ---------- le bilan des trois jours (textes du refuge Unreal)
