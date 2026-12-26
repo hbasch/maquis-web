@@ -1,7 +1,7 @@
 // De février à novembre 1943 : le carnet tourne ses pages sur le noir, une feuille par saison, puis la radio de Londres dit le message.
 // La page de gauche raconte ce que la partie a donné (les godillots, les repérages) ; à droite, un croquis à la plume.
 import { trait, rond, flamme, fleche, Feuille, hash } from './carnet.js';
-import * as H from './histoire.js';
+import * as H from './histoire.js'; import { VoixOff, POSEZ } from './photo.js';
 
 const $ = id => document.getElementById(id), B = [0, 0, 23, 30], lis = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** Une courbe souple par ces points, d'un trait de plume. */
@@ -29,14 +29,19 @@ function avril() {
   t([[2.2, 24.2], [5.6, 22.8], [9.5, 22.5], [13.4, 23.0], [17.4, 22.7], [20.8, 24.0], [18.2, 25.6], [12.8, 26.0], [6.8, 25.8], [2.2, 24.2]], 1); for (let i = 0; i < 16; i++) { const x = 2.4 + i * 1.2, z = 27.2 + 1.2 * hash(i, 4); t([[x, z], [x + .2, z - .9], [x + .1, z - 1.5]], .6); t([[x + .3, z], [x + .7, z - .7]], .6); }
   for (const [x, z] of [[4.4, 7], [6.6, 4.4], [18.6, 8.2], [15.4, 3.4]]) f.trace(courbe([[x, z - .8], [x - .42, z + .15], [x, z + .5], [x + .42, z + .15], [x, z - .8]]), 'bleu', .9); return f;
 }
-/** Le troupeau monte ; sur la pierre, un fromage entamé. */
+/** Le troupeau monte ; dessous, l'appareil de Paulo et la boîte où il range sa pellicule. */
 function juillet() {
   const f = new Feuille(B), t = (p, e = 1.1, o, c = 'encre') => f.trace(courbe(p, o), c, e);
   const brebis = (x, z, s, k) => { const Q = (l, r) => place(l.map(([a, b]) => [a * k, b]), x, z, s, r); t(Q([[-2.6, .2], [-2.9, -.9], [-1.9, -1.5], [-1.1, -2.1], [-.1, -1.8], [.9, -2.2], [1.8, -1.6], [2.7, -1.1], [2.6, 0], [1.9, .9], [.9, .8], [0, 1.1], [-1.0, .8], [-1.9, 1.0]]), 1.1, { ferme:true, amp:.06 }); t(Q([[2.4, -1.4], [3.3, -2.0], [4.3, -1.5], [4.5, -.8], [3.7, -.5], [2.8, -.6]]), 1.1); t(Q([[2.9, -1.8], [2.5, -1.3], [2.9, -1.0]]), .9); f.trace(rond(...Q([[3.7, -1.35]])[0], .09 * s, 5, .01), 'encre', .9); for (const a of [-1.7, -1.1, 1.0, 1.6]) t(Q([[a, .85], [a + .05, 2.4]]), 1.1); };
   t([[1.4, 14.4], [6, 12.6], [11, 12.9], [16, 11.2], [21.6, 9.4]], .8); brebis(6.0, 10.2, 1, 1); brebis(14.2, 9.2, .78, 1); brebis(19.0, 7.2, .55, 1);
   f.trace(rond(4.6, 4.4, 1.25, 14, .06), 'encre', 1); for (let i = 0; i < 9; i++) { const a = i * .698; f.trace(trait([[4.6 + Math.cos(a) * 1.8, 4.4 + Math.sin(a) * 1.8], [4.6 + Math.cos(a) * 2.6, 4.4 + Math.sin(a) * 2.6]], { pas:9 }), 'encre', .8); }
-  const E = (cx, cz, rx, rz, a0, a1, n = 14) => Array.from({ length:n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [cx + Math.cos(a) * rx, cz + Math.sin(a) * rz]; }); t(E(11, 20.2, 5.6, 2.1, .55, 5.98), 1.3); t(E(11, 23.0, 5.6, 2.1, .55, 3.14), 1.3); f.trace(trait([[5.4, 20.2], [5.4, 23.0]], { pas:9 }) + trait([[15.78, 21.3], [15.78, 24.1]], { pas:9 }) + trait([[11, 20.2], [15.78, 21.3]], { pas:9 }) + trait([[11, 20.2], [16.35, 19.55]], { pas:9 }) + trait([[11, 20.2], [11, 22.4], [15.78, 24.1]], { pas:9 }), 'encre', 1.3);
-  for (const [x, z] of [[12.6, 21.7], [14.2, 22.6], [13.2, 22.8]]) f.trace(rond(x, z, .16, 6, .02), 'encre', .7); t([[1.8, 25.4], [6, 25.9], [12, 26.2], [18, 25.6], [21.4, 25.9]], .8); return f;
+  // l'appareil de Paulo, ouvert, vu de côté : le dos, l'abattant, le soufflet, la platine et son objectif, le viseur
+  t([[3.4, 17.6], [3.4, 25.6], [5.3, 25.7], [5.4, 17.5], [3.4, 17.6]], 1.4, { amp:.015 }); t([[3.6, 17.5], [3.9, 16.7], [4.9, 16.7], [5.2, 17.4]], 1); f.trace(trait([[5.4, 25.2], [12.4, 25.3], [12.4, 24.8], [5.4, 24.7]], { pas:9 }) + trait([[7.4, 24.7], [10.9, 20.4]], { pas:9 }), 'encre', 1.2);
+  const P = [0, .17, .34, .51, .68, .85, 1].map((u, k) => [5.4 + 5.1 * u, 17.9 + 1.5 * u + (k % 2 ? .34 : 0), 24.5 - 1.1 * u - (k % 2 ? .34 : 0)]); f.trace(trait(P.map(([x, a]) => [x, a]), { pas:9 }) + trait(P.map(([x, , b]) => [x, b]), { pas:9 }), 'encre', 1.2); f.trace(P.slice(1, -1).map(([x, a, b]) => trait([[x, a], [x, b]], { pas:9 })).join(''), 'encre', .6);
+  t([[10.5, 19.0], [11.2, 19.0], [11.2, 24.7], [10.5, 24.7], [10.5, 19.0]], 1.2, { amp:.015 }); t([[11.2, 20.6], [12.5, 20.7], [12.7, 21.7], [12.5, 22.7], [11.2, 22.8]], 1.3); t([[12.9, 21.1], [13.1, 21.7], [12.9, 22.3]], .7); t([[10.6, 18.9], [10.6, 18.0], [11.5, 18.0], [11.5, 18.9]], 1);
+  // sa boîte à cigarettes, où il range la pellicule
+  t([[15.2, 21.9], [19.8, 21.2], [21.4, 22.9], [16.6, 23.8], [15.2, 21.9]], 1.3, { amp:.02 }); t([[15.2, 21.9], [15.2, 23.0], [16.6, 25.0], [21.4, 24.0], [21.4, 22.9]], 1.3, { amp:.02 }); t([[16.6, 23.8], [16.6, 24.9]], 1); t(Array.from({ length:13 }, (_, i) => { const a = i / 12 * 6.283; return [18.3 + Math.cos(a) * 1.55 + Math.sin(a) * .35, 22.5 + Math.sin(a) * .62 - Math.cos(a) * .18]; }), .8);
+  t([[1.8, 26.3], [6, 26.6], [12, 26.5], [18, 26.2], [21.6, 26.4]], .8); f.mot(17.4, 27.9, 'la boîte de Paulo', { s:.92 }); return f;
 }
 /** Septembre : ceux de Grenoble ont changé ; un croquis du plateau, sans échelle. */
 function septembre() {
@@ -61,7 +66,7 @@ export function annee(G) {
   return [
     { date:'Février 1943', lieu:'Le soir du camion.', l:[[n ? `${['', 'Une caisse', 'Deux caisses', 'Trois caisses', 'Quatre caisses', 'Cinq caisses'][n] || `${n} caisses`} de godillots. On a les pieds au sec.` : 'Pas une paire. On remet du carton dans les semelles.'], ...vu], d:godillots, s:3.2 },
     { date:'Avril', lieu:'La neige fond.', l:[['Plus de traces derrière nous. On respire.']], d:avril, s:3.0 },
-    { date:'Juillet', lieu:'Un camarade de plus : Léon.', l:[['Boulanger à Romans. Il est monté avec un sac de farine sur le dos.'], ['Un berger est passé avec ses bêtes. Il a laissé un fromage. Il n’a rien vu, dit-il.', '', 2.6]], d:juillet, s:6.2 },
+    { date:'Juillet', lieu:'Un camarade de plus : Léon.', l:[['Boulanger à Romans. Il est monté avec un sac de farine sur le dos.'], ['Un berger est passé avec ses bêtes. Paulo lui a mis son appareil dans les mains : tout le monde a posé.', '', 2.5], ['« Je n’ai rien vu », dit-il. La pellicule attendra la fin de la guerre.', '', 6.6]], d:juillet, s:8.8, bruits:[[.5, 'troupeau'], [3.7, 'posez'], [7.5, 'declic']] },
     { date:'8 septembre', lieu:'L’Italie capitule.', l:[['À Grenoble, les Allemands prennent la place des Italiens.'], ['Ceux-là monteront.', 'ro']], d:septembre, s:5.2 },
     { date:'13 novembre 1943', lieu:'À la radio de la ferme.', l:[['« Nous irons visiter Marrakech. »', 'bl', 6], ['C’est notre message : cette nuit, un avion anglais nous lâche des armes.', '', 8.4], [`La lettre : ${H.LETTRE.l}. ${H.LETTRE.dit[0].toUpperCase()}${H.LETTRE.dit.slice(1)}.`, 'bl', 9.8]], d:novembre, s:12.6, radio:2.6 }, // on cherche la station pendant la page d'avant
   ];
@@ -72,7 +77,7 @@ export const RADIO = 'radio';
 const NOIR = .85, TOUR = 1.05; // le noir se fait d'abord ; une feuille met une seconde à tourner
 /** Le carnet qui tourne ses pages, joué par le noir des cartons (jours_vue.js, noir). */
 export class Pages {
-  constructor(j, l) { this.j = j; this.l = l; this.n = -1; this.deb = l.reduce((a, p) => (a.push(a[a.length - 1] + p.s), a), [NOIR]); this.d = this.deb[l.length] + .9; }
+  constructor(j, l) { this.j = j; this.l = l; this.n = -1; this.vo = new VoixOff(j); this.tv = 0; this.deb = l.reduce((a, p) => (a.push(a[a.length - 1] + p.s), a), [NOIR]); this.d = this.deb[l.length] + .9; }
   installe() {
     let e = $('mois'); if (!e) { e = document.createElement('div'); e.id = 'mois'; e.className = 'livre'; e.hidden = true; $('carnet').after(e); }
     e.replaceChildren(); const pg = (c, vers = e) => { const q = document.createElement('div'); q.className = 'pg ' + c; vers.append(q); return q; }; this.e = e; this.g = pg('g'); this.r = pg('d'); this.vol = document.createElement('div'); this.vol.className = 'vol'; e.append(this.vol); this.vr = pg('d', this.vol); this.vg = pg('g', this.vol);
@@ -86,7 +91,8 @@ export class Pages {
     let i = 0; while (i + 1 < this.l.length && t >= D[i + 1]) i++; const u = i ? Math.min(1, (t - D[i]) / TOUR) : 1;
     if (i !== this.n) { this.n = i; if (i) { this.j.son.page?.(); this.vr.innerHTML = this.svg[i - 1]; this.gauche(this.vg, i); this.r.innerHTML = this.svg[i]; this.vol.style.display = ''; this.fini = false; } }
     if (i && !this.fini) { const k = u * u * (3 - 2 * u); this.vol.style.transform = `rotateY(${(-180 * k).toFixed(2)}deg)`; this.vr.style.filter = `brightness(${(1 - .35 * Math.sin(Math.min(1, k * 2) * Math.PI / 2)).toFixed(3)})`; this.vg.style.filter = `brightness(${(.72 + .28 * Math.max(0, k * 2 - 1)).toFixed(3)})`; if (u >= 1) { this.fini = true; this.gauche(this.g, i); this.vol.style.display = 'none'; } }
-    this.ecrit(this.g, u < 1 ? i - 1 : i, u < 1 ? 99 : t - D[i]); const k = this.l.findIndex(p => p.radio); if (!this.poste && k > 0 && t > D[k] - this.l[k].radio) this.poste = this.j.son.dit(RADIO, null) || {};
+    this.ecrit(this.g, u < 1 ? i - 1 : i, u < 1 ? 99 : t - D[i]); this.vo.pas(Math.max(0, t - this.tv)); this.tv = t; for (const b of this.l[i].bruits || []) if (!b[2] && t - D[i] > b[0]) { b[2] = 1; if (b[1] === 'posez') this.vo.dit('Paulo', POSEZ); else this.j.son[b[1]]?.(); } // ce qu'on entend de cette page-là
+    const k = this.l.findIndex(p => p.radio); if (!this.poste && k > 0 && t > D[k] - this.l[k].radio) this.poste = this.j.son.dit(RADIO, null) || {};
   }
-  fin() { if (this.e) this.e.hidden = true; this.poste?.coupe?.(); }
+  fin() { if (this.e) this.e.hidden = true; this.vo.coupe(); this.poste?.coupe?.(); }
 }

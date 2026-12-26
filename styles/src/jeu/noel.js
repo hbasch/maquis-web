@@ -23,13 +23,15 @@ export function lettre(F, c, i, mus, moi) {
   if (m.includes('photo')) l.push(F.papiers ? CHEZ[i].brule : 'La photo est restée là-bas, avec l’adresse au dos. Ne dors plus à la maison.');
   if (mus) l.push(mus === 2 ? 'J’ai encore ma musette. Ici aussi, elle a son clou.' : 'Ma musette est restée là-bas, à son clou.');
   l.push(la === tous ? 'On a changé de forêt, et personne ne manque. Léon, le boulanger, remarchera.' : !autres ? 'On a changé de forêt sans Léon, le boulanger. J’y pense la nuit.' : F.blesse ? 'On a changé de forêt. Il en manque. Léon, le boulanger, remarchera.' : 'On a changé de forêt. Il en manque, et Léon, le boulanger, n’a pas pu suivre.');
+  if (F.film) l.push('On a une photo de nous tous, pas encore tirée. Tu verras, j’ai maigri.');
   l.push('Il neige. Un camarade joue de l’harmonica.', c && !c.mere ? 'Je suis parti sans t’embrasser. Je le fais ici.' : 'Je t’embrasse comme le matin où je suis parti.', 'Je ne peux pas te dire où je suis.'); return l;
 }
 const AIR = /harmonica/;
 
 export class Noel {
-  constructor(h, F, suite) {
-    Object.assign(this, { h, j:h.j, F, suite, t:-1, n:0 }); this.i = h.ordre(); h.jr.noir(['Noël 1943.'], () => this.entre());
+  /** cartes : ce qu'on lit sur le noir qui la referme (jeu/photo.js). */
+  constructor(h, F, suite, cartes = []) {
+    Object.assign(this, { h, j:h.j, F, suite, cartes, t:-1, n:0 }); this.i = h.ordre(); h.jr.noir(['Noël 1943.'], () => this.entre());
   }
   /** Derrière le noir : la maison, dix mois plus tard. Ce qu'on a emporté n'y est plus. */
   entre() {
@@ -46,7 +48,7 @@ export class Noel {
     const f = this.f; f.visible = true; f.position.copy(C).sub(p.g.position); f.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z)); h.g.updateMatrixWorld(true);
   }
   passe() { if (this.t < 0) return; if (this.t < LIT) this.t = LIT; else if (!this.lu) this.vite = 1; else this.fin(); }
-  fin() { if (this.fini) return; this.fini = .001; this.h.jr.noir([], () => { const m = this.p?.mere.userData.h; if (m) m.lit = 0; this.air?.stop?.(); this.e.remove(); this.f.removeFromParent(); this.r_?.removeFromParent(); this.j.film = null; this.h.desinstalle(); this.j.regler('aube'); this.suite(); }); }
+  fin() { if (this.fini) return; this.fini = .001; this.h.jr.noir(this.cartes, () => { const m = this.p?.mere.userData.h; if (m) m.lit = 0; this.air?.stop?.(); this.e.remove(); this.f.removeFromParent(); this.r_?.removeFromParent(); this.j.film = null; this.h.desinstalle(); this.j.regler('aube'); this.suite(); }); }
   pas(dt) {
     const j = this.j, h = this.h, S = h.jr.seq, p = this.p; if (!p) return; const O = p.g.position, m = p.mere, u = m.userData, [ex, ez] = K.PTS.entree, W = (x, y, z) => V(O.x + x, y, O.z + z);
     if (this.t < 0) { if (S && S.t < S.d - 1) { u.maj?.(dt, j.t, W(ex, 1.45, ez), false, null); j.rd.shadowMap.needsUpdate = true; return; } this.t = 0; j.filme(999, () => this.plan()); }

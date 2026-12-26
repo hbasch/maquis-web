@@ -73,7 +73,7 @@ function aide(p) {
   const G = p.G, r = G.r, S = p.positions('Paulo'), mien = () => G.o.find(o => o.id === r.pl && o.k === 'b'); if (r.a.e !== 'chevalet' || G.coupes < L.COUPES || !S || G.av || G.h && !G.avFait) return; const o = r.pl != null && mien();
   if (r.pl != null && (!o || o.e === 'billot' || o.e === 'main' && o.p !== 'Paulo')) { r.pl = null; p.sale(); return; } // quelqu'un l'a pris avant lui
   if (!o) { if (G.o.filter(q => q.k === 'd').length < 4) return; const l = G.o.filter(q => q.k === 'b' && q.e === 'sol').map(q => [Math.hypot(q.x - S[0], q.z - S[1]), q]).sort((a, b) => a[0] - b[0])[0]; if (l) { r.pl = l[1].id; p.sale(); } return; }
-  if (p.joueurs().some(j => pres(p.positions(j.id), [L.BILLOT.x, L.BILLOT.z], 3.4))) p.une('pl', 'Paulo', 'Toi, tu fends. Moi, je t’apporte les rondins.', .2);
+  if (p.silence() > 2 && p.joueurs().some(j => pres(p.positions(j.id), [L.BILLOT.x, L.BILLOT.z], 3.4))) /* pas au milieu de la leçon du Lebel */ p.une('pl', 'Paulo', 'Toi, tu fends. Moi, je t’apporte les rondins.', .2);
   if (o.e === 'sol' && S[4] === 'prend' && S[5] >= PRIS && pres(S, [o.x, o.z], .9)) { o.e = 'main'; o.p = 'Paulo'; p.ev('bois', { x:o.x, z:o.z }); p.sale(); }
   else if (o.e === 'main' && S[4] === 'pose' && S[5] >= POSE && !G.o.some(q => q.e === 'billot')) { Object.assign(o, { e:'billot', p:null, x:L.BILLOT.x, z:L.BILLOT.z, n:0 }); r.pl = null; p.ev('bois', { x:L.BILLOT.x, z:L.BILLOT.z }); p.sale(); }
 }
