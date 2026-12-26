@@ -31,12 +31,13 @@ class Nuee {
     this.u = { ...G, ...RE, map:{ value:choux() }, uS:{ value:new THREE.Vector3() }, uSc:{ value:new THREE.Color() }, uAm:{ value:new THREE.Color() } };
     const m = new THREE.ShaderMaterial({ uniforms:this.u, transparent:true, depthWrite:false, blending:THREE.CustomBlending, blendEquation:THREE.AddEquation, blendSrc:THREE.OneFactor, blendDst:THREE.OneMinusSrcAlphaFactor,
       vertexShader:`attribute vec4 aP,aC,aD; attribute vec2 aE; varying vec4 vC; varying vec2 vU,vR; varying vec3 vD,vW; varying float vH,vE; varying vec2 vQ;
-void main(){ vec2 q=position.xy; vQ=q; vE=step(7.5,aD.y); float feu=step(3.5,aD.y)*(1.-vE); vR=vec2(cos(aD.x),sin(aD.x)); vec2 k=vec2(q.x,(q.y+feu)*aE.x)*aP.w, r=vec2(vR.x*k.x-vR.y*k.y,vR.y*k.x+vR.x*k.y); // les flammes tiennent par le pied, les gerbes filent dans leur sens
+void main(){ vec2 q=position.xy; vQ=q; vE=step(7.5,aD.y)+step(8.5,aD.y); float feu=step(3.5,aD.y)*(1.-min(vE,1.)); vR=vec2(cos(aD.x),sin(aD.x)); vec2 k=vec2(q.x,(q.y+feu)*aE.x)*aP.w, r=vec2(vR.x*k.x-vR.y*k.y,vR.y*k.x+vR.x*k.y); // les flammes tiennent par le pied, les gerbes filent dans leur sens
  vec3 X=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]), Y=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]); Y=mix(Y,vec3(0.,1.,0.),.8*feu);
  vW=aP.xyz+X*r.x+Y*r.y; vH=(vW.y-aE.y)/(aP.w+.15); vC=aC; vD=vec3(aD.zw,feu*(1.+q.y)); vU=(vec2(mod(aD.y,4.),feu)+q*.49+.5)*vec2(.25,.5);
  gl_Position=projectionMatrix*viewMatrix*vec4(vW+normalize(cameraPosition-aP.xyz)*aP.w*.30,1.); }`,
       fragmentShader:`uniform sampler2D map; uniform vec3 uS,uSc,uAm; varying vec4 vC; varying vec2 vU,vR; varying vec3 vD,vW; varying float vH,vE; varying vec2 vQ; ${FOGRE}
 void main(){ vec4 t=texture2D(map,vU); float e=vD.x, d=t.r;
+ if(vE>1.5){ float r=length(vQ), a=exp(-r*r*2.6)*smoothstep(1.,.35,r)*mix(1.,smoothstep(.10,.75,texture2D(map,vU,3.).r+(t.a-.5)*.25),.35+.55*e)*vC.a*smoothstep(-.04,.42,vH); if(a<.003) discard; gl_FragColor=vec4(brume(vC.rgb*(uAm*1.15+uSc*.07),vW)*a,a); return; }   // un voile : pas de relief, il laisse voir au travers
  if(vE>.5){ float r=length(vQ), g=exp(-r*r*6.5)*smoothstep(1.,.55,r), c=exp(-r*r*38.); gl_FragColor=vec4((vec3(1.,.42,.12)*g*1.5+vec3(1.,.80,.50)*c*7.)*vC.a*vD.y,0.); return; }
  if(vD.z>0.){ float a=smoothstep(e*.55,e*.55+.42,d+(t.a-.5)*.45*e)*vC.a; if(a<.004) discard; float h=max(0.,vD.y*(.30+.95*d)*(1.12-.30*vD.z)); gl_FragColor=vec4((vec3(1.,.17,.012)*pow(h,1.2)*1.25+vec3(1.,.50,.05)*pow(h,2.6)*1.15+vec3(.3,.42,.22)*pow(h,6.)*.55)*a,a*.34); return; }
  float a=smoothstep(e*.92,e*.92+.16+.30*(1.-e),d+(t.a-.5)*(.18+.62*e))*step(.004,d)*vC.a*smoothstep(-.04,.42,vH); if(a<.004) discard;
@@ -45,9 +46,9 @@ void main(){ vec4 t=texture2D(map,vU); float e=vD.x, d=t.r;
  float h=max(0.,vD.y*(.22+.98*d+(t.a-.5)*1.2)); vec3 f=vec3(1.,.27,.035)*pow(h,1.5)*4.2+vec3(.70,.62,.10)*pow(h,3.)*3.4+vec3(.10,.35,.45)*pow(h,5.)*1.1;
  gl_FragColor=vec4((brume(c,vW)*(1.-.7*min(h,1.))+f)*a,a*(1.-.55*min(h,1.))); }` });
     this.m = new THREE.Mesh(g, m); this.m.frustumCulled = false; this.m.renderOrder = 7; this.m.visible = false; this.m.userData.garde = true; this.m.name = 'bouffees'; S.sc.add(this.m); }
-  /** Une bouffée. p : départ ; v : élan (m/s) ; s : rayon, du début à la fin ; vie : secondes ; c : couleur ; a : opacité ; u : usure, du début à la fin ; h : chaleur ; f : frein de l'air ; g : chute ; r : retard ; et : étirée en flamme ; sol : hauteur du sol */
-  lance({ p, v = [0, 0, 0], s = [.5, 1.5], vie = 1, c = [.1, .1, .1], a = 1, u = [0, .7], h = [0, 0], f = 1, g = 0, r = 0, et = 1, sol = p[1], tr = 1, m = .06, hk = 4.5 / vie, feu = 0, jet = 0, eclair = 0 }) { if (this.l.length >= NB) return; const plat = !!feu;
-    this.l.push({ x:p[0], y:p[1], z:p[2], vx:v[0], vy:v[1], vz:v[2], s, vie, c, a, u, h, f, g, et, sol, m, t:-r, ro:plat ? al(-.30, .30) : al(0, 6.28), vr:plat ? 0 : al(-.5, .5) * tr, k:eclair ? 8 : (Math.random() * 4 | 0) + (plat ? 4 : 0), hk, jet }); }
+  /** Une bouffée. p : départ ; v : élan (m/s) ; s : rayon, du début à la fin ; vie : secondes ; c : couleur ; a : opacité ; u : usure, du début à la fin ; h : chaleur ; f : frein de l'air ; g : chute ; r : retard ; et : étirée en flamme ; sol : hauteur du sol ; voile : une fumée mince, sans relief */
+  lance({ p, v = [0, 0, 0], s = [.5, 1.5], vie = 1, c = [.1, .1, .1], a = 1, u = [0, .7], h = [0, 0], f = 1, g = 0, r = 0, et = 1, sol = p[1], tr = 1, m = .06, hk = 4.5 / vie, feu = 0, jet = 0, eclair = 0, voile = 0 }) { if (this.l.length >= NB) return; const plat = !!feu;
+    this.l.push({ x:p[0], y:p[1], z:p[2], vx:v[0], vy:v[1], vz:v[2], s, vie, c, a, u, h, f, g, et, sol, m, t:-r, ro:plat ? al(-.30, .30) : al(0, 6.28), vr:plat ? 0 : al(-.5, .5) * tr, k:eclair ? 8 : voile ? 9 : (Math.random() * 4 | 0) + (plat ? 4 : 0), hk, jet }); }
   pas(dt, t) { if (t === this.t) return; this.t = t; const l = this.l; for (let i = l.length - 1; i >= 0; i--) { const b = l[i]; b.t += dt; if (b.t < 0) continue; if (b.t > b.vie) { l[i] = l[l.length - 1]; l.pop(); continue; }
       const k = 1 - Math.exp(-b.f * dt), w = Math.min(2.2, .35 + Math.max(0, b.y - b.sol) * .22); b.vx += (VENT[0] * w - b.vx) * k; b.vz += (VENT[1] * w - b.vz) * k; b.vy += -b.vy * k - b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; if (b.y < b.sol + .05) { b.y = b.sol + .05; b.vy = Math.max(0, b.vy); } b.ro += b.vr * dt; } }
   /** Juste avant le dessin : le tri, et ce que le soleil en montre. */
