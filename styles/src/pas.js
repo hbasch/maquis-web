@@ -197,7 +197,7 @@ export class Pieds {
     this.mene += (borne(this.om * .13, -.38, .38) * lis(.15, .8, va) - this.mene) * K3; if (Math.abs(this.mene) > .004) { o[2].quaternion.multiply(qb.setFromAxisAngle(HAUT, this.mene * .3)); o[TETE].quaternion.multiply(qb.setFromAxisAngle(HAUT, this.mene * .7)); }
     o[0].updateMatrixWorld(true); }
   /** Un genou en terre : le genou et la pointe du pied arrière touchent la neige, le talon levé ; l'autre pied est à plat devant. w : de 0 (debout) à 1. */
-  agenou(h, w) {
+  agenou(h, w) { h.agenouille = w;
     const o = h.os, sol = h.sol, P = i => o[i].getWorldPosition(V()), tourne = (i, q) => { o[i].parent.getWorldQuaternion(qa); o[i].getWorldQuaternion(qb); o[i].quaternion.copy(qa.invert().multiply(q).multiply(qb)); o[i].updateMatrixWorld(true); }, vers = (i, u, v) => tourne(i, Q().slerp(qc.setFromUnitVectors(u.normalize(), v.normalize()), w));
     const garde = (i, q) => { o[i].parent.getWorldQuaternion(qa); o[i].quaternion.copy(qa.invert().multiply(q)); o[i].updateMatrixWorld(true); }, pointe = (C, D, haut) => { const c = P(C), d = P(D), f = V(d.x - c.x, 0, d.z - c.z).normalize(), l = c.distanceTo(d), a = Math.asin(borne((sol(d.x, d.z) + haut - c.y) / l, -.95, .5)) - Math.asin(borne((d.y - c.y) / l, -1, 1)); tourne(C, Q().setFromAxisAngle(f.cross(HAUT), a * w)); };
     if (!sol || w < .01) return; const k = P(18).y < P(22).y ? 0 : 1, [, B, C, D] = PIEDS[k], [E, F, G, H] = PIEDS[1 - k];
