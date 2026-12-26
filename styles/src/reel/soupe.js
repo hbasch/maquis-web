@@ -7,8 +7,10 @@ export const RONDINS = [[4.93, -.45, .17, .56], [4.62, .36, .17, .56], [1.56, -1
 const email = () => dehors('gamelle', { color:'#b7b2a2', roughness:.36, side:2 }, 'float ec=smoothstep(.735,.765,fb(vLp.xy*23.+vLp.z*27.+vAux.y*30.)),bo=smoothstep(.0705,.0740,vLp.y); hB=-.0006*ec; diffuseColor.rgb*=.82+.26*fb(vLp.xz*30.+vLp.y*9.); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.026,.036,.070),bo*.92); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.030,.024,.022),ec*(1.-.4*bo));');
 const jus = () => dehors('soupe', { color:'#6b4620', roughness:.20 }, 'hB=.0012*fb(vLp.xz*70.); diffuseColor.rgb*=.66+.72*fb(vLp.xz*55.+3.);'), navet = () => dehors('rutabaga', { color:'#b98d43', roughness:.55 }, 'diffuseColor.rgb*=.78+.4*fb(vLp.xz*90.+vLp.y*60.);');
 const metal = () => dehors('couvert', { color:'#a39d90', roughness:.34, metalness:.45, side:2 }, 'diffuseColor.rgb*=.76+.42*fb(vLp.xy*60.+2.);');
+/** Une gamelle vide, ajoutée au tas t, posée en (x, y, z). */
+export const bol = (t, x = 0, y = 0, z = 0, r) => t.tour([[.001, 0], [.036, 0], [.038, .005], [.064, .040], [.077, .070], [.082, .074], [.080, .078], [.074, .073], [.061, .044], [.034, .011], [.001, .009]], email(), x, y, z, r, 40);
 function gamelle(plein) {
-  const t = new Tas(); t.tour([[.001, 0], [.036, 0], [.038, .005], [.064, .040], [.077, .070], [.082, .074], [.080, .078], [.074, .073], [.061, .044], [.034, .011], [.001, .009]], email(), 0, 0, 0, undefined, 40);
+  const t = bol(new Tas());
   if (plein) { t.tour([[.0675, .054], [.001, .054]], jus(), 0, 0, 0, undefined, 30); [[.022, .014, .4], [-.024, .026, 1.3], [-.006, -.036, 2.2], [.038, -.020, .9], [-.042, -.012, .2]].forEach(([x, z, a], i) => t.boite(.017 + .003 * (i % 2), .014, .015, navet(), x, .053 + .002 * (i % 3), z, [.12 * i, a, .1], .003)); }
   return t.finir();
 }

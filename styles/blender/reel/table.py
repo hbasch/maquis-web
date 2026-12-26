@@ -1,5 +1,6 @@
-"""Refait l'ombre des recoins sur le dessus de la table et des bancs du camp (maille « planche » de camp.glb). La première avait gardé celle d'objets qui n'y sont plus : une bande noire en travers de chaque banc.
-python3 bancs.py <camp.glb> [<sortie.glb>]    (une seule fois, le fichier s'en souvient)"""
+"""La table et les bancs du camp, dans camp.glb.
+Ôte le pain, les gobelets, le pichet, les bols et le couteau du décor de départ (reel/couvert.js pose les vrais), puis refait l'ombre des recoins sur le bois : la première avait gardé celle d'objets disparus, une bande noire en travers de chaque banc.
+python3 table.py <camp.glb> [<sortie.glb>]    (une seule fois, le fichier s'en souvient)"""
 import os, sys, math, numpy as np
 import bpy
 from mathutils import Vector
@@ -7,8 +8,21 @@ from mathutils.bvhtree import BVHTree
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import glb
 SOURCE = sys.argv[1]; SORTIE = sys.argv[2] if len(sys.argv) > 2 else SOURCE; G = glb.Glb(SOURCE)
 if G.marque('planche').get('bancs'): sys.exit('déjà fait')
+def pieces(P, F):   # le numéro de la pièce d'un seul tenant, par triangle
+    _, u = np.unique(np.round(P * 2000).astype(int), axis=0, return_inverse=True); u = u.ravel(); par = np.arange(u.max() + 1)
+    def r(i):
+        while par[i] != i: par[i] = par[par[i]]; i = par[i]
+        return i
+    for t in u[F]: q = [r(i) for i in t]; par[q] = min(q)
+    return np.array([r(i) for i in u])[F[:, 0]]
+for nom in ('brun', 'fer', 'manche', 'tole', 'terre_cuite'):
+    _, P, F = G.maille(nom); L = pieces(P, F); garde = np.ones(len(F), bool)
+    for l in np.unique(L):
+        q = P[np.unique(F[L == l])]; a, b = q.min(0), q.max(0); c = (a + b) / 2
+        if abs(c[0]) < .56 and abs(c[2]) < 1.9 and a[1] > .77 and b[1] < 1. and np.ptp(q, axis=0).max() > .05: garde[L == l] = False; print('ôté', nom, c.round(2), (b - a).round(3), (L == l).sum(), 'triangles')
+    m = G._m(nom)[0]; m['primitives'][0]['indices'] = G._ajoute(F[garde].reshape(-1).astype('<u2'), 34963, 'SCALAR')
 A, P, F = G.maille('planche'); N = A['NORMAL'][:, :3] / 127.; N /= np.linalg.norm(N, axis=1)[:, None]; C = A['COLOR_0'] / 255.
-fixe = [n for n in G.noms() if n not in ('papier', 'linge', 'couverture', 'terre_cuite', 'verre')]; V, Q, k = [], [], 0   # rien de ce qu'on pose et qu'on reprend
+fixe = [n for n in G.noms() if n not in ('papier', 'linge', 'couverture', 'verre')]; V, Q, k = [], [], 0   # rien de ce qu'on pose et qu'on reprend
 for n in fixe: _, p, f = G.maille(n); V.append(p); Q.append(f + k); k += len(p)
 V, Q = np.concatenate(V), np.concatenate(Q); FN = np.cross(V[Q[:, 1]] - V[Q[:, 0]], V[Q[:, 2]] - V[Q[:, 0]]); arbre = BVHTree.FromPolygons([Vector(q) for q in V], [tuple(map(int, t)) for t in Q])
 moi = np.where((np.abs(P[:, 0]) < 1.12) & (np.abs(P[:, 2]) < 2.05) & (P[:, 1] > .42) & (N[:, 1] > -.3))[0]
