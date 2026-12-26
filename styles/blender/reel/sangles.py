@@ -1,11 +1,12 @@
 # sangles.py <hommes_jeu.glb> [Nom…] : les ceintures, leurs boucles, les bretelles de Baptiste et les poches de poitrine, refaites sur les chemises retombées (après plis_veste.py).
 # Avant : la ceinture était un boudin de cuir posé autour de la taille, la boucle une plaque pleine, les bretelles flottaient dans le dos, les coins des poches s'enfonçaient dans la chemise.
 # LA CEINTURE : une sangle de 3,5 cm sur 3,5 mm, tendue sur le haut du pantalon (l'enveloppe convexe de la taille, comme un cuir serré). Une ceinture d'homme : le cuir vient de la droite, passe dans le cadre, revient par-dessus vers la gauche, sa pointe tenue par un passant ; l'ardillon repose sur le montant du cadre.
+# LA CHEMISE retombe par endroits sur le cuir ; LE PANTALON a ses passants, et sous la ceinture une ombre fine (rentre, pantalon).
 # LES BRETELLES : une bande de cuir tendue de la ceinture à la patte du dos, posée sur le tissu là où il est bombé, en corde droite là où il se creuse.
 # LES POCHES : taillées dans la même toile, cousues à deux millimètres sur la chemise qu'elles suivent ; rabat et bouton.
 # Corrigé sur place, une fois par homme (le fichier s'en souvient). COLOR_0 : r = l'ombre, g = la place en travers de la sangle, b = 1 pour un trou ou un bout coupé (lu par peau.js, SANGLE).
 import sys, os, math, numpy as np
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from glb import Glb
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from glb import Glb, bruit
 import bpy; from mathutils import Vector; from mathutils.bvhtree import BVHTree
 from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components; from scipy.spatial import cKDTree, ConvexHull
 nrm = lambda v: v / (np.linalg.norm(v, axis=-1, keepdims=True) + 1e-12); ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
@@ -96,7 +97,45 @@ def ceinture(nom, P, lab, Pb, Tb):
     jonc(me, V, .0018, True)
     A_ = []
     for x, z in ((.0055, EP + .0010), (.0035, EP * 2 + .0008), (-.001, EP * 2 + .0012), (-.008, EP + .0046), (-.015, EP + .0049), (-bw, EP + .0050), (-bw - .0032, EP + .0040)): q, e, v = repere(x); A_.append(q + e * z)
-    jonc(me, A_, .0014, k=6); return cu, me, vieux, (B, yc, H, EP, repere, zc, fin_, s)
+    jonc(me, A_, .0014, k=6); return cu, me, vieux, (B, yc, H, EP, repere, zc, fin_, s, lambda a, h: np.interp(a % (2 * math.pi), np.r_[an, 2 * math.pi], np.r_[rb + (rh - rb) * (h + 1) / 2, rb[0] + (rh[0] - rb[0]) * (h + 1) / 2]) + EP)
+def range_poids(nom, W): p = g._m(nom)[0]['primitives'][0]['attributes']; o_, w_ = quatre(W); [p.__setitem__(k, g._ajoute(v.astype('u1'), 34962, g.J['accessors'][p[k]]['type'], bool(g.J['accessors'][p[k]].get('normalized')))) for k, v in (('_SI', o_), ('_SW', w_))]
+def affine(nom, lo, hi, cote):
+    """La maille coupée plus fin entre deux hauteurs : toute arête plus longue que cote est partagée, les triangles voisins suivent, il ne reste pas de fente."""
+    A, P, T = g.maille(nom); e = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]); e, k = np.unique(np.sort(e, 1), axis=0, return_inverse=True); k = k.ravel().reshape(3, -1).T; u = np.unique(np.round(P, 5), axis=0, return_inverse=True)[1].ravel(); N = A['NORMAL'].astype(float)[:, :3] / 127; N = nrm(np.stack([np.bincount(u, N[:, c]) for c in range(3)], 1))[u]
+    a, b = e.T; c = (np.linalg.norm(P[a] - P[b], axis=1) > cote) & (P[e][..., 1] > lo).all(1) & (P[e][..., 1] < hi).all(1) & (np.abs(P[e][..., 0]) < .24).all(1); a, b = a[c], b[c]; q = np.where(c, np.cumsum(c) - 1 + len(P), -1)[k]; m = (P[a] + P[b]) / 2; m = .4 * m + .3 * (2 * m - N[a] * ((m - P[a]) * N[a]).sum(1)[:, None] - N[b] * ((m - P[b]) * N[b]).sum(1)[:, None]); R = []
+    for t, f in zip(T, q):
+        n = [j for j in range(3) if f[j] >= 0]
+        if not n: R.append(t); continue
+        if len(n) == 3: R += [(t[0], f[0], f[2]), (f[0], t[1], f[1]), (f[2], f[1], t[2]), (f[0], f[1], f[2])]; continue
+        j = n[0] if len(n) == 1 else next(i for i in range(3) if f[i] < 0); x, y, z = t[j], t[(j + 1) % 3], t[(j + 2) % 3]
+        if len(n) == 1: R += [(x, f[j], z), (f[j], y, z)]
+        else: p1, p2 = f[(j + 1) % 3], f[(j + 2) % 3]; R += [(z, p2, p1)] + ([(x, y, p1), (x, p1, p2)] if np.linalg.norm(P[x] - (P[y] + P[z]) / 2) < np.linalg.norm(P[y] - (P[x] + P[z]) / 2) else [(x, y, p2), (y, p1, p2)])
+    W = np.zeros((len(P), 256)); np.add.at(W, (np.arange(len(P))[:, None], A['_SI'].astype(int)), A['_SW'].astype(float)); W /= W.sum(1, keepdims=True); moy = lambda v: (v[a].astype(float) + v[b]) / 2; ecrit(nom, A, P, m, nrm(N[a] + N[b]), moy(A['COLOR_0'])[:, :3] / 255, *quatre(moy(W)), np.array(R) - len(P), np.ones(len(P), bool), moy(A['TEXCOORD_0']) / 65535); p = g._m(nom)[0]['primitives'][0]; p['indices'] = g._ajoute(np.array(R).reshape(-1).astype('<u2'), 34963, 'SCALAR'); return len(m)
+def rentre(nom, yh, zc, face, an_, sx_, EP):
+    """La chemise sort de la ceinture en bouffant : par endroits son pli retombe sur le cuir, ailleurs elle y plonge. Elle était coupée d'un trait, et l'on voyait dans le trou. Son bas suit le bassin, comme la ceinture : quand l'homme se penche, ils ne se quittent plus."""
+    nf = [affine(nom + '_haut', yh - a_, yh + b_, c) for a_, b_, c in ((.040, .065, .018), (.030, .060, .010), (.020, .012, .006))]; A, P, T = g.maille(nom + '_haut'); l = morceaux(P, T); u_ = np.unique(np.round(P, 5), axis=0, return_inverse=True)[1].ravel(); q = np.bincount(u_)[:, None]; som = lambda v: np.stack([np.bincount(u_, v[:, c_]) for c_ in range(v.shape[1])], 1) / q
+    X = som(P); t = u_[T]; e = np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]); dg = np.maximum(np.bincount(e.ravel(), minlength=len(X)), 1)[:, None]; gros_ = (np.bincount(u_, l == np.bincount(l).argmax()) > 0) & (np.abs(X[:, 0]) < .23); moy = lambda v: np.stack([np.bincount(e[:, 0], v[e[:, 1], c_], len(v)) + np.bincount(e[:, 1], v[e[:, 0], c_], len(v)) for c_ in range(v.shape[1])], 1) / dg
+    def polaire(X): fi = np.arctan2(X[:, 0], X[:, 2] - zc); return fi, np.hypot(X[:, 0], X[:, 2] - zc), X[:, 1] - yh, face(fi, 1)
+    fi = polaire(X)[0]; tour = np.c_[np.sin(fi), 0 * fi, np.cos(fi)] * .15; libre = ss(.055, .085, np.abs(np.interp(fi, an_, sx_))); de = .0008 + .0085 * bruit(tour / .036, 3) * libre; bu = .0010 + .0050 * bruit(tour / .027, 4) * (.3 + .7 * libre)
+    for i_ in range(5):   # dehors, puis on repasse ce que MakeHuman avait chiffonné, et on recommence : la fin tient l'ourlet sur sa ligne
+        fi, r, h, c = polaire(X); m = gros_ & (h > -.030) & (h < .040); h2 = np.where(np.abs(h + de) < .0032, -de, h) if i_ == 4 else h; r2 = np.maximum(r, c + .0004 + bu * (1 - np.exp(-np.maximum(h2 + de, 0) / .005))); r2 = np.where(h2 >= -de - 1e-6, r + (r2 - r) * ss(.034, .010, h2), np.minimum(r, c - EP - .0010)); f = np.where(m, r2 / np.maximum(r, 1e-6), 1); X[:, 0] *= f; X[:, 2] = zc + (X[:, 2] - zc) * f; X[:, 1] = np.where(m, yh + h2, X[:, 1])
+        if i_ == 4: break
+        # un repli : un triangle qui, vu du dehors, tourne à l'envers ou se présente par la tranche
+        a_, b_ = X[t[:, 1]] - X[t[:, 0]], X[t[:, 2]] - X[t[:, 0]]; n = np.cross(a_, b_); g_ = X[t].mean(1) - [0, 0, zc]; g_[:, 1] = 0; q_ = (nrm(n) * nrm(g_)).sum(1); q_ *= np.sign(np.median(q_[gros_[t].all(1)])); mal = np.zeros(len(X)); np.maximum.at(mal, t.ravel(), np.repeat((q_ < .30).astype(float), 3)); mal = (mal * gros_ * (h > .002) * (h < .070))[:, None]
+        print(nom, 'repliés', int(mal.sum()), end=' ; ')
+        for _ in range(6): mal = np.maximum(mal, np.minimum(moy(mal) * 1.6, 1))
+        for _ in range(40): X += (moy(X) - X) * mal * .6
+        w = (ss(.066, .045, h) * ss(-.002, .006, h) * gros_)[:, None]
+        for k_ in (.5, -.5) * 4: X += (moy(X) - X) * w * k_
+    pose_(nom, X[u_]); h = P[:, 1] - yh; W = np.zeros((len(P), 256)); np.add.at(W, (np.arange(len(P))[:, None], A['_SI'].astype(int)), A['_SW'].astype(float)); W /= W.sum(1, keepdims=True); b = (ss(.075, .008, h) * (np.abs(P[:, 0]) < .24) * (W[:, [6, 7, 8, 12, 13, 14]].sum(1) < .3))[:, None]; H1 = np.zeros((1, 256)); H1[0, 0] = 1; range_poids(nom + '_haut', W * (1 - b) + H1 * b); print('chemise sur la ceinture, points neufs', nf)
+def pantalon(nom, yb, H, EP, repere, bout):
+    """Le haut du pantalon : l'ombre d'un cuir de trois millimètres, pas une bande noire de deux centimètres (elle datait de l'ancienne ceinture) ; et des passants, taillés dans la même toile."""
+    A, P, T = g.maille(nom + '_bas'); C = A['COLOR_0'].copy(); d = yb - P[:, 1]; k = ss(.036, .024, d); C[:, 0] = np.round(C[:, 0] * (1 - k) + 255 * (.60 + .40 * ss(.0, .018, d)) * k); p = g._m(nom + '_bas')[0]['primitives'][0]['attributes']; p['COLOR_0'] = g._ajoute(C, 34962, g.J['accessors'][p['COLOR_0']]['type'], True)
+    A = g.maille(nom + '_bas')[0]; B = arbre(P, T); uv = A['TEXCOORD_0'] / 65535.; t = Tas(); UV = []; prof = [(-H + .0016, EP + .0002), (-H * .4, EP + .0005), (H * .4, EP + .0005), (H - .0016, EP + .0002), (H + .0008, EP * .5), (H + .0022, -.0015)]
+    for x in (-.108, .158, -.275, .285) + ((bout - .085, .085 - bout) if nom == 'Robert' else (bout - .002,)):
+        q, e, v = repere(x); la = np.cross(v, e); sur = lambda h: 0. if (c := touche(B, q + v * h + e * .05, -e, .12)) is None else .05 - c[2]; X = np.array([q + v * h + e * z for h, z in [(-H - .0100, sur(-H - .0100) - .0008), (-H - .0085, sur(-H - .0085) + .0002), (-H - .0030, sur(-H - .0030) + .0006), (-H - .0004, EP * .6)] + prof]); ta = nrm(np.gradient(X, axis=0)); D = nrm(np.cross(la, ta)); D *= np.sign((D * e).sum(1))[:, None]; n0 = t.n; sangle(t, X, D, np.tile(la, (len(X), 1)), .0058, .0009, ch=.0003)
+        r = touche(B, q - v * (H + .020) + e * .05, -e, .12); i = T[r[1]]; E = P[i[1:]] - P[i[0]]; M = np.linalg.lstsq(np.stack([E @ la, E @ v], 1), uv[i[1:]] - uv[i[0]], rcond=None)[0]; Y = np.concatenate(t.P)[n0:] - r[0]; UV.append(uv[i[0]] + np.stack([(r[0] - P[i[0]]) @ la + Y @ la, (r[0] - P[i[0]]) @ v + (Y @ v) * .5], 1) @ M)
+    V, N, C, F = t.fin(); C[:, 1] = A['COLOR_0'][0, 1] / 255.; W = np.zeros((len(V), 256)); W[:, 0] = 1; print(nom, 'passants', ecrit(nom + '_bas', A, P, V, N, C, *quatre(W), F, np.ones(len(P), bool), np.concatenate(UV)))
 def bretelles(cu, P, lab, Ph0, Th0, yb, ceint):
     """Deux bandes tendues sur la chemise et la patte du dos ; en bas elles entrent dans la ceinture du pantalon, où elles sont boutonnées. yb : le haut de la ceinture. Rend les morceaux remplacés et, pour chaque point neuf, sa place le long."""
     vieux = [c for c in np.unique(lab) if (lab == c).sum() in (256, 48) and P[lab == c][:, 1].min() > .8]; LA, E = .0128, .0021; fait = []; large = []; B = arbre(Ph0, Th0)
@@ -194,7 +233,7 @@ for nom in NOMS:
     cle = 'sangles_' + nom
     if g.J.get('extras', {}).get(cle): print(nom, ': déjà fait'); continue
     boutonne(nom); A, P, T = g.maille(nom + '_cuir'); lab = morceaux(P, T); Ab, Pb, Tb = g.maille(nom + '_bas'); Ah, Ph, Th = g.maille(nom + '_haut'); lh = morceaux(Ph, Th); gros = np.bincount(lh).argmax()
-    tr = Th[lh[Th[:, 0]] == gros]; cu, me, vieux, (B, yc, H, EP, repere, zc, an_, sx_) = ceinture(nom, P, lab, np.concatenate([Pb, Ph]), np.concatenate([Tb, tr + len(Pb)])); nc = cu.n; W = np.zeros((nc, 256)); W[:, 0] = 1; W = [W]
+    tr = Th[lh[Th[:, 0]] == gros]; cu, me, vieux, (B, yc, H, EP, repere, zc, an_, sx_, face) = ceinture(nom, P, lab, np.concatenate([Pb, Ph]), np.concatenate([Tb, tr + len(Pb)])); nc = cu.n; W = np.zeros((nc, 256)); W[:, 0] = 1; W = [W]; rentre(nom, yc + H, zc, face, an_, sx_, EP); pantalon(nom, yc - H, H, EP, repere, sx_[-1]); Ah, Ph, Th = g.maille(nom + '_haut'); lh = morceaux(Ph, Th); gros = np.bincount(lh).argmax(); tr = Th[lh[Th[:, 0]] == gros]
     ce_ = lambda p: (lambda x: repere(x)[0] + repere(x)[2] * (p[1] - yc))(np.interp(math.atan2(p[0], p[2] - zc), an_, sx_)); r = bretelles(cu, P, lab, Ph, tr, yc + H, ce_)
     if r:
         vieux = vieux + r[0]; mt = lh == gros; Am = {k: v[mt] for k, v in Ah.items()}
