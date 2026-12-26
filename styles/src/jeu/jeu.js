@@ -323,6 +323,7 @@ export class Jeu {
     // les autres : entiers ou pas du tout. Penché vers l'objectif, le plan de coupe recule devant lui ; pris dans un mur qu'on traverse, il s'efface
     for (const q of Object.values(this.C)) { const d = loin(q), p = q !== c && q !== aide && q.h.os && d > -.9 && d < coupe + 1.1 && Math.abs((q.x - X) * o - (q.z - Z) * s) < Math.max(0, d) + 1 ? pres(q) : 9, trop = p < coupe + (q.trop ? .35 : .12); q.trop = trop && (!!this.perce || p < .5); if (trop && !q.trop) coupe = Math.max(.1, Math.min(coupe, p - .12)); }
     if (Math.abs(cam.near - coupe) > .004) { cam.near = coupe; cam.updateProjectionMatrix(); }
+    if (camp) for (const q of this.clous) if ((q.position.x - X) * s + (q.position.z - Z) * o < coupe + .3) q.visible = false; // la poutre tranchée par le plan de coupe laissait voir en l'air le clou planté dedans
     // un poteau de l'entrée ou la lanterne, seuls : devant le joueur, ou si près de l'objectif que le plan de coupe le trancherait
     if (camp) (this.pots ||= SEULS.map(q => { const [x, z] = L.abri(...q); return [{ ax:x, az:z, bx:x, bz:z, r:.10 }]; })).forEach((l, i) => { const a = l[0].ax - X, b = l[0].az - Z, d = a * s + b * o; if (derriere(l, .06) || i < 2 && d > -.1 && d < coupe + .22 && Math.abs(a * o - b * s) < d * 1.1 + .4) l.t = this.t + .25; this.coque.seuls[i] = this.t < (l.t || 0); }); if (this.coque.seuls[1]) this.clous[0].visible = this.clous[2].visible = false; // et les deux qui sont plantés dans ce poteau
     // personne devant l'objectif, ni entre lui et le joueur

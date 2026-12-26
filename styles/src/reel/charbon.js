@@ -3,7 +3,7 @@
 // D'après les fours Magnien des années 1940 : cuve de 2,20 m, virole en tronc de cône (2,20 m au pied, 1,70 m en tête), gouttière au joint, poignées sur chapes.
 import * as THREE from 'three';
 import { Tas } from './cuisine.js';
-import { dehors } from './armee.js';
+import { dehors } from './armee.js'; import { D } from './matieres.js';
 import { CHARBON } from '../jeu/lieux.js';
 const VIROLE = CHARBON.virole;
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), HAUT = V(0, 1, 0);
@@ -13,9 +13,9 @@ const alea = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(90721);
 // ---------- les matières
 // l'angle autour de l'axe : sa couture tombe du côté caché, là où s'appuie la virole
 const TOUR = 'float a=atan(dot(vLp.xz,vec2(.788,.615)),dot(vLp.xz,vec2(-.615,.788))), R=length(vLp.xz); vec2 q=vec2(a*max(R,.5),vLp.y); ';
-// la tôle : rouille en nappes, calamine sombre, coulures de haut en bas ; piquée de près
-// à plat (le couvercle) : prise autour de l'axe, elle s'y étirait en pétales, comme une grande fleur
-const tole = plat => dehors(plat ? 'fourPlat' : 'four', { color:'#ffffff', roughness:.86, metalness:.10, side:2 }, (plat ? 'vec2 q=vLp.xz; ' : TOUR) + 'float n1=fb(q*2.6+3.), n2=fb(q*11.+9.), gr=vn(q*150.), pi=vn(q*46.+4.), co=fb(vec2(q.x*24.,q.y*1.3)); hB=.0014*n2+.0005*gr-.0010*smoothstep(.62,.90,pi); vec3 ro=mix(vec3(.052,.025,.017),vec3(.172,.074,.035),smoothstep(.22,.78,n2)); ro=mix(ro,vec3(.262,.128,.060),smoothstep(.60,.96,gr*.45+n2*.65)*.50); ro=mix(ro,vec3(.028,.024,.023),smoothstep(.40,.64,n1)*.82); ro=mix(vec3(dot(ro,vec3(.33))),ro,.58); diffuseColor.rgb=ro*mix(.60,1.14,co)*(.78+.36*pi);', { neige:.85, force:.9 });
+// la tôle : une rouille relevée en photos (Poly Haven, rust_coarse_01, CC0), lue à deux échelles pour qu'on ne la voie pas se répéter ; des coulures de haut en bas, un voile de suie. Tirée de bruits, elle avait l'air d'un tissu de camouflage
+// à plat (le couvercle) : prise autour de l'axe, elle s'y étirait en pétales, comme une grande fleur ; la suie y entoure le trou de la cheminée
+const tole = plat => dehors(plat ? 'fourPlat' : 'four', { color:'#ffffff', map:D('rouille'), roughness:.86, metalness:.10, side:2 }, (plat ? 'vec2 q=vLp.xz; ' : TOUR) + 'vec3 s=texture2D(map,q*.83+.21).rgb, t=texture2D(map,q.yx*vec2(.29,.33)+.57).rgb; float l=dot(s,vec3(.35,.5,.15))*14.5, gr=vn(q*150.), pi=vn(q*46.+4.), co=fb(vec2(q.x*24.,q.y*1.3)); hB=.0010*l+.0005*gr-.0010*smoothstep(.62,.90,pi); vec3 ro=mix(s,t,.38); ro=mix(vec3(dot(ro,vec3(.33))),ro,.50)*vec3(.89,.92,.70)*mix(.66,1.14,co)*(.80+.34*pi); ' + (plat ? 'float su=smoothstep(.62,.08,length(q)+.22*(fb(q*3.1)-.5));' : 'float su=.75*smoothstep(.46,.86,fb(vec2(q.x*3.4,q.y*.8)+3.));') + ' diffuseColor.rgb=mix(ro,vec3(.027,.024,.023),su*.8);', { neige:.85, force:.9 });
 // dedans : la suie et le goudron, avec un reste de reflet gras
 const suie = plat => dehors(plat ? 'fourSuiePlat' : 'fourSuie', { color:'#ffffff', roughness:.62, side:2 }, (plat ? 'vec2 s1=vLp.xz*5.5, s2=vLp.xz*vec2(13.,3.); ' : TOUR + 'vec2 s1=vec2(a*5.,vLp.y*7.+R*6.), s2=vec2(a*21.,vLp.y*3.+R*2.); ') + 'float n=fb(s1), k=fb(s2); hB=.0014*n; diffuseColor.rgb=mix(vec3(.011,.010,.010),vec3(.050,.038,.032),smoothstep(.42,.82,n)*.7+smoothstep(.55,.85,k)*.4);', { neige:.12, force:.7 });
 const braisette = () => dehors('charbon', { color:'#ffffff', roughness:.52 }, 'float v=vn(vU*vec2(6.,70.)+vAux.y*9.), g=fb(vLp.xz*13.+vLp.y*11.); hB=.0010*v; diffuseColor.rgb=mix(vec3(.008,.008,.009),vec3(.040,.039,.040),v)*(.55+.9*vAux.y); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.125,.120,.115),smoothstep(.66,.86,g)*.4);', { neige:.10, force:.9 });
