@@ -20,8 +20,8 @@ export class Vent {
   }
   /** Une branche lâche sa neige : de préférence sur un sapin qu'on a devant soi. */
   lache() {
-    const j = this.j, c = j.c, d = j.cam.getWorldDirection(j.cam.position.clone()), l = (j.S.recolte?.sapins || []).map(q => { const x = q.x - c.x, z = q.z - c.z, m = Math.hypot(x, z); return { q, m, vu:(x * d.x + z * d.z) / (m * Math.hypot(d.x, d.z) || 1) }; }).filter(o => o.m > 4.5 && o.m < 16).sort((a, b) => a.m - b.m), devant = l.filter(o => o.vu > .82).slice(0, 3), s = (devant.length ? devant : l)[Math.random() * (devant.length || l.length) | 0]; if (!s) return;
-    const a = Math.atan2(c.x - s.q.x, c.z - s.q.z) + (Math.random() - .5) * 1.6, x = s.q.x + Math.sin(a) * s.q.r * .85, z = s.q.z + Math.cos(a) * s.q.r * .85; /* de notre côté : derrière l'arbre, on ne verrait rien */ this.chute = { t:0, n:0, x, y:j.haut(x, z), z }; j.son.tombe([x, this.chute.y + 1, z]);
+    const j = this.j, c = j.c, d = j.cam.getWorldDirection(j.cam.position.clone()), l = (j.S.recolte?.sapins || []).map(q => { const x = q.x - c.x, z = q.z - c.z, m = Math.hypot(x, z); return { q, m, vu:(x * d.x + z * d.z) / (m * Math.hypot(d.x, d.z) || 1) }; }).filter(o => o.m > 4.5 && o.m < 16 && o.q.r > .7).sort((a, b) => a.m - b.m), devant = l.filter(o => o.vu > .82).slice(0, 3), s = (devant.length ? devant : l)[Math.random() * (devant.length || l.length) | 0]; if (!s) return;
+    const a = Math.atan2(c.x - s.q.x, c.z - s.q.z) + (Math.random() - .5) * 1.6, x = s.q.x + Math.sin(a) * s.q.r * .85, z = s.q.z + Math.cos(a) * s.q.r * .85; /* de notre côté : derrière l'arbre, on ne verrait rien */ this.chute = { t:0, n:0, x, y:j.haut(x, z), z, h:Math.min(3.1, 1.2 + 1.1 * s.q.r) }; /* h : d'où elle glisse, selon la taille de l'arbre */ j.son.tombe([x, this.chute.y + 1, z]);
   }
-  tombe(dt) { const q = this.chute, G = this.j.S.recolte?.grains; if (!q || !G) return; q.t += dt; const k = 1 - q.t / 1.3; if (k <= 0) { this.chute = null; return; } const n = (q.n += dt * 190 * k) | 0; q.n -= n; if (n) G.neige([q.x, q.y + 2.1 + 1.7 * Math.random(), q.z], n, .32); }
+  tombe(dt) { const q = this.chute, G = this.j.S.recolte?.grains; if (!q || !G) return; q.t += dt; const k = 1 - q.t / 1.3; if (k <= 0) { this.chute = null; return; } const n = (q.n += dt * 90 * k) | 0; q.n -= n; if (n) G.coulee([q.x, q.y + q.h * (1 - .3 * Math.random()), q.z], n); }
 }

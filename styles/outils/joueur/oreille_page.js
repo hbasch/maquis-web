@@ -2,7 +2,9 @@
 // __or.rend rejoue ensuite ce journal, par tranches, dans un vrai contexte, et rend le son que le joueur aurait entendu.
 // À charger avant la page (OREILLE=1 dans joueur.mjs). ecoute.py mesure le résultat.
 (() => {
-  const M = window.__or = { n:[], t:() => window.__T || 0, attente:0, vifs:[] }, vrai = new OfflineAudioContext(1, 1, 44100), ROUTE = 'convoi';
+  const M = window.__or = { n:[], t:() => window.__T || 0, attente:0, vifs:[], vt:window.setTimeout.bind(window) }, vrai = new OfflineAudioContext(1, 1, 44100), ROUTE = 'convoi';
+  // les petits délais du jeu (une rafale : cinq coups) passent aussi à l'heure du jeu
+  const file = new Map(), vc = window.clearTimeout.bind(window); let nf = 0; window.setTimeout = (f, ms = 0, ...a) => { if (!M.t() || ms > 9000) return M.vt(f, ms, ...a); file.set(-++nf, [M.t() + ms / 1000, f, a]); return -nf; }; window.clearTimeout = i => { if (!file.delete(i)) vc(i); };
   // un réglage qui bouge : la liste de ses ordres, [genre, instant, valeur, constante]
   class P { constructor(n, v, pas = 1e-5) { this.n = n; this.v0 = this._v = v; this.pas = pas; this.e = []; }
     get value() { return this._v; } set value(v) { if (Math.abs(v - this._v) < this.pas) return; this.note('s', M.t(), v); }
@@ -30,7 +32,7 @@
   }
   window.AudioContext = window.webkitAudioContext = AC;
   /** Entre deux pas du robot : les sons demandés sont lus, ceux qui sont finis le disent. */
-  M.tic = async () => { for (let i = 0; i < 4; i++) await 0; while (M.attente > 0) await new Promise(r => setTimeout(r, 1)); for (let i = 0; i < 4; i++) await 0; const t = M.t(); M.vifs = M.vifs.filter(n => { if (Math.min(n.fin, n.t1) > t) return true; n.onended?.(); return false; }); };
+  M.tic = async () => { for (let i = 0; i < 4; i++) await 0; while (M.attente > 0) await new Promise(r => M.vt(r, 1)); for (let i = 0; i < 4; i++) await 0; const t = M.t(); for (const [i, [q, f, a]] of [...file].sort((a, b) => a[1][0] - b[1][0])) if (q <= t) { file.delete(i); f(...a); } M.vifs = M.vifs.filter(n => { if (Math.min(n.fin, n.t1) > t) return true; n.onended?.(); return false; }); };
   // les quatre bus de son.js sont créés juste après la sortie ; ce qui n'y passe pas vient de convoi/sons.js
   const BUS = ['fond', 'geste', 'voix', 'avion'], bus = () => M.bus ||= M.n.filter(n => n.k === 'gain').slice(1, 5), aval = n => { const l = []; for (let q = n; q; q = q.vers[0]?.k ? q.vers[0] : q.vers[0]?.n) { l.push(q); if (l.length > 40) break; } return l; }, chemin = n => n.ch ||= aval(n), duBus = n => { const q = chemin(n).find(x => bus().includes(x)); return q ? BUS[bus().indexOf(q)] : ROUTE; };
   /** Ce qui a sonné : quoi, quand, sur quel bus, à quelle force et à quelle distance de l'oreille. */
