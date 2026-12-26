@@ -68,6 +68,6 @@ export function convoi({ S, FORETS, loin, pose }) {
     for (const [k, l] of Object.entries(L)) { const F = FORETS.find(f => f.k === k); if (!F || !l.length) continue; for (const t of l) t.m = pose(new THREE.Vector3(t.x, t.y, t.z), [t.p[0], t.a, t.p[1]], t.s);
       const faire = q => { if (!q) return null; const im = new THREE.InstancedMesh(q.geometry, q.material, l.length); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; if (q.customDepthMaterial) im.customDepthMaterial = q.customDepthMaterial; g.add(im); return im; }, ms = F.ms.map(faire), mi = F.mi?.map(faire), lo = loin.ajoute(k, F.loin.morceaux, l.length, F.loin); g.add(lo.im); FORETS.push({ k:'route_' + k, l, ms, mi, loin:lo, g }); }
   };
-  S.solRoute = (x, z) => GR ? GR.haut(x, z) + neige(x, z)[0] + enfonce(x, z) : 0; S.cratere = cratere; S.fosse = fosse;
+  S.solRoute = (x, z) => GR ? GR.haut(x, z) + neige(x, z)[0] + enfonce(x, z) : 0; S.cratere = cratere; S.retombe = k => GR?.trou.userData.regle(k); S.fosse = fosse;
   S.convoi = { neige:(x, z) => neige(x, z)[0] + enfonce(x, z), sol, arbres, rocher:(haut, p, [a, b, c], bas = 0) => auPied(roc(haut, p, [a, b * .92 - bas, c])) };
 }

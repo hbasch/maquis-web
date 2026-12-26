@@ -8,7 +8,7 @@ let gr = 11; const al = () => (gr = (gr * 16807) % 2147483647) / 2147483647, ec 
 export const RAYON = .56, BARRE = [1.93, .985]; // rayon des roues ; la barre où sont les mains : devant l'essieu, au-dessus du sol
 const bois = () => dehors('charron', { color:'#6b5a45', roughness:.86 }, 'float ve=vn(vU*vec2(3.,70.)+vAux.y*30.); hB=.0008*ve; diffuseColor.rgb*=mix(.55,1.15,ve)*mix(.78,1.1,vAux.y)*(.66+.55*fb(vLp.xy*5.+vLp.z*4.)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.14,.12),smoothstep(.58,.78,fb(vLp.xy*9.+vLp.z*7.+2.))*.55);', { neige:.25 });
 const brins = () => dehors('fagot', { color:'#54453a', roughness:.95 }, 'float ve=vn(vU*vec2(4.,22.)+vAux.y*50.); hB=.0008*ve; diffuseColor.rgb*=mix(.45,1.35,vAux.y)*(.75+.4*ve); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.23,.25,.19),smoothstep(.6,.8,vAux.y)*.45);', { neige:.16 });
-const laine = () => dehors('vesteJetee', { color:'#2f3138', roughness:.97, side:2 }, 'hB=.010*pl(vLp.xz*6.+2.)+.0006*sin(vLp.x*1500.)*sin(vLp.z*1500.); diffuseColor.rgb*=(.7+.5*fb(vLp.xz*5.))*(.9+.2*vn(vLp.xz*200.));', { neige:.10 });
+const laine = () => dehors('vesteJetee', { color:'#2f3138', roughness:.97, side:2 }, 'hB=.010*pl(vLp.xz*6.+2.)+.0006*tis(vLp.xz*1500.); diffuseColor.rgb*=(.7+.5*fb(vLp.xz*5.))*(.9+.2*vn(vLp.xz*200.));', { neige:.10 });
 
 function roue() {
   const t = new Tas(), b = bois(), f = bronze('#3b3733', .7), r = RAYON, L = (p, m, n) => t.add(new THREE.LatheGeometry(p.map(q => new THREE.Vector2(...q)), n).rotateX(PI / 2), m);

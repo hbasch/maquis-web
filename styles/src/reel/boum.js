@@ -1,9 +1,9 @@
-// La charge qui saute, l'incendie du camion et des caisses : une seule nuée de bouffées (feu, fumée, terre, neige) dessinée d'un coup,
+// La charge qui saute, l'incendie du camion et des caisses : une gerbe de terre calculée hors du jeu (blender/reel/boum.py), une seule nuée de bouffées (feu, fumée, neige) dessinée d'un coup,
 // des mottes et des planches qui retombent, de la suie sur la neige. Branché sur S.boum, que jeu/convoi/decor.js appelle à la place de ses formes simples.
 // Tout est créé au chargement : rien ne se fabrique quand la charge saute.
 import * as THREE from 'three';
 import { G, RE, FOGRE } from '../shaders.js';
-import { mat, SUIE } from './matieres.js'; import { motte as formeMotte, terre } from './terre.js'; import { nappe } from './feu.js';
+import { mat, SUIE, tex } from './matieres.js'; import { motte as formeMotte, terre } from './terre.js'; import { nappe } from './feu.js'; import uGerbe from '../../assets/reel/gerbe.webp?inline';
 const PI = Math.PI, NB = 280, MOTTES = 84, PLANCHES = 12, lis = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, al = (a = 0, b = 1) => a + (b - a) * Math.random();
 const VENT = [.55, .22];   // la fumée part vers le bas de la route, comme celle du poêle au camp
 
@@ -52,15 +52,31 @@ void main(){ vec4 t=texture2D(map,vU); float e=vD.x, d=t.r;
       const k = 1 - Math.exp(-b.f * dt), w = Math.min(2.2, .35 + Math.max(0, b.y - b.sol) * .22); b.vx += (VENT[0] * w - b.vx) * k; b.vz += (VENT[1] * w - b.vz) * k; b.vy += -b.vy * k - b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; if (b.y < b.sol + .05) { b.y = b.sol + .05; b.vy = Math.max(0, b.vy); } b.ro += b.vr * dt; } }
   /** Juste avant le dessin : le tri, et ce que le soleil en montre. */
   envoie(cam, soleil, amb) {
+    this.u.uS.value.copy(G.uSun.value).transformDirection(cam.matrixWorldInverse); this.u.uSc.value.copy(soleil.color).multiplyScalar(soleil.intensity * .26); this.u.uAm.value.copy(amb);
     const l = this.l; this.m.visible = l.length > 0; if (!l.length) return; const e = cam.matrixWorldInverse.elements; for (const b of l) b.d = e[2] * b.x + e[6] * b.y + e[10] * b.z; l.sort((a, b) => a.d - b.d); const { aP, aC, aD, aE } = this.a; let n = 0;
     for (const b of l) { if (b.t < 0) continue; let ro = b.ro, et = b.et; if (b.jet) { const x = e[0] * b.vx + e[4] * b.vy + e[8] * b.vz, y = e[1] * b.vx + e[5] * b.vy + e[9] * b.vz, w = Math.hypot(x, y); if (w > .3) ro = Math.atan2(-x, y); et = 1 + Math.min(b.jet, w * .17); } const u = b.t / b.vie, q = (1 - Math.exp(-3.4 * u)) / .9666, i = n++ * 4, o = Math.min(1, b.t / b.m) * (1 - lis(.60, 1, u)); aP.array[i] = b.x; aP.array[i + 1] = b.y; aP.array[i + 2] = b.z; aP.array[i + 3] = b.s[0] + (b.s[1] - b.s[0]) * q; aC.array[i] = b.c[0]; aC.array[i + 1] = b.c[1]; aC.array[i + 2] = b.c[2]; aC.array[i + 3] = b.a * o; aD.array[i] = ro; aD.array[i + 1] = b.k; aD.array[i + 2] = b.u[0] + (b.u[1] - b.u[0]) * u; aD.array[i + 3] = b.h[1] + (b.h[0] - b.h[1]) * Math.exp(-b.hk * b.t); aE.array[n * 2 - 2] = et; aE.array[n * 2 - 1] = b.sol; }
-    this.g.instanceCount = n; for (const a of Object.values(this.a)) { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; }
-    this.u.uS.value.copy(G.uSun.value).transformDirection(cam.matrixWorldInverse); this.u.uSc.value.copy(soleil.color).multiplyScalar(soleil.intensity * .26); this.u.uAm.value.copy(amb); }
+    this.g.instanceCount = n; for (const a of Object.values(this.a)) { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; } }
 }
+
+// Les seize images de la gerbe et leurs instants, la part de l'image sous le pied, sa largeur en mètres : les mêmes que dans blender/reel/boum.py.
+const TEMPS = [.017, .05, .09, .14, .20, .28, .38, .50, .66, .88, 1.16, 1.52, 2.0, 2.7, 3.6, 4.8], BAS = .13, large = t => .8 + 15.2 * (1 - Math.exp(-((t / .22) ** .72)));
+/** La gerbe de terre et de neige, du premier jet à la poussière qui s'en va. Chaque image est cadrée sur sa propre taille : ce qui s'écarte du trou reste au même endroit de la feuille, et passe d'une image à l'autre sans se dédoubler. */
+function gerbe(u) {
+  const m = new THREE.ShaderMaterial({ transparent:true, depthWrite:false, blending:THREE.CustomBlending, blendSrc:THREE.OneFactor, blendDst:THREE.OneMinusSrcAlphaFactor, uniforms:{ ...G, ...RE, uSc:u.uSc, uAm:u.uAm, map:{ value:tex(uGerbe, false, false) }, uP:{ value:new THREE.Vector4() }, uI:{ value:0 }, uF:{ value:0 }, uA:{ value:1 } },
+    // face à l'œil, et un peu avancée vers lui : l'avant du camion est dans la terre, l'arrière en sort
+    vertexShader:`uniform vec4 uP; varying vec2 vU; varying vec3 vW; void main(){ vec3 e=cameraPosition-uP.xyz; float L=length(e.xz); vec3 r=vec3(e.z,0.,-e.x)/L, p=uP.xyz+(r*position.x+vec3(0.,position.y,0.))*uP.w; vU=vec2(position.x+.5,position.y+${BAS}); vW=mix(p,cameraPosition,min(.35,1.7/L)); gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`,
+    fragmentShader:`uniform sampler2D map; uniform vec4 uP; uniform vec3 uSc,uAm; uniform float uI,uF,uA; varying vec2 vU; varying vec3 vW; ${FOGRE}
+vec4 une(float i){ i=min(i,15.); return texture2D(map,(vec2(mod(i,4.),3.-floor(i/4.))+clamp(vU,.003,.997))*.25); }
+void main(){ float i=floor(uI), k=uI-i; vec4 a=une(i), b=une(i+1.); float o=mix(a.a,b.a,k); vec3 q=mix(a.rgb*a.a,b.rgb*b.a,k)/max(o,.002); o*=uA*smoothstep(-.05,.30,vW.y-uP.y); if(o<.004) discard;
+ vec3 c=mix(vec3(.080,.062,.047),vec3(.52,.56,.62),q.b); vec2 d=(vU-vec2(.5,${(BAS + .04).toFixed(2)}))*uP.w; c=c*(uSc*q.r+uAm*(.16+.84*q.g))+(c*.7+.012)*vec3(1.,.46,.15)*uF*exp(-dot(d,d)*.42);
+ gl_FragColor=vec4(brume(c,vW)*o,o); }` });
+  const g = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0, .5 - BAS, 0), m); g.frustumCulled = false; g.renderOrder = 8; g.visible = false; g.userData.garde = true; g.name = 'gerbe';
+  g.regle = t => { let i = 0; while (i < 14 && t >= TEMPS[i + 1]) i++; const q = m.uniforms; q.uI.value = i + Math.max(0, Math.min(1, (t - TEMPS[i]) / (TEMPS[i + 1] - TEMPS[i]))); q.uP.value.w = large(Math.max(.012, t)); q.uF.value = 60 * Math.exp(-t * 11); q.uA.value = 1 - lis(3.6, 5.6, t); g.visible = t < 5.6; }; return g; }
 
 /** S.boum : explosion(p) et brasier(p, k, base), à la manière des effets de jeu/convoi/decor.js : { pas(dt, t), fin() }. */
 export function boum({ S, hemi }) {
-  const N = new Nuee(S), D = new THREE.Object3D(), amb = new THREE.Color(), vif = new Set(), sc = S.sc, cache = im => { im.userData.garde = true; im.visible = false; im.frustumCulled = false; im.castShadow = im.receiveShadow = true; sc.add(im); return im; };
+  const N = new Nuee(S), Ge = gerbe(N.u), D = new THREE.Object3D(), amb = new THREE.Color(), vif = new Set(), sc = S.sc, cache = im => { im.userData.garde = true; im.visible = false; im.frustumCulled = false; im.castShadow = im.receiveShadow = true; sc.add(im); return im; };
+  sc.add(Ge);
   // les mottes de terre gelée et les bouts de planche : une forme chacun, répétée
   const motte = formeMotte(0, -.32, 0, 2, true, Math.random); { const u = motte.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * .07, u.getY(i) * .07); }
   const clair = g => g.setAttribute('aux', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).map((_, i) => [1, .5, 0][i % 3]), 3)), Bo = new THREE.BoxGeometry(1, 1, 1); clair(Bo);
@@ -72,28 +88,25 @@ export function boum({ S, hemi }) {
   const nappes = [0, 1].map(i => { const g = new THREE.PlaneGeometry(2, 2, 40, 40).rotateX(-PI / 2), m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map:suie, transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-3, polygonOffsetUnits:-3 })); m.renderOrder = 3; m.frustumCulled = false; m.receiveShadow = true; m.visible = false; m.userData.garde = true; sc.add(m); return m; });
   const etale = (i, x, z, rx, rz, haut, a = 1) => { const m = nappes[i], q = m.geometry.attributes.position; for (let k = 0, n = 0; k <= 40; k++) for (let l = 0; l <= 40; l++, n++) { const X = (l / 20 - 1) * rx, Z = (k / 20 - 1) * rz; q.setXYZ(n, X, haut(x + X, z + Z) + .012, Z); } q.needsUpdate = true; m.geometry.computeVertexNormals(); m.position.set(x, 0, z); m.material.opacity = a; m.visible = true; };
   const neige = (x, z) => S.solRoute ? S.solRoute(x, z) : 0;   // la hauteur de la route, neige comprise
-  const e0 = S.eclaire; S.eclaire = cam => { if (N.l.length) { amb.copy(hemi.color).multiplyScalar((sc.environmentIntensity || 0) * .62 + hemi.intensity * .12); N.envoie(cam, S.sun, amb); } else N.m.visible = false; e0?.(cam); };
+  const e0 = S.eclaire; S.eclaire = cam => { if (N.l.length || Ge.visible) { amb.copy(hemi.color).multiplyScalar((sc.environmentIntensity || 0) * .62 + hemi.intensity * .12); N.envoie(cam, S.sun, amb); } else N.m.visible = false; e0?.(cam); };
   const suit = o => { vif.add(o); const f = o.fin; o.fin = function () { if (this.mort) return; this.mort = true; f?.call(this); vif.delete(this); if (!vif.size) { N.l.length = 0; N.m.visible = false; } }; return o; };
 
-  /** La charge sous la route : éclair, boule de feu, gerbes de terre et de neige, fumée noire, mottes qui retombent ; la neige des sapins tombe autour. */
+  /** La charge sous la route : un éclair, la gerbe de terre et de neige qui jaillit d'un coup, les mottes et les planches qui retombent ; dessous, le cratère s'ouvre, et la terre s'étale à mesure qu'elle retombe. La neige des sapins tombe autour. */
   function explosion(p) {
-    const [x, , z] = p, y = neige(x, z) || p[1], F = S.lueur('#ffb468', 0, 46, 1.5), q = (dx, dy, dz) => [x + dx, y + dy, z + dz], noir = [.035, .032, .030], terre = () => { const k = al(.55, 1.25), n = Math.random() ** 3 * .05; return [.046 * k + n, .038 * k + n, .031 * k + n]; }, blanc = () => { const k = al(.75, 1.05); return [.44 * k, .47 * k, .52 * k]; }; F.position.set(x, y + 1.6, z); sc.add(F);
-    N.lance({ p:q(0, .5, 0), v:[0, 4, 0], s:[3.4, 5.2], vie:.16, c:noir, h:[1, .8], m:.001, sol:y - 9, eclair:1 });
-    for (let i = 0; i < 18; i++) { const a = al(0, 6.28), e = al(.15, 1.45), k = al(5, 12); N.lance({ p:q(Math.cos(a) * .3, .4, Math.sin(a) * .3), v:[Math.cos(a) * Math.cos(e) * k, Math.sin(e) * k + 5, Math.sin(a) * Math.cos(e) * k], s:[.30, al(.85, 1.75)], vie:al(.7, 1.4), c:noir, a:.97, h:[al(.92, 1.30), 0], hk:al(2.9, 4.4), u:[.06, .62], f:5.2, g:-3, r:al(0, .05), m:.02, sol:y - .4 }); }
-    // les gerbes : la même direction reprise à plusieurs vitesses, la pointe s'effile
-    for (let j = 0; j < 13; j++) { const a = j / 13 * 6.283 + al(-.25, .25), e = j < 9 ? al(.72, 1.25) : al(1.25, 1.52), k = al(9.5, 14) + (j < 9 ? 0 : 5), neigeux = j % 4 === 1, c = neigeux ? blanc : terre; for (let i = 0; i < 8; i++) { const w = k * (1 - .108 * i), da = al(-.04, .04); N.lance({ p:q(Math.cos(a) * .4, .15, Math.sin(a) * .4), v:[Math.cos(a + da) * Math.cos(e) * w, Math.sin(e) * w, Math.sin(a + da) * Math.cos(e) * w], s:[.17 + .05 * i, .46 + .19 * i], vie:al(1.4, 2.5), c:c(), a:neigeux ? .62 : .92, u:[neigeux ? .34 : al(.20, .36), .99], f:.60, g:8.8, r:.045 + .008 * i, m:.10, sol:y - .1, jet:1.9 }); } }
-    // le souffle au ras de la neige
-    for (let i = 0; i < 20; i++) { const a = i / 20 * 6.283 + al(-.1, .1), k = al(8, 14); N.lance({ p:q(Math.cos(a) * .7, .22, Math.sin(a) * .7), v:[Math.cos(a) * k, al(.3, 1.4), Math.sin(a) * k], s:[.35, al(1.3, 2.4)], vie:al(1.4, 2.6), c:blanc(), a:.50, u:[.30, .98], f:3.3, g:.3, r:.02, m:.05, sol:neige(x + Math.cos(a) * 3, z + Math.sin(a) * 3) || y }); }
-    // la fumée noire monte, puis blanchit et part au vent
-    for (let i = 0; i < 24; i++) { const a = al(0, 6.28), k = al(.4, 2.6), g = al(.020, .048); N.lance({ p:q(al(-.5, .5), al(.4, 1.6), al(-.5, .5)), v:[Math.cos(a) * k, al(3.2, 9), Math.sin(a) * k], s:[al(.5, .8), al(1.7, 3.1)], vie:al(4.5, 9), c:[g * .94, g * .98, g * 1.05], a:.90, u:[.02, .92], h:[al(.5, 1.0), 0], hk:6.0, f:1.45, g:-.75, r:al(.03, .30), m:.10, sol:y - .3 }); }
-    for (let i = 0; i < 10; i++) { const a = al(0, 6.28), k = al(.4, 2.2); N.lance({ p:q(Math.cos(a) * k, .25, Math.sin(a) * k), v:[al(-.4, .4), al(.3, 1), al(-.4, .4)], s:[.6, al(1.6, 2.6)], vie:al(3, 5.5), c:[.17, .145, .125], a:.5, u:[.15, .92], f:1.2, g:.05, r:al(.8, 2.0), m:.7, sol:y }); }
+    const [x, , z] = p, y = neige(x, z) || p[1], F = S.lueur('#ffb468', 0, 46, 1.5), q = (dx, dy, dz) => [x + dx, y + dy, z + dz], noir = [.035, .032, .030]; F.position.set(x, y + 1.6, z); sc.add(F); Ge.material.uniforms.uP.value.set(x, y, z, 1); Ge.regle(0);
+    N.lance({ p:q(0, .5, 0), v:[0, 4, 0], s:[3.2, 4.6], vie:.10, c:noir, h:[1, .8], m:.001, sol:y - 9, eclair:1 });
+    // le feu de l'explosif : un quart de seconde, au pied, derrière la terre
+    for (let i = 0; i < 10; i++) { const a = al(0, 6.28), e = al(.35, 1.45), k = al(7, 15); N.lance({ p:q(Math.cos(a) * .3, .3, Math.sin(a) * .3), v:[Math.cos(a) * Math.cos(e) * k, Math.sin(e) * k + 3, Math.sin(a) * Math.cos(e) * k], s:[.30, al(.75, 1.35)], vie:al(.22, .48), c:noir, a:.95, h:[al(.92, 1.30), 0], hk:al(6, 9), u:[.06, .80], f:6.5, g:-3, r:al(0, .03), m:.02, sol:y - .4 }); }
+    // ce qui reste au ras du sol quand la gerbe est retombée
+    for (let i = 0; i < 9; i++) { const a = al(0, 6.28), k = al(.4, 2.4), g = al(.8, 1.15); N.lance({ p:q(Math.cos(a) * k, .25, Math.sin(a) * k), v:[al(-.4, .4), al(.3, 1), al(-.4, .4)], s:[.7, al(1.7, 2.7)], vie:al(3.5, 6), c:[.20 * g, .18 * g, .165 * g], a:.34, u:[.22, .96], f:1.2, g:.05, r:al(1.0, 2.4), m:1.1, sol:y }); }
     // les branches se secouent : la neige des sapins les plus proches descend en rideaux
     { const A = (S.FORETS || []).filter(f => /^route_/.test(f.k)).flatMap(f => f.l).map(t => [Math.hypot(t.x - x, t.z - z), t]).filter(t => t[0] < 13).sort((a, b) => a[0] - b[0]).slice(0, 11); for (const [d, t] of A) for (let i = 0; i < 3; i++) { const a = al(0, 6.28), k = al(.5, 1.7); N.lance({ p:[t.x + Math.cos(a) * k, t.y + al(2.4, 6.5), t.z + Math.sin(a) * k], v:[al(-.3, .3), -.6, al(-.3, .3)], s:[.34, al(.9, 1.6)], vie:al(1.8, 3.4), c:[.56, .59, .64], a:.26, u:[.62, 1.04], f:.8, g:2.4, et:2.3, r:.10 + d / 60 + al(0, .5), m:.25, sol:t.y }); } }
     // mottes et planches
-    E.length = 0; for (let i = 0; i < MOTTES; i++) { const a = al(0, 6.28), e = al(.55, 1.48), k = al(5, 14), s = .022 + .085 * Math.random() ** 2.2; E.push({ i, x:x + Math.cos(a) * .3, y:y + .1, z:z + Math.sin(a) * .3, vx:Math.cos(a) * Math.cos(e) * k, vy:Math.sin(e) * k, vz:Math.sin(a) * Math.cos(e) * k, s, rx:al(0, 6), ry:al(0, 6), rz:al(0, 6), wx:al(-14, 14), wz:al(-14, 14) }); }
+    E.length = 0; for (let i = 0; i < MOTTES; i++) { const a = al(0, 6.28), e = al(.55, 1.48), k = al(6, 18), s = .022 + .085 * Math.random() ** 2.2; E.push({ i, x:x + Math.cos(a) * .3, y:y + .1, z:z + Math.sin(a) * .3, vx:Math.cos(a) * Math.cos(e) * k, vy:Math.sin(e) * k, vz:Math.sin(a) * Math.cos(e) * k, s, rx:al(0, 6), ry:al(0, 6), rz:al(0, 6), wx:al(-14, 14), wz:al(-14, 14) }); }
     for (let i = 0; i < PLANCHES; i++) { const a = al(-.3, 3.4), e = al(.6, 1.35), k = al(5, 11); E.push({ i, pl:[al(.22, .85), .022, al(.07, .13)], x:x + Math.cos(a) * .6, y:y + .7, z:z + .7 + Math.sin(a) * .4, vx:Math.cos(a) * Math.cos(e) * k, vy:Math.sin(e) * k, vz:Math.sin(a) * Math.cos(e) * k, s:.02, rx:al(0, 6), ry:al(0, 6), rz:al(0, 6), wx:al(-9, 9), wz:al(-9, 9) }); }
-    M.visible = Pl.visible = true; ecl(0, neige); S.cratere?.(true); etale(0, x, z, 4.4, 4.0, neige); let t = 0;
-    return suit({ pas(dt, T) { t += dt; F.intensity = 900 * Math.exp(-t * 16) + 90 * Math.exp(-t * 3.2); if (t > 3) F.intensity = 0; if (t < 7) ecl(dt, neige); N.pas(dt, T); }, fin() { F.removeFromParent(); M.visible = Pl.visible = nappes[0].visible = false; S.cratere?.(false); } });
+    M.visible = Pl.visible = true; ecl(0, neige); const tache = nappes[0]; let t = 0, ouvert = false;
+    return suit({ pas(dt, T) { t += dt; F.intensity = t > 2 ? 0 : 900 * Math.exp(-t * 24) + 40 * Math.exp(-t * 5); Ge.regle(t); if (t < 7) ecl(dt, neige); N.pas(dt, T);
+      if (!ouvert && t > .10) { ouvert = true; S.cratere?.(true); etale(0, x, z, 4.4, 4.0, neige); } if (ouvert && t < 2) { S.retombe?.(.16 + .84 * lis(.10, 1.2, t)); tache.material.opacity = lis(.12, 1.4, t); } }, fin() { F.removeFromParent(); M.visible = Pl.visible = Ge.visible = tache.visible = false; S.cratere?.(false); } });
   }
 
   /** Un incendie qui dure. k : 1, le camion ; .5, une caisse. base : d'où partent les flammes, [x, y, z, poids] autour de p. */

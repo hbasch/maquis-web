@@ -57,13 +57,19 @@ export class Convoi {
     return false;
   }
   role() { return this.V?.roles[this.j.net.self.id] || ''; }
+  /** Une petite caisse se prend par ses deux poignées : on se baisse devant son grand côté, celui d'où l'on vient, les genoux hors du bois. */
+  prends(o) {
+    const j = this.j, c = j.c, n = [Math.sin(o.r || 0), Math.cos(o.r || 0)], s = (c.x - o.x) * n[0] + (c.z - o.z) * n[1] < 0 ? -1 : 1, but = [o.x, o.z];
+    const [p] = [s, -s].map(k => { const x = o.x + n[0] * k * .72, z = o.z + n[1] * k * .72; return [x, z, (k === s ? 0 : .8) + j.gene(x, z, Math.atan2(-n[0] * k, -n[1] * k), but)]; }).filter(([x, z]) => L.libre(j.obs, x, z, .18)).sort((a, b) => a[2] - b[2]);
+    j.fais('prend', p ? p.slice(0, 2) : but, p ? 0 : .72, { a:'saisir', id:o.id }, null, but);
+  }
   // ---------- ce qu'on peut faire, à portée
   cibles(add, main) {
     const j = this.j, V = this.V, r = this.role(); if (!V) return;
     if (r.includes('poseur') && V.charge < 3 && V.ph !== 'pillage' && V.ph !== 'bilan') add([R.CH.x, R.CH.z - 1.1], 2.2, ['Creuser le trou', 'Poser la charge', 'Recouvrir de terre'][V.charge], () => j.fais(V.charge !== 1 && j.S.pelle ? 'pelle' : 'prend', [R.CH.x, R.CH.z], V.charge !== 1 && j.S.pelle ? .82 : .9, { a:'charge' }));
     if (r.includes('poseur') && V.fil && (V.ph === 'place' || V.ph === 'passage')) add(R.MANETTE, 1.6, Math.max(V.sif, V.faux || 0) >= 2 ? 'Abaisser la manette' : 'Abaisser la manette (seulement au cri de la chouette)', () => j.envoie({ a:'manette' }));
     if (V.ph === 'pillage') { if (!main.length) for (const o of this.G.o) if (['camion', 'sol', 'attend'].includes(o.e) && !(o.e === 'attend' && o.p === j.net.self.id)) add([o.x, o.z], 2.2, o.e === 'attend' ? 'Prendre l’autre bout' : o.gros ? 'Prendre la grosse caisse' : 'Prendre la caisse', () => { // on se baisse à la caisse ; une grosse se prend par un bout
-        const a = { a:'saisir', id:o.id }; if (!o.gros) j.fais('prend', [o.x, o.z], .50, a); else this.jr.h.prends(o); });
+        if (o.gros) this.jr.h.prends(o); else this.prends(o); });
       const mien = main.find(o => o.k === 'c' && o.e === 'main'); if (mien) add(R.REPLI, 2.5, 'Poser la caisse sur le traîneau', () => { const n = this.G.o.filter(o => o.e === 'repli' && !o.gros).length, C = j.S.rangs?.petit[n], v = V3(); if (C) { this.surTraineau(C, v); this.jr.vers = [v.x, v.z, v.y - j.haut(v.x, v.z)]; } else this.jr.vers = [...R.REPLI, .5]; j.fais('range', j.autour(R.REPLI, 1.02) || [j.c.x, j.c.z], 0, { a:'depose' }, null, R.REPLI); });
     }
     if (this.emporte && !this.pousse && V.br !== j.net.self.id) { add(this.auTraineau(...this.place()), 2.0, 'Pousser le traîneau', () => { this.pousse = true; if (!V.br) j.envoie({ a:'pousse' }); });

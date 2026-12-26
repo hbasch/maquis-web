@@ -54,7 +54,7 @@ const SOL = {
   metal:(c, r = .35) => ['metal' + c, { color:c, roughness:r, metalness:.85 }, 'diffuseColor.rgb*=.65+.6*fb(vLp.xy*22.+vLp.z*18.);', 0],
   terre:c => ['terre' + c, { color:c, roughness:.55 }, 'hB=.0012*fb(vLp.xz*20.+vLp.y*30.); diffuseColor.rgb*=.75+.5*fb(vLp.xy*16.+vLp.z*12.);', 1],
   pierre:() => ['pierre', { color:'#77726a', roughness:.75 }, 'gQ=vU/.75+vAux.y*3.; vec3 a=texture2D(tA,gQ).rgb*5.; gL=dot(a,LU); gS=pente(nA,gQ)*2.6; hB=.004*fb(vLp.xz*14.+vLp.y*12.); diffuseColor.rgb*=mix(vec3(gL),a,.5)*(.70+.56*fb(vLp.xz*7.+vLp.y*6.));', 1, ['enduit'], 'roughnessFactor=mix(.92,.66,smoothstep(.6,1.2,gL));'],
-  lin:(c, motif = '') => ['lin' + c + motif.length, { color:c, roughness:.95, side:2 }, `vec2 q=vU; hB=.004*pl(q*vec2(8.,5.)+3.)+.0003*sin(q.x*3000.)*sin(q.y*3000.); diffuseColor.rgb*=.80+.36*fb(q*11.); ${motif}`, 1],
+  lin:(c, motif = '') => ['lin' + c + motif.length, { color:c, roughness:.95, side:2 }, `vec2 q=vU; hB=.004*pl(q*vec2(8.,5.)+3.)+.0003*tis(q*3000.); diffuseColor.rgb*=.80+.36*fb(q*11.); ${motif}`, 1],
   laine:c => ['laine' + c, { color:c, roughness:1 }, 'vec2 m=vU*vec2(230.,200.); m.y+=abs(fract(m.x)-.5)*1.1; float ma=abs(sin(3.1416*m.x))*(.55+.45*abs(sin(3.1416*m.y))); hB=.0018*ma+.004*fb(vU*9.); diffuseColor.rgb*=(.55+.6*ma)*(.75+.5*fb(vU*14.));', 1],
   paille:() => ['paille', { color:'#8f7440', roughness:.9 }, 'vec2 q=vU; float d=abs(q.x)>abs(q.y)?q.y:q.x; float s=sin(d*620.); hB=.0022*abs(s); diffuseColor.rgb*=(.5+.6*abs(s))*(.7+.6*vn(q*vec2(90.,90.)));', 1],
   // la croûte d'une miche de ménage, lue comme une peau dépliée (vU, en mètres depuis le sommet) : brun sombre au bord de la grigne, craquelée, cloquée, la farine du panier restée en cercles ; de loin le grain s'efface

@@ -3,7 +3,8 @@ import * as THREE from 'three'; import { P, tex } from './matieres.js'; import {
 const C = h => ({ value:new THREE.Color(h) }), V = (x, y, z) => new THREE.Vector3(x, y, z);
 /** qui : { haut, bas, coiffe, poil, iris, barbe, peau (image), teinte, motif, usure } ; yeux : déplacement du regard, facultatif */
 // relief des tissus : plis (quelques millimètres) et trame ; la hauteur hB est en mètres
-export const PLI = 'float hB; float pl(vec2 q){ float a=1.-abs(2.*vnc(q)-1.); return a*a; }'; export const RELIEF = '{ vec3 px=dFdx(vWp),py=dFdy(vWp); vec3 n=inverseTransformDirection(normal,viewMatrix); vec3 a=cross(py,n),b=cross(n,px); float d=dot(px,a); vec3 g=sign(d)*(dFdx(hB)*a+dFdy(hB)*b); g*=min(1.,.6*abs(d)/max(length(g),1e-9)); n=normalize((abs(d)+1e-12)*n-g*FORCE); normal=normalize((viewMatrix*vec4(n,0.)).xyz); }';
+export const PLI = 'float hB; float pl(vec2 q){ float a=1.-abs(2.*vnc(q)-1.); return a*a; } float tis(vec2 p){ vec2 w=fwidth(p); return sin(p.x)*sin(p.y)*smoothstep(1.6,.5,max(w.x,w.y)); }';   // tis : une trame, qui s’efface de loin avant de faire des moirés
+export const RELIEF = '{ vec3 px=dFdx(vWp),py=dFdy(vWp); vec3 n=inverseTransformDirection(normal,viewMatrix); vec3 a=cross(py,n),b=cross(n,px); float d=dot(px,a); vec3 g=sign(d)*(dFdx(hB)*a+dFdy(hB)*b); g*=min(1.,.6*abs(d)/max(length(g),1e-9)); n=normalize((abs(d)+1e-12)*n-g*FORCE); normal=normalize((viewMatrix*vec4(n,0.)).xyz); }';
 export const PEAU = `float gNei; vec3 gW;
 void RE_PEAU(const in IncidentLight l,const in vec3 p,const in vec3 n,const in vec3 v,const in vec3 cn,const in PhysicalMaterial m,inout ReflectedLight r){ RE_Direct_Physical(l,p,n,v,cn,m,r); float k=dot(n,l.direction); r.directDiffuse+=l.color*BRDF_Lambert(m.diffuseColor)*vec3(1.,.32,.16)*(smoothstep(-.35,.45,k)-smoothstep(0.,.9,k))*.11; }
 #undef RE_Direct
