@@ -33,7 +33,7 @@ def dans(axe): a = np.broadcast_to(np.asarray(axe, float), M.shape); a = nrm(a -
 bras = {q: We[:, i].sum(1) for q, i in (('L', [6, 7, 8, 9]), ('R', [12, 13, 14, 15]))}; br = np.clip(bras['L'] + bras['R'], 0, 1); tr = 1 - ss(.35, .75, br); y = M[:, 1]; h = y - TISSU['ceint']; lo, tv = dans((0, 1, 0)); doux = .35 + 1.3 * b1
 if VESTE:   # une laine épaisse et doublée : rien aux revers ni entre les épaules, des plis larges au creux des reins, sous les bras et au coude
     dos = ss(.02, -.03, M[:, 2]); cr = J[1][1] + .07; ph = 5. * bruit(M / .17, 5); v_ = nrm(np.array([0, 1., 0]) - n * n[:, 1:2]); va = (d * (np.cos(ph)[:, None] * v_ + np.sin(ph)[:, None] * np.cross(n, v_))).sum(1) ** 2
-    ex += tr * (.030 * va * doux * (.15 + .85 * ss(.22, .06, y - cr)) + dos * .085 * np.exp(-((y - cr) / .055) ** 2) * lo * doux + dos * .030 * np.exp(-((y - cr - .20) / .10) ** 2) * lo * b2)
+    ex += tr * (.030 * va * doux * (.15 + .85 * ss(.22, .06, y - cr)) + dos * .065 * np.exp(-((y - cr) / .055) ** 2) * lo * doux + dos * .008 * np.exp(-((y - cr - .20) / .10) ** 2) * lo * b2)
 else:
     v_ = nrm(np.array([0, 1., 0]) - n * n[:, 1:2]); ph = 5.5 * bruit(M / .13, 5); va = np.cos(ph)[:, None] * v_ + np.sin(ph)[:, None] * np.cross(n, v_); va = (d * va).sum(1) ** 2   # un sens qui change d'un endroit à l'autre : un tissu porté ne se froisse pas en vagues parallèles
     ex += tr * (.034 * doux * va * ss(cou - .02, cou - .16, y) + .006 + .15 * ss(.085, .0, h) * tv * (.45 + 1.1 * b1) + .045 * ss(.17, .05, h) * ss(-.01, .03, h) * lo * doux)
