@@ -104,9 +104,9 @@ export function boum({ S, hemi }) {
     // mottes et planches
     E.length = 0; for (let i = 0; i < MOTTES; i++) { const a = al(0, 6.28), e = al(.55, 1.48), k = al(6, 18), s = .022 + .085 * Math.random() ** 2.2; E.push({ i, x:x + Math.cos(a) * .3, y:y + .1, z:z + Math.sin(a) * .3, vx:Math.cos(a) * Math.cos(e) * k, vy:Math.sin(e) * k, vz:Math.sin(a) * Math.cos(e) * k, s, rx:al(0, 6), ry:al(0, 6), rz:al(0, 6), wx:al(-14, 14), wz:al(-14, 14) }); }
     for (let i = 0; i < PLANCHES; i++) { const a = al(-.3, 3.4), e = al(.6, 1.35), k = al(5, 11); E.push({ i, pl:[al(.22, .85), .022, al(.07, .13)], x:x + Math.cos(a) * .6, y:y + .7, z:z + .7 + Math.sin(a) * .4, vx:Math.cos(a) * Math.cos(e) * k, vy:Math.sin(e) * k, vz:Math.sin(a) * Math.cos(e) * k, s:.02, rx:al(0, 6), ry:al(0, 6), rz:al(0, 6), wx:al(-9, 9), wz:al(-9, 9) }); }
-    M.visible = Pl.visible = true; ecl(0, neige); const tache = nappes[0]; let t = 0, ouvert = false;
+    M.visible = Pl.visible = true; ecl(0, neige); const tache = nappes[0]; let t = 0, ouvert = false, etalee = false;
     return suit({ pas(dt, T) { t += dt; F.intensity = t > 2 ? 0 : 900 * Math.exp(-t * 24) + 40 * Math.exp(-t * 5); Ge.regle(t); if (t < 7) ecl(dt, neige); N.pas(dt, T);
-      if (!ouvert && t > .10) { ouvert = true; S.cratere?.(true); etale(0, x, z, 4.4, 4.0, neige); } if (ouvert && t < 2) { S.retombe?.(.16 + .84 * lis(.10, 1.2, t)); tache.material.opacity = lis(.12, 1.4, t); } }, fin() { F.removeFromParent(); M.visible = Pl.visible = Ge.visible = tache.visible = false; S.cratere?.(false); } });
+      if (!ouvert && t > .10) { ouvert = true; S.cratere?.(true); etale(0, x, z, 4.4, 4.0, neige); } if (ouvert && !etalee) { S.retombe?.(.16 + .84 * lis(.10, 1.2, t)); tache.material.opacity = lis(.12, 1.4, t); etalee = t > 1.4; } }, fin() { F.removeFromParent(); M.visible = Pl.visible = Ge.visible = tache.visible = false; S.cratere?.(false); } });
   }
 
   /** Un incendie qui dure. k : 1, le camion ; .5, une caisse. base : d'où partent les flammes, [x, y, z, poids] autour de p. */
