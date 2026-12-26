@@ -12,10 +12,14 @@ const DOIGTS = { attendre:[.50, .70, .80], parler:[.50, .70, .80], marcher:[.55,
 // et de face, un bras qui pend tendait une pince : le pouce en face des doigts. Bras baissé, on garde encore moins du pli (racine, milieu), et le coude se tend un peu (part)
 const REPOS = { attendre:[.28, .46, .28], parler:[.30, .48, .20], marcher:[.36, .54, 0] }, BRAS = [['L', [0, 1, 2, 5, 6], 7, 8, 9, 25, 1], ['R', [0, 1, 2, 11, 12], 13, 14, 15, 27, -1]];
 
+// les gestes où les mains sont libres : elles descendent avec l'épaule. Dans les autres elles tiennent quelque chose ou s'appuient, et restent où elles étaient
+const LIBRE = /^(attendre|parler|marcher|courir)$/, CHUTE = .155;
+
 /** Un geste capturé : n images par os. En boucle, il passe de la dernière image à la première sans marquer d'arrêt. */
 export class Acte {
   constructor(nom, c, brut, os, arme, mains) {   // arme : il en tient une, ses doigts restent fermés ; mains : l'axe de pliure de ses doigts, s'il a les mains libres
     const N = os.length, n = c.n, q = this.q = Float32Array.from(brut, v => v / 32767); this.nom = nom; this.n = n; this.N = N; this.fps = c.fps; this.v = c.v || 0; this.time = 0; this.timeScale = 1; this.paused = false; this.t = Float32Array.from(c.t.flat()); this.debout = !COUCHE.test(nom);
+    if (N > 28) this.epaules(os, !!arme || !LIBRE.test(nom));
     if (N > 28 && DOIGTS[nom] && !arme) { this.serre(os); const brutes = mains && q.slice(); this.detend(DOIGTS[nom]); if (mains) this.repose(REPOS[nom], brutes, os, mains); }
     if (N > TETE) this.nivelle(REGARD[nom]); if (!this.v && /^(attendre|parler)$/.test(nom)) this.surPlace();
     // toujours le plus court chemin d'une image à la suivante, et de la dernière à la première
@@ -35,6 +39,16 @@ export class Acte {
     for (let c = 0; c < 3; c++) p[c] = D[im[0] * 3 + c] * w[0] + D[im[1] * 3 + c] * w[1] + D[im[2] * 3 + c] * w[2] + D[im[3] * 3 + c] * w[3]; }
   /** Des doigts au repos, à demi ouverts. */
   detend(part) { const { n, N, q } = this, a = Q(), b = Q(); for (let i = 0; i < n; i++) for (const [os, k] of MAINS) { const o = (i * N + os) * 4; a.fromArray(q, o); if (a.w < 0) a.set(-a.x, -a.y, -a.z, -a.w); b.identity().slerp(a, part[k]).toArray(q, o); } }
+  /** Les épaules tombent quand les bras pendent. Le squelette a été dessiné les bras écartés de quarante-cinq degrés, donc les épaules levées, et personne ne les baissait ensuite : des carrures de déménageur, là où les photos montrent des épaules en pente. tient : les mains ne bougent pas, le coude se plie d'autant. */
+  epaules(os, tient) {
+    const { n, N, q } = this, lu = (i, j) => Q().fromArray(q, (i * N + j) * 4), met = (r, i, j) => r.normalize().toArray(q, (i * N + j) * 4), de = (a, b) => os[b].clone().sub(os[a]);
+    for (const [c, e, b, m, s] of [[5, 6, 7, 8, 1], [11, 12, 13, 14, -1]]) { const l0 = de(c, e), l1 = de(e, b), l2 = de(b, m), A = l1.length(), B = l2.length();
+      for (let i = 0; i < n; i++) {
+        const T = lu(i, 0).multiply(lu(i, 1)).multiply(lu(i, 2)), C = T.clone().multiply(lu(i, c)), U = C.clone().multiply(lu(i, e)), u = l1.clone().applyQuaternion(U), w = lis(.45, .85, -u.clone().applyQuaternion(T.clone().invert()).y / A); if (w < .01) continue;
+        const D = C.clone().premultiply(Q().setFromAxisAngle(V(0, 0, 1).applyQuaternion(T), -s * CHUTE * w)); met(T.invert().multiply(D), i, c);
+        if (tient) { const F = U.clone().multiply(lu(i, b)), H = F.clone().multiply(lu(i, m)), v = l2.clone().applyQuaternion(F), S = l0.clone().applyQuaternion(D).sub(l0.clone().applyQuaternion(C)), M = u.clone().add(v).sub(S), d = Math.min(M.length(), (A + B) * .999), x = (A * A - B * B + d * d) / (2 * d); M.normalize(); const E = u.clone().sub(S), P = E.addScaledVector(M, -E.dot(M)).normalize(), k = M.clone().multiplyScalar(x).addScaledVector(P, Math.sqrt(Math.max(0, A * A - x * x)));   // l'épaule a bougé de S : le coude cherche sa place pour que la main garde la sienne
+          U.premultiply(Q().setFromUnitVectors(u.clone().normalize(), k.clone().normalize())); F.premultiply(Q().setFromUnitVectors(v.clone().normalize(), M.multiplyScalar(d).sub(k).normalize())); met(F.clone().invert().multiply(H), i, m); met(U.clone().invert().multiply(F), i, b); }
+        met(D.invert().multiply(U), i, e); } } }
   /** Les bras le long du corps. Filmés les pouces dans la ceinture ou les poings sur les hanches, certains attendaient les coudes à trente degrés du buste et les mains dans le vide, comme des lutteurs : au-delà de six degrés, on ne garde qu'un quart de l'écart, et l'avant-bras rentre d'autant moins. */
   serre(os) {
     const { n, N, q } = this, lu = (i, j) => Q().fromArray(q, (i * N + j) * 4), met = (r, i, j) => r.normalize().toArray(q, (i * N + j) * 4), vers = (a, b) => os[b].clone().sub(os[a]).normalize();
