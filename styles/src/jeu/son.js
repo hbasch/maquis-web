@@ -46,6 +46,8 @@ export function creerSon() {
     coince(p) { joue('scie1', { p, v:.55, r:.55, coupe:1800 }); joue('clou2', { p, v:.12, r:.55, dt:.12 }); },
     /** On frappe à une porte de bois : le poing d'abord, puis le plat de la main, puis le loquet qu'on secoue. */
     tictac(p, i) { joue(i ? 'tictac2' : 'tictac1', { p, v:alea(.20, .24), r:alea(.985, 1.015), pres:1.1, perte:1.5, coupe:5200 }); }, // l'horloge de la ferme : on ne l'entend que si l'on se tait
+    /** La porte cède : le bois éclate, puis le battant tape contre le mur. */
+    cede(p) { joue('bois1', { p, v:.9, r:.72, coupe:1500, pres:4 }); joue('hache2', { p, v:1, r:.40, coupe:600, dt:.02, pres:4 }); joue('bois4', { p, v:.5, r:.8, coupe:1600, dt:.10, pres:4 }); joue('hache2', { p, v:.6, r:.5, coupe:500, dt:.42, pres:4 }); },
     toque(p, i = 0) { const l = [[0, .24, .47], [0, .19, .37, .56, .78], [0, .16, .33, .5, .66], [0, .15, .3, .46, .6, .78]][Math.min(3, i)]; for (const dt of l) { joue('bois2', { p, v:.95 + i * .12, r:alea(.50, .56), coupe:900, dt, pres:3 }); joue('hache2', { p, v:.42 + i * .08, r:alea(.42, .46), coupe:420, dt, pres:3 }); } if (i > 1) for (const dt of [1.05, 1.17, 1.30, 1.44]) joue('clou3', { p, v:.30, r:alea(.62, .74), coupe:3200, dt, pres:2.5 }); },
     bois(p, n = 1) { for (let i = 0; i < n; i++) joue('bois' + [1, 2, 4][Math.random() * 3 | 0], { p, v:alea(.30, .42), r:alea(.92, 1.12), dt:i * alea(.11, .17) }); },
     /** La récolte : une branche ramassée dans la neige, un rameau qui casse, l'arbre qui craque puis tombe. */
@@ -56,6 +58,7 @@ export function creerSon() {
     chute(p) { joue('hache2', { p, v:1, r:.36, coupe:520, pres:6 }); joue('bois1', { p, v:.9, r:.45, coupe:900, dt:.03, pres:6 }); joue('toile', { p, v:.8, r:.55, dt:.02, pres:6 }); [.12, .26, .5].forEach((dt, i) => joue('bois' + [2, 4, 1][i], { p, v:.4 - i * .1, r:1.3 + i * .2, dt, pres:5 })); },
     toile(p) { joue('toile', { p, v:.8, pres:3 }); }, vapeur(p) { joue('seau', { p, v:.8, pres:3 }); },
     /** Ce que dit la forêt (foret_vue.js) : le geai, une salve du pic noir, le chevreuil qu'on a dérangé. */
+    hulotte(p) { joue(un('hulotte', 2), { p, v:.8, r:alea(.97, 1.03), b:'fond', pres:7, perte:.8, coupe:5200 }); },
     geai(p) { joue(['geai1', 'geai3', 'geai4'][un('g', 3).slice(1) - 1], { p, v:.95, r:alea(.97, 1.04), b:'fond', pres:7, perte:.8 }); },
     pic(p) { joue(un('noir', 2), { p, v:1.1, r:alea(.98, 1.02), b:'fond', pres:6.5, perte:.75 }); },
     aboie(p) { [0, 1.25, 2.7, 7.4].forEach((dt, i) => joue(un('aboie', 3), { p, v:i > 2 ? .55 : 1.15, r:alea(.96, 1.02), b:'fond', pres:9, perte:.7, dt, coupe:i > 2 ? 2600 : 9000 })); }, // le dernier, il est déjà loin

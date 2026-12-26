@@ -17,6 +17,7 @@ import { Appel, compte } from './appel.js';
 import { Levee } from './levee.js';
 import { compteur, paume } from './corps.js';
 import { sousToit } from './guide.js';
+import { Ailleurs } from './ailleurs.js';
 import { Foyer } from './foyer.js';
 import { Pages, annee } from './pages.js';
 import { Arrivee } from './arrivee_vue.js';
@@ -70,7 +71,7 @@ export class Histoire {
     j.regler(K.HEURE || 'aube'); j.jk = 0; const i = this.maison(), O = OFS[i]; j.c.poser(O.x + K.PTS.depart[0], O.z + K.PTS.depart[1], Math.PI + 1.04); /* la mère au fourneau, la table et la convocation sont à l'image, la lampe ne cache personne */ j.cy = j.c.ry; j.cp = .12; this.tLoc = 0; this.foyer = new Foyer(j, this.cu[i], i, O, K, H.CUI); this.ad = new Adieu(this, O, this.cu[i].mere, K.PTS.mere);
   }
   desinstalle() {
-    const j = this.j, S = j.S; if (!this.on) return; this.on = false; j.plan.h = this.garde.h; j.plan.hg = this.garde.hg; for (const o of this.caches) o.visible = true; for (const p of this.cu) p.g.visible = false; [j.obs, j.murs] = this.obs0; j.piece = null; this.foyer?.sort(); this.foyer = this.ad = null; j.ek = undefined; S.feuK = 1; this.papier(null);
+    const j = this.j, S = j.S; if (!this.on) return; this.on = false; this.ail?.fin(); this.ail = null; j.plan.h = this.garde.h; j.plan.hg = this.garde.hg; for (const o of this.caches) o.visible = true; for (const p of this.cu) p.g.visible = false; [j.obs, j.murs] = this.obs0; j.piece = null; this.foyer?.sort(); this.foyer = this.ad = null; j.ek = undefined; S.feuK = 1; this.papier(null);
   }
   /** Un papier lu à l'écran (convocation, tract) ; null le range. */
   papier(l) {
@@ -83,10 +84,10 @@ export class Histoire {
     j.dits = j.dits.filter(d => !d.at || d.at > j.t - .6); // les répliques d'un moment passé ne débordent pas sur le suivant
     if (p === 'cuisine') { this.installe(); j.intro = null; return true; }
     if (p === 'matin' && G.j === 1) { j.intro = null; this.arr?.fin(); this.arr = null; if (G.h.acc > 1) { this.jr.matin(); this.arr = new Arrivee(this, true); return true; } // on revient dans la partie : les nouveaux sont déjà à la table
-      this.jr.noir([avant === 'cuisine' ? 'Février 1943.' : 'Février 1943. L’Allemagne réclame des travailleurs. Tu as refusé de partir.', 'Trois jours de marche dans la neige, de nuit, jusqu’au camp.'], () => { if (avant === 'cuisine') quittee(this.maison()); this.desinstalle(); this.jr.matin(); this.arr = new Arrivee(this); if (H.aPris(G, 'pain')) this.essuie(); setTimeout(() => j.S.ombres?.(), 300); /* toujours sur le noir, le feu rallumé */ }); return true; }
+      this.jr.noir([...avant === 'cuisine' ? [] : ['Février 1943. L’Allemagne réclame des travailleurs. Tu as refusé de partir.'], 'Trois jours de marche dans la neige, de nuit, jusqu’au camp.'], () => { if (avant === 'cuisine') quittee(this.maison()); this.desinstalle(); this.jr.matin(); this.arr = new Arrivee(this); if (H.aPris(G, 'pain')) this.essuie(); setTimeout(() => j.S.ombres?.(), 300); /* toujours sur le noir, le feu rallumé */ }, null, 'file'); return true; }
     this.arr?.fin();
-    if (p === 'convoi' && G.j === 2) { j.quitte(); this.jr.noir(['Avant le jour, on se rassemble.', 'Trois heures de marche dans la neige.'], () => this.jr.cv.installe()); return true; }
-    if (p === 'retour') { if (!['balaie', 'pousse'].includes(j.c.geste)) j.quitte(); /* on les laisse finir leur geste : le noir tombe dessus */ this.jr.noir(G.h.etape === 'feux' ? ['Novembre 1943. On attend un avion.'] /* on revient, ou l'on arrive, neuf mois plus tard */ : [[bilanCamion(G.c.cv), ['', 'Derrière vous, la neige est lisse.', 'Derrière vous, deux sillons montent droit vers le camp.'][G.c.cv?.traces || 0]].filter(Boolean).join(' '), 'Au camp, le soir même.'].filter(Boolean), () => { j.quitte(); this.jr.matin(); j.regler('soir'); this.place({ Susz:[...L.VEILLE.Susz, Math.atan2(L.FEU.x - L.VEILLE.Susz[0], L.FEU.z - L.VEILLE.Susz[1])] }); const c = j.c; c.ry = j.cy = Math.atan2(L.CAISSES[0][0] - c.x, L.CAISSES[0][1] - c.z); }); return true; } // face aux caisses de godillots
+    if (p === 'convoi' && G.j === 2) { j.quitte(); this.jr.noir(['Avant le jour, on se rassemble.', 'Trois heures de marche dans la neige.'], () => this.jr.cv.installe(), null, 'route'); return true; }
+    if (p === 'retour') { if (!['balaie', 'pousse'].includes(j.c.geste)) j.quitte(); /* on les laisse finir leur geste : le noir tombe dessus */ this.jr.noir(G.h.etape === 'feux' ? ['Novembre 1943. On attend un avion.'] /* on revient, ou l'on arrive, neuf mois plus tard */ : [[bilanCamion(G.c.cv), ['', 'Derrière vous, la neige est lisse.', 'Derrière vous, deux sillons montent droit vers le camp.'][G.c.cv?.traces || 0]].filter(Boolean).join(' '), 'Au camp, le soir même.'].filter(Boolean), () => { j.quitte(); this.jr.matin(); j.regler('soir'); this.place({ Susz:[...L.VEILLE.Susz, Math.atan2(L.FEU.x - L.VEILLE.Susz[0], L.FEU.z - L.VEILLE.Susz[1])] }); const c = j.c; c.ry = j.cy = Math.atan2(L.CAISSES[0][0] - c.x, L.CAISSES[0][1] - c.z); }, null, G.h.etape === 'feux' ? null : 'retour'); return true; } // face aux caisses de godillots
     if (p === 'para') { j.quitte(); this.jr.noir(['La nuit.', 'Les quatre feux sont prêts.'], () => { j.regler('nuit'); this.placeNuit(); }); return true; }
     if (p === 'fin7') { j.quitte(); this.jr.noir(['Avant l’aube.'], () => { j.regler('aube'); this.place({ Robert:OCCUPE.Baptiste[0], Susz:OCCUPE.Paulo[0], Leon:OCCUPE.Gaspard[0], Boby:[-2.72, -.30, Math.PI / 2 + .25] }); }); return true; }
     if (p === 'noms') { const F = this.G.h.fin; this.ap = new Appel(j, F, () => { this.noel = new Noel(this, F, () => { this.noel = new Tirage(this, F, () => { this.noel = null; this.noms(); }); }, cartons(F)); }); return true; } // l'appel, la lettre de Noël, l'été 1945, le bilan
@@ -186,6 +187,7 @@ export class Histoire {
   touche(code) {
     const j = this.j, G = this.G, Hs = G.h; if (!Hs) return false; if (this.noel) { if (/KeyE|Space|Enter/.test(code)) this.noel.passe(); return true; } if (this.ap) { if (/KeyE|Space|Enter/.test(code)) this.ap.repond(); return true; }
     if (this.arr?.touche(code) || this.ve.touche(code)) return true;
+    if (code === 'KeyT' && G.ph === 'cuisine') { this.ail?.crie(); return true; } // personne n'a encore de sifflet
     if (code === 'KeyT' && G.ph !== 'convoi') { j.envoie({ a:'siffle', n:j.key.ShiftLeft ? 2 : 1 }); return true; }
     if (code === 'KeyR' && this.se.poste() === 'sentier') { j.envoie({ a:'recharge' }); return true; }
     if (code === 'KeyE' && this.pe && !this.pe.hidden) { this.papier(null); return true; }
@@ -271,7 +273,7 @@ export class Histoire {
   // ---------- les hommes du camp
   vis() {
     const j = this.j, G = this.G, Hs = G.h; if (!Hs) return;
-    if (G.ph === 'cuisine') { for (const h of Object.values(j.hommes.h)) if (!h.joueur) h.g.visible = false; const a = j.autre(); if (a) j.C[j.lui].h.g.visible = false; return; }
+    if (G.ph === 'cuisine') { for (const h of Object.values(j.hommes.h)) if (!h.joueur) h.g.visible = false; const a = j.autre(); if (a) j.C[j.lui].h.g.visible = !!this.ail; return; }
     if (G.ph === 'fin7') { const B = G.o.find(o => o.k === 'B'), R = this.releve(B); for (const c of Hs.partis) if (c.ok && !R.includes(NOMS[c.n])) j.C[NOMS[c.n]].h.g.visible = false; if (B?.e === 'parti' && B.va != null && !j.C.Boby.h.joueur) j.C.Boby.h.g.visible = false; }
   }
   // ---------- porter à deux
@@ -406,7 +408,10 @@ export class Histoire {
       else if (Math.abs(dx) > mx || Math.abs(dz) > mz) c.poser(O.x + Math.max(-mx, Math.min(mx, dx)), O.z + Math.max(-mz, Math.min(mz, dz)), c.ry);
       for (const o of this.caches || []) o.visible = false;
     }
-    if (G.ph === 'cuisine') { const c = this.cu?.[this.maison()]; if (c) { c.tract.visible = Hs.t > 40; if (c.tract.visible && !this.tractVu) { this.tractVu = 1; j.son.page?.(); j.info('Un papier a glissé sous la porte d’entrée.'); } const m = Hs.cu[this.moi]?.m || []; for (const [k, o] of Object.entries(c.obj)) o.visible = this.mu.vu(k, !m.includes(k)); this.ad?.avant(); c.mere.userData.maj?.(dt, j.t, j.c, !!Hs.cu[this.moi]?.mere, Hs.frappe && this.foyer?.porte); this.ad?.elle(); if (!this.jr.seq) this.foyer?.pas(dt, Hs.cu[this.moi], c.tract.visible, Hs.frappe); this.cu.forEach(p => { p.g.visible = p === c; }); if (K.HEURE) j.rd.shadowMap.needsUpdate = true; } }
+    { // sorti le premier : une fois l'écran noir, on passe chez l'autre, jusqu'à ce qu'il sorte à son tour (ailleurs.js)
+      const a = j.autre(), lui = a && Hs.cu?.[a.id], voir = G.ph === 'cuisine' && this.on && !!Hs.cu[this.moi]?.parti && !!lui && !lui.parti, S = this.jr.seq; if (voir !== !!this.ail && (!S || S.t > .85)) { if (voir) { const i = 1 - this.maison(); this.ail = new Ailleurs(this, i, OFS[i], H.CUI); } else { this.ail.fin(); this.ail = null; } }
+    }
+    if (this.ail) this.ail.pas(dt); else if (G.ph === 'cuisine') { const c = this.cu?.[this.maison()]; if (c) { c.tract.visible = !!Hs.glisse; if (c.tract.visible && !this.tractVu) { this.tractVu = 1; j.son.page?.(); j.info('Un papier a glissé sous la porte d’entrée.'); } const m = Hs.cu[this.moi]?.m || []; for (const [k, o] of Object.entries(c.obj)) o.visible = this.mu.vu(k, !m.includes(k)); this.ad?.avant(); c.mere.userData.maj?.(dt, j.t, j.c, !!Hs.cu[this.moi]?.mere, Hs.frappe && this.foyer?.porte); this.ad?.elle(); if (!this.jr.seq) this.foyer?.pas(dt, Hs.cu[this.moi], c.tract.visible, Hs.frappe); this.cu.forEach(p => { p.g.visible = p === c; }); if (K.HEURE) j.rd.shadowMap.needsUpdate = true; } }
     if (G.j === 1 && Hs.lebel >= 4 && !(this.tSif > 11)) { this.tSif = (this.tSif || 0) + dt; if (this.tSif > 11) j.info('T : un long coup de sifflet. Maj et T : deux courts.'); } // la touche, une fois la leçon dite
     // la Sten et le Lebel s'épaulent au clic droit
     const main = G.o.filter(o => o.p === this.moi);
@@ -498,7 +503,9 @@ export class Histoire {
     if (m.e === 'lebel') { this.s.boum?.(this.j.lieu(m.x, m.z, 1), 25); this.j.info('[ Un coup de Lebel ]'); const c = this.porteur(m.id) || this.j.C.Marcel; c.recul = 1; setTimeout(() => { c.man ||= { g:'culasse', f:0 }; }, 900); } // le recul, puis la douille qu'on éjecte
     const j = this.j, p = j.lieu(m.x ?? j.c.x, m.z ?? j.c.z, .5);
     if (m.e === 'frappe') j.info('On frappe à la porte d’entrée.');
-    if (m.e === 'sortie' && m.id === this.moi) { this.jr.noir(['Tu passes par le jardin, puis par le bois.', this.G.h.frappe ? 'Derrière toi, la porte d’entrée cède.' : 'Derrière toi, ta mère balaie la neige. Elle efface tes pas.'], null); }
+    if (m.e === 'appel') { const O = OFS[m.id === this.moi ? 1 - this.maison() : this.maison()]; this.jr.cv.s.chouette([O.x + K.PTS.derriere[0], 1.6, O.z + K.PTS.derriere[1] - 4]); (this.ail || this).foyer?.appelle(); if (m.id !== this.moi) j.info(`Une chouette, dehors : ${j.autre()?.name || 'l’autre'} t’appelle.`); }
+    if (m.e === 'sortie' && m.id !== this.moi) { const n = j.autre()?.name || 'L’autre'; if (this.Hs.cu[this.moi]?.parti) this.jr.noir([`${n} te rejoint à la lisière.`, ...this.jr.seq ? [] : ['Paulo vous attend au bout du chemin.']], null, null, 'lisiere'); else j.info(`${n} est déjà dehors, à la lisière du bois.`); }
+    if (m.e === 'sortie' && m.id === this.moi) { this.jr.noir(['Tu passes par le jardin, puis par le bois.', this.G.h.frappe ? 'Derrière toi, la porte d’entrée cède.' : 'Derrière toi, ta mère balaie la neige. Elle efface tes pas.'], null, null, this.G.h.frappe ? 'fuite2' : 'fuite'); }
     if (m.e === 'largage') this.tor.allume(false);
     if (m.e === 'signal' && m.qui !== this.moi) { this.tor.allume(true, this.porteur(m.qui)); setTimeout(() => this.tor.allume(false), m.s === '-' ? 650 : 220); j.info(m.s === '-' ? '[ Un trait de lampe ]' : '[ Un point de lampe ]'); }
     if (m.e === 'pellicule' && m.qui !== this.moi) j.info(`${j.autre()?.name || 'L’autre'} a pris la pellicule de Paulo.`);

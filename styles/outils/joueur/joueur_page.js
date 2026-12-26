@@ -58,6 +58,13 @@
   window.__tour = async (duree = 40) => {
     const t0 = T;
     while (T - t0 < duree) {
+      if (J.v2.h.ail?.t > 8 && !etat.hulule) { etat.hulule = 1; tape('KeyT'); } // sorti le premier de la cuisine, il fait la chouette pour appeler l'autre
+      // les noirs : un carton qu'on n'a pas le temps de lire, l'image qui revient un instant entre deux noirs (« NOIRS » à la fin du journal)
+      { const N = etat.noir ||= { t:'', d:0, ferme:-9, ouvre:-9 }, o = +$('noir').style.opacity || 0, s = J.carteTxt || '', dire = m => (window.__noirs ||= []).push(`${(T / 60 | 0)}:${String(T % 60 | 0).padStart(2, '0')} ${J.G.ph} : ${m}`); if (s !== N.t) { if (N.t && N.d < 2.6 && !/%$/.test(N.t)) dire(`« ${N.t} », ${N.d.toFixed(1)} s`); N.t = s; N.d = 0; } if (s) N.d += dt; if (o > .95) { if (N.ouvre > N.ferme && T - N.ferme < 2) dire(`l'image est revenue ${(T - N.ferme).toFixed(1)} s`); N.ferme = T; } else if (o < .6) N.ouvre = T; }
+      // la lecture : une phrase qui passe trop vite (plus de 20 signes par seconde), une consigne qui ne fait que passer (« LECTURE » à la fin du journal)
+      { const L = etat.lec ||= { s:'', d:0, b:'', db:0 }, s = $('dit').textContent, b = J.guide.b?.t || '', dire = m => (window.__lecture ||= []).push(`${(T / 60 | 0)}:${String(T % 60 | 0).padStart(2, '0')} ${J.G.ph} : ${m}`);
+        if (s !== L.s) { if (L.s && L.s.length > 20 * L.d) dire(`« ${L.s} », ${L.d.toFixed(1)} s`); L.s = s; L.d = 0; } L.d += dt;
+        if (b !== L.b) { if (L.b && L.db < 1.1) dire(`consigne « ${L.b} », ${L.db.toFixed(1)} s, puis « ${b || 'rien'} »`); L.b = b; L.db = 0; } L.db += dt; }
       if (window.__or) await __or.tic(); // OREILLE=1 : les sons demandés au pas d'avant partent
       if (window.__trace) for (const o of J.G.o) if (window.__trace.includes(o.k)) { const n = q => q == null ? '-' : q === J.net.self.id ? 'moi' : q === J.autre()?.id ? 'lui' : q, s = [o.k + o.id, o.e, n(o.p), n(o.p2), (+o.x).toFixed(2), (+o.z).toFixed(2), (+o.r || 0).toFixed(2), o.ici ? 'ici' : '', o.va ? 'va' : ''].join(' '); if ((etat.trace ||= {})[o.id] !== s) { etat.trace[o.id] = s; const c = J.c; console.log('TRACE ' + T.toFixed(1) + ' ' + s + ' | ' + [c.x, c.z, c.ry].map(v => v.toFixed(2)) + ' ' + (c.geste || '-') + ' ' + (J.v2.h.lv.b?.h ?? '')); } } // suit un objet : TRACE=B, le brancard
       if (window.__singe) { if ((etat.nv = (etat.nv || 0) + 1) % 15 === 0) verifie(); if (etat.an) { const a = etat.an; etat.an = null; return { alerte:a, T, ph:J.G.ph, t:etat.cle || '' }; } if (ecart()) continue; }

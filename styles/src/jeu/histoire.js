@@ -53,6 +53,7 @@ export function debut(p) {
 function cuisine(p, dt) {
   const G = p.G, H = G.h; H.t += dt;
   for (const j of p.joueurs()) H.cu[j.id] ||= { m:[], parti:0, lu:0, mere:0 };
+  if (H.t > 40 && !H.glisse) { H.glisse = 1; p.sale(); } // un papier passe sous la porte d'entrée : le mot de passe
   if (H.t >= CUI.frappe && !H.frappe) { H.frappe = 1; p.ev('frappe'); p.sale(); }
   const reste = p.joueurs().filter(j => !H.cu[j.id].parti);
   if (H.t >= CUI.fin) for (const j of reste) sortir(p, j.id, true);
@@ -255,7 +256,7 @@ export function act(p, m, id, main, P) {
     else if (G.ph === 'fin7' && (m.n || 1) === 1 && H.pret) p.dit('Marcel', 'Pas encore ! Viens me couvrir au sentier, d’abord.', 0);
     return; }
   if (m.a === 'etouffe') return Av.etouffe(p, id, main);
-  if (G.ph === 'cuisine') { const c = H.cu[id] ||= { m:[], parti:0, lu:0, mere:0 }; if (c.parti) return;
+  if (G.ph === 'cuisine') { const c = H.cu[id] ||= { m:[], parti:0, lu:0, mere:0 }; if (c.parti) { if (m.a === 'chouette') p.ev('appel', { id }); return; }
     if (m.a === 'musette' && MUSETTE[m.o] && !c.m.includes(m.o) && c.m.length < 3) { c.m.push(m.o); p.sale(); }
     if (m.a === 'lu') { c.lu |= m.v; p.sale(); }
     if (m.a === 'mere') { c.mere = 1; p.sale(); }
