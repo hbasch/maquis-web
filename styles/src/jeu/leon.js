@@ -48,7 +48,7 @@ export function scene(p, dt) {
   else if (H.le === 3) { if (H.lt > 1.6) { // derrière le noir : le container écarté, sa toile roulée, Léon sur le brancard ; Paulo et Gaspard partent devant avec un container
     const o = i => G.o.find(q => q.id === i), C = o(902), A = o(900); if (C) { Object.assign(C, ECARTE); delete C.cale; } H.soie[H.soie.length - 1].roule = 1; if (A?.e === 'sol') Object.assign(A, { e:'deux', p:'Susz', p2:'Leon' }); H.tp = 0;
     G.o.push({ id:990, k:'B', gros:1, e:'sol', p:null, ...POSE }); va(p, 4); } }
-  else if (H.le === 4) { if (B?.e === 'deux') { H.lq = (H.lq || 0) + dt; if (H.lq > 2.6) p.une('le8', 'Léon', 'Je pèse plus lourd qu’un sac de farine.', 0); if (Math.hypot(B.x - L.BRANCARD.x, B.z - L.BRANCARD.z) < PRES) couche(p, B); } else if (H.lt > LONG) couche(p, B); }
+  else if (H.le === 4) { if (B?.e === 'deux') { H.lq = (H.lq || 0) + dt; if (H.lq > 2.6) p.une('le8', 'Léon', 'Je pèse plus lourd qu’un sac de farine.', 0); if (Math.hypot(B.x - L.BRANCARD.x, B.z - L.BRANCARD.z) < PRES) couche(p, B); } else if (H.lt > LONG) { if (!H.seuls) { H.seuls = H.lt; p.ev('seuls'); p.sale(); } else if (H.lt > H.seuls + 1.4) couche(p, B); } } // derrière un noir : sinon le brancard traversait le camp tout seul
   return true;
 }
 /** Paulo et Gaspard portent le premier container tout seuls ; s'ils traînent, on ne les attend pas. rang : le mettre sous la toile. */

@@ -17,7 +17,12 @@ export class Arrivee {
     const j = h.j, C = j.C, duo = !!j.autre(), i = j.perso === 'Weygand' ? 0 : 1; Object.assign(this, { h, j, t:0, tm:0, e:suite ? 'libre' : 'noir', bas:!!suite });
     this.moi = duo ? A.PLACES.deux[i] : A.PLACES.seul[0]; const B = C.Robert, P = C.Susz; for (const c of [B, P]) { c.geste = null; c.v = 0; c.ch = null; c.but = null; } B.sorti = 1; // la journée venue, il retournera à sa marmite (histoire_vue.js, alerte)
     if (suite) { B.poser(...A.TABLE, 2.4); return; } B.poser(...A.GARDE, Math.atan2(lieu(4, 0)[0] - A.GARDE[0], lieu(4, 0)[1] - A.GARDE[1])); this.monte(LOIN); j.cy = MONTE; j.cp = .04;
-    if (duo) { const o = C[j.lui]; o.poser(...enFile(A.PLACES.deux[1 - i], LOIN), MONTE); }
+    if (duo) { const o = C[j.lui]; this.sien = A.PLACES.deux[1 - i]; o.poser(...enFile(this.sien, LOIN), MONTE); }
+  }
+  /** À deux, chacun voit cette montée à son heure, et l'autre ordinateur peut avoir une seconde de retard : sa place à lui, venue du réseau, tomberait dans nos pieds. Tant qu'il n'est pas arrivé en haut, c'est donc notre montée qui le mène, un pas derrière ou un pas devant. */
+  mene(c, p, dt) {
+    if (!this.sien || !['noir', 'marche', 'halte'].includes(this.e)) return false; const [X, Z] = enFile(this.sien, 0); if (this.e === 'halte' && p && Math.hypot(p[0] - X, p[1] - Z) < .3) { this.sien = null; return false; }
+    const d = this.e === 'noir' ? LOIN : this.e === 'marche' ? this.d ?? LOIN : 0, [x, z] = enFile(this.sien, d), [x1, z1] = enFile(this.sien, Math.max(0, d - .05)); c.x = x; c.z = z; c.tourne(d > .06 ? Math.atan2(x1 - x, z1 - z) : MONTE, dt, 11); c.v = this.e === 'marche' ? this.j.C.Susz.v : 0; return true;
   }
   monte(d) { const j = this.j; for (const [q, p] of [[j.c, this.moi], [j.C.Susz, A.PLACES.Paulo]]) { [q.x, q.z] = enFile(p, d); const [x, z] = enFile(p, Math.max(0, d - .05)); q.ry = d > .06 ? Math.atan2(x - q.x, z - q.z) : MONTE; } }
   arrete() { const j = this.j; this.monte(0); j.c.v = j.C.Susz.v = 0; j.cy = MONTE; j.cp = .04; this.e = 'halte'; this.t = 0; if (!this.dit) { this.dit = 1; j.envoie({ a:'arrive' }); } }

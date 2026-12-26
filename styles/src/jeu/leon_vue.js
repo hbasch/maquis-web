@@ -56,6 +56,7 @@ export class LeonVue {
     const j = this.j; if (m.e === 'torche') this.torche();
     if (m.e === 'ecrase') { const p = [m.x + .5, j.haut(m.x, m.z) + .1, m.z + .55], g = j.S.recolte?.grains; j.son.chute(p); g?.nuage(p, 12, .55); g?.neige([p[0], p[1] + .3, p[2]], 90, .9, 1.9); j.secoue = .14; }
     if (m.e === 'degage') { j.quitte(); this.h.jr.noir(['Deux perches, de la toile : un brancard.'], () => this.brancard()); }
+    if (m.e === 'seuls') { j.quitte(); this.h.jr.noir(['Personne n’a pris le brancard. Marcel et Baptiste ont porté Léon près du feu.']); }
   }
   /** D'abord la voile qui ne s'ouvre pas, suivie des yeux jusqu'à la neige ; puis lui. */
   torche() {

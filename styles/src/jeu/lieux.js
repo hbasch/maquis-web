@@ -94,19 +94,31 @@ export const obstacleToile = () => ({ ...seg(abri(1.02, -.16), abri(2.88, -.16),
 const pres = (o, x, z) => { const dx = o.bx - o.ax, dz = o.bz - o.az, q = dx * dx + dz * dz, t = q ? Math.max(0, Math.min(1, ((x - o.ax) * dx + (z - o.az) * dz) / q)) : 0; return [x - o.ax - dx * t, z - o.az - dz * t]; };
 export function pousse(l, x, z, r = .26) { for (let k = 0; k < 2; k++) for (const o of l) { const [dx, dz] = pres(o, x, z), d = Math.hypot(dx, dz), m = o.r + r; if (d < m && d > 1e-4) { x += dx / d * (m - d); z += dz / d * (m - d); } } const R = Math.hypot(x, z); if (l.borne) [x, z] = l.borne(x, z); else if (R > 15) { x *= 15 / R; z *= 15 / R; } return [x, z]; }
 export const libre = (l, x, z, r) => l.every(o => { const [dx, dz] = pres(o, x, z); return Math.hypot(dx, dz) > o.r + r; });
+/** Ce qui est petit (une souche, un poteau, un jeune tronc), la carte des pas le saute : on le frôle au lieu de passer au travers. */
+export function frole(l, x, z, r = .13) { for (const o of l) { if (o.r > .35 || Math.hypot(o.bx - o.ax, o.bz - o.az) > .3) continue; const [dx, dz] = pres(o, x, z), d = Math.hypot(dx, dz), m = o.r + r; if (d < m && d > 1e-4) { x += dx / d * (m - d); z += dz / d * (m - d); } } return [x, z]; }
 /** Peut-on aller tout droit d'un point à l'autre, sans toucher un arbre ni un rocher ? */
 export const voie = (l, x0, z0, x1, z1, r = .18) => { const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / .15)); for (let i = 1; i <= n; i++) if (!libre(l, x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n, r)) return false; return true; };
+/** Les derniers pas du premier porteur, un tous les vingt centimètres. */
+const trace = (P, A) => { const T = P.t ||= [], n = T.at(-1); if (!n || Math.hypot(n[0] - A.x, n[1] - A.z) > .2) { T.push([A.x, A.z]); if (T.length > 90) T.shift(); } return T; };
+/** Un rocher les sépare : celui qui suit va au plus récent de ces pas qu'il peut rejoindre tout droit. */
+const repasse = (l, T, x, z) => { let i = T.length - 1; while (i > 0 && !voie(l, x, z, ...T[i])) i--; return T[i]; };
+/** Un brancard, un container, un tronc : celui qui a pris l'autre bout (B) suit le premier (A) à la longueur de la charge (D), comme une remorque ; autour : le tour des poteaux de l'entrée. Une pile de bois, un arbre les sépare ? Il repasse où le premier est passé, sans tirer la charge à travers, et ses propres pas ne comptent plus : sinon chacun tire de son côté, et rien ne bouge. */
+export function remorque(l, P, A, B, dt, D, vif, autour) {
+  const T = trace(P, A), dx = B.x - A.x, dz = B.z - A.z, d = Math.hypot(dx, dz) || 1; let R;
+  if (d > D + .25 && !voie(l, B.x, B.z, A.x, A.z)) { const [x, z] = Math.hypot(B.x - P.x, B.z - P.z) < .5 ? [P.x, P.z] : [B.x, B.z], [X, Z] = repasse(l, T, x, z), m = Math.hypot(X - x, Z - z) || 1, k = Math.min(1, 1.9 * dt / m); R = [x + (X - x) * k, z + (Z - z) * k]; }
+  else { const m = (d - D) * (1 - Math.exp(-dt * vif)); R = [B.x - dx / d * m, B.z - dz / d * m]; if (autour) R = autour(...R); }
+  R = pousse(l, ...R, .2); P.x = R[0]; P.z = R[1]; return R;
+}
 /** Une caisse à cordes se porte côte à côte, une poignée chacun. Où se met le second (B) : à la hauteur du premier (A), du côté où il est venu (P.s) ; si un arbre s'y trouve, un peu en arrière. Un rocher les sépare ? Il repasse où le premier est passé (P.t, ses derniers pas), au lieu de tirer la caisse à travers. Il peut marcher aussi, mais c'est le premier qui mène : ses pas à lui comptent pour un tiers, sinon chacun tire de son côté du rocher. */
 export const CORDES = 1.66;
 export function cotea(tous, P, A, B, dt, vif = 6) {
-  const D = CORDES, T = P.t ||= [], n = T.at(-1), tour = a => Math.atan2(Math.sin(a), Math.cos(a)), l = tous.filter(o => { const [x, z] = pres(o, A.x, A.z); return Math.hypot(x, z) < o.r + 4; }); l.borne = tous.borne;
-  if (!n || Math.hypot(n[0] - A.x, n[1] - A.z) > .2) { T.push([A.x, A.z]); if (T.length > 90) T.shift(); }
+  const D = CORDES, T = trace(P, A), tour = a => Math.atan2(Math.sin(a), Math.cos(a)), l = tous.filter(o => { const [x, z] = pres(o, A.x, A.z); return Math.hypot(x, z) < o.r + 4; }); l.borne = tous.borne;
   let { x:bx, z:bz } = B; const gx = bx - P.x, gz = bz - P.z; if (Math.hypot(gx, gz) < .5) { const k = P.bloc ? 0 : .35; bx = P.x + gx * k; bz = P.z + gz * k; } // le premier tour, P.x n'est pas un nombre : rien à retenir
   const dx = bx - A.x, dz = bz - A.z, d = Math.hypot(dx, dz) || 1, a = Math.atan2(dx, dz), en = (q, e = D) => [A.x + Math.sin(q) * e, A.z + Math.cos(q) * e]; P.s ??= tour(a - A.ry) >= 0 ? 1 : -1; if (Math.abs(tour(A.ry + P.s * Math.PI / 2 - a)) > 2.5) P.s = -P.s;
   const q = [0, .35, .7, 1.05, 1.4].map(k => A.ry + P.s * (Math.PI / 2 + k)).find(q => voie(l, A.x, A.z, ...en(q))); let Q = q == null ? null : en(q); for (let i = T.length - 1, s = 0; !Q && i > 0; i--) if ((s += Math.hypot(T[i][0] - T[i - 1][0], T[i][1] - T[i - 1][1])) >= D) Q = T[i - 1];
   const vers = (x, z, v) => { const X = x - bx, Z = z - bz, m = Math.hypot(X, Z), k = m > v * dt ? v * dt / m : 1; return [bx + X * k, bz + Z * k]; }; let R; P.bloc = !(Q && voie(l, bx, bz, ...Q));
   if (!P.bloc) { const w = q == null ? 0 : tour(q - a), m = 2 * dt; R = q == null ? Q : en(a + Math.max(-m, Math.min(m, w)), d + (D - d) * (1 - Math.exp(-dt * vif))); if (!libre(l, ...R, .19)) R = Q; R = vers(...R, 2.4); }
-  else { let i = T.length - 1; while (i > 0 && !voie(l, bx, bz, ...T[i])) i--; R = vers(...T[i], 1.9); }
+  else R = vers(...repasse(l, T, bx, bz), 1.9);
   R = pousse(l, ...R, .2); P.x = R[0]; P.z = R[1]; return R;
 }
 /** Carte des chemins : distance au but, case par case ; chacun descend la pente en contournant les obstacles. */
