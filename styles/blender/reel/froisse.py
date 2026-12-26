@@ -1,7 +1,7 @@
 # froisse.py <hommes_jeu.glb> <Nom> <image> [dossier] : les petits plis d'une chemise portée des jours, ajoutés à l'image d'un habit (hab_<image>_n.webp, son relief, et hab_<image>_d.webp, l'ombre au fond des plis).
 # plis_tombe.py fait retomber le tissu par carreaux d'un centimètre : il donne les grands plis, et rien de plus petit que trois doigts. À côté des photos du camp C3, les chemises avaient l'air de feutre gonflé.
 # Ici la maille du jeu est coupée en carreaux de cinq millimètres, taillée un peu trop longue là où un habit se tasse (à la ceinture, au coude, à l'aisselle, au-dessus de la manchette), et froisse.cpp cherche comment elle se plisse. Une minute par habit. L'image est la seule à changer.
-# Une seule fois par image, après plis_compose.py, habits_taches.py et rayures.py. Les images de départ : celles du commit d'avant (git show).
+# Une seule fois par image, en dernier (voir l’ordre en tête de plis_veste.py). Les images de départ : celles du commit d'avant (git show).
 import sys, os, subprocess, tempfile, numpy as np
 ICI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, ICI); from glb import Glb, bruit; from PIL import Image; from scipy.ndimage import gaussian_filter; from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
 nrm = lambda v: v / (np.linalg.norm(v, axis=-1, keepdims=True) + 1e-12); ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1)); T_ = 2048
@@ -31,9 +31,9 @@ M = (X[E[:, 0]] + X[E[:, 1]]) / 2; We = (W[E[:, 0]] + W[E[:, 1]]) / 2; n = nrm(N
 if ROUL: e = coo_matrix((np.ones(len(E)), (E[:, 0], E[:, 1])), (len(X),) * 2); e = connected_components(e, directed=False)[1]; rl_ = (e != np.bincount(e).argmax()).astype(float)   # ses manches roulées sont des morceaux à part
 def dans(axe): a = np.broadcast_to(np.asarray(axe, float), M.shape); a = nrm(a - n * (a * n).sum(1)[:, None]); return (d * a).sum(1) ** 2, (d * np.cross(n, a)).sum(1) ** 2   # la part du fil le long de l'axe, et en travers
 bras = {q: We[:, i].sum(1) for q, i in (('L', [6, 7, 8, 9]), ('R', [12, 13, 14, 15]))}; br = np.clip(bras['L'] + bras['R'], 0, 1); tr = 1 - ss(.35, .75, br); y = M[:, 1]; h = y - TISSU['ceint']; lo, tv = dans((0, 1, 0)); doux = .35 + 1.3 * b1
-if VESTE:   # une laine épaisse et doublée : rien aux revers, des plis larges au creux des reins, sous les bras et au coude
+if VESTE:   # une laine épaisse et doublée : rien aux revers ni entre les épaules, des plis larges au creux des reins, sous les bras et au coude
     dos = ss(.02, -.03, M[:, 2]); cr = J[1][1] + .07; ph = 5. * bruit(M / .17, 5); v_ = nrm(np.array([0, 1., 0]) - n * n[:, 1:2]); va = (d * (np.cos(ph)[:, None] * v_ + np.sin(ph)[:, None] * np.cross(n, v_))).sum(1) ** 2
-    ex += tr * (.030 * va * doux + dos * .085 * np.exp(-((y - cr) / .055) ** 2) * lo * doux + dos * .030 * np.exp(-((y - cr - .20) / .10) ** 2) * lo * b2)
+    ex += tr * (.030 * va * doux * (.15 + .85 * ss(.22, .06, y - cr)) + dos * .085 * np.exp(-((y - cr) / .055) ** 2) * lo * doux + dos * .030 * np.exp(-((y - cr - .20) / .10) ** 2) * lo * b2)
 else:
     v_ = nrm(np.array([0, 1., 0]) - n * n[:, 1:2]); ph = 5.5 * bruit(M / .13, 5); va = np.cos(ph)[:, None] * v_ + np.sin(ph)[:, None] * np.cross(n, v_); va = (d * va).sum(1) ** 2   # un sens qui change d'un endroit à l'autre : un tissu porté ne se froisse pas en vagues parallèles
     ex += tr * (.034 * doux * va * ss(cou - .02, cou - .16, y) + .006 + .15 * ss(.085, .0, h) * tv * (.45 + 1.1 * b1) + .045 * ss(.17, .05, h) * ss(-.01, .03, h) * lo * doux)

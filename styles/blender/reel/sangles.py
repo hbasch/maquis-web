@@ -3,14 +3,15 @@
 # LA CEINTURE : une sangle de 3,5 cm sur 3,5 mm, tendue sur le haut du pantalon (l'enveloppe convexe de la taille, comme un cuir serré). Une ceinture d'homme : le cuir vient de la droite, passe dans le cadre, revient par-dessus vers la gauche, sa pointe tenue par un passant ; l'ardillon repose sur le montant du cadre.
 # LA CHEMISE retombe par endroits sur le cuir ; LE PANTALON a ses passants, et sous la ceinture une ombre fine (rentre, pantalon).
 # LES BRETELLES : une bande de cuir tendue de la ceinture à la patte du dos, posée sur le tissu là où il est bombé, en corde droite là où il se creuse.
+# LES PULLS de Marcel et d'Émile : un bord de côtes au bas, aux poignets et au col, la maille qui bouffe au-dessus (cotes), d'après une photo du camp C3.
 # LES POCHES : taillées dans la même toile, cousues à deux millimètres sur la chemise qu'elles suivent ; rabat et bouton.
-# Corrigé sur place, une fois par homme (le fichier s'en souvient). COLOR_0 : r = l'ombre, g = la place en travers de la sangle, b = 1 pour un trou ou un bout coupé (lu par peau.js, SANGLE).
+# Corrigé sur place, une fois par homme (le fichier s'en souvient). COLOR_0 : r = l'ombre, g = la place en travers de la sangle, b = 1 pour un trou ou un bout coupé (lu par peau.js, SANGLE) ; sur un pull, b = 0,5 pour les côtes.
 import sys, os, math, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from glb import Glb, bruit
 import bpy; from mathutils import Vector; from mathutils.bvhtree import BVHTree
 from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components; from scipy.spatial import cKDTree, ConvexHull
 nrm = lambda v: v / (np.linalg.norm(v, axis=-1, keepdims=True) + 1e-12); ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
-g = Glb(sys.argv[1]); NOMS = sys.argv[2:] or ('Robert', 'Inconnu', 'Susz')
+g = Glb(sys.argv[1]); PULLS = ('Marcel', 'Boby'); NOMS = sys.argv[2:] or ('Robert', 'Inconnu', 'Susz') + PULLS
 def morceaux(P, T):   # à quel objet appartient chaque point
     u, i = np.unique(np.round(P, 4), axis=0, return_inverse=True); i = i.ravel(); e = np.concatenate([i[T[:, [0, 1]]], i[T[:, [1, 2]]]]); return connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), (len(u),) * 2), directed=False)[1][i]
 def arbre(P, T): return BVHTree.FromPolygons([tuple(map(float, p)) for p in P], [tuple(map(int, t)) for t in T], epsilon=0.)
@@ -56,20 +57,24 @@ def poids(cible, A, P, k=6):   # les os du tissu qu'on touche
         for c in range(4): np.add.at(W, (np.arange(len(cible)), si[i[:, j], c]), w[:, j] * sw[i[:, j], c])
     return W / W.sum(1, keepdims=True)
 def quatre(W): o = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, o, 1); w = np.round(w / w.sum(1, keepdims=True) * 255).astype(int); w[:, 0] += 255 - w.sum(1); o[w == 0] = 0; return o, w
+def enveloppe(B, c, dirs, L):
+    """Le rayon de l'enveloppe convexe d'une taille ou d'un poignet, angle par angle : c'est là que se pose un cuir serré ou un bord de côtes."""
+    K = len(dirs); e1 = dirs[0]; e2 = dirs[K // 4]; e2 = nrm(e2 - e1 * (e2 @ e1)); X = []; dp = np.stack([dirs @ e1, dirs @ e2], 1)
+    for d in dirs: h = touche(B, c + d * L, -d, L); X.append(((h[0] - c) @ e1, (h[0] - c) @ e2) if h else (0, 0))
+    X = np.array(X); X = X[np.linalg.norm(X, axis=1) > L / 6]
+    if len(X) < K // 3: return None
+    q = X[ConvexHull(X).vertices]; r = np.zeros(K)
+    for i, d in enumerate(dp):   # où le rayon coupe le contour
+        for a, b in zip(q, np.roll(q, -1, 0)):
+            M = np.array([[d[0], a[0] - b[0]], [d[1], a[1] - b[1]]]); dt = np.linalg.det(M)
+            if abs(dt) > 1e-12: t_, u_ = np.linalg.solve(M, a); r[i] = max(r[i], t_) if -1e-9 <= u_ <= 1 + 1e-9 else r[i]
+    for _ in range(12): r = np.maximum(r, (np.roll(r, 1) + np.roll(r, -1)) / 2 - 1e-5); r = .5 * r + .25 * (np.roll(r, 1) + np.roll(r, -1))
+    return r
 def ceinture(nom, P, lab, Pb, Tb):
     """La sangle tendue sur la taille : le haut du pantalon, coupé sous elle, et la chemise rentrée. Rend le cuir et le métal."""
     vieux = [c for c in np.unique(lab) if (lab == c).sum() == 104 and P[lab == c][:, 1].min() > .8]; assert len(vieux) == 1, vieux; Q = P[lab == vieux[0]]; yc = (Q[:, 1].min() + Q[:, 1].max()) / 2; H = .0175; EP = .0034
     zc = (Q[:, 2].min() + Q[:, 2].max()) / 2; B = arbre(Pb, Tb); K = 360; an = np.arange(K) * 2 * math.pi / K; dirs = np.c_[np.sin(an), np.zeros(K), np.cos(an)]
-    def taille(y):   # le rayon de l'enveloppe convexe du pantalon à cette hauteur, angle par angle
-        X = []
-        for d in dirs: h = touche(B, np.array([0, y, zc]) + d * .30, -d, .30); X.append((h[0] - [0, y, zc])[[0, 2]] if h else [0, 0])
-        X = np.array(X); X = X[np.linalg.norm(X, axis=1) > .05]; q = X[ConvexHull(X).vertices]; r = np.zeros(K)
-        for i, d in enumerate(dirs[:, [0, 2]]):   # où le rayon coupe le contour
-            for a, b in zip(q, np.roll(q, -1, 0)):
-                M = np.array([[d[0], a[0] - b[0]], [d[1], a[1] - b[1]]]); dt = np.linalg.det(M)
-                if abs(dt) > 1e-12: t_, u_ = np.linalg.solve(M, a); r[i] = max(r[i], t_) if -1e-9 <= u_ <= 1 + 1e-9 else r[i]
-        for _ in range(12): r = np.maximum(r, (np.roll(r, 1) + np.roll(r, -1)) / 2 - 1e-5); r = .5 * r + .25 * (np.roll(r, 1) + np.roll(r, -1))
-        return r
+    taille = lambda y: enveloppe(B, np.array([0, y, zc]), dirs, .30)
     rb, rh = np.maximum(taille(yc - H + .003), taille(yc - .006)), np.minimum(taille(yc + H - .004), taille(yc + .004) + .004); print(nom, 'ceinture à', round(yc, 3), 'rayon devant', rb[0].round(3), 'côté', rb[90].round(3), 'haut moins bas mm', ((rh - rb) * 1000).round(1)[[0, 90, 180, 270]])
     rb, rh = rb + .0012, rh + .0012; ce = np.array([0, yc, zc]); X = lambda a, h: ce + np.array([math.sin(a), 0, math.cos(a)]) * np.interp(a % (2 * math.pi), np.r_[an, 2 * math.pi], np.r_[(rb + (rh - rb) * (h + 1) / 2), (rb[0] + (rh[0] - rb[0]) * (h + 1) / 2)]) + [0, h * H, 0]
     fin_ = np.linspace(-math.pi, math.pi, 1441); L = np.array([X(a, 0) for a in fin_]); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(L, axis=0), axis=1))]; s -= np.interp(0, fin_, s); ang = lambda x: np.interp(x, s, fin_)   # x : la longueur de cuir depuis le milieu du ventre, vers sa gauche
@@ -99,10 +104,10 @@ def ceinture(nom, P, lab, Pb, Tb):
     for x, z in ((.0055, EP + .0010), (.0035, EP * 2 + .0008), (-.001, EP * 2 + .0012), (-.008, EP + .0046), (-.015, EP + .0049), (-bw, EP + .0050), (-bw - .0032, EP + .0040)): q, e, v = repere(x); A_.append(q + e * z)
     jonc(me, A_, .0014, k=6); return cu, me, vieux, (B, yc, H, EP, repere, zc, fin_, s, lambda a, h: np.interp(a % (2 * math.pi), np.r_[an, 2 * math.pi], np.r_[rb + (rh - rb) * (h + 1) / 2, rb[0] + (rh[0] - rb[0]) * (h + 1) / 2]) + EP)
 def range_poids(nom, W): p = g._m(nom)[0]['primitives'][0]['attributes']; o_, w_ = quatre(W); [p.__setitem__(k, g._ajoute(v.astype('u1'), 34962, g.J['accessors'][p[k]]['type'], bool(g.J['accessors'][p[k]].get('normalized')))) for k, v in (('_SI', o_), ('_SW', w_))]
-def affine(nom, lo, hi, cote):
-    """La maille coupée plus fin entre deux hauteurs : toute arête plus longue que cote est partagée, les triangles voisins suivent, il ne reste pas de fente."""
+def affine(nom, lo, hi, cote, ou=None):
+    """La maille coupée plus fin entre deux hauteurs (ou là où ou(P) est vrai) : toute arête plus longue que cote est partagée, les triangles voisins suivent, il ne reste pas de fente."""
     A, P, T = g.maille(nom); e = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]); e, k = np.unique(np.sort(e, 1), axis=0, return_inverse=True); k = k.ravel().reshape(3, -1).T; u = np.unique(np.round(P, 5), axis=0, return_inverse=True)[1].ravel(); N = A['NORMAL'].astype(float)[:, :3] / 127; N = nrm(np.stack([np.bincount(u, N[:, c]) for c in range(3)], 1))[u]
-    a, b = e.T; c = (np.linalg.norm(P[a] - P[b], axis=1) > cote) & (P[e][..., 1] > lo).all(1) & (P[e][..., 1] < hi).all(1) & (np.abs(P[e][..., 0]) < .24).all(1); a, b = a[c], b[c]; q = np.where(c, np.cumsum(c) - 1 + len(P), -1)[k]; m = (P[a] + P[b]) / 2; m = .4 * m + .3 * (2 * m - N[a] * ((m - P[a]) * N[a]).sum(1)[:, None] - N[b] * ((m - P[b]) * N[b]).sum(1)[:, None]); R = []
+    a, b = e.T; z = ou(P) if ou else (P[:, 1] > lo) & (P[:, 1] < hi) & (np.abs(P[:, 0]) < .24); c = (np.linalg.norm(P[a] - P[b], axis=1) > cote) & z[e].all(1); a, b = a[c], b[c]; q = np.where(c, np.cumsum(c) - 1 + len(P), -1)[k]; m = (P[a] + P[b]) / 2; m = .4 * m + .3 * (2 * m - N[a] * ((m - P[a]) * N[a]).sum(1)[:, None] - N[b] * ((m - P[b]) * N[b]).sum(1)[:, None]); R = []
     for t, f in zip(T, q):
         n = [j for j in range(3) if f[j] >= 0]
         if not n: R.append(t); continue
@@ -214,7 +219,7 @@ def boutonne(nom):
 def pose_(nom, Q):   # range les points déplacés, normales refaites de la même façon qu'avant
     A, P, T = g.maille(nom + '_haut'); u_ = np.unique(np.round(P, 5), axis=0, return_inverse=True)[1].ravel(); k = np.bincount(u_); so = lambda a: np.stack([np.bincount(u_, a[:, c]) for c in range(3)], 1) / k[:, None]; t = u_[T]; tn = lambda V: (lambda n: nrm(np.stack([np.bincount(t.ravel(), np.repeat(n[:, c], 3), len(k)) for c in range(3)], 1)))(np.cross(V[t[:, 1]] - V[t[:, 0]], V[t[:, 2]] - V[t[:, 0]])); a0, a1, N0 = tn(so(P)), tn(so(Q)), nrm(so(A['NORMAL'].astype(float)[:, :3])); sg = np.sign((a0 * N0).sum(1).mean()); N = nrm(sg * a1 + N0 - sg * a0)[u_]
     m, nd = g._m(nom + '_haut'); a = m['primitives'][0]['attributes']; O = (Q.min(0) + Q.max(0)) / 2; S = float((Q.max(0) - Q.min(0)).max()) / 2 * 1.0001; nd['scale'], nd['translation'] = [S] * 3, O.tolist(); ty = lambda c: (g.J['accessors'][a[c]]['type'], bool(g.J['accessors'][a[c]].get('normalized'))); a['POSITION'] = g._ajoute(np.round((Q - O) / S * 32767).astype('<i2'), 34962, *ty('POSITION')); a['NORMAL'] = g._ajoute(np.round(N * 127).astype('i1'), 34962, *ty('NORMAL'))
-def ombre(nom):
+def ombre(nom, ou=None):
     """L'ombre des creux, un nombre par point. Elle avait été comptée dans le devant boutonné, replié sur lui-même : on y voyait une fente noire. Recomptée sur l'habit retombé ; un point caché entre deux épaisseurs prend l'ombre de ses voisins."""
     A, P, T = g.maille(nom + '_haut'); l = morceaux(P, T); V, F = [P], [T]
     for k in ('bas', 'peau'):
@@ -228,10 +233,46 @@ def ombre(nom):
     for _ in range(12): c2 = c + np.bincount(e[:, 0], c[e[:, 1]], len(u)) + np.bincount(e[:, 1], c[e[:, 0]], len(u)); v2 = v + np.bincount(e[:, 0], v[e[:, 1]], len(u)) + np.bincount(e[:, 1], v[e[:, 0]], len(u)); m = c == 0; v = np.where(m & (c2 > 0), v2 / np.maximum(c2, 1), v); c = np.where(m & (c2 > 0), 1., c)
     a = np.where(c > 0, v, a)
     for _ in range(7): a = .5 * a + .5 * (np.bincount(e[:, 0], a[e[:, 1]], len(u)) + np.bincount(e[:, 1], a[e[:, 0]], len(u))) / np.maximum(q, 1)
-    a = np.clip((a - .30) / .58, 0, 1); a = .34 + .66 * a; gros = np.bincount(l).argmax(); m_ = l == gros; C = A['COLOR_0'].copy(); C[m_, 0] = np.round(255 * a[inv][m_]); p = g._m(nom + '_haut')[0]['primitives'][0]['attributes']; ac = g.J['accessors'][p['COLOR_0']]; p['COLOR_0'] = g._ajoute(C, 34962, ac['type'], True); print(nom, 'ombre', np.percentile(a[inv][m_], [1, 10, 50, 90]).round(2), 'cachés', int(cache.sum()))
+    a = np.clip((a - .30) / .58, 0, 1); a = .34 + .66 * a; gros = np.bincount(l).argmax(); m_ = l == gros; C = A['COLOR_0'].copy(); f = np.ones(len(P)) if ou is None else ou; C[m_, 0] = np.round((255 * a[inv] * f + C[:, 0] * (1 - f))[m_]); p = g._m(nom + '_haut')[0]['primitives'][0]['attributes']; ac = g.J['accessors'][p['COLOR_0']]; p['COLOR_0'] = g._ajoute(C, 34962, ac['type'], True); print(nom, 'ombre', np.percentile(a[inv][m_], [1, 10, 50, 90]).round(2), 'cachés', int(cache.sum()))
+def cotes(nom):
+    """Un pull d'homme finit par un bord de côtes : il serre la taille sur six doigts de large, la maille bouffe juste au-dessus et retombe un peu sur lui. Pareil aux poignets. Ceux de MakeHuman s'arrêtaient net, ouverts comme une cloche."""
+    J = np.load(os.path.dirname(os.path.abspath(__file__)) + f'/../data/pull_{nom}.npz')['J']; A, P, T = g.maille(nom + '_haut'); Ab, Pb, Tb = g.maille(nom + '_bas'); As, Ps, Ts = g.maille(nom + '_peau'); q = P[(np.abs(P[:, 0]) < .24) & (A['COLOR_0'][:, 2] < 200)]; yb = q[:, 1].min(); m = np.abs(Pb[:, 1] - yb - .03) < .03; zc = (Pb[m][:, 2].min() + Pb[m][:, 2].max()) / 2
+    # où, dans quel sens finit le vêtement, sur quoi il serre, puis en mètres : hauteur des côtes, épaisseur, de combien il bouffe, retombe, la longueur du raccord, d'où part le rayon
+    BOUTS = [((0, yb, zc), (0, -1., 0), (0, 0, 1.), arbre(Pb, Tb), .060, .0045, .012, .018, .11, .30, 'bas', lambda p: np.abs(p[:, 0]) < .24)]
+    for sg, jf, jh in ((1, 7, 8), (-1, 13, 14)): ax = nrm(J[jh] - J[jf]); BOUTS.append((J[jh], ax, nrm(np.cross(ax, [0, 0, 1.])), arbre(Ps, Ts), .052, .0042, .006, .012, .08, .085, 'poignet', lambda p, sg=sg, ax=ax, o=J[jh], k=J[jf]: (p[:, 0] * sg > .24) & ((p - k) @ ax > .05) & (np.linalg.norm(p - o - ((p - o) @ ax)[:, None] * ax, axis=1) < .085)))
+    pres = []
+    for O, ax, e1, B, HB, EP, BO, RE, LO, RA, quoi, zone in BOUTS:
+        O, ax = np.asarray(O, float), np.asarray(ax, float); e2 = np.cross(ax, e1); s_ = lambda p: (p - O) @ ax; fi_ = lambda p: np.arctan2((p - O) @ e2, (p - O) @ e1)
+        def bout():   # le bord d'aujourd'hui, angle par angle
+            A, P, T = g.maille(nom + '_haut'); u = np.unique(np.round(P, 5), axis=0, return_inverse=True)[1].ravel(); l = morceaux(P, T); e = np.sort(np.concatenate([u[T[:, [0, 1]]], u[T[:, [1, 2]]], u[T[:, [2, 0]]]]), 1); e, n = np.unique(e, axis=0, return_counts=True); X = np.zeros((u.max() + 1, 3)); X[u] = P; gr = np.zeros(len(X), bool); gr[u] = l == np.bincount(l).argmax(); b = np.unique(e[n == 1]); b = b[gr[b] & zone(X[b])]; b = b[s_(X[b]) > s_(X[b]).max() - .06]; f = fi_(X[b]); o = np.argsort(f); return f[o], s_(X[b])[o], A, P, T, u, X, gr
+        for bas_, haut_, c_ in ((-.02, HB + .045, .016), (HB - .010, HB + .024, .0095)): fb, sb, *_ = bout(); h_ = lambda p: np.interp(fi_(p), fb, sb, period=2 * math.pi) - s_(p); affine(nom + '_haut', 0, 0, c_, lambda p: zone(p) & (h_(p) < haut_) & (h_(p) > bas_))   # plus fin au ras des côtes, là où la maille retombe
+        fb, sb, A, P, T, u, X, gr = bout(); M = np.c_[np.ones(len(fb)), np.cos(fb), np.sin(fb)]; co = np.linalg.lstsq(M, sb, rcond=None)[0]; fi = fi_(X); h = np.interp(fi, fb, sb, period=2 * math.pi) - s_(X); fin = co[0] + co[1] * np.cos(fi) + co[2] * np.sin(fi); r = np.linalg.norm(X - O - s_(X)[:, None] * ax, axis=1); m = gr & zone(X) & (h < HB + LO) & (h > -.03)
+        K = 120; an = np.arange(K) * 2 * math.pi / K; di = np.cos(an)[:, None] * e1 + np.sin(an)[:, None] * e2; hs = np.linspace(.0, HB, 6); R_ = [enveloppe(B, O + ax * (co[0] - k), di, RA) for k in hs]; ok = [i for i in range(6) if R_[i] is not None]; assert ok, (nom, quoi); R_ = np.array([R_[min(ok, key=lambda j: abs(j - i))] for i in range(6)]); print(nom, quoi, 'dessous mm', (R_[:, ::30] * 1000).round(0).tolist(), 'avant', (np.interp(an[::30], *[(lambda o: v[o])(np.argsort(fi[m & (h < .012)])) for v in (fi[m & (h < .012)] % (2 * math.pi), r[m & (h < .012)])], period=2 * math.pi) * 1000).round(0).tolist())
+        R_ = np.maximum(R_, R_.mean(0) * .985)   # tricoté d'une seule largeur : il ne suit pas chaque creux
+        def dessous(fi, h): i = np.clip(h / HB, 0, 1) * 5; a = np.minimum(i.astype(int), 4); f = i - a; k = (fi % (2 * math.pi)) / (2 * math.pi) * K; b = k.astype(int) % K; w = k - k.astype(int); v = lambda j: R_[j, b] * (1 - w) + R_[j, (b + 1) % K] * w; return v(a) * (1 - f) + v(a + 1) * f
+        to = np.cos(fi)[:, None] * e1 * .15 + np.sin(fi)[:, None] * e2 * .15 + (0 if quoi == 'bas' else .7); n1, n2 = bruit(to / (.075 if quoi == 'bas' else .11), 5), bruit(to / .026, 6); s = h - HB; base = dessous(fi, h) + EP; haut_ = dessous(fi, np.full(len(h), HB)) + EP
+        E = BO * (.45 + 1.1 * n1) + .35 * BO * (n2 - .5) * ss(.10, .01, s); Ro = np.maximum(r, haut_ + E * (1 - ss(.03, LO * .9, s))); r2 = np.where(s <= 0, base, haut_ + (Ro - haut_) * (1 - (1 - np.clip(s / .022, 0, 1)) ** 2)); r2 = r + (r2 - r) * ss(LO, LO * .75, s)
+        d = RE * (.6 + .8 * n1) * ss(0, .012, s) * (1 - ss(.012, LO, s)); h2 = h - d; s2 = (fin * (1 - ss(.03, HB + LO, h)) + np.interp(fi, fb, sb, period=2 * math.pi) * ss(.03, HB + LO, h)) - h2
+        Y = np.where(m[:, None], O + ax * s2[:, None] + (np.cos(fi)[:, None] * e1 + np.sin(fi)[:, None] * e2) * r2[:, None], X); pose_(nom, Y[u]); A, P, T = g.maille(nom + '_haut'); C = A['COLOR_0'].copy(); k = (m & (h < HB + .001))[u]; C[k, 2] = 128; C[(m & ~(h < HB + .001))[u], 2] = 0; p = g._m(nom + '_haut')[0]['primitives'][0]['attributes']; ty = lambda c: g.J['accessors'][p[c]]['type']; p['COLOR_0'] = g._ajoute(C, 34962, ty('COLOR_0'), True)
+        # les côtes tombent d'aplomb : le long du bord, la place dans l'image ne dépend plus que de l'angle
+        uv = A['TEXCOORD_0'].astype(float); il = connected_components(coo_matrix((np.ones(2 * len(T)), (np.r_[T[:, 0], T[:, 1]], np.r_[T[:, 1], T[:, 2]])), (len(P),) * 2), directed=False)[1]; hv, fv = h[u], fi[u]
+        for c in np.unique(il[k]):
+            q = k & (il == c); o = math.atan2(np.sin(fv[q]).mean(), np.cos(fv[q]).mean()); f = (fv - o + math.pi) % (2 * math.pi); r_ = (il == c) & m[u] & (np.abs(hv - HB) < .012)
+            if r_.sum() < 6: continue
+            o = np.argsort(f[r_]); x, y = f[r_][o], uv[r_, 0][o]; n = max(4, len(x) // 5); x, y = np.array([a.mean() for a in np.array_split(x, n)]), np.array([a.mean() for a in np.array_split(y, n)]); k0, k1 = (y[1] - y[0]) / (x[1] - x[0]), (y[-1] - y[-2]) / (x[-1] - x[-2]); x, y = np.r_[x[0] - 1, x, x[-1] + 1], np.r_[y[0] - k0, y, y[-1] + k1]; w = ss(HB + .002, HB - .012, hv[q]); uv[q, 0] = uv[q, 0] * (1 - w) + np.interp(f[q], x, y) * w
+        p['TEXCOORD_0'] = g._ajoute(np.round(uv).clip(0, 65535).astype('<u2'), 34962, ty('TEXCOORD_0'), bool(g.J['accessors'][p['TEXCOORD_0']].get('normalized')))
+        if quoi == 'bas': W = np.zeros((len(P), 256)); np.add.at(W, (np.arange(len(P))[:, None], A['_SI'].astype(int)), A['_SW'].astype(float)); W /= W.sum(1, keepdims=True); b = (m * ss(HB + .06, HB, h))[u]; i = b > 0; W[i] = W[i] * (1 - b[i][:, None]) + poids(P[i], Ab, Pb, 12) * b[i][:, None]; range_poids(nom + '_haut', W)   # il tient au pantalon
+        pres.append((O, ax, e1, e2, co, HB, zone))
+        print(nom, quoi, 'points', int(m.sum()), 'bouffe mm', np.percentile((r2 - haut_)[m & (s > .015) & (s < .03)] * 1000, [5, 50, 95]).round(1))
+    # le col, un bourrelet d'un seul point dans l'image : des côtes en travers, comme en bas ; en miroir devant et derrière, pour ne pas avoir de raccord
+    A, P, T = g.maille(nom + '_haut'); l = morceaux(P, T); c = l != np.bincount(l).argmax(); c &= A['COLOR_0'][:, 2] == 128; q = P[c]; o = (q.min(0) + q.max(0)) / 2; r = np.hypot(q[:, 0] - o[0], q[:, 2] - o[2]).mean(); uv = A['TEXCOORD_0'].copy(); uv[c, 0] = np.round((.10 + np.abs(np.arctan2(q[:, 0] - o[0], q[:, 2] - o[2])) * r * .55) * 65535); p = g._m(nom + '_haut')[0]['primitives'][0]['attributes']; ac = g.J['accessors'][p['TEXCOORD_0']]; p['TEXCOORD_0'] = g._ajoute(uv, 34962, ac['type'], bool(ac.get('normalized')))
+    f = np.zeros(len(P))
+    for O, ax, e1, e2, co, HB, zone in pres: fi = np.arctan2((P - O) @ e2, (P - O) @ e1); h = co[0] + co[1] * np.cos(fi) + co[2] * np.sin(fi) - (P - O) @ ax; f = np.maximum(f, zone(P) * ss(HB + .07, HB + .02, h))
+    ombre(nom, f)
 for nom in NOMS:
     cle = 'sangles_' + nom
     if g.J.get('extras', {}).get(cle): print(nom, ': déjà fait'); continue
+    if nom in PULLS: cotes(nom); g.J.setdefault('extras', {})[cle] = 1; continue
     boutonne(nom); A, P, T = g.maille(nom + '_cuir'); lab = morceaux(P, T); Ab, Pb, Tb = g.maille(nom + '_bas'); Ah, Ph, Th = g.maille(nom + '_haut'); lh = morceaux(Ph, Th); gros = np.bincount(lh).argmax()
     tr = Th[lh[Th[:, 0]] == gros]; cu, me, vieux, (B, yc, H, EP, repere, zc, an_, sx_, face) = ceinture(nom, P, lab, np.concatenate([Pb, Ph]), np.concatenate([Tb, tr + len(Pb)])); nc = cu.n; W = np.zeros((nc, 256)); W[:, 0] = 1; W = [W]; rentre(nom, yc + H, zc, face, an_, sx_, EP); pantalon(nom, yc - H, H, EP, repere, sx_[-1]); Ah, Ph, Th = g.maille(nom + '_haut'); lh = morceaux(Ph, Th); gros = np.bincount(lh).argmax(); tr = Th[lh[Th[:, 0]] == gros]
     ce_ = lambda p: (lambda x: repere(x)[0] + repere(x)[2] * (p[1] - yc))(np.interp(math.atan2(p[0], p[2] - zc), an_, sx_)); r = bretelles(cu, P, lab, Ph, tr, yc + H, ce_)

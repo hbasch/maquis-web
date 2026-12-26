@@ -19,6 +19,7 @@
 #   MAILLE plus petit que 12, ou LISSE plus petit que 9 : la maille se replie sur elle-même, on voit des trous noirs dans le jeu.
 # Puis SANS=<masque.npz> CREUX=… NOIR=… plis_compose.py <habit> <dossier> (veste .55 et .70, chemise .6 et .65 puis habits_taches.py, pulls 1 et .55). Sans creuser les plis ni assombrir leur fond, la lumière douce de la neige les efface ; trop, on lit des taches de suie.
 # Ici les grands plis passent dans la maille, affinée une fois. Les retouches faites depuis (aisselles, poids, couleurs) sont gardées. Corrigé sur place, une seule fois par habit (le fichier s'en souvient). Après ourlet.py : la veste, genoux.py, puis Marcel_haut, Boby_haut, Susz_haut, Inconnu_haut, Robert_haut, Leon_haut, puis repasse.py et enfin sangles.py.
+# Les images ensuite, sur le fichier fini, une seule fois chacune et dans cet ordre : habits_taches.py puis rayures.py (03), pantalons.py (02, 03, 05), coutures.py (Susz 03, Marcel 02, Inconnu 01, Robert 01_b), froisse.py (les mêmes hommes, et Leon elegantsuit01, sauf les pulls).
 # Pour juger sans ouvrir le jeu : voir_habit.py.
 import sys, os, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from glb import Glb; from repasse import repasse
