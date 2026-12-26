@@ -71,8 +71,8 @@ if piece == 'haut':
         a, b, c_ = [J[ID[n_ + q]] for n_ in ('arm', 'for', 'hand')]; l1, l2 = np.linalg.norm(b - a), np.linalg.norm(c_ - b); u1, u2 = (b - a) / l1, (c_ - b) / l2; t1 = (VH - a) @ u1; t2 = (VH - b) @ u2; m = (WB[q] > .02) & (VH[:, 0] * sg > 0); t = np.where(t2 > 0, l1 + t2, np.minimum(t1, l1)); fin_ = t[m & (WB[q] > .9)].max(); g = np.linspace(-.1, l1 + l2 + .1, 500); e = lm * (.35 + .6 * np.exp(-((g - l1) / .08) ** 2) + 1.3 * ss(fin_ - .18, fin_ - .02, g)) * ss(.05, .18, g); D_ = np.concatenate([[0], np.cumsum((e[1:] + e[:-1]) / 2 * np.diff(g))]); d_ = np.interp(t, g, D_); de = np.minimum(d_, np.interp(l1, g, D_))[:, None] * u1 + np.maximum(d_ - np.interp(l1, g, D_), 0)[:, None] * u2; REP[m] = 0; T0[m] = (T0[m] - VH[m]) * (1 - ss(.0, .5, WB[q][m]))[:, None] + VH[m] + de[m] * ss(.05, .60, WB[q][m])[:, None]
     REP = T0; loin = np.maximum(np.abs(VH[:, 0]), 0); bw = BORD[(y[BORD] < J[ID['spine'], 1] + .12) & (br[BORD] < .5)]; bm = BORD[br[BORD] > .9]
     pin = np.maximum.reduce([o('ourlet', 1) * ss(3.0 * cm, 1.2 * cm, rangs(FH, len(VH), bw)), ss(2.6 * cm * o('poig', 1), 1.2 * cm * o('poig', 1), rangs(FH, len(VH), bm)), ss(cou - .055, cou - .025, y) * (br < .5)]); fr = BORD[(y[BORD] >= J[ID['spine'], 1] + .12) & (br[BORD] < .5)]; pin = np.maximum(pin, ss(2.6 * cm, .8 * cm, rangs(FH, len(VH), fr)) * o('devant', 1)) if len(fr) else pin; print('tenus', int((pin > .5).sum()), 'ceinture', len(bw), 'poignets', len(bm), 'devant', len(fr))
-if piece == 'haut' and o('gel', 0):   # 1 : le devant d'une veste (revers, poches) reste taillé ; 2 : la poitrine d'un pull ne plisse pas
-    z0 = J[ID['spine'], 2]; q_ = ss(.35, .12, br) * (ss(z0 - .035, z0 + .01, VH[:, 2]) if o('gel', 0) == 1 else ss(cou - .36, cou - .27, y)); pin = np.maximum(pin, q_); REP = REP + (VH - REP) * q_[:, None]
+if piece == 'haut' and o('gel', 0):   # 1 : le devant d'une veste (revers, poches) reste taillé ; 2 : la poitrine d'un pull ne plisse pas, ni le haut de son dos ; 3 : la poitrine seule
+    z0 = J[ID['spine'], 2]; q_ = ss(.35, .12, br) * (ss(z0 - .035, z0 + .01, VH[:, 2]) if o('gel', 0) == 1 else ss(cou - .36, cou - .27, y) if o('gel', 0) == 2 else ss(z0 + .02, z0 + .07, VH[:, 2]) * ss(cou - .33, cou - .24, y) * ss(.17, .12, np.abs(VH[:, 0]))); pin = np.maximum(pin, q_); REP = REP + (VH - REP) * q_[:, None]
 pin[FIXE] = 1; REP[FIXE] = VH[FIXE]
 N = int(o('n', 80)); pli = int(o('pli', 36)); pas = 3; cles = list(range(1, pli + pas + 1, pas))
 def anime(ob, V, W):
@@ -86,7 +86,13 @@ def anime(ob, V, W):
 # corps et chaussures : ce que le tissu touche
 c = D['corps']; ids = np.unique([i for f in c for i in f]); mp = {i: k for k, i in enumerate(ids)}; WX = D['WX'][ids]; WX = WX / WX.sum(1, keepdims=True); XC = X0[ids].copy(); FC = [[mp[i] for i in f] for f in c]; nn = np.zeros_like(XC)
 for f in FC: nn[f] += np.cross(XC[f[2]] - XC[f[0]], XC[f[-1]] - XC[f[1]])
-nn /= np.linalg.norm(nn, axis=1, keepdims=True) + 1e-9; ep_ = np.minimum(np.linalg.norm(XC - J[ID['armL']], axis=1), np.linalg.norm(XC - J[ID['armR']], axis=1)); XC -= nn * ((.004 + .008 * ss(jl - .10, jl + .02, XC[:, 1])) if piece == 'bas' else (.009 + .020 * ss(.17, .06, ep_)))[:, None]; co = maille('corps', XC, FC); anime(co, XC, WX)
+nn /= np.linalg.norm(nn, axis=1, keepdims=True) + 1e-9; ep_ = np.minimum(np.linalg.norm(XC - J[ID['armL']], axis=1), np.linalg.norm(XC - J[ID['armR']], axis=1)); XC -= nn * ((.004 + .008 * ss(jl - .10, jl + .02, XC[:, 1])) if piece == 'bas' else (o('rentre', .009) + .020 * ss(.17, .06, ep_)))[:, None]
+if piece == 'haut' and o('dedans', 0):   # un pull taillé près du corps entre par endroits dans la poitrine : le tissu y resterait pris. On rentre le corps d'autant, en douceur
+    from scipy.spatial import cKDTree; Fq = np.array([f if len(f) == 4 else f + f[-1:] for f in FH]); nv = np.zeros_like(VH); fn = np.cross(VH[Fq[:, 2]] - VH[Fq[:, 0]], VH[Fq[:, 3]] - VH[Fq[:, 1]]); [np.add.at(nv, Fq[:, k], fn) for k in range(4)]; nv /= np.linalg.norm(nv, axis=1, keepdims=True) + 1e-12
+    d_, i_ = cKDTree(VH).query(XC); h_ = ((XC - VH[i_]) * nv[i_]).sum(1); p_ = np.where(d_ < .07, np.maximum(0, h_ + o('dedans', 0)), 0) * ss(.09, .16, np.minimum(np.linalg.norm(XC - J[ID['handL']], axis=1), np.linalg.norm(XC - J[ID['handR']], axis=1))); E_ = np.array([(f[k], f[(k + 1) % len(f)]) for f in FC for k in range(len(f))]); q_ = np.bincount(E_.ravel(), minlength=len(XC)); q0 = p_.copy()
+    for _ in range(6): p_ = np.maximum(q0, (np.bincount(E_[:, 0], p_[E_[:, 1]], len(XC)) + np.bincount(E_[:, 1], p_[E_[:, 0]], len(XC))) / np.maximum(q_, 1))
+    XC = XC - nv[i_] * p_[:, None]; print('corps rentré :', int((q0 > 0).sum()), 'points, au plus', round(float(q0.max()) * 1000), 'mm')
+co = maille('corps', XC, FC); anime(co, XC, WX)
 obs = [co]
 if piece == 'bas':
     for V_, F_, A_, W_ in D['parts']['cuir']:
@@ -95,7 +101,7 @@ for b in obs: b.modifiers.new('c', 'COLLISION'); b.collision.thickness_outer = .
 dr = maille('drap', VH, FH); anime(dr, VH, WH); k = dr.shape_key_add(name='repos'); k.data.foreach_set('co', REP.astype('f4').ravel()); k.value = 0
 g = dr.vertex_groups.new(name='pin'); [g.add([int(i)], float(pin[i]), 'ADD') for i in np.where(pin > .001)[0]]
 m = dr.modifiers.new('drap', 'CLOTH'); s = m.settings; s.quality = int(o('q', 6)); s.mass = o('masse', .3); s.vertex_group_mass = 'pin'; s.pin_stiffness = 5; s.rest_shape_key = k; s.tension_stiffness = o('tend', 25); s.compression_stiffness = o('comp', 25); s.shear_stiffness = o('cis', 8); s.bending_stiffness = o('plie', 1.2); s.bending_damping = .6; s.tension_damping = s.compression_damping = 8; s.shear_damping = 5; s.air_damping = 1.5
-m.collision_settings.distance_min = .003; m.collision_settings.collision_quality = 3; m.collision_settings.use_self_collision = bool(o('soi', 0)); m.collision_settings.self_distance_min = .003; m.point_cache.frame_start = 1; m.point_cache.frame_end = N; SC.frame_end = N
+m.collision_settings.distance_min = .003; m.collision_settings.collision_quality = int(o('qc', 3)); m.collision_settings.use_self_collision = bool(o('soi', 0)); m.collision_settings.self_distance_min = .003; m.point_cache.frame_start = 1; m.point_cache.frame_end = N; SC.frame_end = N
 t = time.time(); trace = []
 for f in range(1, N + 1):
     SC.frame_set(f)

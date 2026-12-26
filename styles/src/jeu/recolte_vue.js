@@ -164,7 +164,7 @@ export class Recolte {
   visibles(age) { return age < 14 || this.calme > 18 || !$('carnet').hidden; }
   obstacle(e, sac) {
     const j = this.j; if (e + sac === this.obsE) return; this.obsE = e + sac; const o = j.obs; if (o.borne) { this.obsE = null; return; } for (const l of [j.obs, j.murs]) for (const s of this.seg || []) { const i = l.indexOf(s); if (i >= 0) l.splice(i, 1); }
-    const [ax, az] = L.auSol(2.9), [bx, bz] = L.auSol(7.6), S = L.SAPIN; this.seg = e === 'debout' ? [{ ax:S.x, az:S.z, bx:S.x, bz:S.z, r:.17, haut:1 }] : e === 'sol' ? [{ ax:S.x, az:S.z, bx:S.x, bz:S.z, r:.15 }, { ax, az, bx, bz, r:.16 }] : []; if (sac) { const [x, z] = L.CHARBON[sac]; this.seg.push({ ax:x, az:z, bx:x, bz:z, r:.16 }); } j.obs.push(...this.seg); j.murs.push(...this.seg.filter(s => s.haut)); j.obs.dur = null; for (const c of Object.values(j.C)) c.but = null;
+    const [ax, az] = L.auSol(L.GLISSE + 2.63), [bx, bz] = L.auSol(L.GLISSE + 7.33), S = L.SAPIN; this.seg = e === 'debout' ? [{ ax:S.x, az:S.z, bx:S.x, bz:S.z, r:.17, haut:1 }] : e === 'sol' ? [{ ax:S.x, az:S.z, bx:S.x, bz:S.z, r:.15 }, { ax, az, bx, bz, r:.16 }] : []; if (sac) { const [x, z] = L.CHARBON[sac]; this.seg.push({ ax:x, az:z, bx:x, bz:z, r:.16 }); } j.obs.push(...this.seg); j.murs.push(...this.seg.filter(s => s.haut)); j.obs.dur = null; for (const c of Object.values(j.C)) c.but = null;
   }
   // ---------- ce qu'on porte
   /** Après les corps : fagots, brassées, bille et hache. */
