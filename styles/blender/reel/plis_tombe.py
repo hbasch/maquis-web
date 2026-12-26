@@ -66,19 +66,24 @@ if piece == 'bas':
 if piece == 'haut':
     lo = o('long', .05); la = o('large', .02); lm = o('manche', .09); cou = J[ID['neck'], 1]; rg = rangs(FH, len(VH), BORD); WB = {q:WH[:, [ID[k + q] for k in ('arm', 'for', 'hand')]].sum(1) for q in 'LR'}; ce = J[ID['spine'], [0, 2]]
     # le buste : un peu plus long et plus large que le corps ; il retombe sur la ceinture
+    BOUT = {}
     yy = np.linspace(top, bas_, 400); ex = lo * (.4 + 2.2 * ss(bas_ + .20, bas_ + .03, yy)) * ss(cou - .06, cou - .22, yy) + o('taille', 0) * np.exp(-((yy - bas_ - o('ht', .20)) / o('lt', .07)) ** 2) + o('omo', 0) * np.exp(-((yy - bas_ - .42) / .08) ** 2); L = np.concatenate([[0], np.cumsum((1 + (ex[1:] + ex[:-1]) / 2) * -np.diff(yy))]); ny = -np.interp(-y, -yy, L - top); k = 1 + la * ss(cou - .08, cou - .25, y); br = np.clip(WB['L'] + WB['R'], 0, 1); T0 = np.c_[ce[0] + (VH[:, 0] - ce[0]) * k, ny, ce[1] + (VH[:, 2] - ce[1]) * k]
     for sg, q in ((1, 'L'), (-1, 'R')):   # les manches : le trop de longueur se tasse au coude et au poignet
-        a, b, c_ = [J[ID[n_ + q]] for n_ in ('arm', 'for', 'hand')]; l1, l2 = np.linalg.norm(b - a), np.linalg.norm(c_ - b); u1, u2 = (b - a) / l1, (c_ - b) / l2; t1 = (VH - a) @ u1; t2 = (VH - b) @ u2; m = (WB[q] > .02) & (VH[:, 0] * sg > 0); t = np.where(t2 > 0, l1 + t2, np.minimum(t1, l1)); fin_ = t[m & (WB[q] > .9)].max(); g = np.linspace(-.1, l1 + l2 + .1, 500); e = lm * (.35 + .6 * np.exp(-((g - l1) / .08) ** 2) + 1.3 * ss(fin_ - .18, fin_ - .02, g)) * ss(.05, .18, g); D_ = np.concatenate([[0], np.cumsum((e[1:] + e[:-1]) / 2 * np.diff(g))]); d_ = np.interp(t, g, D_); de = np.minimum(d_, np.interp(l1, g, D_))[:, None] * u1 + np.maximum(d_ - np.interp(l1, g, D_), 0)[:, None] * u2; REP[m] = 0; T0[m] = (T0[m] - VH[m]) * (1 - ss(.0, .5, WB[q][m]))[:, None] + VH[m] + de[m] * ss(.05, .60, WB[q][m])[:, None]
+        a, b, c_ = [J[ID[n_ + q]] for n_ in ('arm', 'for', 'hand')]; l1, l2 = np.linalg.norm(b - a), np.linalg.norm(c_ - b); u1, u2 = (b - a) / l1, (c_ - b) / l2; t1 = (VH - a) @ u1; t2 = (VH - b) @ u2; m = (WB[q] > .02) & (VH[:, 0] * sg > 0); t = np.where(t2 > 0, l1 + t2, np.minimum(t1, l1)); fin_ = t[m & (WB[q] > .9)].max(); g = np.linspace(-.1, l1 + l2 + .1, 500); fp = fin_ - o('poignet', 0); BOUT[sg] = (m, t, fin_); e = lm * (.35 + .6 * np.exp(-((g - l1) / .08) ** 2) + o('bout', 1.3) * ss(fp - .18, fp - .02, g)) * ss(.05, .18, g) * (ss(fp + .004, fp - .012, g) if o('poignet', 0) else 1); D_ = np.concatenate([[0], np.cumsum((e[1:] + e[:-1]) / 2 * np.diff(g))]); d_ = np.interp(t, g, D_); de = np.minimum(d_, np.interp(l1, g, D_))[:, None] * u1 + np.maximum(d_ - np.interp(l1, g, D_), 0)[:, None] * u2; REP[m] = 0; T0[m] = (T0[m] - VH[m]) * (1 - ss(.0, .5, WB[q][m]))[:, None] + VH[m] + de[m] * ss(.05, .60, WB[q][m])[:, None]
     REP = T0; loin = np.maximum(np.abs(VH[:, 0]), 0); bw = BORD[(y[BORD] < J[ID['spine'], 1] + .12) & (br[BORD] < .5)]; bm = BORD[br[BORD] > .9]
     pin = np.maximum.reduce([o('ourlet', 1) * ss(3.0 * cm, 1.2 * cm, rangs(FH, len(VH), bw)), ss(2.6 * cm * o('poig', 1), 1.2 * cm * o('poig', 1), rangs(FH, len(VH), bm)), ss(cou - .055, cou - .025, y) * (br < .5)]); fr = BORD[(y[BORD] >= J[ID['spine'], 1] + .12) & (br[BORD] < .5)]; pin = np.maximum(pin, ss(2.6 * cm, .8 * cm, rangs(FH, len(VH), fr)) * o('devant', 1)) if len(fr) else pin; print('tenus', int((pin > .5).sum()), 'ceinture', len(bw), 'poignets', len(bm), 'devant', len(fr))
+    if o('ceint', 0): pin = np.maximum(pin, ss(o('ceint', 0) + .02, o('ceint', 0), y) * (br < .5))   # rentrée dans le pantalon : la ceinture la serre à cette hauteur, le trop de tissu bouffe au-dessus
+    if o('poignet', 0):   # la manche de Paulo est retroussée au-dedans sur 18 cm : son bord est caché, bien plus haut que le poignet. On tient cette doublure et la manchette entière, le reste tombe
+        rk = rangs(FH, len(VH), bm)
+        for m, t, f_ in BOUT.values(): rf = np.median(rk[m & (t > f_ - .008)]); dbl = m & (rk < rf); pin = np.maximum(pin, np.where(dbl, 1, ss(o('poignet', 0) + .018, o('poignet', 0), f_ - t) * m)); print('doublure', int(dbl.sum()), 'rang du pli', rf)
 if piece == 'haut' and o('gel', 0):   # 1 : le devant d'une veste (revers, poches) reste taillé ; 2 : la poitrine d'un pull ne plisse pas, ni le haut de son dos ; 3 : la poitrine seule
     z0 = J[ID['spine'], 2]; q_ = ss(.35, .12, br) * (ss(z0 - .035, z0 + .01, VH[:, 2]) if o('gel', 0) == 1 else ss(cou - .36, cou - .27, y) if o('gel', 0) == 2 else ss(z0 + .02, z0 + .07, VH[:, 2]) * ss(cou - .33, cou - .24, y) * ss(.17, .12, np.abs(VH[:, 0]))); pin = np.maximum(pin, q_); REP = REP + (VH - REP) * q_[:, None]
 pin[FIXE] = 1; REP[FIXE] = VH[FIXE]
 N = int(o('n', 80)); pli = int(o('pli', 36)); pas = 3; cles = list(range(1, pli + pas + 1, pas))
-def anime(ob, V, W):
+def anime(ob, V, W, V0=None):   # V0 : la forme de départ
     ob.shape_key_add(name='Basis'); s = [min(1, max(0, (f - 4) / (pli - 4))) for f in cles]; s = [x * x * (3 - 2 * x) for x in s]
     for i, f in enumerate(cles):
-        k = ob.shape_key_add(name=f'p{i}'); k.data.foreach_set('co', peau(V, W, geste(s[i])).astype('f4').ravel())
+        k = ob.shape_key_add(name=f'p{i}'); k.data.foreach_set('co', peau(V if i or V0 is None else V0, W, geste(s[i])).astype('f4').ravel())
         for g, v in ((f - pas, 0), (f, 1), (f + pas, 0 if i < len(cles) - 1 else 1)): k.value = v; k.keyframe_insert('value', frame=g)
         if i == 0: k.value = 1; k.keyframe_insert('value', frame=f - pas)
     for fc in ob.data.shape_keys.animation_data.action.layers[0].strips[0].channelbags[0].fcurves:
@@ -98,7 +103,8 @@ if piece == 'bas':
     for V_, F_, A_, W_ in D['parts']['cuir']:
         if len(V_) == 510: b = maille('soulier', V_, F_); anime(b, V_, W_); obs.append(b)
 for b in obs: b.modifiers.new('c', 'COLLISION'); b.collision.thickness_outer = .003; b.collision.cloth_friction = o('frotte', 12); b.collision.use_culling = False
-dr = maille('drap', VH, FH); anime(dr, VH, WH); k = dr.shape_key_add(name='repos'); k.data.foreach_set('co', REP.astype('f4').ravel()); k.value = 0
+# Blender 5.3 ne tient pas compte de la forme de repos (rest_shape_key) : mesuré, la largeur en trop n'était pas dans le résultat. Avec ample=1, le tissu PART donc de sa forme trop grande, puis ce qui le tient le ramène au corps en trois images : le trop reste, et fait des plis
+ample = o('ample', 0); dr = maille('drap', VH, FH); anime(dr, VH, WH, REP if ample else None); k = dr.shape_key_add(name='repos'); k.data.foreach_set('co', REP.astype('f4').ravel()); k.value = 0
 g = dr.vertex_groups.new(name='pin'); [g.add([int(i)], float(pin[i]), 'ADD') for i in np.where(pin > .001)[0]]
 m = dr.modifiers.new('drap', 'CLOTH'); s = m.settings; s.quality = int(o('q', 6)); s.mass = o('masse', .3); s.vertex_group_mass = 'pin'; s.pin_stiffness = 5; s.rest_shape_key = k; s.tension_stiffness = o('tend', 25); s.compression_stiffness = o('comp', 25); s.shear_stiffness = o('cis', 8); s.bending_stiffness = o('plie', 1.2); s.bending_damping = .6; s.tension_damping = s.compression_damping = 8; s.shear_damping = 5; s.air_damping = 1.5
 m.collision_settings.distance_min = .003; m.collision_settings.collision_quality = int(o('qc', 3)); m.collision_settings.use_self_collision = bool(o('soi', 0)); m.collision_settings.self_distance_min = .003; m.point_cache.frame_start = 1; m.point_cache.frame_end = N; SC.frame_end = N

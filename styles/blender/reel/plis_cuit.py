@@ -1,5 +1,5 @@
 # cuit.py <habit> <dossier de sortie> <sim.npz>[,<piece>] … : range les plis simulés d'un habit : déplacement de la maille du jeu (deux fois plus fine) et images de relief et d'ombre
-# Réglages des hauts : LISSE, FER, SEUIL = le lissage de tout le tissu, celui des points pincés, où ils commencent ; AMP = les plis creusés d'autant ; MAILLE = le lissage de la maille du jeu (elle ne garde que les grands plis) ; AOD = la portée de l'ombre ; FIN = 1 : la maille du haut est affinée une fois et rangée à part, pour plis_veste.py.
+# Réglages des hauts : LISSE, FER, SEUIL = le lissage de tout le tissu, celui des points pincés, où ils commencent ; AMP = les plis creusés d'autant ; MAILLE = le lissage de la maille du jeu (elle ne garde que les grands plis) ; AOD = la portée de l'ombre ; FIN = 1 : la maille du haut est affinée une fois et rangée à part, pour plis_veste.py. TIENT = 1 : on lisse les plis et non la forme ; un devant boutonné ne s'ouvre pas, une manche ne maigrit pas.
 import sys, bpy, numpy as np, time, os, pickle
 from PIL import Image, ImageFilter
 from scipy.spatial import cKDTree
@@ -31,7 +31,7 @@ def cadre(P, F, N):   # un repère par point qui ne dépend que de la maille : l
     t = P[v] - P; t = nrm(t - N * (t * N).sum(1, keepdims=True)); cadre.v = v; return np.stack([t, np.cross(N, t), N], 2)
 SOM = np.zeros((T * T, 3)); POIDS = np.zeros(T * T); ombre = np.ones((T, T)); SOMC = np.zeros(T * T); mAO = np.zeros((T, T), bool); depl = {}
 for arg in sys.argv[3:]:
-    f_, pi = (arg.split(',') + ['bas'])[:2]; D = np.load(f_); V, W, R, Pj, J, n = D['V'], D['W'], D['R'], D['Pj'], D['J'], int(D['nivo']); F = [net(f) for f in D['faces']]; UVL = [[tuple(c) for c in u[:len(f)]] for u, f in zip(D['UVL'], F)]; FF = D['F']; P = lisse(D['P'].astype(float), FF, 1 if pi == 'bas' else int(os.environ.get('LISSE', 1)), .45); UF = D['UV'].reshape(-1, 4, 2).astype(float)
+    f_, pi = (arg.split(',') + ['bas'])[:2]; D = np.load(f_); V, W, R, Pj, J, n = D['V'], D['W'], D['R'], D['Pj'], D['J'], int(D['nivo']); F = [net(f) for f in D['faces']]; UVL = [[tuple(c) for c in u[:len(f)]] for u, f in zip(D['UVL'], F)]; FF = D['F']; TIENT = pi == 'haut' and bool(os.environ.get('TIENT')); K0 = D['lisse'].astype(float) if TIENT else 0; P = lisse(D['P'].astype(float) - K0, FF, 1 if pi == 'bas' else int(os.environ.get('LISSE', 1)), .45) + K0; UF = D['UV'].reshape(-1, 4, 2).astype(float)
     # là où le tissu s'est pris dans lui-même (un point pincé, un trou noir), on le repasse
     fn = np.cross(P[FF[:, 2]] - P[FF[:, 0]], P[FF[:, 3]] - P[FF[:, 1]]); fn = nrm(fn); sm = np.zeros_like(P); nb = np.zeros(len(P)); [np.add.at(sm, FF[:, k], fn) for k in range(4)]; [np.add.at(nb, FF[:, k], 1) for k in range(4)]; mal = (np.linalg.norm(sm, axis=1) / nb < (.80 if pi == 'bas' else float(__import__('os').environ.get('SEUIL', .80)))) * 1.; print('points pincés', int(mal.sum()))
     E_ = np.concatenate([FF[:, [i, (i + 1) % 4]] for i in range(4)]); dg = np.bincount(E_.ravel(), minlength=len(P)); den = mal.copy()
@@ -51,7 +51,7 @@ for arg in sys.argv[3:]:
     if n1: V1, F1, _ = sub(V, F, 1); W1 = porte(V, F, 1, W)
     else: V1, F1, W1 = V, np.array([f if len(f) == 4 else f + f[-1:] for f in F]), W
     F1l = [net(f) for f in F1]; Vf = sub(V, F, n)[0]; V1f, FFb, _ = sub(V1, F1l, n - n1) if n > n1 else (V1, F1, None); d, ix = cKDTree(V1f).query(Vf); d1, i1 = cKDTree(Vf).query(V1); print(pi, 'points', len(V), len(V1), len(P), 'écart', d.max(), d1.max())
-    Q1 = lisse(P, FF, 2 if pi == 'bas' else int(os.environ.get('MAILLE', 2)))[i1]; M = np.einsum('ij,jkl->ikl', W1, R); tr = W1 @ (Pj - np.einsum('jkl,jl->jk', R, J)); r1 = np.linalg.solve(M, (Q1 - tr)[..., None])[..., 0]   # remis dans la pose de repos
+    Q1 = (lisse(P - K0, FF, 2 if pi == 'bas' else int(os.environ.get('MAILLE', 2))) + K0)[i1]; M = np.einsum('ij,jkl->ikl', W1, R); tr = W1 @ (Pj - np.einsum('jkl,jl->jk', R, J)); r1 = np.linalg.solve(M, (Q1 - tr)[..., None])[..., 0]   # remis dans la pose de repos
     if pi == 'haut' and os.environ.get('FIN'): np.savez_compressed(f'{out}/fin_{hab}.npz', V=V.astype('f4'), F=np.array([f if len(f) == 4 else f + f[-1:] for f in F]).astype('i4'), V1=V1.astype('f4'), F1=np.asarray(F1).astype('i4'), r1=r1.astype('f4'), uv1=sub(V, F, 1, UV=UVL)[2].astype('f4'))
     C = cadre(V1, F1, normales(V1, F1)); dd = np.einsum('ikj,ik->ij', C, r1 - V1); print('déplacement cm', np.percentile(np.linalg.norm(dd, axis=1) * 100, [50, 90, 99, 100]).round(1)); 
     if pi == 'bas': depl[pi] = dd

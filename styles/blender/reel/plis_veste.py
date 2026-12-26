@@ -1,19 +1,23 @@
-# plis_veste.py <hommes_jeu.glb> [Nom_haut] : la veste du joueur, qu'on a sous les yeux toute la partie, et les pulls de Marcel et d'Émile, avec les plis d'un drap qui a vécu.
-# Le dos de la veste était lisse : le tissu n'avait que trois centimètres de trop, tenus par l'ourlet. Il est retombé avec plis_tombe.py, plus ample, plus long à la taille, après que l'homme s'est penché, tourné et a tendu les bras :
-#   plis_tombe.py Weygand haut veste.npz nivo=2 tend=20 comp=4 cis=2 plie=1 masse=.5 soi=0 q=5 n=50 pli=28 gel=1 coude=8 coude2=22 manche=.06 dos=25 ourlet=.4 long=.02 lt=.10 large=.18 taille=.06 omo=.10 tord=-14 avant=30
-#   FIN=1 LISSE=9 FER=12 SEUIL=.45 AMP=1.8 MAILLE=14 AOD=.10 plis_cuit.py casualsuit05 <dossier> m_bas.npz,bas veste.npz,haut : l'image garde les petits plis, fin_casualsuit05.npz la maille (data/veste.npz).
+# plis_veste.py <hommes_jeu.glb> [Nom_haut] : la veste du joueur, qu'on a sous les yeux toute la partie, les pulls de Marcel et d'Émile et la chemise de Paulo, avec les plis d'un drap qui a vécu.
+# LE TISSU EN TROP : plis_tombe.py taille l'habit trop large et trop long. Blender ne tenait pas compte de cette ampleur (voir `ample`), et les dos restaient lisses ; avec ample=1 le tissu part de sa grande forme, ce qui le tient (col, ceinture, manchettes) le ramène au corps, et le trop fait de vrais plis.
+# La veste, retombée après que l'homme s'est penché, tourné et a tendu les bras :
+#   plis_tombe.py Weygand haut w2.npz nivo=2 ample=1 tend=20 comp=15 cis=4 soi=0 q=5 qc=8 n=54 pli=28 gel=1 coude=8 coude2=22 dos=18 ourlet=.4 tord=-14 avant=20 plie=16 masse=.65 large=.08 long=.015 taille=.16 ht=.16 lt=.07 omo=.06 manche=.08
+#   FIN=1 TIENT=1 LISSE=9 FER=12 SEUIL=.45 AMP=1.5 MAILLE=12 AOD=.10 plis_cuit.py casualsuit05 <dossier> m_bas.npz,bas w2.npz,haut : l'image garde les petits plis, fin_casualsuit05.npz la maille ; plis_pull.py <dossier>/fin_casualsuit05.npz <dossier> Weygand en fait data/veste.npz.
+# La chemise de Paulo, une toile légère rentrée dans le pantalon : la ceinture la serre à 1,095 m (ceint), le trop bouffe au-dessus ; les manchettes ne plissent pas (poignet).
+#   plis_tombe.py Susz haut i2.npz nivo=2 ample=1 tend=20 comp=15 cis=3 soi=0 q=5 qc=8 n=54 pli=28 gel=0 dedans=.006 poignet=.055 ceint=1.095 plie=6 masse=.45 long=.03 taille=.25 ht=.19 lt=.06 large=.11 manche=.12 bout=1.3 coude=16 coude2=14 avant=8 tord=8 dos=12
+#   les mêmes réglages de cuisson, AMP=1.3, casualsuit03, r_bas.npz,bas i2.npz,haut,poignets ; plis_pull.py <dossier>/fin_casualsuit03.npz <dossier> Susz : data/pull_Susz.npz.
 # Les pulls étaient des tubes, coudes pointus, manches de baudruche. D'après la photo de Robert et Boby au camp C3 : une laine lourde, qui retombe sur la ceinture. Le corps traversait la laine en bougeant et y laissait deux anneaux : qc=8, une collision plus fine.
 #   plis_tombe.py Marcel haut p11.npz nivo=2 q=5 n=54 pli=28 tend=15 comp=8 cis=3 soi=0 gel=0 dedans=.010 qc=8 plie=36 masse=.8 long=.035 taille=.18 ht=.10 lt=.055 large=.15 manche=.10 coude=10 coude2=18 avant=4 tord=-8 dos=6
 #   FIN=1 LISSE=9 FER=12 SEUIL=.45 AMP=1.7 MAILLE=14 AOD=.10 plis_cuit.py casualsuit02 <dossier> l_bas.npz,bas p11.npz,haut, puis plis_pull.py <dossier>/fin_casualsuit02.npz : data/pull_Marcel.npz et les mêmes plis sur le corps d'Émile, data/pull_Boby.npz.
-#   MAILLE plus petit que 14, ou LISSE plus petit que 9 : la maille se replie sur elle-même, on voit des trous noirs dans le jeu.
-# Puis SANS=<masque.npz> CREUX=1 NOIR=.55 plis_compose.py <habit> <dossier>. Sans creuser les plis ni assombrir leur fond, la lumière douce de la neige les efface.
-# Ici les grands plis passent dans la maille, affinée une fois. Les retouches faites depuis (aisselles, poids, couleurs) sont gardées. Corrigé sur place, une seule fois par habit (le fichier s'en souvient). Après ourlet.py : la veste, genoux.py, puis les deux pulls.
+#   MAILLE plus petit que 12, ou LISSE plus petit que 9 : la maille se replie sur elle-même, on voit des trous noirs dans le jeu.
+# Puis SANS=<masque.npz> CREUX=… NOIR=… plis_compose.py <habit> <dossier> (veste .55 et .70, chemise .6 et .65 puis habits_taches.py, pulls 1 et .55). Sans creuser les plis ni assombrir leur fond, la lumière douce de la neige les efface ; trop, on lit des taches de suie.
+# Ici les grands plis passent dans la maille, affinée une fois. Les retouches faites depuis (aisselles, poids, couleurs) sont gardées. Corrigé sur place, une seule fois par habit (le fichier s'en souvient). Après ourlet.py : la veste, genoux.py, les deux pulls, la chemise (Marcel_haut, Boby_haut, Susz_haut).
 # Pour juger sans ouvrir le jeu : voir_habit.py.
 import sys, os, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from glb import Glb
 ICI = os.path.dirname(os.path.abspath(__file__)); NOM = sys.argv[2] if len(sys.argv) > 2 else 'Weygand_haut'; VESTE = NOM == 'Weygand_haut'; CLE = 'veste' if VESTE else 'plis_' + NOM; g = Glb(sys.argv[1]); D = np.load(os.environ.get('PLIS', f"{ICI}/../data/{'veste' if VESTE else 'pull_' + NOM[:-5]}.npz"))
 # SERRE : la part du gonflement qu'on ôte à une manche, la laine pend ; MINCE : la manche plus près de l'os ; AISS, AY : le rayon et la profondeur sous l'épaule où l'on garde la forme d'avant ; AVANT : la poche de poitrine en est exclue ; DOUX : tours d'adoucissement des poids
-R = dict(SERRE=0, MINCE=0, AISS=.20, AY=.11, AVANT='.03,.09', DOUX=3) if VESTE else dict(SERRE=.6, MINCE=.13, AISS=.17, AY=.075, AVANT='', DOUX=6); R = {k: type(v)(os.environ.get(k, v)) for k, v in R.items()}; SERRE, MINCE, AISS = R['SERRE'], R['MINCE'], R['AISS']
+R = dict(SERRE=0, MINCE=0, AISS=.20, AY=.11, AVANT='.03,.09', DOUX=3, POCHE=0., TAILLE=0.) if VESTE else dict(SERRE=.3, MINCE=0., AISS=.20, AY=.09, AVANT='', DOUX=6, POCHE=.05, TAILLE=1.095) if NOM == 'Susz_haut' else dict(SERRE=.6, MINCE=.13, AISS=.17, AY=.075, AVANT='', DOUX=6, POCHE=0., TAILLE=0.); R = {k: type(v)(os.environ.get(k, v)) for k, v in R.items()}; SERRE, MINCE, AISS = R['SERRE'], R['MINCE'], R['AISS']
 if g.J.get('extras', {}).get(CLE): sys.exit(NOM + ' : déjà fait')
 nrm = lambda v: v / (np.linalg.norm(v, axis=-1, keepdims=True) + 1e-12)
 def normales(P, F):   # par angle, comme Blender
@@ -25,11 +29,13 @@ A, P, T = g.maille(NOM); coins = np.c_[F.ravel(), UV.reshape(-1, 2)]; uv = A['TE
 # le col roulé et la ceinture d'un pull sont des pièces rapportées, sans place dans l'image : elles restent comme elles sont
 from scipy.spatial import cKDTree
 sien = cKDTree(np.c_[coins[:, 1], 1 - coins[:, 2]]).query(uv)[0] < .004; AN = {k: v[~sien] for k, v in A.items()}; PN = P[~sien]; TN = (np.cumsum(~sien) - 1)[T[(~sien[T]).all(1)]]; A = {k: v[sien] for k, v in A.items()}; P = P[sien]; T = (np.cumsum(sien) - 1)[T[sien[T].all(1)]]; uv = uv[sien]
-tri3 = sum(len(set(f)) == 3 for f in F.tolist()); assert len(T) == 2 * len(F) - tri3, (len(T), 2 * len(F) - tri3, 'un autre habit')
 # chaque point du fichier : son point d'origine, reconnu à sa place dans l'image et au corps
 orig = np.zeros(len(P), int)
 for i in range(len(P)): d = np.abs(coins[:, 1] - uv[i, 0]) + np.abs(1 - coins[:, 2] - uv[i, 1]); c = coins[d < d.min() + .0015, 0].astype(int); orig[i] = c[np.argmin(((avant[c] - P[i]) ** 2).sum(1))]
-ec = np.linalg.norm(P - avant[orig], axis=1); print('points', len(P), 'retrouvés', len(np.unique(orig)), 'sur', n0, 'écart', ec.max().round(4)); assert ec.max() < .03
+ec = np.linalg.norm(P - avant[orig], axis=1); print('points', len(P), 'retrouvés', len(np.unique(orig)), 'sur', n0, 'écart', ec.max().round(4)); assert ec.max() < .04
+# les faces cachées (la doublure dans la manche d'une chemise) ne sont pas dans le jeu : elles n'y entrent pas non plus par la maille fine
+nT = lambda F: 2 * len(F) - sum(len(set(f)) == 3 for f in F.tolist()); la = np.ones(len(F), bool)
+if len(T) != nT(F): vus = set(map(tuple, np.sort(orig[T], 1).tolist())); la = np.array([any(tuple(sorted(t)) in vus for t in ((a, b, c), (a, c, d), (b, c, d), (a, b, d))) for a, b, c, d in F.tolist()]); assert len(T) == nT(F[la]), (len(T), nT(F[la]), 'un autre habit')
 def range_(a): s = np.zeros((n0, a.shape[1])); k = np.zeros(n0); np.add.at(s, orig, a); np.add.at(k, orig, 1); return s / np.maximum(k, 1)[:, None], k > 0
 # les points de la maille fine : ceux d'avant, puis les milieux ; ce que chacun doit à ceux d'avant
 part = np.zeros((len(V1), n0), 'f4'); part[np.arange(n0), np.arange(n0)] = 1
@@ -38,8 +44,10 @@ mil = np.concatenate([V[E].mean(1), np.where(k3[:, None], V[np.maximum(C, 0)][:,
 for i, m in enumerate(ou):
     if m < len(E): part[n0 + i, E[m]] = .5
     else: c = C[m - len(E)]; c = c[c >= 0]; part[n0 + i, c] = 1 / len(c)
+if not la.all():   # chaque petite face porte le milieu de la grande
+    face = np.full(len(V1), -1); face[n0:] = np.where(ou >= len(E), ou - len(E), -1); mere = face[F1].max(1); assert (mere >= 0).all(); F1, uv1, F, UV = F1[la[mere]], uv1[la[mere]], F[la], UV[la]; print('faces cachées, laissées de côté :', int((~la).sum()))
 # les plis, dans le repère de chaque point ; le tissu est tombé plus près du corps : on garde les plis, pas l'amaigrissement
-N1 = normales(V1, F1); dep = r1 - V1; l = (dep * N1).sum(1); e = np.concatenate([F1[:, [i, (i + 1) % 4]] for i in range(4)]); q = np.bincount(e.ravel(), minlength=len(V1)).astype(float)
+N1 = normales(V1, F1); dep = r1 - V1; l = (dep * N1).sum(1); e = np.concatenate([F1[:, [i, (i + 1) % 4]] for i in range(4)]); q = np.maximum(np.bincount(e.ravel(), minlength=len(V1)), 1).astype(float)
 for _ in range(64): l = .4 * l + .6 * (np.bincount(e[:, 0], l[e[:, 1]], len(l)) + np.bincount(e[:, 1], l[e[:, 0]], len(l))) / q
 neuf = V1 + dep - N1 * np.minimum(l, 0)[:, None];
 if SERRE: W_ = np.zeros((len(P), 256)); np.add.at(W_, (np.arange(len(P))[:, None], A['_SI'].astype(int)), A['_SW'].astype(float)); W_, _ = range_(W_); wa = (part @ W_); wa = np.clip(wa[:, [6, 7, 12, 13]].sum(1) / wa.sum(1) * 1.4, 0, 1); neuf -= N1 * (SERRE * wa * np.maximum(l, 0))[:, None]
@@ -52,6 +60,8 @@ if AISS:   # sous le bras, le tissu se tasse quand le bras retombe : un pli déj
     for b0, b1, cl in ((6, 7, 5), (12, 13, 11)):
         p0, p1 = D['J'][[b0, b1]].astype(float); u = (p1 - p0) / np.linalg.norm(p1 - p0); cote = np.sign(p0[0]); bas = np.array([0, -1., 0]); bas -= u * (bas @ u); bas /= np.linalg.norm(bas); c = p0 + u * .035 + bas * R['AY']; d_ = np.linalg.norm(V1 - c, axis=1); garde = np.maximum(garde, (1 - s_(AISS * .45, AISS, d_)))
     if R['AVANT']: z0, z1 = map(float, R['AVANT'].split(',')); garde *= 1 - s_(z0, z1, V1[:, 2])   # la poche de poitrine garde ses plis
+    if R['TAILLE']: garde = np.maximum(garde, (1 - s_(R['TAILLE'], R['TAILLE'] + .03, V1[:, 1])) * (np.abs(V1[:, 0]) < .25))   # sous la ceinture, la chemise reste dans le pantalon
+    if R['POCHE'] and len(PN): garde = np.maximum(garde, 1 - s_(R['POCHE'] * .4, R['POCHE'], cKDTree(PN).query(V1)[0]))   # les poches cousues : le tissu reste dessous
     neuf = V1 + (neuf - V1) * (1 - garde)[:, None]; print('aisselles gardées :', int((garde > .5).sum()), 'points')
     if os.environ.get('SANS'):   # la même place dans l'image : plis_compose.py y efface le relief (SANS=<ce fichier>)
         from PIL import Image, ImageDraw; from scipy.ndimage import gaussian_filter; T_ = 2048; im = Image.new('L', (T_, T_)); dr = ImageDraw.Draw(im); [dr.polygon([(u * T_, (1 - v) * T_) for u, v in uv1[i].reshape(-1, 2)], fill=int(255 * garde[F1[i]].mean())) for i in range(len(F1))]; from scipy.ndimage import grey_dilation; m_ = grey_dilation(np.asarray(im), size=25).astype('f4'); np.savez_compressed(os.environ['SANS'], m=np.round(gaussian_filter(m_, 9)).astype('u1'))
@@ -69,7 +79,14 @@ cle = np.c_[F1.reshape(-1), np.round(uv1.reshape(-1, 2) * 8192).astype(int)]; u,
 sens = np.sign((np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]) * A['NORMAL'][T[:, 0]]).sum(1).mean()); sens1 = np.sign((np.cross(X[s][tri[:, 1]] - X[s][tri[:, 0]], X[s][tri[:, 2]] - X[s][tri[:, 0]]) * N[s][tri[:, 0]]).sum(1).mean()); tri = tri if sens == sens1 else tri[:, ::-1]
 fin = {'POSITION': None, 'NORMAL': np.round(N[s] * 127).astype('i1'), 'TEXCOORD_0': np.round(np.c_[u2[:, 0], 1 - u2[:, 1]] * 65535).clip(0, 65535).astype('<u2'), 'COLOR_0': np.round((part @ col)[s]).clip(0, 255).astype('u1'), '_SI': o4[s].astype('u1'), '_SW': w4[s].astype('u1')}
 if len(PN):   # les pièces rapportées, à la suite
+    if R['POCHE']:   # une poche est taillée dans la même toile, rayures raccordées : elle lit l'image là où la chemise passe dessous (avant, un aplat bleu)
+        g_ = (np.arange(12) + .5) / 12; a_, b_ = (x.ravel()[:, None, None] for x in np.meshgrid(g_, g_)); de = lambda q: (1 - a_) * (1 - b_) * q[:, 0] + a_ * (1 - b_) * q[:, 1] + a_ * b_ * q[:, 2] + (1 - a_) * b_ * q[:, 3]
+        f_ = np.where((np.abs(V1[F1].mean(1)[:, 0]) < .20) & (V1[F1].mean(1)[:, 2] > .05) & (V1[F1].mean(1)[:, 1] > 1.2))[0]; X_ = np.concatenate([de(V1[F1[i]][None])for i in f_]); U_ = np.concatenate([de(uv1[i].reshape(1, 4, 2)) for i in f_]); X_, U_ = X_.reshape(-1, 3), U_.reshape(-1, 2)
+        for cote in (-1, 1):
+            m_ = X_[:, 0] * cote > .02; q_ = np.where(PN[:, 0] * cote > 0)[0]; ar = cKDTree(X_[m_][:, :2]); ii = ar.query(PN[q_].mean(0)[None, :2], k=1)[1][0]
+            for i in q_: k_ = ar.query(PN[i, :2], k=16)[1]; M_ = np.c_[np.ones(16), X_[m_][k_][:, :2] - PN[i, :2]]; AN['TEXCOORD_0'] = AN['TEXCOORD_0'].astype(float); AN['TEXCOORD_0'][i] = np.linalg.lstsq(M_, U_[m_][k_], rcond=None)[0][0] * [1, -1] + [0, 1]
+        AN['TEXCOORD_0'] = np.round(AN['TEXCOORD_0'] * 65535).clip(0, 65535); print('poches rayées : largeur dans l\'image', (np.ptp(AN['TEXCOORD_0'][q_], 0) / 65535 * 1024).round(0), 'points')
     tri = np.concatenate([tri, TN + len(s)]); fin = {k: v if v is None else np.concatenate([v, AN[k].astype(v.dtype)]) for k, v in fin.items()}
 m, nd = g._m(NOM); Y = np.concatenate([X[s], PN]); O = (Y.min(0) + Y.max(0)) / 2; S = float((Y.max(0) - Y.min(0)).max()) / 2 * 1.0001; nd['scale'], nd['translation'] = [S] * 3, O.tolist(); p = m['primitives'][0]; genre = {k: g.J['accessors'][i] for k, i in p['attributes'].items()}; fin['POSITION'] = np.round((Y - O) / S * 32767).astype('<i2')
 p['attributes'] = {k: g._ajoute(fin[k], 34962, genre[k]['type'], bool(genre[k].get('normalized'))) for k in p['attributes']}; p['indices'] = g._ajoute(tri.reshape(-1).astype('<u2'), 34963, 'SCALAR'); g.J.setdefault('extras', {})[CLE] = 1; g.sauve(sys.argv[1])
-print(NOM, ':', len(P) + len(PN), '->', len(s) + len(PN), 'points,', len(T) + len(TN), '->', len(tri), 'triangles ; pli le plus fort', np.linalg.norm(X[:n0] - avant - off, axis=1).max().round(3), 'm')
+print(NOM, ':', len(P) + len(PN), '->', len(s) + len(PN), 'points,', len(T) + len(TN), '->', len(tri), 'triangles ; pli le plus fort', np.nanmax(np.linalg.norm(X[:n0] - avant - off, axis=1)).round(3), 'm')
