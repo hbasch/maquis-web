@@ -2158,5 +2158,41 @@
   "Odette",
   "Tu entends ? On t’appelle, dehors.",
   0.5
+ ],
+ [
+  "p51ba1",
+  "Baptiste",
+  "Courez, tous ! Je les retiens !",
+  0.5
+ ],
+ [
+  "p51pa2",
+  "Paulo",
+  "Allez-y, courez ! Je les occupe !",
+  0.5
+ ],
+ [
+  "p51ga2",
+  "Gaspard",
+  "Filez, les petits ! Je vous couvre !",
+  0.5
+ ],
+ [
+  "p51ma1",
+  "Marcel",
+  "Ils sont dans le camp. Baptiste les a retenus. On ne s’arrête pas.",
+  0.5
+ ],
+ [
+  "p51lf2",
+  "Léon",
+  "Partez ! Ne m’attendez pas !",
+  0.5
+ ],
+ [
+  "p51mb1",
+  "Marcel",
+  "Vite ! Je ne les tiendrai pas longtemps !",
+  0.5
  ]
 ]
