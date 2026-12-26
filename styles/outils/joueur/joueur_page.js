@@ -1,3 +1,4 @@
+{ const J = __b.jeu, e = J.evenement; window.__evs = {}; J.evenement = function (m) { const p = this.G?.ph || '?', E = __evs[p] ||= {}; E[m.e] = (E[m.e] || 0) + 1; return e.call(this, m); }; } // les évènements passés, moment par moment : une scène sautée se voit en comparant deux parties (moments.mjs)
 { const s = __b.jeu.son, d = s.dit; window.__sans = new Set(); s.dit = (t, p) => { const r = d.call(s, t, p); if (!r) __sans.add(t); return r; }; } // les répliques qui n'ont pas de voix
 (() => {
   const J = __b.jeu, $ = i => document.getElementById(i), dt = 1 / 30; let T = 0; J.__t = 1; window.__T = 0;

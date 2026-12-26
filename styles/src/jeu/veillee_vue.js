@@ -32,17 +32,17 @@ export class VeilleeVue {
     for (const [v, nom, but] of [['feu', 'la bûche', 'garder le feu'], ['eau', 'le seau', 'éteindre le feu']]) { const o = G.o.find(o => o.vote === v); if (!o || G.votes[this.h.moi] === v) continue;
       if (o.e === 'sol') add([o.x, o.z], 1.6, `Prendre ${mien ? 'plutôt ' : ''}${nom} : ${but}`, () => { if (v === 'feu') { j.fais('prend', [o.x, o.z], .40, { a:'choisit', v }); return; } j.rec.vers = { x:o.x, z:o.z, y:.46 }; j.fais('ramasse', [o.x, o.z], .46, { a:'choisit', v }, null, null, 1.5); }, mien ? 1.3 : 0);
       else if (o.p === lui?.id && L_) add([L_.x, L_.z], 2.6, `D’accord avec ${lui.name} : ${but}`, () => j.envoie({ a:'choisit', v })); }
-    if (mien && H.tr) add([FEU.x, FEU.z], 2.5, mien.k === 'd' ? 'Mettre la bûche au feu' : 'Vider le seau sur le feu', () => { const F = [FEU.x, FEU.z], d = mien.k === 'd' ? 1.12 : 1.34, ou = j.autour(F, d); if (mien.k === 'd') j.v2.vers = [FEU.x - .10, FEU.z + .20, .24]; j.fais(mien.k === 'd' ? 'range' : 'verse', ou || F, ou ? 0 : d, { a:'vote' }, null, F); }, -.4);
+    if (mien && H.va) add([FEU.x, FEU.z], 2.5, mien.k === 'd' ? 'Mettre la bûche au feu' : 'Vider le seau sur le feu', () => { const F = [FEU.x, FEU.z], d = mien.k === 'd' ? 1.12 : 1.34, ou = j.autour(F, d); if (mien.k === 'd') j.v2.vers = [FEU.x - .10, FEU.z + .20, .24]; j.fais(mien.k === 'd' ? 'range' : 'verse', ou || F, ou ? 0 : d, { a:'vote' }, null, F); }, -.4);
   }
   /** Ce qu'il y a à savoir pendant le vote. f : ce que donnerait le feu gardé (guide.js). */
   butVote(f) {
     const j = this.j, G = j.G, H = this.h.Hs, id = this.h.moi, a = j.autre(), v = G.votes[id], w = a && G.votes[a.id], o = n => G.o.find(o => o.vote === n), L_ = a && j.C[j.lui], ou = n => o(n)?.e === 'sol' ? [o(n).x, o(n).z] : o(n)?.p === a?.id && L_ ? [L_.x, L_.z] : n === 'feu' ? FEU.buche : FEU.seau, B = (n, e = '') => ({ x:ou(n)[0], z:ou(n)[1], n:n === 'feu' ? 'Garder le feu' : 'Éteindre le feu', h:n === 'feu' ? .55 : .75, e }), veut = n => n === 'eau' ? 'éteindre le feu' : 'garder le feu', au = { x:FEU.x, z:FEU.z, n:'Au feu', h:.9, e:'' };
     const fais = G.o.find(o => o.vote && o.p === id), geste = { t:fais?.k === 'd' ? 'Mets la bûche au feu' : 'Vide le seau sur le feu', l:[au, B(v === 'feu' ? 'eau' : 'feu')] };
     if (!v) return { t:this.si.e ? 'Lève-toi : c’est à toi de choisir' : 'Décide pour la nuit', s:w ? `${a.name} veut ${veut(w)}.` : 'La bûche pour garder le feu, le seau d’eau pour l’éteindre. À l’aube, un avion cherche les fumées.', n:[['Le garder : ' + f], ['L’éteindre : aucune fumée, mais il va geler cette nuit.']], l:[B('feu'), B('eau')] };
-    if (!a) return H.tr ? { ...geste, s:`Marcel ${H.avis === 'eau' ? 'éteindrait' : 'garderait'} le feu. Le dernier mot est à toi, et tu peux encore changer d’avis.` } : { t:'Écoute Marcel', s:'Il a son avis, lui aussi.' };
-    if (!w) return H.tr && fais ? { ...geste, s:`${a.name} ne dit rien.` } : { t:`Attends ${a.name}`, s:'Il faut choisir la même chose tous les deux.' };
+    if (!a) return H.va ? { ...geste, s:`Marcel ${H.avis === 'eau' ? 'éteindrait' : 'garderait'} le feu. Le dernier mot est à toi, et tu peux encore changer d’avis.` } : { t:'Écoute Marcel', s:'Il a son avis, lui aussi.' };
+    if (!w) return H.va && fais ? { ...geste, s:`${a.name} ne dit rien.` } : { t:`Attends ${a.name}`, s:'Il faut choisir la même chose tous les deux.' };
     if (w === v) return fais ? { ...geste, s:'Vous êtes d’accord.', l:[au] } : { t:'Vous êtes d’accord', s:v === 'feu' ? `${a.name} met la bûche au feu.` : `${a.name} vide le seau.` };
-    return H.tr && fais ? { ...geste, s:'Vous n’êtes pas d’accord, mais il faut bien que quelqu’un le fasse.' } : { t:'Mettez-vous d’accord', s:`${a.name} veut ${veut(w)}. Parlez-vous.`, l:[B(w)] };
+    return H.va && fais ? { ...geste, s:'Vous n’êtes pas d’accord, mais il faut bien que quelqu’un le fasse.' } : { t:'Mettez-vous d’accord', s:`${a.name} veut ${veut(w)}. Parlez-vous.`, l:[B(w)] };
   }
   /** Le feu est décidé : un plan le montre aux deux joueurs, par-dessus le foyer, celui qui le fait et les autres autour. Son geste continue pendant ce temps. */
   evenement(m) {

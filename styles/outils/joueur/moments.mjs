@@ -1,0 +1,21 @@
+// Ce que l'histoire doit faire vivre, moment par moment : si une partie est allée au bout d'un moment sans que sa consigne soit passée à l'écran, c'est qu'il a été sauté.
+// (26/12 : la lampe et les feux du parachutage étaient sautés dans toute partie commencée avant la veillée, sans la moindre erreur au journal.)
+// Un tableau par moment ; [regex] : obligatoire ; { solo } ou { duo } : seulement seul, ou à deux (on regarde alors les deux écrans ensemble).
+const ORDRE = ['cuisine', 'matin', 'travail', 'soir', 'convoi', 'retour', 'para', 'fin7', 'noms'];
+export const MOMENTS = {
+  matin:[/mot de passe/, /nom de maquis/],
+  travail:[/^Pose ta musette/, /sapin mort/, /tronc au chevalet/, /^Scie le tronc/, /^Fends les rondins/, /^Porte les bûches/, /toile/, /branches/, /^Un avion/, /^Le Lebel/, /^Épaule/, /^La culasse/],
+  soir:[/^Partage ton pain/, /^Autour du feu/, /^Assieds-toi/, /^Nettoie le Lebel/, /^Ouvre la culasse|^Le nettoyage/, /^Compte les cartouches/, /^Réponds à Marcel/, /^Décide pour la nuit/, /^Mets la bûche|^Vide le seau|^Vous êtes d’accord|^Mettez-vous d’accord/],
+  convoi:[{ duo:/^Choisis ton rôle/ }, /charge au fanion/, /manette/, /signal/, { duo:/^Guette/ }, { duo:/chouette/ }, /caisses au camion/, /caisse au repli/, /sans laisser de traces/],
+  retour:[/godillots/, /pieds au sec/, /^Quatre feux/, /^Monte le feu/, /^Un avion|^Étouffe le feu/, /^Ne bouge plus/],
+  para:[/^Écoute/, /lettre .* lampe/, /^Allume les feux/, /avion revient/, /^Les containers/, /jambe de Léon/, /^Porte Léon/, /^La Sten/, /container à l’abri/, /^Éteins les feux/, /^Roule la soie/, /^Remplis les chargeurs/],
+  fin7:[/papiers/, /^Tiens le sentier/, /Fais partir les camarades/, /^Donne les armes/, /Léon, à deux/, /^Emporte Léon/, /^Cours/],
+};
+/** jr : [consigne, secondes, moment] vus à l'écran, tous joueurs réunis ; seul : un seul joueur ; saut : par où la partie a commencé ; jamais : le geste refusé. */
+export function manques(jr, seul, saut, jamais) {
+  const T = {}, vus = {}; for (const [n, s, e] of jr) { T[e] = (T[e] || 0) + s; (vus[e] ||= []).push(n); }
+  const pas = ORDRE.filter(e => T[e] > 12), der = pas.at(-1), l = []; const debut = { camp:'matin', soir:'soir', convoi:'convoi', retour:'retour', para:'para', fin:'fin7' }[saut];
+  for (const e of pas) { if (e === der || !MOMENTS[e] || (e === pas[0] && saut && debut !== e)) continue; // le dernier moment n'est pas fini ; un moment pris en route a commencé avant
+    for (const r of MOMENTS[e]) { const x = r.solo || r.duo || r; if (r.solo && !seul || r.duo && seul || jamais?.test(x.source.replace(/[\^$]/g, ''))) continue; if (!vus[e].some(n => x.test(n))) l.push(`${e} : ${x.source}`); } }
+  return l;
+}
