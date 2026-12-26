@@ -29,7 +29,7 @@ k = .955                                    # on recadre dans l'image tournée
 w, h = im.size
 im = im.crop((int(w * (1 - k) / 2), int(h * (1 - k) * .62), int(w * (1 + k) / 2), int(h * (1 - k) * .62 + h * k))).resize((W, H), Image.LANCZOS)
 a = (np.asarray(im, np.float32) / 255) ** 2.2
-g = a @ np.array([.20, .46, .34], np.float32)   # la sensibilité du film
+g = a @ np.array([.08, .52, .40], np.float32)   # un film orthochromatique d'amateur : presque aveugle au rouge, la peau et la rouille y sont sombres
 y, x = np.mgrid[0:H, 0:W].astype(np.float32)
 rx, ry = (x / W - .5) * 1.5, y / H - .5
 r = np.hypot(rx, ry)
@@ -43,7 +43,7 @@ g *= 1 - .52 * doux(.42, .95, r)            # les coins plus sombres
 g = g / np.percentile(g, 99.4)
 hal = flou(np.clip(g - .72, 0, 1), 9)
 g = np.clip(g + .55 * hal, 0, 1.4)
-g = 1 - np.exp(-1.85 * g ** .80)
+g = 1 - np.exp(-1.75 * g ** .83)
 g = np.clip((g - .030) / .84, 0, 1)
 g = g * .72 + doux(0, 1, g) * .28           # du contraste au milieu
 
