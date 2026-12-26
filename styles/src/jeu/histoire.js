@@ -229,7 +229,7 @@ function finPas(p, dt) {
     if (B?.e === 'attend') Object.assign(B, { e:'sol', p:null }); const restent = CAMARADES.filter(n => !H.partis.some(c => c.n === n)); for (const n of restent) { Sentier.arme(H, n); H.postes[n] = 'couvre'; } if (restent.length) p.dit(restent[0], COUVRENT[restent[0]], 1.7, { u:1 }); p.sale();
   }
   if (H.fuite) { H.tc += dt; if (H.tc > 1.2 && en_haut && !porte || H.tc > 32) terminer(p); }
-  if (!H.papiers && H.t > 26 && encore(H, 'Baptiste')) p.une('fp', 'Baptiste', 'Les papiers d’abord ! Il y a des noms, là-dedans.', 0, { v:6 });
+  if (!H.papiers && H.t > (G.o.some(o => o.k === 'P' && o.p) /* il les a en main : on ne le presse que s'il traîne */ ? 48 : 26) && encore(H, 'Baptiste')) p.une('fp', 'Baptiste', 'Les papiers d’abord ! Il y a des noms, là-dedans.', 0, { v:6 });
   if (H.papiers && !H.partis.some(c => c.n === 'Paulo') && G.o.some(o => o.k === 'A' && o.e === 'sol')) p.une('fq', 'Paulo', 'Je remplis un dernier chargeur. Donne-moi un paquet, et j’y vais.', 1.5, { v:8 });
   if (H.papiers && !H.partis.some(c => c.n === 'Gaspard') && H.pas < .4 && H.partis.length === 1) p.une('fr', 'Gaspard', 'Rien encore sur le sentier. Dépêchez-vous.', 4, { v:8 });
   if (H.pas > .45 && !H.dit45) { H.dit45 = 1; if (!H.pret && !H.fuite && !H.perdu) { if (H.partis.some(c => c.n === 'Baptiste')) p.dit('Marcel', 'Ils sont à mi-pente ! Dépêchez-vous !', 0); else p.dit('Baptiste', 'Ils sont à mi-pente. Faites vite.', 0); } }
