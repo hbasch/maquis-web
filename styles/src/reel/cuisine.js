@@ -153,7 +153,7 @@ function fil_a_linge(t) { const y = 2.02, X = -W / 2; t.tube([[X + .1, y, -2.55]
 function cuiller(t, x, y, z, r) {
   const a = m('metal', '#8c8a84', .34), M4 = new THREE.Matrix4().makeRotationY(r).setPosition(x, y, z), pose = g => t.add(g.applyMatrix4(M4), a, 0, 0, 0, undefined, .5);
   pose(new THREE.LatheGeometry([[.0001, 0], [.008, .0008], [.0145, .0036], [.0185, .0078], [.0197, .0104], [.0190, .0108], [.0172, .0084], [.0135, .0048], [.0075, .0022], [.0001, .0014]].map(p => new THREE.Vector2(...p)), 30).scale(1, 1, 1.5).translate(0, 0, -.066));
-  const h = new THREE.CylinderGeometry(1, 1, .142, 12, 22).rotateX(PI / 2), p = h.attributes.position; for (let i = 0; i < p.count; i++) { const k = (p.getZ(i) + .071) / .142, l = .0034 + .0044 * k ** 2.4, b = .0098 + .0125 * Math.sin(Math.min(1, k * 1.25) * PI * .5) - .0165 * k ** 2.2; p.setXYZ(i, p.getX(i) * l * (k > .97 ? .72 : 1), b + p.getY(i) * .0013, -.040 + k * .142); } h.computeVertexNormals(); pose(h);
+  const h = new THREE.CylinderGeometry(1, 1, .142, 12, 22).rotateX(PI / 2), p = h.attributes.position; for (let i = 0; i < p.count; i++) { const k = Math.min(1, Math.max(0, (p.getZ(i) + .071) / .142)), l = .0034 + .0044 * k ** 2.4, b = .0098 + .0125 * Math.sin(Math.min(1, k * 1.25) * PI * .5) - .0165 * k ** 2.2; p.setXYZ(i, p.getX(i) * l * (k > .97 ? .72 : 1), b + p.getY(i) * .0013, -.040 + k * .142); } h.computeVertexNormals(); pose(h);
 }
 function table(t, f) {
   const g = new Tas(MAILLE), B = m('bois', f ? '#6b4d33' : '#5b4a38'), c = f ? '#6b4d33' : '#5b4a38'; for (let i = 0; i < 5; i++) g.boite(1.56, .036, .172, m('bois', c), 0, .765, -.348 + i * .174, undefined, .005);
