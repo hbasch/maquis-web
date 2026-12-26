@@ -17,6 +17,7 @@ const DESCEND = .85, LACHE = 1.30; // au chevalet : le temps de le descendre, pu
 const POSE = 1.10, RETIRE = 1.50; // au traîneau : on la hisse par-dessus le bord, on la pose, on retire les mains
 const DEPOSE = .95, DEBOUT = 1.65; // sous la toile : on le descend, puis on se redresse
 const ENSEMBLE = 1.15; // le brancard : le temps de se lever à deux
+const COUCHE = 1.05, RELEVE = 1.70; // à sa place : on le descend ensemble, puis on se redresse
 
 export class Levee {
   constructor(hv) { this.hv = hv; this.j = hv.j; this.l = {}; this.fin = null; }
@@ -46,16 +47,34 @@ export class Levee {
   }
   /** Chaque machine choisit les places d'après ce qu'elle voit : si elles ne s'accordent pas, les deux joueurs vont au même bout. L'invité cède, il prend la place que l'hôte laisse. */
   accorde(f) {
-    const j = this.j, lui = j.autre() && j.C[j.lui]; if (!lui || f.d || f.va || !this.hv.ordre()) return; const a = f.qui.find(w => w.c === j.c), b = f.qui.find(w => w.c === lui); if (!a || !b) return;
+    const j = this.j, lui = j.autre() && j.C[j.lui]; if (!lui || f.d || f.va || f.dit /* l'hôte l'a déjà écrit sur la caisse */ || !this.hv.ordre()) return; const a = f.qui.find(w => w.c === j.c), b = f.qui.find(w => w.c === lui); if (!a || !b) return;
     const loin = w => { const [x, z] = w.p || [w.x, L.SCIE.z + f.s * .27]; return Math.hypot(lui.x - x, lui.z - z); }; if (loin(a) + .35 < loin(b)) { a.c = lui; b.c = j.c; }
   }
   /** Le blessé sur son brancard. Le premier s'accroupit entre les bras, les mains aux poignées, et attend ; quand l'autre y est aussi, ils se lèvent ensemble. h : de 0, à terre, à 1, porté. */
   brancard(o, dt) {
-    const j = this.j, b = this.b ||= { h:0, las:0 }; if (o.e !== 'attend' && o.e !== 'deux') { b.h = b.las = 0; b.vu = false; return; }
+    const j = this.j, b = this.b ||= { h:0, las:0 }; if (o.e !== 'sol') b.fin = null; else if (b.fin || b.qui && b.h >= 1 && Math.hypot(o.x - L.BRANCARD.x, o.z - L.BRANCARD.z) < .1) { b.vu = false; this.couche(o, b, dt); return; }
+    if (o.e !== 'attend' && o.e !== 'deux') { b.h = b.las = 0; b.vu = false; b.qui = null; return; } b.qui = o.e === 'deux' ? [this.hv.porteur(o.p), this.hv.porteur(o.p2)] : null;
     if (!b.vu && o.e === 'deux') b.h = o.ici ? 0 : 1; b.vu = true; if (b.h >= 1) return; // on arrive en cours de route : il est déjà levé
     const A = this.hv.porteur(o.p), B = o.e === 'deux' ? this.hv.porteur(o.p2) : null, P = L.bouts(o), i = A && Math.hypot(A.x - P[0][0], A.z - P[0][1]) > Math.hypot(A.x - P[1][0], A.z - P[1][1]) ? 1 : 0; if (B) b.h = Math.min(1, b.h + dt / ENSEMBLE);
     [A, B].forEach((c, n) => { if (!c) return; const ici = c === j.c || !c.h.joueur; if (c.geste === 'prend' && ici) { c.geste = null; c.f = c.vu = 0; } c.bas = 1 - lis(0, 1, b.h); if (ici) this.mene(c, [...P[n ? 1 - i : i], c.ry], dt); });
     if (o.e === 'attend' && A === j.c && j.autre()) { b.las = j.bouge ? b.las + dt : 0; if (b.las > 1.1) { b.las = -9; j.envoie({ a:'lache' }); } } // personne ne vient et l'on veut partir
+  }
+  /** Le blessé est arrivé près de la table : les deux porteurs vont jusqu'à sa place sans le lâcher, se baissent ensemble, puis se redressent. Avant, le brancard y glissait tout seul, parfois sous les pieds de celui qui menait. */
+  couche(o, b, dt) {
+    const j = this.j; let f = b.fin; if (!f) {
+      const [A, C] = b.qui, P = L.bouts(o), d = (c, i) => Math.hypot(c.x - P[i][0], c.z - P[i][1]); b.qui = null; if (!A || !C) return; const i = d(A, 0) + d(C, 1) <= d(A, 1) + d(C, 0) ? 0 : 1, a = Math.atan2(P[0][0] - P[1][0], P[0][1] - P[1][1]);
+      f = b.fin = { id:o.id, t:0, d:0, qui:[[A, i], [C, 1 - i]].map(([c, k]) => ({ c, p:P[k], face:Math.abs(tour(c.ry - a)) < Math.PI / 2 ? a : a + Math.PI })) }; } // chacun garde le dos, ou le visage, tourné vers lui
+    f.t += dt; if (f.d > RELEVE) { b.h = b.las = 0; b.fin = null; return; } if (f.d) f.d += dt; let reste = 0; const [A, C] = f.qui.map(w => w.c); if (!f.d) { A.axe = Math.atan2(A.x - C.x, A.z - C.z); C.axe = A.axe + Math.PI; }
+    for (const { c, p, face } of f.qui) {
+      const X = p[0] - c.x, Z = p[1] - c.z, D = Math.hypot(X, Z), e = tour(Math.atan2(X, Z) - face); reste = Math.max(reste, D); c.bas = lis(0, COUCHE * .92, f.d) * (1 - lis(COUCHE + .14, RELEVE, f.d)); if (c !== j.c && c.h.joueur) continue; if (f.d) { this.mene(c, [...p, face], dt); continue; }
+      c.mene = true; c.geste = null; c.v += ((D > .04 ? Math.min(1.35, D * 3 + .15) : 0) - c.v) * (1 - Math.exp(-dt * 8)); const m = Math.min(D, c.v * dt); if (D > .001) [c.x, c.z] = L.pousse(j.obs, c.x + X / D * m, c.z + Z / D * m, .2); c.tourne(face + (D > .25 && Math.abs(e) < 2.2 ? Math.max(-1.1, Math.min(1.1, e)) : 0), dt, 6); }
+    if (!f.d && (reste < .12 || f.t > 2.6)) f.d = .001;
+  }
+  /** Le brancard que cet homme est en train de poser : ses mains ne le quittent qu'à terre. */
+  depose(q) { const f = this.b?.fin; return f && f.d < COUCHE + .10 && f.qui.some(w => w.c === q) ? this.j.G.o.find(o => o.id === f.id) : null; }
+  dessineB(v, dt) {
+    const f = this.b.fin, [A, C] = f.qui.map(w => w.c), h = this.j.haut, e = 1 - lis(0, COUCHE, f.d), m = q => h(q.x, q.z) + .05 + (.765 * q.h.j[4][1] / 1.55 - .05) * e, a = m(A), c = m(C), X = V(1, 0, 0).applyQuaternion(v.quaternion), k = 1 - Math.exp(-dt * 16); let ry = Math.atan2(C.z - A.z, A.x - C.x), rz = Math.atan2(a - c, Math.max(.6, Math.hypot(A.x - C.x, A.z - C.z)));
+    if (X.x * Math.cos(ry) - X.z * Math.sin(ry) < 0) { ry += Math.PI; rz = -rz; } v.position.lerp(V((A.x + C.x) / 2, (a + c) / 2, (A.z + C.z) / 2), k); v.quaternion.slerp(Q.setFromEuler(new THREE.Euler(0, ry, rz, 'YXZ')), k); return true;
   }
   neuve(o, A) {
     const x = Math.cos(o.r || 0), z = -Math.sin(o.r || 0), s = (A.x - o.x) * x + (A.z - o.z) * z < 0 ? -1 : 1, v = this.objet(o), u = { o, S:SORTE[o.k], x:o.x, z:o.z, u:[x * s, z * s], ta:0, tb:0, h:0 }; // u : du milieu vers celui qui l'a prise le premier
@@ -86,7 +105,7 @@ export class Levee {
   oriente(v, A, C, s, bas = 0) { const x = A.clone().sub(C).normalize().multiplyScalar(s), z = x.clone().cross(HAUT).normalize(), y = z.clone().cross(x); v.quaternion.setFromRotationMatrix(M.makeBasis(x, y, z)); v.position.copy(A).add(C).multiplyScalar(.5).addScaledVector(y, -bas); }
   /** Met la charge où on la tient ; faux quand le dessin habituel s'en charge (posée, ou une caisse avec laquelle on marche). */
   dessine(o, v, dt) {
-    if (this.fin?.id === o.id) return this.dessineRange(v, dt);
+    if (this.fin?.id === o.id) return this.dessineRange(v, dt); if (o.k === 'B') return this.b?.fin ? this.dessineB(v, dt) : false;
     const u = this.l[o.id]; if (!u || !u.B && o.e === 'deux' || u.h === 1 && o.k !== 'T' || u.h < 1 && !u.P) return false; const p0 = v.position.clone(), q0 = v.quaternion.clone(), [A, C] = this.prises(u); this.oriente(v, A, C, u.s, o.k === 'C' ? u.S.e : 0);
     if (u.ta < .3) { const m = 1 - Math.exp(-dt * 20); v.position.lerpVectors(p0, v.position.clone(), m); v.quaternion.slerpQuaternions(q0, v.quaternion.clone(), m); }
     if (o.k === 'c') { const t = Math.asin(Math.max(-1, Math.min(1, (A.y - C.y) / A.distanceTo(C)))), m = 1 - Math.exp(-dt * 14); for (const a of v.children) if (a.userData.anse) { const sien = a.userData.anse === u.s; a.rotation.z += (a.userData.anse * (sien ? 1.92 - t : u.tb ? 1.92 + t : 0) - a.rotation.z) * m; } } // la corde se tend du côté où l'on tire
@@ -135,7 +154,7 @@ export class Levee {
     const but = V(), q = new THREE.Quaternion(); cv.surTraineau(R, but, q); const X = V(1, 0, 0).applyQuaternion(q), flanc = c => (c.x - T.x) * Math.sin(T.a) + (c.z - T.z) * Math.cos(T.a), s = o.fl ?? (flanc(A) + flanc(B) < 0 ? -1 : 1); // du côté par où l'on arrive
     const P = [[R[0] - .94, .12 * s], [R[0] + .68, .66 * s]].map(p => cv.auTraineau(...p)), loin = (c, i) => Math.hypot(c.x - P[i][0], c.z - P[i][1]), a = o.f ?? (loin(A, 0) + loin(B, 1) <= loin(A, 1) + loin(B, 0) ? 0 : 1); // le plus près de l'arrière passe derrière : à deux, c'est l'hôte qui le dit
     const homme = (c, i) => { const e = but.clone().addScaledVector(X, i ? .54 : -.54); return { c, p:P[i], bord:i, face:Math.atan2(e.x - P[i][0], e.z - P[i][1]) }; };
-    this.fin = { k:'c', id:o.id, u, t:0, d:0, pres:0, pose:POSE, fin:RETIRE, haute:R[1] > .9, but, x:X.multiplyScalar(a ? 1 : -1), qui:[homme(A, a), homme(B, 1 - a)] }; return true;
+    this.fin = { k:'c', id:o.id, u, t:0, d:0, pres:0, pose:POSE, fin:RETIRE, haute:R[1] > .9, but, x:X.multiplyScalar(a ? 1 : -1), qui:[homme(A, a), homme(B, 1 - a)], dit:o.f != null }; return true;
   }
   /** Sous la toile : le premier entré va au fond et se met le long du container ; l'autre le pose par le bout, du côté de l'entrée. Le chemin des deux est tracé d'avance (passage.js). */
   cache(u, o) {
