@@ -202,7 +202,7 @@ export class Histoire {
       if (G.av) { const loin = G.av.t < 9 && !sousToit(j.c.x, j.c.z); return { t:'Un avion !', s:loin ? 'Colle-toi à un tronc, ou cours sous le toit de l’abri.' : 'Ne bouge plus. Il voit ce qui bouge.', urgent:1, l:loin ? [lieu(...L.abri(-.35, .15), 'À couvert', 1.7)] : [] }; }
       if (Hs.lebel >= 1 && Hs.lebel < 4) { const f = G.o.find(o => o.k === 'L'), moi = main.some(o => o.k === 'L');
         if (!moi) return f?.e === 'main' ? { t:'Regarde la leçon', s:'Un fusil pour tout le camp. On regarde l’autre faire.' } : { t:'Le Lebel', s:'Prends le fusil sur la table : Baptiste va te montrer.', l:f ? [lieu(f.x, f.z, 'Le Lebel', .9)] : [] };
-        return Hs.lebel === 2 ? { t:'Épaule', s:'Clic droit : la crosse au creux de l’épaule.' } : { t:'La culasse', s:'Clic gauche : lève, tire, pousse, rabats. Sans tirer.' }; }
+        return Hs.lebel === 2 ? { t:'Épaule', s:'Clic droit, ou F : la crosse au creux de l’épaule.' } : { t:'La culasse', s:'Clic gauche : lève, tire, pousse, rabats. Sans tirer.' }; }
       if (G.ph === 'soir' && Hs.pain === 0 && Hs.cu[id]?.m.includes('pain') && !main.some(o => o.k === 'L')) return { t:'Partage ton pain', s:'Celui de la maison. Un bout chacun, avant la nuit.', l:[lieu(...H.PAIN, 'Ton pain', .9)] };
       if (G.ph === 'soir' && Hs.nl && Hs.net < 3 && !Hs.netPasse) { const f = G.o.find(o => o.k === 'L'), moi = main.some(o => o.k === 'L');
         if (moi) return Hs.net === 0 ? { t:'Ouvre la culasse', s:'Clic gauche : lève et tire le levier.' } : { t:'L’écouvillon', s:'Clic droit : passe la baguette dans le canon.' };
