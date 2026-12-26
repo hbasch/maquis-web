@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createNet } from '../../../src/maquis/net.js';
-import { Liaison } from './liaison.js';
+import { Liaison, accueille } from './liaison.js';
 import outils from '../../assets/outils.glb?inline';
 import { Corps, TRAIT, suit } from './corps.js';
 import { Partie, neuf } from './partie.js';
@@ -11,6 +11,7 @@ import { Guide, sousToit, SEUIL } from './guide.js';
 import { Carnet } from './carnet.js';
 import { typo } from './typo.js';
 import { Menu } from './menu.js';
+import { attends, complet } from './menu/depart.js'; export { ouvreMenu, avance, jouable, complet, panne, FICHIERS, CUISINE } from './menu/depart.js';
 import { FW } from '../shaders.js';
 import * as L from './lieux.js';
 import { cede, ecarte } from './cede.js';
@@ -18,7 +19,7 @@ import { coque, SEULS } from './coque.js';
 import { Jours } from './jours_vue.js';
 import { VOTES } from './jours.js';
 import * as Hi from './histoire.js';
-import { derniere, prochaine } from './maison.js';
+import { prochaine } from './maison.js';
 import * as R from './recolte.js';
 import { Recolte } from './recolte_vue.js';
 import { bucher } from './bucher.js'; import { Souris } from './souris.js'; import { Vent } from './vent.js';
@@ -43,7 +44,7 @@ export class Jeu {
     this.vent = new Vent(this); this.faireToile(); this.fairePluie(); this.bucher = bucher(this);
     // les hommes
     const H = this.hommes, C = this.C = {}; const sol = this.hautPied || this.haut; for (const h of Object.values(H.h)) { C[h.nom] = new Corps(h, (x, z) => sol(x, z) + this.marchepied(x, z)); h.al = h.sd = Math.random() * 90; } { const W = H.h.Weygand, b = W.a.baisser; if (b) for (const h of Object.values(H.h)) h.a.baisser ||= b.pour(h.j[0][1] / W.j[0][1]); } /* tous savent se baisser */ H.buche.visible = false; for (const n of ['Marcel', 'Boby', 'Inconnu', 'Robert']) C[n].geste = 'table'; C.Weygand.h.joueur = true; H.apres = () => { for (const k in C) C[k].h.g.updateMatrixWorld(true); }; H.mains = dt => this.apresCorps(dt);
-    C.Susz.poser(L.SCIE.x + .95, 4.55, -2.2); C.Leon.poser(...L.abri(.1, -1.7), .6); C.Weygand.poser(-1.5, 2.5, 2.3); this.role('Weygand'); this.v2 = new Jours(this); this.rec = new Recolte(this); this.coque = coque(this.S.sc, this.ysol, new Set(Object.values(C).map(c => c.h.g))); this.menu(); this.touches(); this.reseau(); this.m = new Menu(this); this.li = new Liaison(this); if (this.li.invite) this.m.va('deux'); this.regler('soir'); this.li.repart();
+    C.Susz.poser(L.SCIE.x + .95, 4.55, -2.2); C.Leon.poser(...L.abri(.1, -1.7), .6); C.Weygand.poser(-1.5, 2.5, 2.3); this.role('Weygand'); this.v2 = new Jours(this); this.rec = new Recolte(this); this.coque = coque(this.S.sc, this.ysol, new Set(Object.values(C).map(c => c.h.g))); this.menu(); this.touches(); this.reseau(); this.m = this.accueil || new Menu(); this.m.branche(this); this.li = new Liaison(this); if (this.li.invite && !this.accueil) this.m.va('deux'); this.regler('soir'); this.li.repart();
   }
   sol(c) { return this.haut(c.p[0], c.p[1]); }
   role(n) { this.perso = n; this.lui = n === 'Weygand' ? 'Boby' : 'Weygand'; this.c = this.C[n]; this.c.h.joueur = true; }
@@ -71,10 +72,9 @@ export class Jeu {
     this.pl = new THREE.LineSegments(g, new THREE.ShaderMaterial({ transparent:true, depthWrite:false, uniforms:{ uT:this.G_uT = { value:0 }, k:{ value:0 } }, vertexShader:`attribute float bout; uniform float uT,k; varying float a; void main(){ vec3 b=vec3(15.,8.,15.); vec3 p=position*b; p.y-=uT*(8.5+position.x*2.5); p.x+=uT*.9; vec3 o=cameraPosition-b*.5+vec3(0.,1.2,0.); p=o+mod(p-o,b); p-=vec3(.10,-1.,0.)*bout*.26; float r=length(p-cameraPosition); vec2 q=p.xz-vec2(${ox},${oz}); vec2 l=vec2(${Math.cos(A).toFixed(4)}*q.x-(${Math.sin(A).toFixed(4)})*q.y,-(${Math.sin(A).toFixed(4)}*q.x+${Math.cos(A).toFixed(4)}*q.y)); float t=step(abs(l.x),3.5)*step(-.8,l.y)*step(l.y,3.6)*step(p.y,2.5); a=k*(1.-t)*smoothstep(.6,2.,r)*(1.-smoothstep(5.,8.,r))*step(fract(position.z*7.3),k); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`, fragmentShader:'varying float a; void main(){ gl_FragColor=vec4(.86,.95,.95,a*.42); }' })); this.pl.frustumCulled = false; this.pl.renderOrder = 6; this.S.sc.add(this.pl); }
   // ---------- menu, clavier, souris
   menu() {
-    const nom = $('nom'); try { nom.value = localStorage.getItem('maquis-nom') || ''; } catch {} const N = () => { const n = nom.value.trim() || 'Maquisard'; try { localStorage.setItem('maquis-nom', n); } catch {} return n; }, err = s => { $('err').textContent = s; }, bl = b => document.querySelectorAll('#accueil button:not(.ret)').forEach(x => { x.disabled = b; }), salon = o => { $('salon').hidden = !o; $('choix').hidden = o; }; let essai = 0;
+    accueille(); const nom = $('nom'), N = () => { const n = nom.value.trim() || 'Maquisard'; try { localStorage.setItem('maquis-nom', n); } catch {} return n; }, err = s => { $('err').textContent = s; }, bl = b => document.querySelectorAll('#accueil button:not(.ret)').forEach(x => { x.disabled = b; }), salon = o => { $('salon').hidden = !o; $('choix').hidden = o; }; let essai = 0;
     // « Retour » renonce pour de bon : la partie ouverte ou cherchée se ferme, on peut jouer seul, ou en rejoindre une autre
     document.querySelector('#m-deux .ret').addEventListener('click', () => { essai++; this.net.raz(); this.li.rejoint(null); bl(false); salon(false); err(''); this.li.attendu(null); });
-    if (derniere() != null) $('seul').lastElementChild.textContent = 'Avec les hommes du camp. Cette fois, tu pars d’une autre maison';
     $('seulcamp').onclick = () => { this.Q.set('saut', 'camp'); $('seul').click(); }; $('aucamp').onchange = e => { if (e.target.checked) this.Q.set('saut', 'camp'); else this.Q.delete('saut'); };
     $('seul').onclick = () => { this.nom = N(); this.net.self.name = this.nom; this.net.players.set('solo', { id:'solo', name:this.nom, pos:null }); this.lance(); };
     this.ouvre = async code => { this.son.pret(); this.nom = N(); bl(true); err('On ouvre la partie…'); const moi = ++essai, c = await this.net.host(this.nom, code); if (moi !== essai) return; bl(false); if (!c) { err('Le serveur de mise en relation ne répond pas. Tu peux jouer seul, ou réessayer.'); return; } err(''); $('codeaff').textContent = c; this.li.salon(c); this.li.attendu(null); salon(true); }; $('creer').onclick = () => this.ouvre();
@@ -82,7 +82,7 @@ export class Jeu {
     $('inviter').onclick = async () => { const n = this.net, b = $('inviter'); if (n.self.status === 'hôte') { b.textContent = await this.li.copie(n.self.code) || 'Lien copié'; setTimeout(() => this.invite(), 6000); return; } b.disabled = true; this.invite('On ouvre la partie…'); const c = await n.host(this.nom); b.disabled = false; this.invite(c ? '' : 'Le serveur de mise en relation ne répond pas. Réessaie dans un instant.'); };
     $('joindre').onclick = async () => { this.son.pret(); this.nom = N(); const c = $('code').value.trim().toUpperCase(); if (c.length !== 4) { err('Le code fait quatre lettres.'); return; } bl(true); err('On cherche la partie…'); const moi = ++essai; await this.S.fond; if (moi !== essai) return; try { await this.net.join(this.nom, c); if (moi !== essai) return; this.role('Boby'); this.li.rejoint(c, this.nom); err('Trouvée. L’autre joueur doit lancer la partie.'); } catch (e) { if (moi !== essai) return; err(e.message); bl(false); } };
     this.net.on('passage', () => { if (!this.lancee) err('La partie est trouvée. On cherche un passage entre vos deux connexions…'); });
-    $('code').onkeydown = e => { if (e.key === 'Enter') $('joindre').click(); }; $('code').onpaste = e => { /* il colle le lien entier : on n'en garde que le code */ const m = /code=([a-z]{4})/i.exec(e.clipboardData?.getData('text') || ''); if (m) { e.preventDefault(); e.target.value = m[1].toUpperCase(); } }; $('reprise').onclick = () => this.li.rejoue(); $('accueilb').onclick = $('quitter').onclick = () => { this.li.note(true); this.net.leave(true); setTimeout(() => location.reload(), 220); };
+    $('reprise').onclick = () => this.li.rejoue(); $('accueilb').onclick = $('quitter').onclick = () => { this.li.note(true); this.net.leave(true); setTimeout(() => location.reload(), 220); };
   }
   applique(r) { this.sens = r.s; this.inv = r.i ? -1 : 1; this.guide.on = r.r; this.son.volume(r.v); if (this.rq !== r.q) { this.rq = r.q; this.qualite(r.q); } }
   capture(n = 2) { if (this.Q.has('test')) return; this.essais = n; this.canvas.requestPointerLock?.()?.catch?.(() => {}); }
@@ -122,7 +122,7 @@ export class Jeu {
   /** suite : on reprend une partie, ou l'on y revient ; ni ouverture ni début. */
   lance(suite) { if (this.S.fond && (suite || this.Q.get('saut'))) { this.patiente(() => this.lance(suite)); return; } this.lancee = true; $('accueil').hidden = true; $('point').hidden = false; document.activeElement?.blur?.(); this.son.pret(); this.capture(); this.intro = suite ? null : { t:0 }; this.regler('matin'); this.v2.entre(!suite ? 'debut' : this.net.isHost || this.li.place ? 'retour' : 'neuf'); if (suite) { if (this.net.isHost) this.partie.montre(); } else if (this.net.isHost) { this.net.broadcast({ t:'lancer' }); this.partie.maison = prochaine(this.Q); const sa = this.Q.get('saut'); if (sa) { this.intro = null; this.partie.saut(sa); } else this.partie.debut(); } if (this.perso === 'Boby') { this.leve(this.C.Boby); this.C.Boby.poser(-2.2, 2.75, 2.2); } this.moiVu = this.perso; this.aide = 0; }
   /** Le menu s'ouvre avant que le camp soit prêt (reel.js, preparer) : la partie commence dans la cuisine. Celui qui commence au camp attend un peu. */
-  patiente(f) { if ($('att')) return; const a = document.createElement('div'); a.id = 'att'; a.textContent = 'On prépare le camp, encore quelques secondes'; document.body.append(a); this.S.fond.then(() => { a.remove(); f(); }); }
+  patiente(f) { attends(complet).then(oui => { if (oui) f(); else this.Q.delete('saut'); }); }
   leve(c) { if (c.geste === 'table') { c.geste = null; c.h.gai = .3; const [x, z] = L.pousse(this.obs, c.x + Math.sin(c.ry) * -.5, c.z + Math.cos(c.ry) * -.5); c.poser(x, z); } }
   autre() { return [...this.net.players.values()].find(p => p.id !== this.net.self.id); }
   recoit(G) { const a = this.G; const memeScie = this.net.isHost; this.G = memeScie ? G : { ...G, u:a.u ?? G.u }; if (G.ph !== a.ph || this.phv !== G.ph) this.phase(G.ph); if (!G.o.some(o => o.e === 'main' && o.p === this.net.self.id)) this.enMain = 0; const c = this.c; if (c.geste === 'scie' && G[this.bout] !== this.net.self.id) this.quitte(true); this.carnet(); }

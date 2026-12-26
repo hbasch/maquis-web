@@ -87,18 +87,21 @@ export function createNet({ params = {} }) {
 
   function makeCode() { let s = ''; for (let i = 0; i < 4; i++) s += LETTERS[Math.floor(Math.random() * LETTERS.length)]; return s; }
 
+  /** Fait f au bout de n secondes où la page répond. Occupée à monter le camp, elle ne lit pas les réponses déjà arrivées : ce temps-là ne compte pas. */
+  function dans(n, f) { const t = setInterval(() => { if (--n > 0) return; clearInterval(t); f(); }, 1000); return t; }
+
   /** Celui qui a rejoint : ouvre une liaison avec l'hôte. */
   function relie() {
     return new Promise((ok, non) => {
       let c = null, fini = false, trop = 0;
-      const rate = (quoi) => { if (fini) return; fini = true; clearTimeout(trop); erreur = null; try { c?.close(); } catch { /* déjà fermée */ } non(Object.assign(new Error(RATE[quoi](self.code)), { quoi })); };
+      const rate = (quoi) => { if (fini) return; fini = true; clearInterval(trop); erreur = null; try { c?.close(); } catch { /* déjà fermée */ } non(Object.assign(new Error(RATE[quoi](self.code)), { quoi })); };
       // L'hôte a répondu par le serveur : la partie existe, il ne manque qu'un chemin entre les deux connexions. On le cherche plus longtemps.
-      const trouvee = () => !!c?.peerConnection?.remoteDescription, dans = (ms, f) => { trop = setTimeout(f, ms); };
-      dans(4000, () => { if (trouvee()) emit('passage', {}); dans(8000, () => { if (trouvee()) dans(12000, () => rate('mur')); else rate(peer?.open ? 'muette' : 'serveur'); }); });
+      const trouvee = () => !!c?.peerConnection?.remoteDescription;
+      trop = dans(4, () => { if (trouvee()) emit('passage', {}); trop = dans(8, () => { if (trouvee()) trop = dans(12, () => rate('mur')); else rate(peer?.open ? 'muette' : 'serveur'); }); });
       const vise = () => {
         c = peer.connect(PREFIX + self.code, { reliable: true }); c.on('error', () => rate('mur'));
         c.on('open', () => {
-          if (fini || parti) { c.close(); return; } fini = true; clearTimeout(trop); erreur = null;
+          if (fini || parti) { c.close(); return; } fini = true; clearInterval(trop); erreur = null;
           hostConn = c; vuHote = Date.now(); c.send({ t: 'hello', name: self.name, id: self.id, v: api.version }); ok(self.code);
         });
         c.on('data', (msg) => {
@@ -147,8 +150,8 @@ export function createNet({ params = {} }) {
       self.code = code || makeCode();
       players.set(self.id, { id: self.id, name, pos: null });
       return new Promise((resolve) => {
-        let fini = false, mien = null; const rend = (v) => { if (fini) return; fini = true; clearTimeout(fail); if (!v && mien === peer) { self.status = 'seul (réseau indisponible)'; self.code = null; try { mien?.destroy(); } catch { /* rien à fermer */ } } resolve(v); };
-        const fail = setTimeout(() => rend(null), code ? 25000 : 9000);
+        let fini = false, mien = null; const rend = (v) => { if (fini) return; fini = true; clearInterval(fail); if (!v && mien === peer) { self.status = 'seul (réseau indisponible)'; self.code = null; try { mien?.destroy(); } catch { /* rien à fermer */ } } resolve(v); };
+        const fail = dans(code ? 25 : 9, () => rend(null));
         const ouvre = () => {
           if (fini || parti) return; let p; try { p = mien = peer = new Peer(PREFIX + self.code, { debug: 1, config: ICE, ...LOCAL }); } catch { rend(null); return; }
           p.on('open', () => { self.status = 'hôte'; rend(self.code); });

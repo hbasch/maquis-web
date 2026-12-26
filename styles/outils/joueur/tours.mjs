@@ -1,0 +1,7 @@
+// où en est le montage, morceau par morceau : PAGE_URL=… node tours.mjs   (la durée de chaque morceau entre deux « tour », et ce qui bloque plus de 60 ms)
+import { chromium } from 'playwright';
+const b = await chromium.launch({ args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'] }), errs = [];
+const p = await b.newPage({ viewport:{ width:320, height:180 } }); p.on('pageerror', e => errs.push(e.message)); await p.addInitScript({ path:new URL('./carte_page.js', import.meta.url).pathname });
+await p.addInitScript(() => { const l = window.__long = []; new PerformanceObserver(q => { for (const e of q.getEntries()) l.push([Math.round(e.startTime), Math.round(e.duration)]); }).observe({ entryTypes:['longtask'] }); });
+await p.goto((process.env.PAGE_URL || 'file://' + process.env.PAGE_HTML) + '?test=1&chrono' + (process.env.PLUS || '')); await p.waitForFunction(() => window.__b?.pret, null, { timeout:200000, polling:200 });
+const r = await p.evaluate(() => ({ t:window.__tours, l:window.__long, n:performance.now() })); let a = 0; console.log('prêt à', Math.round(r.n)); console.log(r.t.map(([v, t], i) => { const d = i ? t - a : 0; a = t; return `${v} ${Math.round(t)}${d > 60 ? ` (${Math.round(d)})` : ''}`; }).join('\n')); console.log('blocages', r.l.filter(l => l[1] > 60).map(l => l.join('+')).join(' ; ')); console.log('ERREURS', errs.length, errs.slice(0, 3).join(' ')); await b.close();
