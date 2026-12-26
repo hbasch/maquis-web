@@ -1,0 +1,14 @@
+// ce qui arrête la page entre l'ouverture du menu et le camp prêt : PAGE_HTML=… node prof_menu.mjs [secondes au plus]. Les pauses de plus de 60 ms, dans l'ordre, et qui les a demandées.
+import { chromium } from 'playwright';
+const b = await chromium.launch({ args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'] });
+const p = await b.newPage({ viewport:{ width:320, height:180 } }); const errs = []; p.on('pageerror', e => errs.push(e.message)); await p.addInitScript({ path:new URL('./carte_page.js', import.meta.url).pathname });
+const c = await p.context().newCDPSession(p); await c.send('Profiler.enable'); await c.send('Profiler.setSamplingInterval', { interval:1000 }); await c.send('Profiler.start'); const t0 = Date.now(), MAX = +(process.argv[2] || 300) * 1000;
+await p.goto((process.env.PAGE_URL || 'file://' + process.env.PAGE_HTML) + '?test=1&chrono' + (process.env.PLUS || '')); await p.waitForFunction(() => window.__b?.pret, null, { timeout:600000, polling:200 }); const menu = await p.evaluate(() => performance.now()); console.log('menu', (menu / 1000).toFixed(1), 's');
+await p.waitForFunction(() => window.__b.complet !== false, null, { timeout:MAX, polling:300 }).catch(() => console.log('pas fini')); const fin = await p.evaluate(() => performance.now()); console.log('camp prêt', (fin / 1000).toFixed(1), 's'); await p.waitForTimeout(2000); const { profile:P } = await c.send('Profiler.stop');
+const N = new Map(P.nodes.map(n => [n.id, n])), dt = P.timeDeltas, nom = f => (f.functionName || '(sans nom)') + ' ' + f.lineNumber + ':' + f.columnNumber, par = new Map(); for (const n of P.nodes) for (const q of n.children || []) par.set(q, n.id);
+let T = 0, d = null; const l = []; P.samples.forEach((id, i) => { T += dt[i] / 1000; if (d && d.id === id) d.ms += dt[i] / 1000; else { d = { id, t:T, ms:dt[i] / 1000 }; l.push(d); } });
+const chaine = id => { const r = []; for (let q = id; q && r.length < 9; q = par.get(q)) r.push(nom(N.get(q).callFrame)); return r.join(' < '); }, oisif = q => /idle|program/.test(nom(N.get(q.id).callFrame));
+// une pause : du travail sans un seul repos ; on dit ce qui y a pris le plus de temps
+const pauses = []; let u = null; for (const q of l) { if (oisif(q)) { u = null; continue; } if (!u) { u = { t:q.t, ms:0, par:new Map() }; pauses.push(u); } u.ms += q.ms; u.par.set(q.id, (u.par.get(q.id) || 0) + q.ms); }
+const vues = pauses.filter(q => q.t > menu - 500 && q.ms > 60); console.log(vues.length, 'pauses de plus de 60 ms après le menu,', (vues.reduce((a, q) => a + q.ms, 0) / 1000).toFixed(1), 's en tout'); for (const q of [...vues].sort((a, b) => b.ms - a.ms).slice(0, 25)) { const [id, ms] = [...q.par].sort((a, b) => b[1] - a[1])[0]; console.log((q.t / 1000).toFixed(1).padStart(6), 's', q.ms.toFixed(0).padStart(6), 'ms, dont', ms.toFixed(0), chaine(id).slice(0, 330)); }
+console.log('ERREURS', errs.length, errs.slice(0, 3).join(' ')); await b.close();

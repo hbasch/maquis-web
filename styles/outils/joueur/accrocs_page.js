@@ -1,9 +1,7 @@
-// Les à-coups : ce qui peut figer une image sur un vrai PC. La page se croit sur une carte graphique ordinaire (elle prépare donc tout, comme chez le joueur),
+// Les à-coups : ce qui peut figer une image sur un vrai PC. Se charge après carte_page.js : la page se croit sur une carte graphique ordinaire et prépare donc tout, comme chez le joueur ;
 // et chaque appel lourd est compté : programmes fabriqués, images et sommets envoyés, relectures. ACCROCS=1 node joueur.mjs : une image par seconde de jeu, en tout petit.
 (() => {
   const G = WebGL2RenderingContext.prototype, n = { prog:0, tex:0, buf:0, lit:0 }, A = window.__acc = { n, l:[], js:{}, mem:[], range:{}, cadence:1 }, tap = (k, f) => { const o = G[k]; if (o) G[k] = function (...a) { f(a); return o.apply(this, a); }; };
-  const gp = G.getParameter; G.getParameter = function (p) { return p === 37446 ? 'ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0 ps_5_0, D3D11)' : p === 37445 ? 'Google Inc. (NVIDIA)' : gp.call(this, p); };
-  const X = G.getExtension, PP = G.getProgramParameter; G.getExtension = function (n) { return X.call(this, n) || (n === 'KHR_parallel_shader_compile' ? (this.__par = 1, { COMPLETION_STATUS_KHR:37297 }) : null); }; G.getProgramParameter = function (p, q) { return q === 37297 && this.__par ? true : PP.call(this, p, q); }; // elle fabrique aussi ses programmes en parallèle : la page ouvre son menu avant que le camp soit prêt
   const cote = a => { const s = a[a.length - 1]; if (s && typeof s === 'object' && 'width' in s && !ArrayBuffer.isView(s)) return s.width * s.height * 4; const v = a.find(q => ArrayBuffer.isView(q)); return v ? v.byteLength : 0; };
   tap('linkProgram', () => n.prog++); for (const k of ['texImage2D', 'texSubImage2D', 'texImage3D', 'texSubImage3D', 'compressedTexImage2D', 'compressedTexSubImage2D']) tap(k, a => { n.tex += cote(a); });
   tap('bufferData', a => { n.buf += typeof a[1] === 'number' ? a[1] : a[1]?.byteLength || 0; }); tap('bufferSubData', a => { n.buf += a[4] ? a[4] * (a[2].BYTES_PER_ELEMENT || 1) : a[2]?.byteLength || 0; }); for (const k of ['readPixels', 'finish', 'getBufferSubData']) tap(k, () => n.lit++);

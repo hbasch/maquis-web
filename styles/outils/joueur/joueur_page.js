@@ -99,7 +99,7 @@
       // 6. le convoi à deux : les rôles, puis le guetteur qui siffle quand il voit le camion
       if (/Choisis ton rôle/.test(S)) { stop(); J.v2.touche(__role); pas(); continue; }
       if (/^Quelque chose vient/.test(S) && /Préviens/.test(B.s)) { stop(); etat.pv = (etat.pv || 0) + dt; if (etat.pv > .7) { etat.pv = -3; J.v2.touche('KeyT'); } pas(); continue; }
-      if (/^(Guette le camion|Fais la chouette)/.test(S)) { stop(); const cx = G.cv?.cam?.x ?? -99, voit = /^Guette/.test(S) ? cx > -44 : cx + 3.2 >= 2 - 2.6; if (voit) { etat.sv = (etat.sv || 0) + dt; if (etat.sv > .3) { etat.sv = 0; J.v2.touche('KeyT'); } } else etat.sv = 0; pas(); continue; }
+      if (/^(Guette le camion|Fais la chouette)/.test(S)) { stop(); if (B.l?.[0]) regarde(B.l[0].x, B.l[0].z); /* où le repère le dit */ const cx = G.cv?.cam?.x ?? -99, voit = /^Guette/.test(S) ? cx > -44 : cx + 3.2 >= 2 - 2.6; if (voit) { etat.sv = (etat.sv || 0) + dt; if (etat.sv > .3) { etat.sv = 0; J.v2.touche('KeyT'); } } else etat.sv = 0; pas(); continue; }
       if (/^(C’est au poseur|Hors de la route)/.test(S) && !(B.l || []).length) { stop(); pas(); continue; }
       if (/chauffeur revient/.test(S)) { stop(); J.clic(true); pas(); J.clic(false); for (let i = 0; i < 20; i++) pas(); continue; }
       // la manette : seulement au signal

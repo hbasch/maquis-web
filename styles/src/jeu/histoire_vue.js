@@ -211,7 +211,7 @@ export class Histoire {
       return G.ph === 'soir' ? this.ve.but() : undefined; }
     if (G.ph === 'retour') {
       if (Hs.etape === 'bredouille') return { t:'Autour du feu', s:'Rien ramené du camion. On se réchauffe.' };
-      if (Hs.etape === 'souliers') return G.c.chausse[id] ? { t:'Attends les autres', s:'Chacun ses godillots.' } : { t:'Les godillots', s:'Les caisses du camion, près du feu.', l:G.o.filter(o => o.k === 'c').slice(0, 1).map(o => lieu(o.x, o.z, 'Les godillots', .6)) };
+      if (Hs.etape === 'souliers') return G.c.tous ? { t:'Les pieds au sec', s:'Chacun ses godillots.' } : G.c.chausse[id] ? { t:'Attends les autres', s:'Chacun ses godillots.' } : { t:'Les godillots', s:'Les caisses du camion, près du feu.', l:G.o.filter(o => o.k === 'c').slice(0, 1).map(o => lieu(o.x, o.z, 'Les godillots', .6)) };
       if (G.av && G.av.t < Av.AV.fin - 5 + (G.av.vu ? Av.TOURNE : 0)) { if (G.feu === 1 && G.av.t < Av.AV.dessus) return G.av.t > 2.6 ? { t:'Étouffe le feu', s:'La fumée se voit d’en haut.', urgent:1, l:[lieu(L.FEU.x, L.FEU.z, 'Le feu', 1)] } : { t:'Un avion !', s:'Baptiste te l’a dit : cette fois, c’est à toi.', urgent:1 };
         return { t:'Ne bouge plus', s:sousToit(j.c.x, j.c.z) ? 'Sous le toit, il ne te voit pas.' : 'Il voit ce qui bouge. Attends qu’il soit passé.', urgent:1 }; }
       if (Hs.etape === 'feux') { const n = G.o.filter(o => o.k === 'g' && o.e === 'monte').length, aTerre = G.o.find(o => o.k === 'g' && o.e === 'sol'), libres = H.CLAIRIERE.feux.map((f, i) => [f, i]).filter(([, i]) => i !== Le.FEU && !G.o.some(o => o.k === 'g' && o.e === 'monte' && o.i === i));
