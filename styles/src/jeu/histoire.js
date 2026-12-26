@@ -210,7 +210,7 @@ function finPas(p, dt) {
   if (B?.va && B.e === 'deux' && (B.va -= dt) <= 0) { B.e = 'parti'; p.sale(); }
   const tous = H.partis.filter(c => c.ok).length >= CAMARADES.length && H.papiers && H.blesse;
   // tout est fait : on attend le long coup de sifflet du décrochage (sinon, les soldats arrivent)
-  if (tous && !H.pret) { H.pret = 1; if (!H.perdu) p.dit('Marcel', p.joueurs().length > 1 ? 'Ils sont tous en haut ! Un long coup de sifflet, et on décroche.' : 'Ils sont en haut ! Viens me couvrir, et siffle : je décroche derrière toi.', .3, { si:'couvrir', u:1 }); p.sale(); }
+  if (tous && !H.pret) { H.pret = 1; if (!H.perdu) p.dit('Marcel', p.joueurs().length > 1 ? 'Les autres sont en haut ! Donnez un long coup de sifflet, et on décroche.' : 'Les autres sont en haut ! Viens me couvrir, et siffle : je décroche derrière toi.', .3, { si:'couvrir', u:1 }); p.sale(); }
   // le signal donné, ou le sentier perdu : on court par le haut, Marcel devant, jusqu'aux premiers arbres
   if (tous && (H.decroche || H.perdu) && !H.fuite) { H.fuite = 1; H.tc = 0; H.plaque = 0; H.pas = Math.max(H.pas, Sentier.PERDU); for (const id in H.postes) H.postes[id] = 'camp'; if (!H.perdu) p.dit('Marcel', 'On décroche ! Par le haut, cours !', .15, { u:1 }); H.perdu = 1; p.sale(); }
   if (H.fuite) { H.tc += dt; if (H.tc > 1.2 && p.joueurs().every(j => pres(p.positions(j.id), SORTIE, 3.4)) || H.tc > 32) terminer(p, true); } else if (H.pas >= 1) terminer(p, tous);
