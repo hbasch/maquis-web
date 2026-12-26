@@ -1,0 +1,18 @@
+// Les branches sèches du bas des troncs. Dans une futaie serrée, l'épicéa perd ses branches basses faute de lumière, mais elles restent des années sur le tronc :
+// par étages, grises, cassées pour la plupart, les plus longues pliées sous leur poids et hérissées de brindilles (photo du groupe au camp C3, 1943).
+// Ce fichier ne dépend pas de three.js : il rend des tableaux, que reel.js fond dans la maille des branches mortes du grand sapin.
+const hasard = s => (a = 0, b = 1) => { s = s * 16807 % 2147483647; return a + (b - a) * s / 2147483647; }, unit = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); };
+
+/** rayon(y) : [x, z, r], l'axe et le rayon du tronc à cette hauteur ; loin : la version de quelques mètres, sans brindilles. */
+export function seches(rayon, loin) {
+  const al = hasard(4327), P = [], N = [], U = [], A = [], I = [];
+  const tube = (l, r0, r1) => { let v = 0; for (let j = 0; j < l.length; j++) { const a = l[Math.max(0, j - 1)], b = l[Math.min(l.length - 1, j + 1)], d = unit([0, 1, 2].map(k => b[k] - a[k])), u = unit([d[2], .001, -d[0]]), w = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]], r = r0 + (r1 - r0) * j / (l.length - 1), o = P.length / 3; if (j) v += Math.hypot(...l[j].map((x, k) => x - l[j - 1][k]));
+    for (let i = 0; i < 4; i++) { const t = i / 3 * 6.2832, n = [0, 1, 2].map(k => u[k] * Math.cos(t) + w[k] * Math.sin(t)); P.push(...l[j].map((x, k) => x + n[k] * r)); N.push(...n); U.push(i / 3 * .2, v); A.push(.9, .5, 0); if (j && i < 3) I.push(o + i - 4, o + i, o + i - 3, o + i - 3, o + i, o + i + 1); } } };
+  // une tige : azimut a, pente e ; elle plie de « chute » en chemin et se relève de « leve » au bout
+  const tige = (p, a, e, L, n, chute, leve, noeud) => { const l = [p]; for (let j = 1; j <= n; j++) { const t = j / n, h = e - chute * t + leve * Math.max(0, t - .5) * 2 + al(-noeud, noeud) * .7; a += al(-noeud, noeud); p = [p[0] + Math.cos(h) * Math.cos(a) * L / n, p[1] + Math.sin(h) * L / n, p[2] + Math.cos(h) * Math.sin(a) * L / n]; l.push(p); } return l; };
+  for (let y = 2.15, a0 = 0; y < 8.6; y += al(.27, .44)) { const n = 3 + Math.floor(al(0, 3.4)), haut = Math.min(1, (y - 2) / 3.2); a0 += 2.4 + al(-.4, .4);
+    for (let i = 0; i < n; i++) { const a = a0 + i / n * 6.2832 + al(-.32, .32), h = y + al(-.05, .05), k = al(), L = k < .40 ? al(.035, .14) : k < .68 ? al(.18, .48) : al(.55, .85) + .35 * haut * al(), q = rayon(h), r0 = .0042 + .0082 * Math.min(1, L * 1.2) * al(.8, 1.2), e = al(-.22, .16), chute = al(.25, .75) * L, leve = k < .68 ? 0 : al(.15, .5), nb = L < .16 ? 1 : loin ? 2 : L < .5 ? 3 : 5; if (!q) continue;
+      const l = tige([q[0] + Math.cos(a) * q[2] * .82, h, q[1] + Math.sin(a) * q[2] * .82], a, e, L + q[2] * .18, nb, chute, leve, L < .16 ? 0 : .10); if (loin && L < .16) continue; tube(l, r0 * (loin ? 1.15 : 1), k < .68 ? r0 * .62 : .0019); if (loin || L < .3) continue;
+      // les brindilles, à gauche, à droite, plus longues au milieu ; beaucoup sont cassées, toutes retombent
+      for (let s = L * al(.18, .3), c = al() < .5 ? 1 : -1; s < L * .97; s += al(.055, .125), c = -c) { const t = s / L * nb, j = Math.min(nb - 1, Math.floor(t)), f = t - j, p = l[j].map((x, m) => x + (l[j + 1][m] - x) * f), d = unit([0, 1, 2].map(m => l[j + 1][m] - l[j][m])), M = al(.09, .34) * (1 - .55 * Math.abs(s / L - .45)) * (al() < .3 ? .35 : 1); tube(tige(p, Math.atan2(d[2], d[0]) + c * al(.6, 1.1), Math.asin(d[1]) - al(0, .45), M, M > .17 ? 2 : 1, al(.3, .9), al(0, .4), .14), .0025, .0010); } } }
+  return { position:P, normal:N, uv:U, aux:A, index:I }; }

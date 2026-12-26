@@ -157,9 +157,10 @@ export const PLACES = { matin:[[2.25, .85], [3.25, 1.0]] }; // où chacun se ré
 // ---------- la récolte de l'arrivée : le sapin mort au bord de la clairière, la litière au fond de l'abri, le tas de bois derrière le feu
 const FX = .28, FZ = .96; // par où tombe l'arbre : en s'éloignant du camp et de celui qui frappe
 export const GLISSE = .60; // en se brisant, la bille saute de la souche et s'arrête là : de quoi se baisser entre les deux sans avoir le nez dans le bois
-export const SAPIN = { x:3.3, z:8.4, f:[FX, FZ], a:Math.atan2(FX, FZ), ry:Math.atan2(-FZ, FX), haut:8.1, entaille:.74, r:.125, pied:[3.3 - FX * 1.0, 8.4 - FZ * 1.0], bille:[3.3 + FX * (GLISSE + 1.05), 8.4 + FZ * (GLISSE + 1.05)], tete:[2.55, 7.6] };
+export const SAPIN = { x:3.3, z:8.4, f:[FX, FZ], a:Math.atan2(FX, FZ), ry:Math.atan2(-FZ, FX), haut:8.1, entaille:.45, r:.125, pied:[3.3 - FX * 1.0, 8.4 - FZ * 1.0], bille:[3.3 + FX * (GLISSE + 1.05), 8.4 + FZ * (GLISSE + 1.05)], tete:[2.55, 7.6] };
 // le lièvre : sa piste traverse le bord du camp, passe entre les troncs et finit au collet de Gaspard ; on le pose sur la table, Marcel s'en charge
 export const LIEVRE = { p:[-9.62, 9.86], ry:2.2, piquet:[-9.98, 9.60], piste:[[-1.7, 5.75], [-2.9, 6.05], [-4.0, 6.75], [-4.75, 7.9], [-5.9, 8.75], [-7.1, 8.95], [-8.2, 9.5], [-9.35, 9.78]], table:[-1.38, .42], pose:[-.12, .42] };
+export const creuse = n => 1 - (1 - n) ** 1.6; // la profondeur de l'entaille : les premiers coups mordent bien plus que les derniers
 export const auSol = d => [SAPIN.x + FX * d, SAPIN.z + FZ * d]; // un point de l'arbre couché, à d mètres de la souche
 export const CASSEES = [[2.7, .75], [3.5, -.7], [4.3, .8], [5.1, -.75], [5.9, .6], [6.6, -.55]].map(([d, l]) => { const [x, z] = auSol(d); return [x + FZ * l, z - FX * l]; }); // ce qui casse en tombant
 export const LITIERE = { p:abri(-.4, .75), x0:-2.55, x1:2.45, y0:1.35, y1:2.75 };

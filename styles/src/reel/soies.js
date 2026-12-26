@@ -18,7 +18,7 @@ async function formes(u) {
 /** Le ballot (blender/reel/ballot.py), long de quatre-vingts centimètres, et deux branches jetées dessus : elles plient jusqu'à terre et laissent voir ses bouts. */
 function ballot(F) {
   const g = new THREE.Group(), JET = [[-.10, .30, 1], [.13, -.12, -1]], v = jetees(2, 1311, (i, x, y, z) => { const [ox, a, s] = JET[i], c = Math.cos(a) * .86, d = Math.sin(a) * .86, X = ox + s * (z * c + x * d), Z = s * (x * c - z * d), h = .262 * Math.exp(-((Z / .27) ** 2) - (Math.max(0, Math.abs(X) - .30) / .14) ** 2); return [X, h + .012 + i * .016 + y * .7, Z, Math.max(.25, Math.min(1, .45 + .16 * i + 2.2 * h * .6 + 1.5 * y))]; });
-  for (const [f, m] of [[F.ballot, toile()], [F.ficelle, corde()], [v, aiguilles()]]) { const o = new THREE.Mesh(f, m); o.castShadow = o.receiveShadow = true; o.layers.enable(1); g.add(o); } return g;
+  for (const [f, m] of [[F.ballot, toile()], [F.ficelle, corde()], [v, aiguilles()]]) { const o = new THREE.Mesh(f, m); o.castShadow = o.receiveShadow = true; o.layers.enable(1); if (f === v) o.userData.touffe = 1; g.add(o); } return g;
 }
 /** Charge les trois soies et les garde cachées ; S.soie(i) donne la sienne à chaque parachute, S.rouleau() ce qu'elle devient une fois roulée, sous ses branches. */
 export async function soies(S) {
