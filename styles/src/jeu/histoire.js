@@ -45,7 +45,7 @@ export function repere(p, cause) { const G = p.G; G.c.rep++; G.h.causes.push(cau
 
 // ---------- 1. la cuisine
 export function debut(p) {
-  const G = p.G; G.j = 9; G.ph = 'cuisine'; G.h = neuf(); G.h.debut = Date.now(); marque(p, 'cuisine'); G.o = [];
+  const G = p.G; G.j = 9; G.ph = 'cuisine'; G.h = neuf(); G.h.debut = Date.now(); G.h.maison = p.maison || 0; marque(p, 'cuisine'); G.o = [];
   for (const j of p.joueurs()) G.h.cu[j.id] = { m:[], parti:0, lu:0, mere:0 };
   p.sale();
 }

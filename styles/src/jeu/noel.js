@@ -31,7 +31,7 @@ const AIR = /harmonica/;
 export class Noel {
   /** cartes : ce qu'on lit sur le noir qui la referme (jeu/photo.js). */
   constructor(h, F, suite, cartes = []) {
-    Object.assign(this, { h, j:h.j, F, suite, cartes, t:-1, n:0 }); this.i = h.ordre(); h.jr.noir(['Noël 1943.'], () => this.entre());
+    Object.assign(this, { h, j:h.j, F, suite, cartes, t:-1, n:0 }); this.i = h.maison(); h.jr.noir(['Noël 1943.'], () => this.entre());
   }
   /** Derrière le noir : la maison, dix mois plus tard. Ce qu'on a emporté n'y est plus. */
   entre() {

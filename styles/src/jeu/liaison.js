@@ -1,7 +1,8 @@
 // La partie tient quand la page ou la liaison lâche. L'hôte note où l'on en est : il peut rouvrir la partie, seul ou à deux.
 // À deux, on attend celui qui a disparu au lieu de tout perdre. Et quand la fenêtre est cachée, le jeu avance quand même : sinon l'autre reste figé.
 import * as L from './lieux.js';
-const $ = i => document.getElementById(i), CLE = 'maquis-partie', INVITE = 'maquis-invite', VIE = 48 * 3600e3;
+import { derniere } from './maison.js';
+const $ = i => document.getElementById(i), CLE = 'maquis-partie', INVITE = 'maquis-invite', REJOUE = 'maquis-rejoue', VIE = 48 * 3600e3;
 const TITRE = document.title, VERSION = 1; // à changer quand une partie notée ne se lit plus avec les nouvelles règles
 const OU = { cuisine:'Dans la cuisine', matin:'À l’arrivée au camp', travail:'Au camp, avant la nuit', soir:'Autour du feu', convoi:'Au bord de la route', retour:'Au retour au camp', para:'La nuit du parachutage', fin7:'Au sentier, à l’aube' };
 const depuis = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'à l’instant' : m < 60 ? `il y a ${m} min` : m < 1440 ? `il y a ${Math.round(m / 60)} h` : 'hier'; };
@@ -15,6 +16,8 @@ export class Liaison {
     n.on('coupure', () => { if (this.finie) return; if (j.lancee) { this.coupe = true; this.montre(); } else $('err').textContent = 'On a perdu l’autre joueur. On le rappelle…'; });
     n.on('retour', () => { if (this.coupe) j.info('La liaison est revenue.'); else if (!j.lancee) $('err').textContent = 'Retrouvé. L’autre joueur doit lancer la partie.'; this.coupe = false; this.montre(); });
     n.on('lost', () => { this.coupe = false; this.montre(); ecris(sessionStorage, INVITE, null); });
+    n.on('rejoue', m => { if (m.id === n.self.id) return; this.veut = 1; if (document.hidden) this.signale(`${j.autre()?.name || 'L’autre joueur'} veut rejouer`); this.bouton(); this.repars(); });
+    for (const e of ['leave', 'lost', 'coupure', 'retour']) n.on(e, () => { if (this.finie) { if (!this.la()) this.veux = this.veut = 0; this.bouton(); } });
     addEventListener('pagehide', () => { this.note(true); n.leave(); });
     j.canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (!j.lancee) return; this.note(true); j.fin('L’image s’est arrêtée', 'La carte graphique a lâché. Reviens au menu : tu pourras reprendre la partie où tu en étais.'); });
     this.cachee(); this.menu();
@@ -31,6 +34,29 @@ export class Liaison {
   /** On n'attend plus : ce que portait l'absent est posé par terre, la partie continue. Il peut encore revenir. */
   sans() { const a = this.attend; this.attend = null; this.montre(); this.j.net.oublie(a.id); }
   revient(p) { if (this.attend?.id === p.id) { this.attend = null; this.montre(); } }
+
+  // ---------- rejouer
+  /** L'autre joueur, s'il est encore au bout du fil. */
+  la() { const a = this.j.autre(); return a && !a.absent && this.j.net.connected ? a : null; }
+  /** Le bouton de la dernière page. Seul, on repart d'une autre maison. À deux, il faut que les deux le veuillent : personne n'est tiré de sa lecture. */
+  bouton() {
+    const j = this.j, a = this.la(), b = $('reprise'), autre = derniere() === j.v2.h.maison(); b.disabled = !!a && !!this.veux;
+    b.textContent = !a ? j.duo || !autre ? 'Rejouer depuis le début' : 'Rejouer, depuis une autre maison' : this.veux ? `On attend ${a.name}…` : this.veut ? `Rejouer : ${a.name} t’attend` : autre ? 'Rejouer à deux, en échangeant vos maisons' : 'Rejouer à deux';
+  }
+  rejoue() {
+    const j = this.j, n = j.net; if (!this.la()) { ecris(sessionStorage, REJOUE, j.duo ? null : { seul:1 }); location.reload(); return; }
+    this.veux = 1; const m = { t:'rejoue', id:n.self.id }; if (n.isHost) n.broadcast(m); else n.send(m); this.bouton(); this.repars();
+  }
+  /** Les deux le veulent : les deux pages se rouvrent. */
+  repars() { const j = this.j, n = j.net; if (!this.veux || !this.veut) return; ecris(sessionStorage, REJOUE, { code:n.self.code, nom:j.nom, avec:this.la()?.name, hote:n.isHost ? 1 : 0 }); setTimeout(() => location.reload(), 500); }
+  /** La page s'est rouverte pour rejouer. Seul, la partie part tout de suite ; à deux, on se retrouve sous le même code, et elle part quand les deux sont là. */
+  async repart() {
+    const j = this.j, r = lis(sessionStorage, REJOUE); ecris(sessionStorage, REJOUE, null); if (!r) return; if (!r.code) { $('seul').click(); return; }
+    j.m.va('deux'); $('nom').value = r.nom; if (r.hote) { this.hote = 1; j.ouvre(r.code); return; }
+    $('code').value = r.code; document.querySelectorAll('#accueil button:not(.ret)').forEach(b => { b.disabled = true; }); $('err').textContent = `On retrouve ${r.avec || 'l’autre joueur'}…`; const moi = this.quete = {};
+    for (let k = 0; k < 90 && this.quete === moi; k++) { try { await j.net.join(r.nom, r.code); if (this.quete !== moi) return; j.nom = r.nom; j.role('Boby'); this.rejoint(r.code, r.nom); $('err').textContent = 'Retrouvé. La partie va commencer.'; return; } catch { await new Promise(f => setTimeout(f, 2000)); } }
+    if (this.quete === moi) this.libre('L’autre joueur n’a pas rouvert la partie. Demande-lui un nouveau code.');
+  }
 
   // ---------- noter la partie, la rouvrir
   pas() { this.note(); const S = this.j.v2.seq; if (this.place && (S ? S.fait && !S.entre : !this.j.fondu && !this.j.v2.bloque)) { /* sur le noir : on se retrouve où l'on était, sans se voir sauter */ const [x, z, r] = this.place; this.place = null; this.j.quitte(); this.j.c.poser(...L.pousse(this.j.obs, x, z), r); this.j.cy = r; } }
@@ -54,7 +80,7 @@ export class Liaison {
   }
   /** Met le lien de la partie dans le presse-papiers ; s'il ne veut pas, on rend le lien, à recopier. */
   async copie(c) { const u = location.href.split(/[?#]/)[0] + '?code=' + c; try { await navigator.clipboard.writeText(u); return ''; } catch { return u; } }
-  rejoint(code, nom) { ecris(sessionStorage, INVITE, code && { code, nom }); }
+  rejoint(code, nom) { this.quete = null; ecris(sessionStorage, INVITE, code && { code, nom }); }
   /** Au salon : nom, celui qui vient d'arriver ; null, on l'attend encore, et l'on peut commencer sans lui. */
   attendu(nom) { $('attend').textContent = nom ? `${nom} est là. Vous pouvez commencer.` : 'En attente de l’autre joueur…'; $('partir').textContent = nom ? 'Commencer la partie' : 'Commencer sans l’attendre'; if (nom && !this.j.lancee) this.signale(`${nom} est là`); }
   /** On n'a pas pu rejoindre, ou l'on a été renvoyé : le menu est de nouveau à nous. */
