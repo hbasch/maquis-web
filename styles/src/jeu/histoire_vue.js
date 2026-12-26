@@ -169,6 +169,7 @@ export class Histoire {
   /** Clic gauche (b vrai : appuyé). Rend true s'il est pris ici. */
   clic(b) {
     const j = this.j, G = this.G, Hs = G.h; if (!Hs) return false; if (this.noel) { if (b) this.noel.passe(); return true; } if (this.ap) { if (b) this.ap.repond(); return true; }
+    if (!b && this.lt && !(G.ph === 'para' && Hs.etape === 'moteur' && Hs.lampe !== 1 && Hs.tr == null)) { this.lt = 0; this.tor.allume(false); } // l'avion est là : ce trait-là ne compte plus, la lampe s'éteint quand même
     // la lampe : tenu = trait, bref = point
     if (G.ph === 'para' && Hs.etape === 'moteur' && Hs.lampe !== 1 && Hs.tr == null) { if (b) { this.lt = performance.now(); this.tor.allume(true, j.c); } else if (this.lt) { const d = performance.now() - this.lt; this.lt = 0; this.tor.allume(false); j.envoie({ a:'signal', s:d > 320 ? '-' : '.' }); } return true; }
     if (this.se.clic(b)) return true;

@@ -88,9 +88,9 @@ export function jour1(p, dt) {
   if ((H.cause || 0) < CAUSE.length && H.t > 70 && (H.avion || !H.tu) && !G.av && !G.vl && !(H.lebel > 0 && H.lebel < 4) && p.silence() > 22 + 5 * (H.cause || 0)) { const c = CAUSE[H.cause || 0]; H.cause = (H.cause || 0) + 1; p.dit(...c, 0, { v:3 }); }
   if (H.lebel >= 4 && !H.etoile && (H.te = (H.te || 0) + dt) > 14 && p.silence() > 3) { H.etoile = 1; p.dit('Gaspard', 'L’avion prend des photos. Vus de là-haut, nos chemins font une étoile, et nous sommes au milieu.', 0, { v:6 }); } // demain, au retour du convoi, on effacera les siennes (convoi/balai.js)
   // l'avion : quand le bois est coupé, ou au plus tard 5 minutes après l'arrivée
-  if (!H.avion && (H.tu || G.coupes >= L.COUPES && D.length >= 4 || H.t > 300) && Av.avant(p, dt)) { H.avion = 1; G.av = { t:0, vu:null }; for (const b of ['g', 'd']) if (G[b]) p.sort(G[b]); /* on lâche la scie */ G.feu = G.feu || 1; p.ev('sifflet', { n:2, x:L.FEU.x, z:L.FEU.z, qui:'Baptiste' }); p.dit('Baptiste', 'Deux coups courts : à couvert ! L’avion. Étouffez le feu, et collez-vous à un tronc. Plus un geste.', .2, { u:1 }); p.dit('Baptiste', 'Il passe tous les jours. Il cherche la fumée, et ce qui bouge.', 5); p.sale(); }
-  if (G.av) { const A = G.av; A.t += dt; if (A.t > 8 && G.feu === 1 && !H.cache) { H.cache = 1; G.feu = 2; p.ev('vapeur', { x:L.FEU.x, z:L.FEU.z }); p.dit('Baptiste', 'Je l’étouffe. La prochaine fois, c’est à vous.', .1); p.sale(); }
-    if (A.t > 20 && A.t < 23.6 && p.silence() > .8) p.une('tait', 'Marcel', 'Tu as remarqué ? Avant lui, plus un oiseau. Quand la forêt se tait, méfie-toi.', 0); // en novembre, personne ne sifflera (avion.js)
+  if (!H.avion && (H.tu || G.coupes >= L.COUPES && D.length >= 4 || H.t > 300) && Av.avant(p, dt)) { H.avion = 1; G.av = { t:0, vu:null }; for (const b of ['g', 'd']) if (G[b]) p.sort(G[b]); /* on lâche la scie */ G.feu = G.feu || 1; p.ev('sifflet', { n:2, x:L.FEU.x, z:L.FEU.z, qui:'Baptiste' }); p.dit('Baptiste', 'Deux coups courts : à couvert ! L’avion. Étouffez le feu, et collez-vous à un tronc. Plus un geste.', .2, { u:1 }); p.dit('Baptiste', 'Il passe tous les jours. Il cherche la fumée, et ce qui bouge.', 5, { av:1 }); p.sale(); }
+  if (G.av) { const A = G.av; A.t += dt; if (A.t > 8 && G.feu === 1 && !H.cache) { H.cache = 1; G.feu = 2; p.ev('vapeur', { x:L.FEU.x, z:L.FEU.z }); p.dit('Baptiste', 'Je l’étouffe. La prochaine fois, c’est à vous.', .1, { av:1 }); p.sale(); }
+    if (A.t > 20 && A.t < 23.6 && p.silence() > .8) p.une('tait', 'Marcel', 'Tu as remarqué ? Avant lui, plus un oiseau. Quand la forêt se tait, méfie-toi.', 0, { av:1 }); // en novembre, personne ne sifflera (avion.js)
     if (A.t >= AV.fin) { G.av = null; G.avFait = 1; H.tait = 0; if (G.feu === 2) G.feu = 1; p.dit('Baptiste', 'Il est passé. Il n’a rien vu : cette fois, je vous ai couverts.', .3); lebel(p); p.sale(); } }
 }
 function lebel(p) {
@@ -153,7 +153,7 @@ function marcelPorte(p, dt) {
 
 // ---------- 6. le parachutage
 function para(p) {
-  const G = p.G, H = G.h; G.ph = 'para'; H.mo = 'para'; H.t = 0; H.etape = 'attente'; H.feux = [0, 0, 0, 0]; H.remplis = 0; H.code = ''; H.lampe = 0; H.faux = 0; G.o = G.o.filter(o => o.k === 'g' && o.e === 'monte'); marque(p, 'para'); p.sale();
+  const G = p.G, H = G.h; G.ph = 'para'; H.mo = 'para'; H.t = 0; H.etape = 'attente'; H.feux = [0, 0, 0, 0]; H.remplis = 0; H.code = ''; H.lampe = 0; H.faux = 0; H.ta = H.tr = null; H.tq = 0; /* l’avion n’est ni passé ni revenu : c’est lui qu’on attend */ G.o = G.o.filter(o => o.k === 'g' && o.e === 'monte'); marque(p, 'para'); p.sale();
 }
 function paraPas(p, dt) {
   const G = p.G, H = G.h; H.t += dt;
@@ -172,7 +172,7 @@ function paraPas(p, dt) {
   if (H.etape === 'largage' && !(H.le != null && Le.scene(p, dt))) { H.tl += dt; // une partie commencée avant Léon n'a pas H.le
     const caches = G.o.filter(o => o.k === 'C' && o.e === 'cache').length;
     if (caches >= 1 && !H.sten) { H.sten = 1; G.o.push({ id:950, k:'S', e:'sol', p:null, x:STEN[0], z:STEN[1], h:.38, r:L.RY_ABRI + Math.PI + .16 }); p.dit('Baptiste', 'Ouvrez-le. Des Sten ! Prends-en une. Le chargeur s’engage sur le côté, puis on arme.', .6); p.sale(); }
-    const range = caches >= 3 && H.feux.every(f => !f) && H.soie.every(s => s.roule) && H.sten >= 3; if (range) H.tr = (H.tr || 0) + dt; const fini = range && ((H.remplis || 0) >= 2 && H.tr > 1.5 || H.tr > 40); /* tout est caché : il reste un moment pour garnir les chargeurs */
+    const range = caches >= 3 && H.feux.every(f => !f) && H.soie.every(s => s.roule) && H.sten >= 3; if (range) H.tq = (H.tq || 0) + dt; const fini = range && ((H.remplis || 0) >= 2 && H.tq > 1.5 || H.tq > 40); /* tout est caché : il reste un moment pour garnir les chargeurs */
     if (fini || H.tl > 210) { if (!fini) { if (H.feux.some(Boolean)) repere(p, 'Des feux laissés allumés jusqu’au jour'); if (H.soie.some(s => !s.roule)) repere(p, 'La soie d’un parachute laissée dans la clairière'); }
       H.recup = caches; fin(p); } }
 }

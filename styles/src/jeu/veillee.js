@@ -45,8 +45,8 @@ const SUITE = [
   (p, v) => libre(p, v, .6) && (ouvre(p), p.dit('Baptiste', Rec.lits(p.G) ? 'Avec des lits pareils, on tiendrait même sans feu. Alors, on le garde ou on l’éteint ?' : 'Sans feu, on va geler. Alors, on le garde ou on l’éteint ?'), p.dit('Baptiste', seul(p) ? 'À toi de décider. La bûche, ou le seau.' : 'À vous de décider. La bûche, ou le seau.', .5, { si:'indecis' }), true),
 ];
 // ---------- le vote, avec les mains : une bûche à remettre au feu, ou le seau d'eau à vider dessus. Prendre l'un des deux, c'est dire son avis, et tout le monde le voit ;
-// on peut en changer tant qu'on ne l'a pas porté au feu. H.tr : 0, on en parle encore ; 1, on est d'accord (seul : Marcel a dit son avis) ; 2, on ne l'est pas, mais il faut bien que quelqu'un le fasse.
-function ouvre(p) { const G = p.G; G.h.vo = 1; G.h.tr = 0; G.votes = {}; [['feu', 722, 'd', FEU.buche, .6], ['eau', 723, 's', FEU.seau, 0]].forEach(([vote, id, k, [x, z], r]) => G.o.push({ id, k, vote, e:'sol', p:null, m:0, x, z, r })); }
+// on peut en changer tant qu'on ne l'a pas porté au feu. H.va : 0, on en parle encore ; 1, on est d'accord (seul : Marcel a dit son avis) ; 2, on ne l'est pas, mais il faut bien que quelqu'un le fasse.
+function ouvre(p) { const G = p.G; G.h.vo = 1; G.h.va = 0; G.votes = {}; [['feu', 722, 'd', FEU.buche, .6], ['eau', 723, 's', FEU.seau, 0]].forEach(([vote, id, k, [x, z], r]) => G.o.push({ id, k, vote, e:'sol', p:null, m:0, x, z, r })); }
 function choisit(p, id, v) {
   const G = p.G, H = G.h, o = G.o.find(o => o.vote === v), P = p.positions(id); if (!H.vo || G.choix || !o || G.votes[id] === v || !P) return;
   if (o.e === 'sol') { if (Math.hypot(o.x - P[0], o.z - P[1]) > 2.3) return; const tient = G.o.find(q => q.vote && q.p === id); if (tient) p.pose(tient, id); Object.assign(o, { e:'main', p:id }); p.ev(v === 'feu' ? 'bois' : 'anse', { x:o.x, z:o.z }); }
@@ -58,11 +58,11 @@ function choisit(p, id, v) {
 }
 function parle(p, dt) {
   const G = p.G, H = G.h, V = p.joueurs().map(j => G.votes[j.id]), dits = V.filter(Boolean); p.tv = dits.length ? (p.tv || 0) + dt : 0;
-  const tr = !dits.length ? 0 : seul(p) ? +(!!H.tr || p.tv > 4.4) : dits.length === V.length && new Set(V).size < 2 ? 1 : p.tv > (dits.length === V.length ? DESACCORD : MUET) ? 2 : 0; if (tr !== H.tr) { H.tr = tr; p.sale(); }
+  const tr = !dits.length ? 0 : seul(p) ? +(!!H.va || p.tv > 4.4) : dits.length === V.length && new Set(V).size < 2 ? 1 : p.tv > (dits.length === V.length ? DESACCORD : MUET) ? 2 : 0; if (tr !== H.va) { H.va = tr; p.sale(); }
 }
 /** La bûche est dans le feu, ou le seau vidé dessus : rend ce qui est décidé. */
 export function tranche(p, id, P) {
-  const G = p.G, H = G.h, o = G.o.find(o => o.vote && o.p === id); if (!o || !H.tr || G.choix || !P || Math.hypot(P[0] - FEU.x, P[1] - FEU.z) > 2.6) return null;
+  const G = p.G, H = G.h, o = G.o.find(o => o.vote && o.p === id); if (!o || !H.va || G.choix || !P || Math.hypot(P[0] - FEU.x, P[1] - FEU.z) > 2.6) return null;
   if (o.k === 'd') Object.assign(o, { e:'feu', p:null, x:FEU.x, z:FEU.z }); else o.vide = 1; return o.vote;
 }
 export function pas(p, dt) {
