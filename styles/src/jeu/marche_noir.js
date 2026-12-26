@@ -17,7 +17,7 @@ export class MarcheNoire {
   /** La force du vent, ou rien si l'on ne marche pas. */
   get vent() { return this.on ? this.M.vent : null; }
   /** Un point autour de moi, au ras de la neige : devant, à droite. */
-  ou(av, dr, h = 0) { const j = this.j, o = j.oreille, d = j.ouie; if (!o || !d) return [0, 0, 0]; const n = Math.hypot(d.x, d.z) || 1, x = d.x / n, z = d.z / n; return [o.x + x * av - z * dr, o.y - 1.6 + h, o.z + z * av + x * dr]; }
+  ou(av, dr, h = 0) { const j = this.j, o = j.oreille, d = j.ouie; if (!o || !d || !Number.isFinite(o.x + d.x + d.z)) return [0, 0, 0]; /* la toute première image, la caméra n'est pas encore posée */ const n = Math.hypot(d.x, d.z) || 1, x = d.x / n, z = d.z / n; return [o.x + x * av - z * dr, o.y - 1.6 + h, o.z + z * av + x * dr]; }
   /** À chaque image ; S : le noir en cours (jours_vue.js), S.m : [[à partir de quelle seconde, quelle marche]]. */
   pas(dt, S) {
     let q = null; for (const e of S?.m || []) if (S.t >= e[0] - .01) q = e; const M = q && MARCHES[q[1]];

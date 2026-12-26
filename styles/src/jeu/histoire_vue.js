@@ -76,7 +76,7 @@ export class Histoire {
   /** Un papier lu à l'écran (convocation, tract) ; null le range. */
   papier(l) {
     let e = this.pe; if (!e) { e = this.pe = document.createElement('div'); e.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,80vw);padding:26px 30px;background:#efe6cf;color:#2a2118;font:17px/1.45 Georgia,serif;box-shadow:0 8px 40px #0008;pointer-events:none;z-index:5'; document.body.append(e); }
-    e.hidden = !l; if (l) { e.replaceChildren(...l.map((t, i) => { const p = document.createElement('p'); p.textContent = t; if (!i) p.style.cssText = 'font-weight:bold;letter-spacing:.04em;text-align:center'; return p; })); this.pt = 7; }
+    e.hidden = !l; if (l) { e.replaceChildren(...l.map((t, i) => { const p = document.createElement('p'); p.textContent = t; if (!i) p.style.cssText = 'font-weight:bold;letter-spacing:.04em;text-align:center'; return p; })); this.pt = 2.5 + l.join('').length / 15; /* de quoi le lire en entier ; E le replie, s'éloigner aussi */ this.po = [this.j.c.x, this.j.c.z]; }
   }
   // ---------- les moments : ce qui change quand la phase change
   phase(p, avant) {
@@ -169,7 +169,7 @@ export class Histoire {
   }
   /** Clic gauche (b vrai : appuyé). Rend true s'il est pris ici. */
   clic(b) {
-    const j = this.j, G = this.G, Hs = G.h; if (!Hs) return false; if (this.noel) { if (b) this.noel.passe(); return true; } if (this.ap) { if (b) this.ap.repond(); return true; }
+    const j = this.j, G = this.G, Hs = G.h; if (!Hs) return false; if (G.ph === 'retour' && Hs.etape === 'ellipse') { if (b) this.tourne(); return true; } if (this.noel) { if (b) this.noel.passe(); return true; } if (this.ap) { if (b) this.ap.repond(); return true; }
     if (!b && this.lt && !(G.ph === 'para' && Hs.etape === 'moteur' && Hs.lampe !== 1 && Hs.tr == null)) { this.lt = 0; this.tor.allume(false); } // l'avion est là : ce trait-là ne compte plus, la lampe s'éteint quand même
     // la lampe : tenu = trait, bref = point
     if (G.ph === 'para' && Hs.etape === 'moteur' && Hs.lampe !== 1 && Hs.tr == null) { if (b) { this.lt = performance.now(); this.tor.allume(true, j.c); } else if (this.lt) { const d = performance.now() - this.lt; this.lt = 0; this.tor.allume(false); j.envoie({ a:'signal', s:d > 320 ? '-' : '.' }); } return true; }
@@ -183,9 +183,14 @@ export class Histoire {
   }
   /** L'autre joueur a déjà les cartouches devant lui : on ne se met pas à sa place. */
   compteDeja() { const j = this.j; return !!j.autre() && j.C[j.lui].geste === 'compte'; }
+  /** Le carnet de l'ellipse : on tourne la page quand on l'a lue ; à deux, elle attend que l'autre l'ait lue aussi. */
+  tourne() { const P = this.jr.seq; if (P?.vue?.mois && H.apresPage(P.t) != null) this.j.envoie({ a:'page', i:H.pageA(P.t) }); }
+  /** En bas à droite : la touche du moment. */
+  get pied() { if (this.ail) return this.ail.aide; if (this.pe && !this.pe.hidden) return ['E', 'replier']; const P = this.jr.seq, j = this.j; if (!P?.vue?.mois || this.G.h?.etape !== 'ellipse' || H.apresPage(P.t) == null) return null; return this.G.h.pg?.[this.moi] === H.pageA(P.t) && j.autre() ? ['', `${j.autre().name} lit encore`] : ['Espace', 'tourner la page']; }
   /** Touches propres à ces moments. */
   touche(code) {
     const j = this.j, G = this.G, Hs = G.h; if (!Hs) return false; if (this.noel) { if (/KeyE|Space|Enter/.test(code)) this.noel.passe(); return true; } if (this.ap) { if (/KeyE|Space|Enter/.test(code)) this.ap.repond(); return true; }
+    if (G.ph === 'retour' && Hs.etape === 'ellipse' && /KeyE|Space|Enter/.test(code)) { this.tourne(); return true; }
     if (this.arr?.touche(code) || this.ve.touche(code)) return true;
     if (code === 'KeyT' && G.ph === 'cuisine') { this.ail?.crie(); return true; } // personne n'a encore de sifflet
     if (code === 'KeyT' && G.ph !== 'convoi') { j.envoie({ a:'siffle', n:j.key.ShiftLeft ? 2 : 1 }); return true; }
@@ -303,10 +308,9 @@ export class Histoire {
   }
   /** Une caisse à cordes se porte côte à côte, une poignée chacun : le second reste à la hauteur du premier, du côté où il est venu. */
   cote(o, A, B, dt) {
-    const j = this.j, D = 1.66, pnj = !B.h.joueur, dx = B.x - A.x, dz = B.z - A.z, d = Math.hypot(dx, dz) || 1, tour = a => Math.atan2(Math.sin(a), Math.cos(a));
-    if (B !== j.c && !pnj) { if (A === j.c && d > D + .5) { const m = (d - D - .5) * (1 - Math.exp(-dt * 6)); [A.x, A.z] = L.pousse(j.obs, A.x + dx / d * m, A.z + dz / d * m, .2); } return; } /* l'autre le retient, sans le tirer dans un rocher */
-    const a = Math.atan2(dx, dz), P = this.pair?.id === o.id ? this.pair : this.pair = { id:o.id, s:tour(a - A.ry) >= 0 ? 1 : -1 }; const vers = () => { for (const k of [0, .35, .7, 1.05, 1.4]) { const q = A.ry + P.s * (Math.PI / 2 + k); if (L.libre(j.obs, A.x + Math.sin(q) * D, A.z + Math.cos(q) * D, .18)) return tour(q - a); } return tour(A.ry + P.s * Math.PI / 2 - a); }; let w = tour(A.ry + P.s * Math.PI / 2 - a); if (Math.abs(w) > 2.5) P.s = -P.s; w = vers(); /* entre deux rochers, il passe derrière */
-    const m = 2.0 * dt, b = a + Math.max(-m, Math.min(m, w)), e = d + (D - d) * (1 - Math.exp(-dt * (pnj ? 8 : 6))), [x, z] = L.pousse(j.obs, A.x + Math.sin(b) * e, A.z + Math.cos(b) * e, .2);
+    const j = this.j, D = L.CORDES, pnj = !B.h.joueur, dx = B.x - A.x, dz = B.z - A.z, d = Math.hypot(dx, dz) || 1;
+    if (B !== j.c && !pnj) { if (A === j.c && d > D + .5) { const m = Math.min(1.6 * dt, (d - D - .5) * (1 - Math.exp(-dt * 6))); [A.x, A.z] = L.pousse(j.obs, A.x + dx / d * m, A.z + dz / d * m, .2); } return; } /* l'autre le retient, sans le traîner ni le tirer dans un rocher */
+    const P = this.pair?.id === o.id ? this.pair : this.pair = { id:o.id }, [x, z] = L.cotea(j.obs, P, A, B, dt, pnj ? 8 : 6);
     if (pnj) { const v = Math.hypot(x - B.x, z - B.z) / Math.max(dt, .001); B.geste = null; B.v += (Math.min(1.9, v) - B.v) * (1 - Math.exp(-dt * 8)); B.tourne(A.ry, dt, 6); } B.x = x; B.z = z;
   }
   porteur(id) { const j = this.j; return id === this.moi ? j.c : id && id === j.autre()?.id ? j.C[j.lui] : j.C[id] || j.C[NOMS[id]] || null; }
@@ -398,9 +402,10 @@ export class Histoire {
   // ---------- chaque image
   pas(dt) {
     const j = this.j, G = this.G, Hs = G.h; if (!Hs) return;
-    if (this.pe && !this.pe.hidden) { this.pt -= dt; if (this.pt < 0) this.papier(null); }
+    if (this.pe && !this.pe.hidden) { this.pt -= dt; if (this.pt < 0 || Math.hypot(j.c.x - this.po[0], j.c.z - this.po[1]) > 1.3) this.papier(null); }
     { const S = j.S, noir = G.ph === 'retour' && G.av && G.av.t > 1.4, k = S.lampeK ?? 1; S.lampeK = noir ? (k < .02 ? 0 : k * Math.exp(-dt * 11)) : k + (1 - k) * Math.min(1, dt * 2.5); } // en novembre, le premier qui quitte la table souffle la lampe
     if (G.ph === 'retour' && Hs.etape === 'ellipse' && this.ell !== Hs.t0) { this.ell = Hs.t0; j.quitte(); this.jr.noir([], () => j.regler('soir'), new Pages(j, annee(G))); this.jr.seq.t = Hs.te || 0; /* celui qui arrive en route lit la même page que l'autre */ }
+    { const P = this.jr.seq; if (P?.vue?.mois && (Hs.te || 0) > P.t + .5) P.t = Hs.te; } // la page que tout le monde a lue
     if (G.ph === 'cuisine' && j.lancee) { // garder le joueur dans sa cuisine : un placement venu d'ailleurs (arrivée du second joueur, reprise) le remet dedans
       if (!this.on) this.installe();
       const O = OFS[this.maison()], c = j.c, dx = c.x - O.x, dz = c.z - O.z, mx = K.W / 2 - .3, mz = K.P / 2 - .3;

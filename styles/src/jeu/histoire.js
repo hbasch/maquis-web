@@ -31,7 +31,12 @@ export const LETTRE = { l:'K', m:'-.-', dit:'trait, point, trait' }; // la lettr
 const AILES = 5.6, DEMI_TOUR = 4.2; // l'avion : le temps de passer en battant des ailes ; puis, les feux allumés, de revenir au-dessus
 export const { LEBEL, BORD } = Arr, PAIN = [0, .41], BALLES = [.35, 1.45]; // le fusil posé en travers du bout de la table, et d'où on l'atteint ; la miche, plus loin ; la boîte de cartouches, au coin, du côté de la main droite
 export const { AV } = Av; // l'avion du jour
-const ELLIPSE = 32.9; // le temps que le carnet tourne ses pages, de février à novembre (jeu/pages.js)
+/** Le carnet, de février à novembre (jeu/pages.js) : les secondes laissées à chaque page, le temps de la lire (seize signes par seconde) et de regarder le croquis. Une page que tout le monde a lue se tourne avant (Espace). */
+export const MOIS = [5.4, 3.6, 14.8, 5.6, 14.6], NOIR_MOIS = .85, AVANT_RADIO = 2.6 /* on cherche la station pendant la page de septembre */, LETTRE_VUE = 13;
+export const debutPage = i => MOIS.slice(0, i).reduce((a, b) => a + b, NOIR_MOIS), pageA = t => MOIS.reduce((n, _, i) => t >= debutPage(i) ? i : n, 0);
+const ELLIPSE = debutPage(MOIS.length) - .75;
+/** Où l'on va si l'on tourne maintenant ; null : trop tôt (elle vient d'arriver, la lettre n'est pas écrite), ou plus rien à gagner. */
+export const apresPage = t => { const i = pageA(t), u = t - debutPage(i), der = i === MOIS.length - 1; if (u < 1.2 || der && u < LETTRE_VUE) return null; const v = der ? ELLIPSE : debutPage(i + 1) - (i === MOIS.length - 2 ? AVANT_RADIO : 0); return v > t + .5 ? v : null; };
 
 const pres = (P, q, r) => P && Math.hypot(P[0] - q[0], P[1] - q[1]) < r;
 /** La dernière nuit : il est encore au camp, on peut l'entendre. */
@@ -266,6 +271,7 @@ export function act(p, m, id, main, P) {
   if (m.a === 'accroche') { if (G.j === 1 && G.ph === 'travail' && !H.mus?.[id]) { (H.mus ||= {})[id] = 1; p.une('mu1', 'Gaspard', 'Un clou, un lit de sapin. Te voilà chez toi.', .6); p.sale(); } return; }
   if (m.a === 'pellicule') { if (G.ph === 'fin7' && !H.film && !H.fin) { H.film = id; p.ev('pellicule', { qui:id }); p.sale(); } return; } // la boîte de Paulo (jeu/pellicule.js)
   if (m.a === 'decroche') { if (G.ph === 'fin7' && H.mus?.[id] !== 2) { (H.mus ||= {})[id] = 2; if (!H.partis.some(c => c.n === 'Baptiste')) p.une('mu2', 'Baptiste', 'Prends-la. Qu’ils ne trouvent rien à ton nom.', .3); p.sale(); } return; }
+  if (m.a === 'page') { if (G.ph !== 'retour' || H.etape !== 'ellipse' || m.i !== pageA(H.te)) return; const v = apresPage(H.te); if (v == null) return; (H.pg ||= {})[id] = m.i; if (p.joueurs().every(j => H.pg[j.id] === m.i)) H.te = v; p.sale(); return; }
   if (G.ph === 'matin') { Arr.act(p, m, id); return; } if (G.ph === 'soir' && Ve.act(p, m, id)) return;
   if (G.j === 1 && m.a === 'saisir' && m.id === 700 && H.lebel >= 1) { const q = o(700); if (q && q.e === 'table' && !main.length) { q.e = 'main'; q.p = id; if (H.lebel < 2) H.lebel = 2; p.sale(); } return; }
   if (G.j === 1 && m.a === 'epaule' && H.lebel === 2) { H.lebel = 3; p.dit('Baptiste', 'La crosse au creux de l’épaule. La joue contre le bois.', .1, { si:'epaule' }); p.sale(); return; }

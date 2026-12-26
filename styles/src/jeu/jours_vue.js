@@ -19,6 +19,8 @@ const FERME = ['Une heure de marche par le bois, jusqu’à la ferme d’Henry.'
 // ce que lit celui qui entre dans une partie en cours : ce qu'il n'a pas vu, puis où et quand il arrive
 const AVANT = 'Février 1943. L’Allemagne réclame des travailleurs. Tu as refusé de partir.';
 const ENTREE = { cuisine:'Février 1943, dans la cuisine.', matin:'Février 1943. Au camp, avant la nuit.', travail:'Février 1943. Au camp, avant la nuit.', soir:'Février 1943. Le soir, autour du feu.', convoi:'Février 1943. Au bord de la route, on attend un camion.', retour:'Février 1943. De retour au camp.', para:'Novembre 1943. La nuit du parachutage.', fin7:'Novembre 1943. Avant l’aube.' };
+/** Le temps laissé à un carton : de quoi le lire (dix-sept signes par seconde), le fondu en plus. Un court garde ses 3,4 s. */
+const lu = s => Math.max(3.4, .9 + s.length / 17), lus = l => l.reduce((a, s) => a + lu(s), 0), aLire = (l, t) => l.find(s => (t -= lu(s)) < 0) ?? l[l.length - 1];
 const groupe = (...l) => { const g = new THREE.Group(); g.add(...l); return g; };
 
 export class Jours {
@@ -192,8 +194,8 @@ export class Jours {
   noir(l, f, vue, m) {
     const a = this.seq; if (a?.entre) { Object.assign(a, { f, fait:false, l0:l, m:m && [[0, m]] }); return; } // on entre à peine : l'image est déjà noire
     // déjà dans le noir : la suite s'écrit après ce qu'on lit, sans que l'image revienne entre les deux
-    if (a && !a.vue && !a.venu && !vue && a.t < a.d - .8) { const t = .9 + 3.4 * a.l.length, g = !a.fait && a.f; Object.assign(a, { l:[...a.l, ...l], f:g && f ? () => { g(); f(); } : f || a.f, fait:!f && a.fait, d:t + 3.4 * l.length, m:[...a.m || [], ...(m ? [[t - .3, m]] : [])] }); return; }
-    if (a && !a.fait) { a.fait = true; a.f?.(); } /* un noir en chasse un autre : ce qu'il devait changer derrière lui se fait quand même */ this.seq = { t:0, l, f, vue, fait:false, d:vue ? vue.d : .9 + l.length * 3.4, m:m && [[0, m]] }; // vue : autre chose que des cartons sur ce noir (jeu/pages.js)
+    if (a && !a.vue && !a.venu && !vue && a.t < a.d - .8) { const t = .9 + lus(a.l), g = !a.fait && a.f; Object.assign(a, { l:[...a.l, ...l], f:g && f ? () => { g(); f(); } : f || a.f, fait:!f && a.fait, d:t + lus(l), m:[...a.m || [], ...(m ? [[t - .3, m]] : [])] }); return; }
+    if (a && !a.fait) { a.fait = true; a.f?.(); } /* un noir en chasse un autre : ce qu'il devait changer derrière lui se fait quand même */ this.seq = { t:0, l, f, vue, fait:false, d:vue ? vue.d : .9 + lus(l), m:m && [[0, m]] }; // vue : autre chose que des cartons sur ce noir (jeu/pages.js)
   }
   /** On quitte le menu : noir tout de suite, jusqu'à ce qu'on sache où l'on en est. qui : « debut », la partie commence ; « neuf », on arrive dans celle d'un ami ; « retour », on y revient. */
   entre(qui) { this.seq = { t:.8, l:qui === 'neuf' ? [AVANT] : [], f:null, fait:true, entre:qui, d:1e3 }; $('noir').style.opacity = 1; }
@@ -201,7 +203,7 @@ export class Jours {
   entree(p) {
     const E = this.seq, qui = E?.entre; if (!qui) return; E.entre = null; E.venu = 1; const c = p === 'retour' && this.G.h?.etape === 'feux' ? 'Novembre 1943. On attend un avion.' : p === 'convoi' && this.G.cv?.boum ? 'Février 1943. Le camion est au fossé.' : ENTREE[p];
     if (qui === 'debut' || p === 'matin' && E.l0) E.l = E.l0 || []; else if (p === 'cuisine') E.l = [c]; else if (c) E.l.push(E.l.length ? c.replace('Février 1943. ', '') : c); else E.l = [];
-    E.d = Math.max(.9 + E.l.length * 3.4, E.t + (E.l.length ? 2.8 : 1.3));
+    E.d = Math.max(.9 + lus(E.l), E.t + (E.l.length ? 2.8 : 1.3));
   }
   /** Le moment, pour le décor : jour (1, 2, 3…), heure (décimale, 6.5 = 6 h 30), lieu (« refuge » ou « convoi »), phase.
    *  Lu par window.maquisMoment(), et annoncé par l'évènement « maquis-moment » sur window quand il change. */
@@ -217,7 +219,7 @@ export class Jours {
   pas(dt) {
     if (this.j.lancee) this.annonce();
     const j = this.j, G = this.G, S = this.seq, id = j.net.self.id; let txt = '', n = 0;
-    if (S) { S.t += dt; const tard = S.f && !S.fait && j.S.fond; /* le camp n'est pas encore prêt (première visite, connexion lente) : on ne le montre pas à moitié, on marche encore un peu dans le noir */ if (tard) { S.tard = (S.tard || 0) + dt; S.t = Math.min(S.t, Math.max(S.t - dt, S.d - 1.6)); } n = lis(0, .8, S.t) * (1 - lis(S.d - .8, S.d, S.t)); if (S.t > .85 && !S.fait && !tard) { S.fait = true; S.f?.(); } txt = S.t > .9 && S.t < S.d - .7 ? S.l[Math.min(S.l.length - 1, (S.t - .9) / 3.4 | 0)] || '' : ''; if (S.tard > S.d + 1.5 && S.t < S.d - .7) txt = `Encore un bout de chemin… ${tard ? montage() : 100} %`; /* le camp prêt, la phrase d'avant ne revient pas une seconde */ S.vue?.pas(S.t); if (S.t > S.d) { S.vue?.fin(); this.seq = null; } } this.mn.pas(dt, this.seq);
+    if (S) { S.t += dt; const tard = S.f && !S.fait && j.S.fond; /* le camp n'est pas encore prêt (première visite, connexion lente) : on ne le montre pas à moitié, on marche encore un peu dans le noir */ if (tard) { S.tard = (S.tard || 0) + dt; S.t = Math.min(S.t, Math.max(S.t - dt, S.d - 1.6)); } n = lis(0, .8, S.t) * (1 - lis(S.d - .8, S.d, S.t)); if (S.t > .85 && !S.fait && !tard) { S.fait = true; S.f?.(); } txt = S.t > .9 && S.t < S.d - .7 ? aLire(S.l, S.t - .9) || '' : ''; if (S.tard > S.d + 1.5 && S.t < S.d - .7) txt = `Encore un bout de chemin… ${tard ? montage() : 100} %`; /* le camp prêt, la phrase d'avant ne revient pas une seconde */ S.vue?.pas(S.t); if (S.t > S.d) { S.vue?.fin(); this.seq = null; } } this.mn.pas(dt, this.seq);
     // à la ferme : celui qui y est descendu entend la femme d'Henry
     const F = G.d2?.ferme; if (F === id) { this.tf = (this.tf || 0) + dt; n = Math.max(n, lis(0, .9, this.tf)); txt = FERME[Math.min(FERME.length - 1, this.tf / 4.8 | 0)]; } else if (this.tf) { this.tf = 0; const [x, z] = L.SENTIER; j.c.poser(x, z - 1, Math.PI); j.cy = j.c.ry; }
     for (const [pid, c] of [[id, j.c], [j.autre()?.id, j.C[j.lui]]]) if (pid && c) c.h.g.visible = c.h.g.visible && F !== pid;

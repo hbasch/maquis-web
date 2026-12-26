@@ -62,22 +62,22 @@ function novembre() {
 
 /** Les feuilles, de février à novembre : la date, une ligne, ce qu'on y a écrit, le croquis, et la durée à l'écran. */
 export function annee(G) {
-  const n = Math.max(0, G.c.butin || 0), r = G.c.rep || 0, vu = r ? [[r > 1 ? `On s’est fait repérer ${r} fois.` : 'On s’est fait repérer une fois.', 'ro']] : [['Personne ne nous a suivis.']];
+  const n = Math.max(0, G.c.butin || 0), r = G.c.rep || 0, vu = r ? [[r > 1 ? `On s’est fait repérer ${r} fois.` : 'On s’est fait repérer une fois.', 'ro', 3.0]] : [['Personne ne nous a suivis.', '', 3.0]];
   return [
-    { date:'Février 1943', lieu:'Le soir du camion.', l:[[n ? `${['', 'Une caisse', 'Deux caisses', 'Trois caisses', 'Quatre caisses', 'Cinq caisses'][n] || `${n} caisses`} de godillots. On a les pieds au sec.` : 'Pas une paire. On remet du carton dans les semelles.'], ...vu], d:godillots, s:3.2 },
-    { date:'Avril', lieu:'La neige fond.', l:[['Plus de traces derrière nous. On respire.']], d:avril, s:3.0 },
-    { date:'Juillet', lieu:'Un camarade de plus : Léon.', l:[['Boulanger à Romans. Il est monté avec un sac de farine sur le dos.'], ['Un berger est passé avec ses bêtes. Paulo lui a mis son appareil dans les mains : tout le monde a posé.', '', 2.5], ['« Je n’ai rien vu », dit-il. La pellicule attendra la fin de la guerre.', '', 6.6]], d:juillet, s:8.8, bruits:[[.5, 'troupeau'], [3.7, 'posez'], [7.5, 'declic']] },
-    { date:'8 septembre', lieu:'L’Italie capitule.', l:[['À Grenoble, les Allemands prennent la place des Italiens.'], ['Ceux-là monteront.', 'ro']], d:septembre, s:5.2 },
-    { date:'13 novembre 1943', lieu:'À la radio de la ferme.', l:[['« Nous irons visiter Marrakech. »', 'bl', 6], ['C’est notre message : cette nuit, un avion anglais nous lâche des armes.', '', 8.4], [`La lettre : ${H.LETTRE.l}. ${H.LETTRE.dit[0].toUpperCase()}${H.LETTRE.dit.slice(1)}.`, 'bl', 9.8]], d:novembre, s:12.6, radio:2.6 }, // on cherche la station pendant la page d'avant
-  ];
+    { date:'Février 1943', lieu:'Le soir du camion.', l:[[n ? `${['', 'Une caisse', 'Deux caisses', 'Trois caisses', 'Quatre caisses', 'Cinq caisses'][n] || `${n} caisses`} de godillots. On a les pieds au sec.` : 'Pas une paire. On remet du carton dans les semelles.'], ...vu], d:godillots },
+    { date:'Avril', lieu:'La neige fond.', l:[['Plus de traces derrière nous. On respire.']], d:avril },
+    { date:'Juillet', lieu:'Un camarade de plus : Léon.', l:[['Boulanger à Romans. Il est monté avec un sac de farine sur le dos.'], ['Un berger est passé avec ses bêtes. Paulo lui a mis son appareil dans les mains : tout le monde a posé.', '', 4.6], ['« Je n’ai rien vu », dit-il. La pellicule attendra la fin de la guerre.', '', 10.6]], d:juillet, bruits:[[3.9, 'troupeau'], [5.8, 'posez'], [9.6, 'declic']] },
+    { date:'8 septembre', lieu:'L’Italie capitule.', l:[['À Grenoble, les Allemands prennent la place des Italiens.'], ['Ceux-là monteront.', 'ro', 4.0]], d:septembre },
+    { date:'13 novembre 1943', lieu:'À la radio de la ferme.', l:[['« Nous irons visiter Marrakech. »', 'bl', 6], ['C’est notre message : cette nuit, un avion anglais nous lâche des armes.', '', 8.4], [`La lettre : ${H.LETTRE.l}. ${H.LETTRE.dit[0].toUpperCase()}${H.LETTRE.dit.slice(1)}.`, 'bl', 11.9]], d:novembre, radio:H.AVANT_RADIO }, // on cherche la station pendant la page d'avant
+  ].map((p, i) => ({ ...p, s:H.MOIS[i] }));
 }
 /** Une seule prise de quatorze secondes : la station qu'on cherche, « Ici Londres. Les Français parlent aux Français. Veuillez écouter d'abord quelques messages personnels. », puis le message, dit deux fois (son/filtres.py). */
 export const RADIO = 'radio';
 
-const NOIR = .85, TOUR = 1.05; // le noir se fait d'abord ; une feuille met une seconde à tourner
+const NOIR = H.NOIR_MOIS, TOUR = 1.05; // le noir se fait d'abord ; une feuille met une seconde à tourner
 /** Le carnet qui tourne ses pages, joué par le noir des cartons (jours_vue.js, noir). */
 export class Pages {
-  constructor(j, l) { this.j = j; this.l = l; this.n = -1; this.vo = new VoixOff(j); this.tv = 0; this.deb = l.reduce((a, p) => (a.push(a[a.length - 1] + p.s), a), [NOIR]); this.d = this.deb[l.length] + .9; }
+  constructor(j, l) { this.mois = true; this.j = j; this.l = l; this.n = -1; this.vo = new VoixOff(j); this.tv = 0; this.deb = l.reduce((a, p) => (a.push(a[a.length - 1] + p.s), a), [NOIR]); this.d = this.deb[l.length] + .9; }
   installe() {
     let e = $('mois'); if (!e) { e = document.createElement('div'); e.id = 'mois'; e.className = 'livre'; e.hidden = true; $('carnet').after(e); }
     e.replaceChildren(); const pg = (c, vers = e) => { const q = document.createElement('div'); q.className = 'pg ' + c; vers.append(q); return q; }; this.e = e; this.g = pg('g'); this.r = pg('d'); this.vol = document.createElement('div'); this.vol.className = 'vol'; e.append(this.vol); this.vr = pg('d', this.vol); this.vg = pg('g', this.vol);
