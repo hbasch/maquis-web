@@ -1,9 +1,9 @@
 # cuit.py <habit> <dossier de sortie> <sim.npz>[,<piece>] … : range les plis simulés d'un habit : déplacement de la maille du jeu (deux fois plus fine) et images de relief et d'ombre
-# Réglages des hauts : LISSE, FER, SEUIL = le lissage de tout le tissu, celui des points pincés, où ils commencent ; AMP = les plis creusés d'autant ; MAILLE = le lissage de la maille du jeu (elle ne garde que les grands plis) ; AOD = la portée de l'ombre ; FIN = 1 : la maille du haut est affinée une fois et rangée à part, pour plis_veste.py. TIENT = 1 : on lisse les plis et non la forme ; un devant boutonné ne s'ouvre pas, une manche ne maigrit pas.
+# Réglages des hauts : LISSE, FER, SEUIL = le lissage de tout le tissu, celui des points pincés, où ils commencent ; AMP = les plis creusés d'autant ; MAILLE = le lissage de la maille du jeu (elle ne garde que les grands plis) ; AOD = la portée de l'ombre ; FIN = 1 : la maille du haut est affinée une fois et rangée à part, pour plis_veste.py ; FIN = 2 : rangée telle quelle, si ses carreaux ont déjà moins d'un centimètre et demi. SORT = un autre nom d'image, pour l'homme qui a la sienne. COUT = la finesse du détail d'origine qu'on garde (14 : tout ; 4 : les seules coutures). TIENT = 1 : on lisse les plis et non la forme ; un devant boutonné ne s'ouvre pas, une manche ne maigrit pas.
 import sys, bpy, numpy as np, time, os, pickle
 from PIL import Image, ImageFilter
 from scipy.spatial import cKDTree
-A = '/home/user/maquis-web/styles/assets/reel'; hab, out = sys.argv[1:3]; T = 2048; t0 = time.time()
+A = '/home/user/maquis-web/styles/assets/reel'; hab, out = sys.argv[1:3]; SORT = os.environ.get('SORT', hab); T = 2048; t0 = time.time()
 def net(f): return list(dict.fromkeys(int(i) for i in f))
 def sub(V, F, n, simple=True, UV=None):
     bpy.ops.wm.read_factory_settings(use_empty=True); me = bpy.data.meshes.new('m'); me.from_pydata([tuple(map(float, v)) for v in V], [], F); ob = bpy.data.objects.new('m', me); bpy.context.scene.collection.objects.link(ob)
@@ -47,12 +47,12 @@ for arg in sys.argv[3:]:
     if arg.endswith(',poignets'):   # une manchette boutonnée ne plisse pas : elle garde sa coupe
         L_ = D['lisse'].astype(float); Wf = porte(V, F, n, W); ID_ = dict(forL=7, handL=8, forR=13, handR=14)
         for q in 'LR': a_, b_ = Pj[ID_['for' + q]], Pj[ID_['hand' + q]]; t_ = (L_ - a_) @ (b_ - a_) / ((b_ - a_) @ (b_ - a_)); m_ = np.clip((t_ - .70) / .14, 0, 1); m_ = m_ * m_ * (3 - 2 * m_) * (Wf[:, [ID_['for' + q], ID_['hand' + q]]].sum(1) > .5); P = P + (L_ - P) * m_[:, None]
-    n1 = 1 if pi == 'bas' or os.environ.get('FIN') else 0   # le pantalon du jeu est affiné une fois, les hauts gardent leur maille
+    n1 = 1 if pi == 'bas' or os.environ.get('FIN') == '1' else 0   # le pantalon du jeu est affiné une fois, les hauts gardent leur maille
     if n1: V1, F1, _ = sub(V, F, 1); W1 = porte(V, F, 1, W)
     else: V1, F1, W1 = V, np.array([f if len(f) == 4 else f + f[-1:] for f in F]), W
     F1l = [net(f) for f in F1]; Vf = sub(V, F, n)[0]; V1f, FFb, _ = sub(V1, F1l, n - n1) if n > n1 else (V1, F1, None); d, ix = cKDTree(V1f).query(Vf); d1, i1 = cKDTree(Vf).query(V1); print(pi, 'points', len(V), len(V1), len(P), 'écart', d.max(), d1.max())
     Q1 = (lisse(P - K0, FF, 2 if pi == 'bas' else int(os.environ.get('MAILLE', 2))) + K0)[i1]; M = np.einsum('ij,jkl->ikl', W1, R); tr = W1 @ (Pj - np.einsum('jkl,jl->jk', R, J)); r1 = np.linalg.solve(M, (Q1 - tr)[..., None])[..., 0]   # remis dans la pose de repos
-    if pi == 'haut' and os.environ.get('FIN'): np.savez_compressed(f'{out}/fin_{hab}.npz', V=V.astype('f4'), F=np.array([f if len(f) == 4 else f + f[-1:] for f in F]).astype('i4'), V1=V1.astype('f4'), F1=np.asarray(F1).astype('i4'), r1=r1.astype('f4'), uv1=sub(V, F, 1, UV=UVL)[2].astype('f4'))
+    if pi == 'haut' and os.environ.get('FIN'): np.savez_compressed(f'{out}/fin_{SORT}.npz', V=V.astype('f4'), F=np.array([f if len(f) == 4 else f + f[-1:] for f in F]).astype('i4'), V1=V1.astype('f4'), F1=np.asarray(F1).astype('i4'), r1=r1.astype('f4'), uv1=(sub(V, F, 1, UV=UVL)[2] if n1 else D['UVL']).astype('f4'))
     C = cadre(V1, F1, normales(V1, F1)); dd = np.einsum('ikj,ik->ij', C, r1 - V1); print('déplacement cm', np.percentile(np.linalg.norm(dd, axis=1) * 100, [50, 90, 99, 100]).round(1)); 
     if pi == 'bas': depl[pi] = dd
     elif not os.environ.get('FIN'):   # par point de l'habit d'origine, avec le voisin qui oriente le repère ; le premier homme donné passe avant les autres
@@ -76,8 +76,8 @@ for arg in sys.argv[3:]:
     # l'ombre des creux, par lancer de rayons sur le tissu simulé
     bpy.ops.wm.read_factory_settings(use_empty=True); S = bpy.context.scene; me = bpy.data.meshes.new('m'); me.from_pydata([tuple(map(float, v)) for v in P], [], FF.tolist()); me.uv_layers.new(name='u').data.foreach_set('uv', UF.astype('f4').ravel()); me.shade_smooth(); ob = bpy.data.objects.new('m', me); S.collection.objects.link(ob); im = bpy.data.images.new('ao', 1024, 1024, float_buffer=True); mt = bpy.data.materials.new('m'); mt.use_nodes = True; tx = mt.node_tree.nodes.new('ShaderNodeTexImage'); tx.image = im; mt.node_tree.nodes.active = tx; me.materials.append(mt); ob.select_set(True); bpy.context.view_layer.objects.active = ob
     S.render.engine = 'CYCLES'; S.cycles.samples = 24; S.world = bpy.data.worlds.new('w'); S.world.light_settings.distance = .07 if pi == 'bas' else float(os.environ.get('AOD', .07)); S.render.bake.margin = 0; bpy.ops.object.bake(type='AO'); px = np.empty(1024 * 1024 * 4, 'f4'); im.pixels.foreach_get(px); ao = px.reshape(1024, 1024, 4)[::-1]; al = np.asarray(Image.fromarray((ao[..., 3] * 255).astype('u1')).resize((T, T), 0)) > 127; o = np.asarray(Image.fromarray(ao[..., 0]).resize((T, T), Image.BILINEAR)); al &= ~mAO; ombre = np.where(al, o, ombre); mAO |= al; print('ombre', o[al].mean().round(3), np.percentile(o[al], [1, 10, 50]).round(2), round(time.time() - t0, 1), 's')
-np.savez(f'{out}/vu_{hab}.npz', P=P, F=FF, low=D['low'], faces=D['faces'])
-np.savez_compressed(f'{out}/depl_{hab}.npz', **{k: v.astype('i4' if k.endswith('_v') else 'f4') for k, v in depl.items()})
+np.savez(f'{out}/vu_{SORT}.npz', P=P, F=FF, low=D['low'], faces=D['faces'])
+np.savez_compressed(f'{out}/depl_{SORT}.npz', **{k: v.astype('i4' if k.endswith('_v') else 'f4') for k, v in depl.items()})
 G_ = lambda a, r: np.asarray(Image.fromarray(a.astype('f4')).filter(ImageFilter.BoxBlur(r)).filter(ImageFilter.BoxBlur(r)), 'f4') if 0 else np.stack([__import__('scipy.ndimage', fromlist=['x']).gaussian_filter(a, r)], 0)[0]
 m = (POIDS > 0).reshape(T, T); N = SOM.reshape(T, T, 3); w = POIDS.reshape(T, T); CR = np.where(m, SOMC.reshape(T, T) / np.maximum(w, 1), 0); mc = m.copy()
 for r in (1, 2, 4, 9): k = G_(mc * 1., r); v = (~mc) & (k > .02); CR[v] = (G_(CR * mc, r) / np.maximum(k, 1e-4))[v]; mc |= v
@@ -85,5 +85,5 @@ for r in (1, 2, 4, 9, 20):   # bouche les trous et prolonge les bords
     k = G_(m * 1., r); f = np.stack([G_(np.where(m, N[..., c] / np.maximum(w, 1), 0), r) for c in range(3)], -1) / np.maximum(k, 1e-4)[..., None]; v = (~m) & (k > .02); N[v] = f[v]; w[v] = 1; m |= v
 zone = m; N = nrm(np.where(m[..., None], N / np.maximum(w, 1)[..., None], [0, 0, 1.])); pl = N[..., :2] / np.maximum(N[..., 2:], .2)
 # le détail d'origine (coutures, poches, boutons) reste, sans ses faux plis mous
-old = (lambda f: np.asarray(Image.open(f).convert('RGB').resize((T, T)), 'f4') / 255 * 2 - 1 if os.path.exists(f) and os.path.getsize(f) else np.tile(np.array([0, 0, 1], 'f4'), (T, T, 1)))(f'/tmp/drap/origine/hab_{hab}_n.webp'); so = 1.9 * old[..., :2] / np.maximum(old[..., 2:], .3); kz = G_(zone * 1., 14); hp = np.stack([so[..., c] - G_(so[..., c] * zone, 14) / np.maximum(kz, .05) for c in (0, 1)], -1); np.savez_compressed(f'{out}/relief_{hab}.npz', pl=pl.astype('f2'), hp=hp.astype('f2'), so=so.astype('f2'), zone=zone, ombre=ombre.astype('f2'), mAO=mAO, creux=CR.astype('f2'))
+old = (lambda f: np.asarray(Image.open(f).convert('RGB').resize((T, T)), 'f4') / 255 * 2 - 1 if os.path.exists(f) and os.path.getsize(f) else np.tile(np.array([0, 0, 1], 'f4'), (T, T, 1)))(f'/tmp/drap/origine/hab_{hab}_n.webp'); so = 1.9 * old[..., :2] / np.maximum(old[..., 2:], .3); SC = float(os.environ.get('COUT', 14)); kz = G_(zone * 1., SC); hp = np.stack([so[..., c] - G_(so[..., c] * zone, SC) / np.maximum(kz, .05) for c in (0, 1)], -1); np.savez_compressed(f'{out}/relief_{SORT}.npz', pl=pl.astype('f2'), hp=hp.astype('f2'), so=so.astype('f2'), zone=zone, ombre=ombre.astype('f2'), mAO=mAO, creux=CR.astype('f2'))
 print('pente des plis', np.percentile(np.linalg.norm(pl[zone], axis=1), [50, 90, 99]).round(2), 'détail', np.percentile(np.linalg.norm(hp[zone], axis=1), [50, 90, 99]).round(2), round(time.time() - t0, 1), 's')

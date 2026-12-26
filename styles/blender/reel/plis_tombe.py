@@ -52,7 +52,7 @@ def rangs(F, n, dep):   # nombre d'arêtes jusqu'aux points de départ
 _c = {}
 for f in FH:
     for a, b in zip(f, f[1:] + f[:1]): k = (min(a, b), max(a, b)); _c[k] = _c.get(k, 0) + 1
-BORD = np.unique([i for k, n in _c.items() if n == 1 for i in k]); print('bord', len(BORD)); cm = 2 ** (nivo - 2)   # un rang = 1 cm au niveau 2
+BORD = np.unique([i for k, n in _c.items() if n == 1 for i in k]); print('bord', len(BORD)); cm = o('rang', 2 ** (nivo - 2))   # un rang = 1 cm au niveau 2 ; rang=1 pour une maille déjà deux fois plus fine, qu'on ne coupe qu'une fois (nivo=1)
 REP = VH.copy(); pin = np.zeros(len(VH))
 from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
 _e = np.array([(f[i], f[(i + 1) % len(f)]) for f in FH for i in range(len(f))]); _k, _l = connected_components(coo_matrix((np.ones(len(_e)), (_e[:, 0], _e[:, 1])), (len(VH),) * 2), directed=False); FIXE = _l != np.bincount(_l).argmax(); print('morceaux', _k, 'fixes', int(FIXE.sum()))
@@ -78,6 +78,8 @@ if piece == 'haut':
         for m, t, f_ in BOUT.values(): rf = np.median(rk[m & (t > f_ - .008)]); dbl = m & (rk < rf); pin = np.maximum(pin, np.where(dbl, 1, ss(o('poignet', 0) + .018, o('poignet', 0), f_ - t) * m)); print('doublure', int(dbl.sum()), 'rang du pli', rf)
 if piece == 'haut' and o('gel', 0):   # 1 : le devant d'une veste (revers, poches) reste taillé ; 2 : la poitrine d'un pull ne plisse pas, ni le haut de son dos ; 3 : la poitrine seule
     z0 = J[ID['spine'], 2]; q_ = ss(.35, .12, br) * (ss(z0 - .035, z0 + .01, VH[:, 2]) if o('gel', 0) == 1 else ss(cou - .36, cou - .27, y) if o('gel', 0) == 2 else ss(z0 + .02, z0 + .07, VH[:, 2]) * ss(cou - .33, cou - .24, y) * ss(.17, .12, np.abs(VH[:, 0]))); pin = np.maximum(pin, q_); REP = REP + (VH - REP) * q_[:, None]
+if piece == 'haut' and o('bret', 0):   # les bretelles plaquent la chemise : sous elles le tissu reste contre le corps, il bouffe de part et d'autre
+    from scipy.spatial import cKDTree; S_ = [np.asarray(q[0], float).reshape(-1, 4, 3).mean(1) for q in D['parts']['cuir'] if len(q[0]) in (256, 48)]; S_ = np.concatenate([np.stack([np.interp(np.linspace(0, len(c) - 1, len(c) * 5), np.arange(len(c)), c[:, k]) for k in range(3)], 1) for c in S_]); q_ = o('bret', 0) * ss(.030, .014, cKDTree(S_).query(VH)[0]); pin = np.maximum(pin, q_); REP = REP + (VH - REP) * q_[:, None]; print('sous les bretelles', int((q_ > .5).sum()))
 pin[FIXE] = 1; REP[FIXE] = VH[FIXE]
 N = int(o('n', 80)); pli = int(o('pli', 36)); pas = 3; cles = list(range(1, pli + pas + 1, pas))
 def anime(ob, V, W, V0=None):   # V0 : la forme de départ
