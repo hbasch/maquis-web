@@ -12,7 +12,7 @@ export function recolte({ S, FORETS, SEMIS, O, mx, haut, FLOC }) {
   const S_ = L.SAPIN, [fx, fz] = S_.f, y0 = haut(S_.x, S_.z), sc = S.sc;
   // ---------- les branches tombées : sèches à l'abri d'un arbre, trempées dans la neige ouverte
   const troncs = FORETS.filter(f => /grand|lisiere|moyen|jeune/.test(f.k)).flatMap(f => f.l.map(t => [t.x, t.z, { grand:1.7, lisiere:2.2 * t.s, moyen:1.3 * t.s, jeune:.9 * t.s }[f.k]])), abrite = (x, z) => troncs.some(([a, b, r]) => Math.hypot(x - a, z - b) < r);
-  const branches = [], pieces = [0, 1, 2].map(k => O['dry_branches_medium_01_' + k][0]), sechee = pieces.map(p => mx(p.material, .10, .62)), mouillee = pieces.map(p => mx(p.material, .7, .55));
+  const branches = [], pieces = [0, 1, 2].map(k => O['dry_branches_medium_01_' + k][0]), sechee = pieces.map(p => mx(p.material, .10, .92)), mouillee = pieces.map(p => mx(p.material, .7, .85));
   // deux fois la même branche côte à côte, elles se répondent comme dans un miroir : on n'en garde qu'une
   for (const q of SEMIS.filter(s => /^dry_branches/.test(s.im.name))) { const l = q.l.filter((t, i) => !q.l.slice(0, i).some(u => Math.hypot(u.x - t.x, u.z - t.z) < 1.3)); q.l.splice(0, q.l.length, ...l); }
   for (const q of SEMIS.filter(s => /^dry_branches/.test(s.im.name)).slice()) { const secs = q.l.filter(t => abrite(t.x, t.z)), k = +q.im.name.slice(-1); q.l.splice(0, q.l.length, ...q.l.filter(t => !secs.includes(t))); const nu = semis(q.im.geometry, sechee[k], secs.map(t => t.m), q.im.name); for (const t of q.l) branches.push({ x:t.x, z:t.z, sec:false, n:1, t, de:q }); for (const t of nu.l) branches.push({ x:t.x, z:t.z, sec:true, n:1, t, de:nu }); }
