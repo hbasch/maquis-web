@@ -153,10 +153,10 @@ function marcelPorte(p, dt) {
 
 // ---------- 6. le parachutage
 function para(p) {
-  const G = p.G, H = G.h; G.ph = 'para'; H.mo = 'para'; H.t = 0; H.etape = 'attente'; H.feux = [0, 0, 0, 0]; H.remplis = 0; H.code = ''; H.lampe = 0; H.faux = 0; H.ta = H.tr = null; H.tq = 0; /* l’avion n’est ni passé ni revenu : c’est lui qu’on attend */ G.o = G.o.filter(o => o.k === 'g' && o.e === 'monte'); marque(p, 'para'); p.sale();
+  const G = p.G, H = G.h; G.ph = 'para'; H.mo = 'para'; H.t = 0; H.etape = 'attente'; H.feux = [0, 0, 0, 0]; H.remplis = 0; H.code = ''; H.lampe = 0; H.faux = 0; H.brules = []; H.ta = H.tr = null; H.tq = 0; /* l’avion n’est ni passé ni revenu : c’est lui qu’on attend */ G.o = G.o.filter(o => o.k === 'g' && o.e === 'monte'); marque(p, 'para'); p.sale();
 }
 function paraPas(p, dt) {
-  const G = p.G, H = G.h; H.t += dt;
+  const G = p.G, H = G.h; H.t += dt; H.feux.forEach((f, i) => { if (f) (H.brules ||= [])[i] = 1; }); // ceux qui ont brûlé : éteints, on voit encore leurs braises, même dans une partie rouverte
   if (H.etape === 'attente' && Le.attente(p, dt, `Au moteur, les feux, et la lettre à la lampe : ${LETTRE.l}, ${LETTRE.dit}.`)) { H.etape = 'moteur'; H.tm = 0; p.ev('moteurAllie'); p.dit('Baptiste', 'Un moteur… Celui-là est pour nous ! Allumez les feux !', .3); if (p.joueurs().length === 1) { H.mfDit = 1; p.dit('Marcel', 'Je m’occupe des feux. Toi, la lampe !', 1, { si:'lettre' }); } p.sale(); }
   if (H.etape === 'moteur') { H.tm += dt; Le.moteur(p, CLAIRIERE.feux);
     // seul, Marcel allume les feux pendant que le joueur fait la lettre

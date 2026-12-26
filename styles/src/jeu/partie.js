@@ -5,6 +5,7 @@ import * as J from './jours.js';
 import * as Hi from './histoire.js';
 import * as Rec from './recolte.js';
 import * as Ve from './veillee.js';
+import * as Co from './convoi/regles.js';
 const PNJ = 'Paulo', MOUILLE = .5;
 export const neuf = () => ({ j:1, c:J.camp(), ph:'matin', coupes:0, cp:0, u:0, g:null, d:null, coince:false, o:[], toile:0, clous:[0, 0, 0, 0], votes:{}, choix:null, mouille:0, expose:false });
 const CHUTES = [[-1.20, 3.05], [-1.35, 3.75], [-.95, 4.35], [-1.75, 3.35], [1.45, 3.75]];
@@ -26,7 +27,7 @@ export class Partie {
   /** Tout ce qu'il faut pour rouvrir la partie : l'état, et les comptes que l'hôte tient à part. */
   cliche() { const x = {}; for (const [k, v] of Object.entries(this)) if (!/^(G|lieux|dits|joueurs|positions|silence)$/.test(k) && typeof v !== 'function' && v !== undefined) x[k] = v; return { G:this.G, x, dits:[...this.dits] }; }
   /** r : un cliché ; dt : le temps passé depuis (ms), qui ne compte pas dans les durées du bilan. */
-  reprend(r, dt = 0) { this.G = r.G; Object.assign(this, r.x); this.dits = new Set(r.dits); this.partis ||= []; const H = this.G.h; if (H?.debut) H.debut += dt; for (const m of H?.marques || []) m[1] += dt; }
+  reprend(r, dt = 0) { this.G = r.G; Object.assign(this, r.x); this.dits = new Set(r.dits); this.partis ||= []; const H = this.G.h; if (H?.debut) H.debut += dt; for (const m of H?.marques || []) m[1] += dt; Co.rouvre(this.G.cv); }
   montre() { this.diffuse({ t:'etat', G:this.G }); }
   ev(e, x = {}) { this.diffuse({ t:'ev', e, ...x }); }
   debut() { if (this.G.j > 1) return J.debut(this); if (!this.G.h && !this.ancien) return Hi.debut(this); if (this.G.r) { this.une('m0', 'Baptiste', this.joueurs().length > 1 ? 'Il reste deux clous au fond de l’abri. Posez vos musettes, ils sont à vous.' : 'Il reste un clou au fond de l’abri. Pose ta musette, il est à toi.', 1.2); this.une('m1', 'Baptiste', 'La nuit tombe vite, ici, et il ne reste plus rien à brûler. Du bois mort pour le feu, du sapin pour dormir dessus.', 7, { si:'feu' }); this.une('m2', 'Baptiste', 'Il y a un sapin mort, au bord de la clairière. Prends la hache, près de la table. Et la toile est roulée devant l’abri.', 15, { si:'hache' }); Hi.travail(this); } else { this.une('m1', 'Baptiste', 'Le ciel se charge. Avant ce soir, il faut mettre le bois à l’abri, et clouer la toile.', 1.5); this.une('m2', 'Baptiste', 'Va voir Paulo, au chevalet. Il a la scie. La toile est roulée devant l’abri.', 8); } this.G.ph = 'travail'; this.sale(); }

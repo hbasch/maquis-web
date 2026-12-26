@@ -9,7 +9,7 @@ window.__inventaire = (R = 24) => {
     if (!o.visible) return; const P = o.children.filter(q => q.isSkinnedMesh && q.userData.morceau); if (P.length) { homme(o, P); return; } if (o.isMesh || o.isSprite || o.isPoints || o.isLine) { const M = [o.material].flat(), g = o.geometry;
       if (!M.every(m => !m.visible || m.opacity < .02 || !m.colorWrite) && (o.layers.mask & 1) && !(g && (g.drawRange.count === 0))) {
         const k = `${corps || nom(o)} #${g?.attributes?.position?.count || 0}${M[0].name ? ' ' + M[0].name : ''}`;
-        if (o.isInstancedMesh) { if (o.count) (out[`${k} (série)`] ||= []).push(o.count); }
+        if (o.isInstancedMesh) { const a = o.instanceMatrix.array; let n = 0; for (let i = 0; i < o.count; i++) if (a[i * 16] || a[i * 16 + 1] || a[i * 16 + 2]) n++; /* une place vidée, remise à zéro, ne se voit plus */ if (n) (out[`${k} (série)`] ||= []).push(n); }
         else { if (g && !g.boundingSphere) g.computeBoundingSphere(); if (g?.boundingSphere && !o.isSkinnedMesh) V.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld); else V.setFromMatrixPosition(o.matrixWorld); if (g?.boundingSphere?.radius * Math.cbrt(Math.abs(o.matrixWorld.determinant())) > .004 || o.isSkinnedMesh || o.isSprite) range(k, V); } } }
     for (const q of o.children) cherche(q, corps);
   };

@@ -113,5 +113,7 @@ export function boum({ S, hemi }) {
     for (let i = 0; i < 22; i++) { const u = al(-1, 1), k = al(.6, 3.6), d = Math.random() < .6 ? -1 : 1; N.lance({ p:[x + u * l, (neige(x, z) || 0) + .15, z + d * al(.2, .7)], v:[u * 1.6 + al(-.6, .6), al(1.0, 3.2), d * k], s:[.22, al(.8, 1.6)], vie:al(.9, 1.7), c:[.64, .67, .72], a:.72, u:[.10, .94], f:1.7, g:4.2, m:.04, sol:neige(x, z) - .1 }); } }
   /** Une caisse retombe : une bouffée de neige. */
   function pouf(x, z, k = 1) { const y = neige(x, z) || 0; for (let i = 0; i < 7; i++) { const a = al(0, 6.28), v = al(.8, 2.2) * k; N.lance({ p:[x + Math.cos(a) * .3 * k, y + .08, z + Math.sin(a) * .25 * k], v:[Math.cos(a) * v, al(.5, 1.5), Math.sin(a) * v], s:[.12 * k, al(.45, .8) * k], vie:al(.7, 1.3), c:[.64, .67, .72], a:.60, u:[.10, .94], f:2, g:3.5, m:.03, sol:y - .1 }); } }
-  S.boum = { explosion, brasier, chute, pouf, nuee:N };
+  /** Une partie rouverte après le coup : le trou, la suie, la terre et les planches déjà retombées ; ni éclair ni fumée. cx : où le camion s'est couché au fossé, s'il l'a fait. */
+  function reste(p, cx) { const o = explosion(p); if (cx != null) chute(cx, p[2] + 2.4, 2.9); for (let i = 0; i < 100; i++) ecl(.05, neige); N.l.length = 0; o.pas(8, 0); return o; }
+  S.boum = { explosion, brasier, chute, pouf, reste, nuee:N };
 }

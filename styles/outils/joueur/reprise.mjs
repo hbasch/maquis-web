@@ -1,5 +1,5 @@
 // La partie rouverte à chaque étape : on ferme la page, on clique sur « Reprendre la partie », et l'on compare avec la partie qui a continué : la consigne, l'état, ce qui se voit autour du joueur. Puis le robot joue jusqu'à la consigne suivante.
-// usage : NOTE=1 PRE=x … node joueur.mjs (écrit x_parties.json), puis PAGE_HTML=… node reprise.mjs x [de-à] ; SUR='regex' : ces consignes seulement ; CAPS=1 : une image de chaque reprise ; JOUE=<s> : combien de temps il joue ensuite (60)
+// usage : NOTE=1 PRE=x … node joueur.mjs (écrit x_parties.json), puis PAGE_HTML=… node reprise.mjs x [de-à] ; SUR='regex' : ces consignes seulement ; CAPS=1 : une image de chaque reprise ; LIGNES=<n> : combien d'écarts écrits (24) ; JOUE=<s> : combien de temps il joue ensuite (60)
 import { chromium } from 'playwright'; import fs from 'node:fs';
 const PRE = process.argv[2], [de, a] = (process.argv[3] || '0-999').split('-').map(Number), SUR = process.env.SUR && new RegExp(process.env.SUR), JOUE = +(process.env.JOUE || 60), lis = f => fs.readFileSync(new URL('./' + f, import.meta.url), 'utf8');
 const N = JSON.parse(fs.readFileSync(`${process.env.CAP_DIR || '.'}/${PRE}_parties.json`, 'utf8')).map((n, i) => ({ ...n, i })).filter(n => n.i >= de && n.i <= a && n.partie && (!SUR || SUR.test(n.cle)));
@@ -21,7 +21,7 @@ for (const n of N) {
   if (process.env.CAPS) { await p.evaluate(() => { for (let i = 0; i < 2; i++) __b.dessine(__b.jeu.__t += .02); }); await p.screenshot({ path:`${process.env.CAP_DIR || '.'}/${PRE}_r${String(n.i).padStart(2, '0')}.jpg`, type:'jpeg', quality:80 }); }
   // et la suite : il joue jusqu'à la consigne suivante
   const s = await p.evaluate(async J_ => { const t0 = __T, b0 = __b.jeu.guide.b?.t.split(' [')[0]; let al = ''; while (__T - t0 < J_) { const r = await __tour(8); if (r.alerte) al = r.alerte; if (r.fin || r.nouveau && r.t[0] !== '(' && r.t.split(' [')[0] !== b0) return { t:r.t, d:__T - t0, al }; } return { d:__T - t0, al, sans:1 }; }, JOUE);
-  console.log('   ', l.length ? l.length + ' écarts' : 'pareil', '| ensuite', s.sans ? `rien de neuf en ${JOUE} s` : `« ${net(s.t)} » au bout de ${s.d.toFixed(0)} s`, s.al ? '| ' + s.al : ''); for (const e of l.slice(0, 24)) console.log('      ', e.slice(0, 190)); if (errs.length) { console.log('   ERREURS', errs.length, errs.slice(0, 3).join('\n')); mauvais++; }
+  console.log('   ', l.length ? l.length + ' écarts' : 'pareil', '| ensuite', s.sans ? `rien de neuf en ${JOUE} s` : `« ${net(s.t)} » au bout de ${s.d.toFixed(0)} s`, s.al ? '| ' + s.al : ''); for (const e of l.slice(0, +(process.env.LIGNES || 24))) console.log('      ', e.slice(0, 190)); if (errs.length) { console.log('   ERREURS', errs.length, errs.slice(0, 3).join('\n')); mauvais++; }
   await ctx.close();
 }
 console.log('\nREPRISES', N.length, 'MAUVAISES', mauvais); await b.close();

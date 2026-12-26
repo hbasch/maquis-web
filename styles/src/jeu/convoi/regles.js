@@ -86,6 +86,8 @@ export function tireLebel(p, id) { const G = p.G, V = G.cv, K = V?.conv; if (!K 
 /** Le guetteur prévient : d'abord deux coups courts, quelqu'un vient ; puis le cri de la chouette, « maintenant ».
  *  Pour la charrette, les deux coups courts sont justes. Une route vide, ou la chouette sans camion : Marcel le reprend. */
 const signal = (p, n) => { if (n > 1) p.ev('chouette'); else p.ev('sifflet', { n:2 }); p.sale(); };
+/** Une partie rouverte quand le camion est sur nous : il recule un peu, qu'on ait le temps de se retrouver avant le cri de la chouette. */
+export function rouvre(V) { const c = V?.cam; if (V?.ph === 'passage' && c.e === 'roule' && V.sif > 0) { V.sif = 1; c.x = Math.min(c.x, CH.x - 3.5 - LONG_CAM / 2 - 6 * VCAM); } }
 function siffle(p) {
   const V = p.G.cv; if (V.sif >= 2 || V.ph === 'pillage' || V.ph === 'bilan' || V.t - (p.cvT.sif ?? -9) < 1.5) return; p.cvT.sif = V.t; // le temps d'ôter le sifflet de sa bouche : une touche tapée deux fois ne dit pas « maintenant »
   if (V.cam.e === 'loin') { if ((V.faux || 0) >= 2) return; V.faux = (V.faux || 0) + 1; if (V.faux > 1 || V.fa?.e !== 'passe') p.cvT.reprend = 2.6; signal(p, V.faux); return; }

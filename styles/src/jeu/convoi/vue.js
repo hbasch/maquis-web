@@ -33,7 +33,7 @@ export class Convoi {
     this.obs0 = [j.obs, j.murs]; j.obs = this.monde.obs; j.murs = this.monde.murs; S.feuK = 0; j.feuK = 0; j.AMP.value = 0; j.TUY.value = 0;
     j.regler('matin'); j.jk = 0; j.G_wet = 0;
     const i = j.perso === 'Weygand' ? 0 : 1; j.c.poser(...R.ARRIVEE[i], VERS); j.cy = j.c.ry; j.cp = .08; if (j.autre()) j.C[j.lui].poser(...R.ARRIVEE[1 - i], VERS);
-    for (const [c, p] of [[j.C.Marcel, R.ARRIVEE[2]], [j.C.Robert, [-11.2, -9.6]]]) if (!c.h.joueur) { c.geste = null; c.poser(...p, VERS); } this.tient = false; this.pm = 0; this.pousse = false; this.cs = 1; this.monde.fanion.visible = true; if (this.monde.traineau) { this.tr = { x:R.REPLI[0], z:R.REPLI[1], a:D.R_TRAINEAU, v:0, i:0, on:0 }; this.pose_(); this.ba.debut(); } this.cx = R.DEPART; this.boum = null; this.feu = null; this.tb = 0; this.br = {}; this.fini = false; this.fx.forEach(f => f.fin?.()); this.fx = []; if (!this.camion) { this.camion = D.camion(S); this.camion.traverse(m => { if (!m.isMesh) return; m.onBeforeRender = (r, s, cam) => { if (this.perceEpave(cam.position)) m.geometry.setDrawRange(0, 0); }; m.onAfterRender = () => m.geometry.setDrawRange(0, Infinity); }); } S.sc.add(this.camion); this.camion.visible = false; this.char ||= D.charrette(S); S.sc.add(this.char); this.char.visible = false; this.px = null;
+    for (const [c, p] of [[j.C.Marcel, R.ARRIVEE[2]], [j.C.Robert, [-11.2, -9.6]]]) if (!c.h.joueur) { c.geste = null; c.poser(...p, VERS); } this.tient = false; this.pm = 0; this.pousse = false; this.cs = 1; this.monde.fanion.visible = true; if (this.monde.traineau) { this.tr = { x:R.REPLI[0], z:R.REPLI[1], a:D.R_TRAINEAU, v:0, i:0, on:0 }; this.pose_(); this.ba.debut(); } this.cx = this.V?.cam.e === 'roule' ? this.V.cam.x /* partie rouverte : il est déjà en route */ : R.DEPART; this.boum = null; this.feu = null; this.tb = 0; this.br = {}; this.fini = false; this.fx.forEach(f => f.fin?.()); this.fx = []; if (!this.camion) { this.camion = D.camion(S); this.camion.traverse(m => { if (!m.isMesh) return; m.onBeforeRender = (r, s, cam) => { if (this.perceEpave(cam.position)) m.geometry.setDrawRange(0, 0); }; m.onAfterRender = () => m.geometry.setDrawRange(0, Infinity); }); } S.sc.add(this.camion); this.camion.visible = false; this.char ||= D.charrette(S); S.sc.add(this.char); this.char.visible = false; this.px = null;
     this.charge ||= CHARGE.map(([x, y, z, gros, ry]) => { const v = this.jr.objet({ k:'c', gros }); v.position.set(x, y, z); v.rotation.y = ry; this.camion.add(v); return v; });
     this.monde.fil(true, j.haut); this.monde.fil(false); S.chauffe?.([this.monde.g, this.camion, this.char]); // le trou, la caisse, le fil, le camion : cachés jusqu'à leur moment
     this.ui(true);
@@ -152,6 +152,8 @@ export class Convoi {
       const k = JSON.stringify(pris); if (k !== this.kr) { this.kr = k; this.e.innerHTML = '<b style="font-size:1.25em">Le plan</b><br>On pose la charge sur la route, on s’abrite, on fait sauter le camion, on pille et on rentre.<br><br>' + ['chef', 'poseur', 'guetteur'].map((r, i) => `<div style="margin:.35em 0;opacity:${ids[r] && ids[r] !== moi ? .45 : 1}"><kbd>${i + 1}</kbd> <b>${R.ROLES[r]}</b> ${R.EXPLIQUE[r]}${ids[r] ? ` <i>(${ids[r] === moi ? 'toi' : a?.name || 'pris'})</i>` : ''}</div>`).join('') + '<br><small>Un rôle laissé libre : Marcel prend le guet.</small>'; } this.e.hidden = false; } else this.e.hidden = true;
     // la charge et le fil
     { const on = !!this.pel && j.t - this.pq < .12; if (this.pel && !on) this.pel.visible = false; m.pelle(on); } { const f = [j.c, j.autre() && j.C[j.lui]].find(c => c && c.geste === 'pelle')?.f; m.charge(V.boum && j.S.boum ? -1 : V.charge, h, f == null ? 1 : V.charge % 2 ? .55 + .45 * lis(.66, .82, f) : Math.max(.001, V.charge ? .55 * lis(.34, .42, f) : .55 * lis(.14, .32, f))); } m.fil(!!V.fil, h); this.poseur(dt); m.manette(this.pm);
+    // une partie rouverte après le coup : on n'a rien entendu sauter, la terre est retombée, le camion et les caisses sont déjà à terre
+    if (V.boum && !this.boum && (V.tp > 1.5 || V.ph === 'bilan')) { this.boum = 1; this.tb = 9; CHARGE.forEach((_, i) => { this.br[i] = { t:this.G.o.some(o => o.id === 600 + i && o.e === 'feu') ? 20 : 0, sol:1 }; }); const e = j.S.boum?.reste?.([R.CH.x, h(R.CH.x, R.CH.z), R.CH.z], V.cam.e === 'couche' ? V.cam.x : null); if (e) this.fx.push(e); }
     // le camion : on avance à la vitesse reçue, on se recale doucement sur l'hôte
     const C = V.cam, T = this.camion; if (C.e === 'loin' || C.e === 'parti' && Math.abs(this.cx - R.DEPART) > 200) T.visible = false; else T.visible = true;
     if (C.e === 'roule' || C.e === 'recule') { this.cx += C.v * dt; this.cx += (C.x - this.cx) * Math.min(1, dt * 1.5); } else if (C.e === 'parti') this.cx += (C.v || R.VCAM) * dt; else this.cx = C.x;
@@ -178,7 +180,7 @@ export class Convoi {
   }
   /** La place d'une caisse rangée sur le traîneau du repli. */
   surTraineau([x, y, z, r = 0], but, q) {
-    const t = this.monde.traineau; if (t) { but.set(x, y, z).applyQuaternion(t.quaternion).add(t.position); q?.copy(t.quaternion).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), r)); return; }
+    const t = this.monde?.traineau; /* une partie rouverte dessine ses caisses avant que la route soit là */ if (t) { but.set(x, y, z).applyQuaternion(t.quaternion).add(t.position); q?.copy(t.quaternion).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), r)); return; }
     const a = D.R_TRAINEAU, [X, Z] = R.REPLI; but.set(X + x * Math.cos(a) + z * Math.sin(a), this.j.haut(X, Z) - D.ENFONCE + y, Z - x * Math.sin(a) + z * Math.cos(a)); q?.setFromAxisAngle(V(0, 1, 0), a + r);
   }
   // ---------- le départ : le traîneau chargé, Baptiste à la corde, les autres derrière
@@ -261,6 +263,6 @@ export class Convoi {
     if (m.e === 'chouette') { j.info('[ Le cri de la chouette ]'); s.chouette(this.auRocher()); }
     if (m.e === 'moteur') this.cx = R.DEPART;
     if (m.e === 'toux') { const moi = m.id === j.net.self.id; s.toux(moi ? null : j.lieu(m.x, m.z, 1.5)); j.info(`[ ${moi ? 'Tu tousses' : `${j.autre()?.name || 'L’autre'} tousse`} : rien de chaud à boire, hier soir ]`); }
-    if (m.e === 'boum') { j.oublie(); this.coup(); s.boum(p, Math.hypot(j.c.x - R.CH.x, j.c.z - R.CH.z)); this.fx.push(D.explosion(j.S, p)); j.secoue = .08; }
+    if (m.e === 'boum') { this.boum = 1; j.oublie(); this.coup(); s.boum(p, Math.hypot(j.c.x - R.CH.x, j.c.z - R.CH.z)); this.fx.push(D.explosion(j.S, p)); j.secoue = .08; }
   }
 }
