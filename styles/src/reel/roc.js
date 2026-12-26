@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { octets } from '../octets.js'; import glb from '../../assets/reel/rocs.glb?inline'; import { mat } from './matieres.js';
 let R; export const rocsPrets = async () => { if (R) return; const l = []; (await new Promise((r, j) => new GLTFLoader().parse(octets(glb), '', r, j))).scene.traverse(o => { if (o.isMesh) { o.geometry.computeBoundingBox(); const t = o.geometry.boundingBox.getSize(new THREE.Vector3()); l.push({ nom:o.name, g:o.geometry, t, hors:t.y * (1 - PIED[o.name]) }); } }); R = l.sort((a, b) => a.nom < b.nom ? -1 : 1); };
+/** Les quatre relevés, tels quels. */
+export const releves = () => R.map(r => r.g);
 const COTES = 14, PIED = { roc3:.06, roc4:.06, roc5:.36, roc6:.28 };   // ce qui doit rester sous terre : plus haut, le bloc a sa vraie largeur ; plus bas, il se resserre et aurait l'air d'un œuf posé debout
 const h1 = x => { const s = Math.sin(x * 127.1) * 43758.5453; return s - Math.floor(s); };
 /** Le relevé qui se déforme le moins pour tenir dans la place : [largeur, hauteur au-dessus du sol, profondeur] ; le pied s'enfonce de ce qui dépasse, et toujours d'une bonne main : le terrain penche. */

@@ -1,7 +1,7 @@
 // Le bois de chauffage : rondins sciés, moitiés fendues à la hache, et le tas de novembre contre l'abri (blender/reel/buches.py). Il prend la place des bûches du premier décor, aux mêmes mesures.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'; import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { octets } from '../octets.js'; import glb from '../../assets/reel/buches.glb?inline'; import { abri, RY_ABRI } from '../jeu/lieux.js'; import { rouleau } from './toile.js';
+import { octets } from '../octets.js'; import glb from '../../assets/reel/buches.glb?inline'; import { abri, RY_ABRI } from '../jeu/lieux.js'; import { rouleau } from './toile.js'; import { mat } from './matieres.js';
 /** Le clou de charpentier, forgé : tige carrée effilée (la pointe en 0), tête écrasée au marteau, vers +y. */
 const pointe = () => mergeGeometries([new THREE.CylinderGeometry(.0036, .0007, .0552, 4).rotateY(.6).translate(0, .0276, 0), new THREE.LatheGeometry([[.0005, .0545], [.0076, .0550], [.0086, .0564], [.0074, .0586], [.0038, .0600], [.0005, .0604]].map(q => new THREE.Vector2(...q)), 14)]);
 /** S.outils : pour chaque objet du jeu, ses morceaux [forme, matière], que jeu.js prend à la place des siens ; rang : où se couche chacune des dix moitiés que l'on range entre les piquets. */
@@ -10,4 +10,16 @@ export async function buches(S, prep) {
   (await new Promise((r, j) => new GLTFLoader().parse(octets(glb), '', r, j))).scene.traverse(o => l.push(o));
   for (const o of l) if (o.isMesh) (T[o.name.split('__')[0]] ||= []).push([prep(o), o.material.name]); else if (/^rang\d$/.test(o.name)) T.rang[+o.name[4]] = { p:o.position.clone().applyQuaternion(tour).add(new THREE.Vector3(x, 0, z)), q:tour.clone().multiply(o.quaternion) };
   T.clou = [[prep(new THREE.Mesh(pointe())), 'pointe']]; T.rouleau = rouleau();
+}
+/** Ce qui reste du vieux tas, à côté de l'entrée : deux perches presque vides, trois rondins, une moitié, et un dernier de travers. C'est pour ça qu'on va au bois. Les rondins du premier décor, noyés dans la neige, s'en vont. */
+export function vieuxTas(S, sc, sur) {
+  const dedans = (q, i) => q.getX(i) > -6.25 && q.getX(i) < -5.2 && q.getZ(i) > -1.95 && q.getZ(i) < -.1;
+  for (const o of sc.children) { const g = o.geometry; if (!o.isMesh || o.isInstancedMesh || !/^(rondin|bout)$/.test(o.name) || !g.index) continue; const q = g.attributes.position, ix = g.index.array, n = []; for (let t = 0; t < ix.length; t += 3) if (![0, 1, 2].every(k => dedans(q, ix[t + k]))) n.push(ix[t], ix[t + 1], ix[t + 2]); if (n.length < ix.length) { o.geometry = g.clone(); o.geometry.setIndex(n); } }
+  const T = S.outils, X = -5.72, parts = {}, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), UN = new THREE.Vector3(1, 1, 1), l = (z, x = X) => sur(x, z, 0), met = (g, nom, ton) => { const a = g.attributes.aux; for (let i = 0; i < a.count; i++) a.setY(i, ton); for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'aux'].includes(k)) g.deleteAttribute(k); (parts[nom] ||= []).push(g); };
+  // les perches : à moitié prises dans la neige, un peu tordues
+  const RP = .047; for (const [dx, z0, z1, ton] of [[-.155, -.42, -1.76, .31], [.15, -.36, -1.70, .62]]) { const a = new THREE.Vector3(X + dx, l(z0, X + dx) + .018, z0), b = new THREE.Vector3(X + dx * .92, l(z1, X + dx) + .022, z1), d = b.clone().sub(a), L = d.length(), g = new THREE.CylinderGeometry(RP * .88, RP * 1.06, L, 12, 9), q = g.attributes.position, u = g.attributes.uv, n = q.count, aux = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const y = q.getY(i), t = Math.atan2(q.getZ(i), q.getX(i)), k = 1 + .05 * Math.sin(t * 3 + y * 6 + ton * 9), bout = Math.abs(g.attributes.normal.getY(i)) > .9; q.setXYZ(i, q.getX(i) * k + .014 * Math.sin(y * 5 + ton * 20), y, q.getZ(i) * k + .009 * Math.sin(y * 7 + ton * 31)); aux.set([bout ? .7 : .82, .5, 0], i * 3); if (!bout) u.setXY(i, u.getX(i) * .42, y * 1.4); } g.setAttribute('aux', new THREE.BufferAttribute(aux, 3)); g.computeVertexNormals(); g.applyMatrix4(M.compose(a.clone().addScaledVector(d, .5), Q.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()), UN)); met(g, 'rondin', ton); }
+  // [forme, x, hauteur au-dessus des perches, z, roulis, lacet, ton]
+  for (const [n, dx, dy, z, rx, ry, ton] of [['billet0', .015, .106, -1.590, .35, .035, .22], ['billet1', -.02, .108, -1.362, 2.2, -.05, .71], ['demi0', .03, .046, -1.128, Math.PI, .07, .44], ['billet1', .01, .294, -1.478, 4.0, .10, .55], ['billet0', .06, .107, -.590, 5.1, -.52, .87]]) for (const [g, nom] of T[n]) { const h = g.clone(); h.applyMatrix4(M.compose(new THREE.Vector3(X + dx, l(z) + .020 + RP + dy, z), Q.setFromEuler(E.set(rx, ry, 0, 'YXZ')), UN)); met(h, nom, ton); }
+  const G = new THREE.Group(); G.name = 'vieux_tas'; for (const nom in parts) { const o = new THREE.Mesh(mergeGeometries(parts[nom].map(g => g.index ? g : g.setIndex([...Array(g.attributes.position.count).keys()]))), mat(nom)); o.name = 'vieux_tas'; o.castShadow = o.receiveShadow = true; o.layers.enable(1); G.add(o); }
+  sc.add(G); return G;
 }
