@@ -15,7 +15,7 @@ export class Lampe {
     this.v = new THREE.Mesh(new THREE.CircleGeometry(.0245, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color:'#26282a' })); this.v.position.y = VERRE + .001; g.add(this.v);
     this.f = new THREE.Mesh(new THREE.CylinderGeometry(.40, .022, LONG, 26, 1, true).translate(0, LONG / 2, 0), new THREE.ShaderMaterial({ transparent:true, depthWrite:false, side:2, blending:THREE.AdditiveBlending, uniforms:{ l:{ value:LONG } },
       vertexShader:'uniform float l; varying float y; varying vec3 n, v; void main(){ y=position.y/l; vec4 w=modelViewMatrix*vec4(position,1.); n=normalMatrix*normal; v=-w.xyz; gl_Position=projectionMatrix*w; }',
-      fragmentShader:'varying float y; varying vec3 n, v; void main(){ float r=abs(dot(normalize(n),normalize(v))); gl_FragColor=vec4(vec3(1.,.92,.70)*.042*pow(1.-y,2.8)*smoothstep(0.,.85,r)*smoothstep(0.,.015,y),1.); }' })); this.f.position.y = VERRE; this.f.renderOrder = 4; g.add(this.f); // de la neige très fine dans l'air : à peine un trait
+      fragmentShader:'varying float y; varying vec3 n, v; void main(){ float r=abs(dot(normalize(n),normalize(v))); gl_FragColor=vec4(vec3(1.,.92,.70)*.042*pow(max(0.,1.-y),2.8)*smoothstep(0.,.85,r)*smoothstep(0.,.015,y),1.); }' })); this.f.position.y = VERRE; this.f.renderOrder = 4; g.add(this.f); // de la neige très fine dans l'air : à peine un trait
     this.l = S.lueur?.('#fff2cc', 0, 11, 1.7); if (this.l) { this.l.position.y = VERRE + 1.1; g.add(this.l); } return g;
   }
   /** Dessinée un instant, minuscule, sur le noir : la carte graphique l'a prête quand on la lève. */

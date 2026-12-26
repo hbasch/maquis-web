@@ -21,7 +21,7 @@ export class Siege {
   /** On quitte la place : le geste est fini, le corps revient sur ses pieds. */
   leve() { const c = this.j.c; if (this.assis) { this.e = 'leve'; this.t = 0; this.p = [c.x, c.z]; } else if (this.e === 'va') this.e = null; }
   pas(dt) {
-    const j = this.j, c = j.c, on = j.G.ph === 'soir' && (!j.fondu || j.fondu.fait), lui = j.autre() && j.C[j.lui];
+    const j = this.j, c = j.c, on = j.G.ph === 'soir' && (!j.fondu || j.fondu.fait) && j.v2.seq?.fait !== false, lui = j.autre() && j.C[j.lui];
     this.tl = (this.tl ?? 9) + dt; this.corps(c, this.i); if (lui) this.corps(lui, 1 - this.i); this.gamelles(on, [this.i ? lui : c, this.i ? c : lui], dt); if (!on) { this.e = null; return; }
     if (!this.e) return; const s = this.s, k = 1 - Math.exp(-dt * 9); this.t += dt;
     if (this.e === 'va') { // devant le siège, puis dos à lui

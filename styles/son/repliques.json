@@ -2128,5 +2128,41 @@
   "Marcel",
   "Paulo nous avait dit de ne plus bouger. Tu vois : on n’a pas bougé.",
   0.5
+ ],
+ [
+  "p40_marcel_rocher",
+  "Marcel",
+  "Te voilà, toi. Prends ma place au rocher, et mon sifflet.",
+  0.5
+ ],
+ [
+  "p40_marcel_deux",
+  "Marcel",
+  "On fera à deux. Je prends le guet. Toi, la charge et la manette.",
+  0.5
+ ],
+ [
+  "p40_marcel_sentier",
+  "Marcel",
+  "Je tiens le sentier. Toi, fais partir les autres !",
+  0.5
+ ],
+ [
+  "p40_baptiste_caisses",
+  "Baptiste",
+  "Un de plus ! Aux caisses, vite !",
+  0.5
+ ],
+ [
+  "p40_baptiste_cache",
+  "Baptiste",
+  "Un de plus ! Reste caché, le camion arrive.",
+  0.5
+ ],
+ [
+  "p41_marcel_changez",
+  "Marcel",
+  "Changez de place, vous deux !",
+  0.5
  ]
 ]

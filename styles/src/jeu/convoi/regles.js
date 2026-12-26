@@ -33,6 +33,21 @@ export function debut(p) {
   p.sale();
 }
 
+/** Quelqu'un arrive en pleine embuscade. Au calme, Marcel lui laisse le rocher et le sifflet, et le camion attend un peu ; s'il est déjà en route, l'arrivant prend le sifflet du chef. */
+export function arrive(p, id) {
+  const V = p.G.cv, T = p.cvT; if (!V || V.ph === 'plan') return; V.solo = false; if (V.roles[id]) { p.sale(); return; }
+  if (V.ph === 'place' && V.roles.Marcel === 'guetteur') { delete V.roles.Marcel; V.roles[id] = 'guetteur'; T.depart = Math.max(T.depart, V.t + 36); p.dit('Marcel', 'Te voilà, toi. Prends ma place au rocher, et mon sifflet.', 1.5, { u:1 }); if (V.t > 30) p.dit('Marcel', CODE, 6.5); }
+  else { for (const k in V.roles) if (V.roles[k].includes('+')) V.roles[k] = V.roles[k].replace(/chef\+|\+chef/, ''); V.roles[id] = 'chef'; if (V.ph !== 'bilan') p.dit('Baptiste', V.ph === 'pillage' ? 'Un de plus ! Aux caisses, vite !' : 'Un de plus ! Reste caché, le camion arrive.', .5, { u:1 }); }
+  p.sale();
+}
+/** On continue sans lui : Marcel prend le guet, celui qui reste fait tout le reste, comme s'il était venu seul. */
+export function part(p, id) {
+  const V = p.G.cv, T = p.cvT, J = p.joueurs().filter(j => j.id !== id); if (!V || J.length !== 1) return; const moi = J[0].id;
+  V.solo = true; V.roles = { [moi]:'chef+poseur', Marcel:'guetteur' }; if (V.ph === 'plan') V.ph = 'place'; if (V.ph === 'place') T.depart = Math.max(T.depart, V.t + (V.charge < 3 ? 45 : 20));
+  if (V.br === id || !V.br && V.pq === moi) V.br = 'Marcel'; // la branche qu'il tenait, ou que personne n'a prise
+  if (V.ph === 'place' || V.ph === 'passage') p.dit('Marcel', 'On fera à deux. Je prends le guet. Toi, la charge et la manette.', .6, { u:1 }); p.sale();
+}
+
 /** La place d'une caisse sur le traîneau : après celles de sa taille qui y sont déjà. */
 const rang = (G, q) => G.o.filter(o => o.e === 'repli' && !o.gros === !q.gros).length;
 const auRepli = (p, q) => { q.n = rang(p.G, q); q.e = 'repli'; q.p = q.p2 = null; p.G.cv.ramene++; if (!q.gros) p.ev('bois', { x:q.x, z:q.z }); /* une grosse sonne quand les mains la posent (levee.js) */ p.sale(); };
@@ -56,6 +71,7 @@ export function act(p, m, id, main, P) {
   if (m.a === 'depose' && V.ph === 'pillage' && dans(P, REPLI, 2.8)) { const q = main.find(o => o.k === 'c' && o.e === 'main'); if (q) auRepli(p, q); }
   // le départ : l'un pousse le traîneau, l'autre efface les traces à la branche de sapin (balai.js). Seul, Marcel fait ce que le joueur ne fait pas
   if (V.ph === 'bilan' && V.ramene) {
+    if (m.a === 'pousse') V.pq = id;
     if (m.a === 'pousse' && V.solo && !V.br) { V.br = 'Marcel'; p.dit('Marcel', 'Pousse. Moi, je m’occupe des traces.', .2, { u:1 }); p.sale(); }
     if (m.a === 'branche' && !V.br) { V.br = id; if (V.solo) p.dit('Marcel', 'Toi, la branche. Je pousse.', .2, { u:1 }); p.sale(); }
     if (m.a === 'balaie' && (V.br === id || V.br === 'Marcel') && m.n > (V.bal || 0)) { V.bal = m.n; p.sale(); }
@@ -71,7 +87,7 @@ export function tireLebel(p, id) { const G = p.G, V = G.cv, K = V?.conv; if (!K 
  *  Pour la charrette, les deux coups courts sont justes. Une route vide, ou la chouette sans camion : Marcel le reprend. */
 const signal = (p, n) => { if (n > 1) p.ev('chouette'); else p.ev('sifflet', { n:2 }); p.sale(); };
 function siffle(p) {
-  const V = p.G.cv; if (V.sif >= 2 || V.ph === 'pillage' || V.ph === 'bilan') return;
+  const V = p.G.cv; if (V.sif >= 2 || V.ph === 'pillage' || V.ph === 'bilan' || V.t - (p.cvT.sif ?? -9) < 1.5) return; p.cvT.sif = V.t; // le temps d'ôter le sifflet de sa bouche : une touche tapée deux fois ne dit pas « maintenant »
   if (V.cam.e === 'loin') { if ((V.faux || 0) >= 2) return; V.faux = (V.faux || 0) + 1; if (V.faux > 1 || V.fa?.e !== 'passe') p.cvT.reprend = 2.6; signal(p, V.faux); return; }
   V.sif++; signal(p, V.sif);
 }

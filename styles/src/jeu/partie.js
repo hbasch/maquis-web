@@ -17,6 +17,8 @@ export class Partie {
   arrive(id) {
     const la = new Set(this.joueurs().map(j => j.id)), v = this.partis.includes(id) ? null : this.partis.find(q => !la.has(q)); this.partis = this.partis.filter(q => q !== id && q !== v);
     if (v) { const n = JSON.parse(JSON.stringify(this.G).split(JSON.stringify(v)).join(JSON.stringify(id))); for (const k of Object.keys(this.G)) delete this.G[k]; Object.assign(this.G, n); }
+    // ce qu'un homme du camp portait avec celui qui était seul se repose : à deux joueurs, on le reprend ensemble (Léon, lui, est déjà en route)
+    for (const o of this.G.o.slice()) if (o.e === 'deux' && (o.p2 === 'Marcel' || o.p2 === 'Boby')) { if (o.va) o.va = .01; else this.pose(o, o.p); }
     J.arrive(this, id);
   }
   /** Ceux que l'état connaît et qui ne sont pas là (partie rouverte sans l'autre joueur). */
@@ -29,7 +31,7 @@ export class Partie {
   ev(e, x = {}) { this.diffuse({ t:'ev', e, ...x }); }
   debut() { if (this.G.j > 1) return J.debut(this); if (!this.G.h && !this.ancien) return Hi.debut(this); if (this.G.r) { this.une('m0', 'Baptiste', this.joueurs().length > 1 ? 'Il reste deux clous au fond de l’abri. Posez vos musettes, ils sont à vous.' : 'Il reste un clou au fond de l’abri. Pose ta musette, il est à toi.', 1.2); this.une('m1', 'Baptiste', 'La nuit tombe vite, ici, et il ne reste plus rien à brûler. Du bois mort pour le feu, du sapin pour dormir dessus.', 7, { si:'feu' }); this.une('m2', 'Baptiste', 'Il y a un sapin mort, au bord de la clairière. Prends la hache, près de la table. Et la toile est roulée devant l’abri.', 15, { si:'hache' }); Hi.travail(this); } else { this.une('m1', 'Baptiste', 'Le ciel se charge. Avant ce soir, il faut mettre le bois à l’abri, et clouer la toile.', 1.5); this.une('m2', 'Baptiste', 'Va voir Paulo, au chevalet. Il a la scie. La toile est roulée devant l’abri.', 8); } this.G.ph = 'travail'; this.sale(); }
   sort(id) { const G = this.G; for (const b of ['g', 'd']) if (G[b] === id) { G[b] = null; delete this.tire[id]; } if (![G.g, G.d].some(q => q && q !== PNJ)) { for (const b of ['g', 'd']) if (G[b] === PNJ) G[b] = null; } this.sale(); }
-  parti(id) { if (!this.partis.includes(id)) this.partis.push(id); this.sort(id); for (const o of this.G.o.slice()) if (o.p === id || o.p2 === id) this.pose(o, id); delete this.G.votes[id]; }
+  parti(id) { if (!this.partis.includes(id)) this.partis.push(id); this.sort(id); for (const o of this.G.o.slice()) if (o.p === id || o.p2 === id) this.pose(o, id); delete this.G.votes[id]; J.part(this, id); }
   pose(o, id, i = 0) { if (o.vote && !this.G.choix) delete this.G.votes[id]; if (Rec.pose(this, o, id)) return; if (o.k === 'L') { /* le seul fusil du camp ne se laisse pas par terre */ Object.assign(o, { e:'table', p:null, x:Hi.LEBEL[0], z:Hi.LEBEL[1] }); this.sale(); return; } if (o.gros) { /* une lourde charge retombe là où elle est : elle ne saute pas devant celui qui la lâche */ const A = o.k === 'c' && o.e === 'deux' && this.positions(o.p), B = A && this.positions(o.p2); if (B) Object.assign(o, { x:(A[0] + B[0]) / 2, z:(A[1] + B[1]) / 2, r:Math.atan2(B[1] - A[1], A[0] - B[0]) }); o.e = 'sol'; o.p = o.p2 = null; this.sale(); return; }
     const p = this.positions(id) || [0, 2.4, 0]; o.e = 'sol'; o.p = o.p2 = null; o.x = p[0] + Math.sin(p[2]) * .55 + (i % 2) * .22; o.z = p[1] + Math.cos(p[2]) * .55 + (i >> 1) * .24; o.r = p[2] + 1.5; this.sale(); }
   act(m, id) {

@@ -2,12 +2,23 @@
 // avec un code de 4 lettres. L'hôte fait foi pour l'état de la partie ; chacun envoie sa position.
 // Sans réseau, on joue seul : l'hôte se parle à lui-même, le code de la partie ne change pas.
 // Une liaison qui saute n'est pas la fin : celui qui a rejoint rappelle tout seul, l'hôte le reconnaît à son identité et garde sa place.
-import { Peer } from 'peerjs';
+import { Peer, util } from 'peerjs';
 
 const PREFIX = 'maquis-vercors-1943-';
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const SILENCE = 20000;   // sans un mot pendant ce temps (ms), la liaison est morte
 const RAPPEL = 240000;   // on rappelle l'hôte pendant ce temps : il a pu recharger sa page
+// La version de la page (outils/alleger.mjs) : deux amis dont les pages n'ont pas les mêmes règles ne jouent pas à la même partie.
+const VERSION = globalThis.__version || '';
+// Les serveurs qui disent à un navigateur sous quelle adresse sa box le montre : ceux de PeerJS, et un de plus si le premier se tait.
+const ICE = { ...util.defaultConfig, iceServers:[...util.defaultConfig.iceServers, { urls:'stun:stun.cloudflare.com:3478' }] };
+// Pourquoi l'on n'a pas pu rejoindre : une phrase à lire, et ce qu'on peut y faire.
+const RATE = {
+  inconnue:(c) => `Aucune partie « ${c} ». Vérifie le code et réessaie.`,
+  muette:(c) => `Pas de réponse de la partie ${c}. L’autre joueur a peut-être fermé sa page. Réessaie.`,
+  serveur:() => 'Le serveur de mise en relation ne répond pas. Réessaie dans un instant.',
+  mur:(c) => `La partie ${c} est bien là, mais aucun passage ne s’ouvre entre vos deux connexions Internet. Coupe ton VPN si tu en as un. Sinon, que l’un de vous deux passe par le partage de connexion de son téléphone, et réessaie.`,
+};
 // Essais : ?peer=hote:port pour passer par un serveur PeerJS local au lieu du serveur public.
 const LOCAL = (() => { try { const q = new URLSearchParams(location.search).get('peer'); if (!q) return {}; const [host, port] = q.split(':'); return { host, port: +port, path: '/', secure: false }; } catch { return {}; } })();
 // Qui l'on est : tient tant que l'onglet vit, même si la page est rechargée.
@@ -21,12 +32,13 @@ export function createNet({ params = {} }) {
   const listeners = new Map();
   const players = new Map();      // id -> { id, name, pos: [x, y, z, yaw], carrying, absent }
   const conns = new Map();        // hôte : id du joueur -> DataConnection
-  let peer = null, hostConn = null, parti = false, vuHote = 0, erreur = null;
+  let peer = null, hostConn = null, parti = false, vuHote = 0, erreur = null, essai = 0;
   const self = { id: 'solo', name: 'Maquisard', host: true, code: null, status: 'seul' };
 
   const emit = (type, msg, from) => (listeners.get(type) || []).forEach((fn) => fn(msg, from));
   const on = (type, fn) => { if (!listeners.has(type)) listeners.set(type, []); listeners.get(type).push(fn); };
   const dort = (ms) => new Promise((r) => setTimeout(r, ms));
+  const seul = () => Object.assign(self, { id: 'solo', host: true, code: null, status: 'seul' });
 
   function roster() { return [...players.values()].map((p) => ({ id: p.id, name: p.name })); }
   function broadcast(msg) { for (const c of conns.values()) if (c.open) c.send(msg); }
@@ -46,6 +58,9 @@ export function createNet({ params = {} }) {
   /** Hôte : quelqu'un appelle. Il dit d'abord qui il est ; s'il était déjà là, sa nouvelle liaison remplace l'ancienne. */
   function accueille(c) {
     c.vu = Date.now();
+    // on a frappé, mais la liaison ne s'ouvre pas : l'hôte doit le savoir, sinon il attend pour rien
+    let su = false; const mur = () => { clearTimeout(porte); if (!su && !parti && !conns.size) emit('mur', {}); su = true; }, porte = setTimeout(mur, 14000);
+    c.on('open', () => { su = true; clearTimeout(porte); }); c.on('close', mur);
     c.on('data', (msg) => {
       c.vu = Date.now();
       if (msg.t === 'ping') return;
@@ -55,7 +70,7 @@ export function createNet({ params = {} }) {
         players.set(id, { id, name: msg.name || 'Maquisard', pos: la?.pos || null });
         broadcast({ t: 'roster', list: roster() });
         emit('roster', roster());
-        emit('join', { id, name: msg.name, retour: !!la });
+        emit('join', { id, name: msg.name, retour: !!la, v: msg.v || '' });
         return;
       }
       if (msg.t === 'adieu') { c.adieu = true; c.close(); return; }
@@ -75,14 +90,16 @@ export function createNet({ params = {} }) {
   /** Celui qui a rejoint : ouvre une liaison avec l'hôte. */
   function relie() {
     return new Promise((ok, non) => {
-      let c = null, fini = false;
-      const rate = (m) => { if (fini) return; fini = true; clearTimeout(trop); erreur = null; try { c?.close(); } catch { /* déjà fermée */ } non(new Error(m)); };
-      const trop = setTimeout(() => rate('Pas de réponse de la partie ' + self.code), 12000);
+      let c = null, fini = false, trop = 0;
+      const rate = (quoi) => { if (fini) return; fini = true; clearTimeout(trop); erreur = null; try { c?.close(); } catch { /* déjà fermée */ } non(Object.assign(new Error(RATE[quoi](self.code)), { quoi })); };
+      // L'hôte a répondu par le serveur : la partie existe, il ne manque qu'un chemin entre les deux connexions. On le cherche plus longtemps.
+      const trouvee = () => !!c?.peerConnection?.remoteDescription, dans = (ms, f) => { trop = setTimeout(f, ms); };
+      dans(4000, () => { if (trouvee()) emit('passage', {}); dans(8000, () => { if (trouvee()) dans(12000, () => rate('mur')); else rate(peer?.open ? 'muette' : 'serveur'); }); });
       const vise = () => {
-        c = peer.connect(PREFIX + self.code, { reliable: true });
+        c = peer.connect(PREFIX + self.code, { reliable: true }); c.on('error', () => rate('mur'));
         c.on('open', () => {
-          if (fini) { c.close(); return; } fini = true; clearTimeout(trop); erreur = null;
-          hostConn = c; vuHote = Date.now(); c.send({ t: 'hello', name: self.name, id: self.id }); ok(self.code);
+          if (fini || parti) { c.close(); return; } fini = true; clearTimeout(trop); erreur = null;
+          hostConn = c; vuHote = Date.now(); c.send({ t: 'hello', name: self.name, id: self.id, v: api.version }); ok(self.code);
         });
         c.on('data', (msg) => {
           vuHote = Date.now();
@@ -94,10 +111,10 @@ export function createNet({ params = {} }) {
         });
         c.on('close', () => { if (hostConn === c) { hostConn = null; retrouve(); } });
       };
-      erreur = (err) => rate(err.type === 'peer-unavailable' ? `Aucune partie « ${self.code} »` : err.message);
+      erreur = (err) => rate(err.type === 'peer-unavailable' ? 'inconnue' : err.type === 'webrtc' ? 'mur' : 'serveur');
       if (peer && !peer.destroyed && !peer.disconnected && peer.open) { vise(); return; }
       try { peer?.destroy(); } catch { /* déjà détruit */ }
-      const p = peer = new Peer(undefined, { debug: 1, ...LOCAL });
+      const p = peer = new Peer(undefined, { debug: 1, config: ICE, ...LOCAL });
       p.on('open', vise); p.on('error', (err) => { if (p === peer) erreur?.(err); });
     });
   }
@@ -120,19 +137,20 @@ export function createNet({ params = {} }) {
   }, 2000);
 
   const api = {
-    self, players, on, emit,
+    self, players, on, emit, version: VERSION,
     get isHost() { return self.host; },
     roster,
     /** Héberger : renvoie le code, ou null si le serveur de mise en relation est injoignable (on joue seul). code : celui d'une partie qu'on rouvre. */
     host(name, code) {
-      self.name = name; self.host = true;
+      if (peer) api.raz(); essai++;
+      self.name = name; self.host = true; parti = false;
       self.code = code || makeCode();
       players.set(self.id, { id: self.id, name, pos: null });
       return new Promise((resolve) => {
-        let fini = false; const rend = (v) => { if (fini) return; fini = true; clearTimeout(fail); if (!v) { self.status = 'seul (réseau indisponible)'; self.code = null; try { peer?.destroy(); } catch { /* rien à fermer */ } } resolve(v); };
+        let fini = false, mien = null; const rend = (v) => { if (fini) return; fini = true; clearTimeout(fail); if (!v && mien === peer) { self.status = 'seul (réseau indisponible)'; self.code = null; try { mien?.destroy(); } catch { /* rien à fermer */ } } resolve(v); };
         const fail = setTimeout(() => rend(null), code ? 25000 : 9000);
         const ouvre = () => {
-          if (fini) return; let p; try { p = peer = new Peer(PREFIX + self.code, { debug: 1, ...LOCAL }); } catch { rend(null); return; }
+          if (fini || parti) return; let p; try { p = mien = peer = new Peer(PREFIX + self.code, { debug: 1, config: ICE, ...LOCAL }); } catch { rend(null); return; }
           p.on('open', () => { self.status = 'hôte'; rend(self.code); });
           p.on('error', (err) => {
             console.warn('[net]', err.type, err.message);
@@ -147,10 +165,16 @@ export function createNet({ params = {} }) {
     },
     /** Rejoindre la partie d'un ami par son code. */
     async join(name, code) {
+      if (peer && self.host) api.raz(); const moi = ++essai;
       self.name = name; self.host = false; self.id = MOI; parti = false;
       self.code = code.toUpperCase().trim();
-      await relie(); self.status = 'connecté'; return self.code;
+      try { await relie(); } catch (e) { if (moi === essai) seul(); throw e; }
+      self.status = 'connecté'; return self.code;
     },
+    /** Au menu, on renonce : la partie ouverte ou cherchée se ferme. On redevient seul, libre d'en ouvrir ou d'en rejoindre une autre. */
+    raz() { essai++; api.leave(true); peer = hostConn = erreur = null; conns.clear(); players.clear(); seul(); },
+    /** Hôte : celui-là ne peut pas jouer (t : pourquoi). On le lui dit, puis sa liaison se ferme. */
+    refuse(id, t) { const c = conns.get(id); if (c?.open) c.send({ t, id }); conns.delete(id); players.delete(id); broadcast({ t: 'roster', list: roster() }); setTimeout(() => c?.close(), 500); },
     /** Hôte : on n'attend plus celui qui a disparu. */
     oublie(id) { const p = players.get(id); if (p?.absent) rayer(id); },
     /** Hôte : b prend la place de a, qu'on attendait. */
@@ -178,7 +202,7 @@ export function createNet({ params = {} }) {
     leave(adieu) {
       parti = true;
       if (adieu) { broadcast({ t: 'adieu' }); if (hostConn?.open) hostConn.send({ t: 'adieu' }); }
-      const ferme = () => { for (const c of conns.values()) c.close(); hostConn?.close(); peer?.destroy(); };
+      const l = [...conns.values()], h = hostConn, p = peer, ferme = () => { for (const c of l) c.close(); h?.close(); p?.destroy(); }; // ceux d'aujourd'hui : une autre partie peut s'ouvrir entre-temps
       if (adieu) setTimeout(ferme, 120); else ferme();
     },
     get connected() { return self.host ? conns.size : hostConn?.open ? 1 : 0; },

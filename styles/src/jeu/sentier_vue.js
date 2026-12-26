@@ -25,7 +25,7 @@ export class SentierVue {
   cibles(add) {
     const j = this.j, Hs = this.Hs, E = Hs.ech, lui = j.autre(); if (Hs.perdu || this.poste() === 'sentier') return;
     const pris = lui && this.poste(lui.id) === 'sentier', p = pris ? Se.RELAIS : Se.POSTE; if (!lui && Hs.postes.Marcel === 'sentier' && E?.e !== 'appel' && !this.fait) return; // Marcel tient : on a mieux à faire au camp, tant que tout n'est pas parti
-    add(p, 2.2, E?.e === 'appel' ? lui ? 'Prendre la relève' : 'Remplacer Marcel' : !lui && Hs.postes.Marcel === 'sentier' ? 'Tenir le sentier avec Marcel' : 'Tenir le sentier', () => { j.quitte(); j.envoie({ a:'poste' }); this.glisse = { p, t:0 }; });
+    add(p, 2.2, E?.e === 'appel' ? E.de ? 'Prendre la relève' : 'Remplacer Marcel' : Hs.postes.Marcel === 'sentier' ? 'Tenir le sentier avec Marcel' : 'Tenir le sentier', () => { j.quitte(); j.envoie({ a:'poste' }); this.glisse = { p, t:0 }; });
   }
   /** Clic gauche ; rend true s'il est pris ici. */
   clic(b) {
@@ -56,7 +56,7 @@ export class SentierVue {
       const n = `${a.b} coups dans le chargeur${a.c ? `, ${a.c} plein${s_(a.c)} en réserve` : ''}.`;
       if (E?.e === 'appel' && E.de === this.moi) return { t:'La relève arrive', s:`Tiens encore un peu. ${n}` };
       return { t:E?.e === 'tient' ? 'Tiens le sentier pour Marcel' : 'Tiens le sentier', s:Hs.plaque > 2 && this.couches >= 3 ? `Ils sont couchés : garde tes cartouches. ${n}` : `Clic droit tenu : vise les soldats, entre les rochers. Clic gauche : une rafale courte. ${n}` }; }
-    if (E?.e === 'appel' && E.de !== this.moi && !Hs.pret) return { t:lui ? 'Prends la relève au sentier' : 'Remplace Marcel au sentier', s:lui ? 'L’autre a tenu son tour.' : 'Son chargeur est vide. Le temps qu’il en remplisse un.', urgent:1, l:P };
+    if (E?.e === 'appel' && E.de !== this.moi && !Hs.pret) return { t:E.de ? 'Prends la relève au sentier' : 'Remplace Marcel au sentier', s:E.de ? 'L’autre a tenu son tour.' : 'Son chargeur est vide. Le temps qu’il en remplisse un.', urgent:1, l:P };
     if (lui && !Hs.pret && this.h.ordre() === 0 && !E && !Object.values(Hs.postes || {}).includes('sentier') && !this.quitte) return { t:'Tiens le sentier', s:'Avec la Sten, derrière les rondins. L’autre vide le camp.', urgent:1, l:P };
     return undefined;
   }

@@ -2,7 +2,7 @@
 // À deux, on attend celui qui a disparu au lieu de tout perdre. Et quand la fenêtre est cachée, le jeu avance quand même : sinon l'autre reste figé.
 import * as L from './lieux.js';
 const $ = i => document.getElementById(i), CLE = 'maquis-partie', INVITE = 'maquis-invite', VIE = 48 * 3600e3;
-const VERSION = 1; // à changer quand une partie notée ne se lit plus avec les nouvelles règles
+const TITRE = document.title, VERSION = 1; // à changer quand une partie notée ne se lit plus avec les nouvelles règles
 const OU = { cuisine:'Dans la cuisine', matin:'À l’arrivée au camp', travail:'Au camp, avant la nuit', soir:'Autour du feu', convoi:'Au bord de la route', retour:'Au retour au camp', para:'La nuit du parachutage', fin7:'Au sentier, à l’aube' };
 const depuis = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'à l’instant' : m < 60 ? `il y a ${m} min` : m < 1440 ? `il y a ${Math.round(m / 60)} h` : 'hier'; };
 const lis = (S, k) => { try { return JSON.parse(S.getItem(k) || 'null'); } catch { return null; } }, ecris = (S, k, v) => { try { if (v) S.setItem(k, JSON.stringify(v)); else S.removeItem(k); } catch { /* navigation privée : tant pis */ } };
@@ -33,7 +33,7 @@ export class Liaison {
   revient(p) { if (this.attend?.id === p.id) { this.attend = null; this.montre(); } }
 
   // ---------- noter la partie, la rouvrir
-  pas() { this.note(); if (this.place && !this.j.v2.seq && !this.j.fondu && !this.j.v2.bloque) { const [x, z, r] = this.place; this.place = null; this.j.quitte(); this.j.c.poser(...L.pousse(this.j.obs, x, z), r); this.j.cy = r; } }
+  pas() { this.note(); const S = this.j.v2.seq; if (this.place && (S ? S.fait && !S.entre : !this.j.fondu && !this.j.v2.bloque)) { /* sur le noir : on se retrouve où l'on était, sans se voir sauter */ const [x, z, r] = this.place; this.place = null; this.j.quitte(); this.j.c.poser(...L.pousse(this.j.obs, x, z), r); this.j.cy = r; } }
   /** vite : la page se ferme, on n'attend pas le prochain tour. */
   note(vite) {
     const j = this.j, n = j.net, t = Date.now(); if (!n.isHost || !j.lancee || !vite && t - this.tn < 2500) return; this.tn = t;
@@ -49,10 +49,18 @@ export class Liaison {
   }
   /** Le code et un lien à envoyer : l'ami clique, il n'a plus que son nom à écrire. */
   salon(c) {
-    const b = $('copier'), u = location.href.split(/[?#]/)[0] + '?code=' + c, t = 'Copier le lien à lui envoyer'; b.textContent = t;
-    b.onclick = async () => { try { await navigator.clipboard.writeText(u); b.textContent = 'Lien copié'; } catch { b.textContent = u; } setTimeout(() => { b.textContent = t; }, 6000); };
+    const b = $('copier'), t = b.textContent = 'Copier le lien à lui envoyer';
+    b.onclick = async () => { b.textContent = await this.copie(c) || 'Lien copié'; setTimeout(() => { b.textContent = t; }, 6000); };
   }
-  rejoint(code, nom) { ecris(sessionStorage, INVITE, { code, nom }); }
+  /** Met le lien de la partie dans le presse-papiers ; s'il ne veut pas, on rend le lien, à recopier. */
+  async copie(c) { const u = location.href.split(/[?#]/)[0] + '?code=' + c; try { await navigator.clipboard.writeText(u); return ''; } catch { return u; } }
+  rejoint(code, nom) { ecris(sessionStorage, INVITE, code && { code, nom }); }
+  /** Au salon : nom, celui qui vient d'arriver ; null, on l'attend encore, et l'on peut commencer sans lui. */
+  attendu(nom) { $('attend').textContent = nom ? `${nom} est là. Vous pouvez commencer.` : 'En attente de l’autre joueur…'; $('partir').textContent = nom ? 'Commencer la partie' : 'Commencer sans l’attendre'; if (nom && !this.j.lancee) this.signale(`${nom} est là`); }
+  /** On n'a pas pu rejoindre, ou l'on a été renvoyé : le menu est de nouveau à nous. */
+  libre(t) { $('err').textContent = t; document.querySelectorAll('#accueil button').forEach(b => { b.disabled = false; }); }
+  /** Il se passe quelque chose pendant qu'on est dans un autre onglet : deux coups de sifflet, et le titre de la page le dit jusqu'au retour. */
+  signale(t) { this.j.v2.h.s.sifflet(2); if (!document.hidden) return; document.title = '● ' + t; document.addEventListener('visibilitychange', () => { document.title = TITRE; }, { once:true }); }
   async reprends(s, e, b) {
     const j = this.j, n = j.net; j.nom = n.self.name = s.nom || 'Maquisard'; j.son.pret(); if (s.autre) {
       b.disabled = true; e.textContent = 'On rouvre la partie…'; const c = await n.host(j.nom, s.code); b.disabled = false;
@@ -63,7 +71,7 @@ export class Liaison {
   }
   async reviens(i, e, b) {
     const j = this.j, n = j.net; j.nom = i.nom; j.son.pret(); b.disabled = true; e.textContent = `On cherche la partie ${i.code}…`;
-    for (let k = 0; ; k++) { try { await n.join(i.nom, i.code); j.role('Boby'); e.textContent = 'Retrouvée.'; return; } catch (x) { if (k > 11) { b.disabled = false; e.textContent = x.message + '. Demande à l’autre joueur s’il a rouvert la partie.'; return; } await new Promise(r => setTimeout(r, 2000)); } }
+    for (let k = 0; ; k++) { try { await n.join(i.nom, i.code); j.role('Boby'); e.textContent = 'Retrouvée.'; return; } catch (x) { if (k > 11) { b.disabled = false; e.textContent = x.message + ' Demande à l’autre joueur s’il a rouvert la partie.'; return; } await new Promise(r => setTimeout(r, 2000)); } }
   }
 
   // ---------- fenêtre cachée : le navigateur n'appelle plus la boucle d'images ; une horloge à part fait avancer le jeu, sans dessiner
