@@ -19,9 +19,9 @@ function couvercle(profil, m, haut) {
   t.tube([[-e, y - .004, 0], [-e + .002, y + .020, 0], [-e + .016, y + haut, 0], [e - .016, y + haut, 0], [e - .002, y + .020, 0], [e, y - .004, 0]], .0050, m, 26, 8);
   for (const s of [-1, 1]) { cyl(t, [s * e, y - .006, 0], [s * e, y + .0030, 0], .0150, m, 14); for (const z of [-.009, .009]) cyl(t, [s * e, y + .0020, z], [s * e, y + .0050, z], .0032, m, 7); }
   return t.finir(); }
-/** La pose d'un plateau rond de rayon R dont le bas touche en (x, z) et qui se couche vers a jusqu'à toucher la pente. */
+/** La pose d'un plateau rond de rayon R dont le bas s'enfonce dans la neige en (x, z), sans quoi il a l'air de flotter, et qui se couche vers a jusqu'à toucher la pente. */
 function couche(g, x, z, a, R, sur) {
-  const y = sur(x, z) - .018, d = [Math.sin(a), Math.cos(a)], touche = t => { for (let s = .5; s <= 2; s += .1) for (const w of [-.6, 0, .6]) { const l = w * Math.sqrt(Math.max(0, 1 - (s - 1) ** 2)) * R, r = s * R * Math.cos(t); if (sur(x + d[0] * r + d[1] * l, z + d[1] * r - d[0] * l) > y + s * R * Math.sin(t) + .006) return true; } return false; };
+  const y = sur(x, z) - .085, d = [Math.sin(a), Math.cos(a)], touche = t => { for (let s = .5; s <= 2; s += .1) for (const w of [-.6, 0, .6]) { const l = w * Math.sqrt(Math.max(0, 1 - (s - 1) ** 2)) * R, r = s * R * Math.cos(t); if (sur(x + d[0] * r + d[1] * l, z + d[1] * r - d[0] * l) > y + s * R * Math.sin(t) + .006) return true; } return false; };
   let t = 1.25; while (t > .1 && !touche(t)) t -= .015; const M = new THREE.Matrix4(), V = (...v) => new THREE.Vector3(...v), u = V(d[0] * Math.cos(t), Math.sin(t), d[1] * Math.cos(t)), n = V(-d[0] * Math.sin(t), Math.cos(t), -d[1] * Math.sin(t));
   M.makeBasis(V().crossVectors(n, u), n, u); g.quaternion.setFromRotationMatrix(M); g.position.set(x, y, z).addScaledVector(u, R); g.rotateY(.7); return g; }
 /** sur, surNov : la hauteur de la neige en février, en novembre. */

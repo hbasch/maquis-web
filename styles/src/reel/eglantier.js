@@ -3,12 +3,12 @@
 import * as THREE from 'three'; import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { dehors } from './armee.js'; import * as L from '../jeu/lieux.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), HAUT = V(0, 1, 0);
-// la caméra passe parfois au milieu d'un buisson : à moins d'un mètre, une canne après l'autre s'amincit jusqu'à rien, avec sa neige et ses fruits, sinon trois baies couvrent l'écran
-const DOUX = d => `smoothstep(se,se+.30,length((modelViewMatrix*vec4(${d},1.)).xyz))`, MINCIT = `#include <begin_vertex>
+// la caméra passe parfois au milieu d'un buisson : à moins d'un mètre et demi, une canne après l'autre s'amincit jusqu'à rien, avec sa neige et ses fruits, sinon trois baies couvrent l'écran
+const DOUX = d => `smoothstep(se,se+.45,length((modelViewMatrix*vec4(${d},1.)).xyz))`, MINCIT = `#include <begin_vertex>
 #ifdef USE_INSTANCING
-{ float se=mix(.30,.75,aux.y); transformed*=${DOUX('instanceMatrix[3].xyz')}; }
+{ float se=mix(.70,1.35,aux.y); transformed*=${DOUX('instanceMatrix[3].xyz')}; }
 #else
-{ float se=mix(.30,.75,aux.y); transformed-=normal*aux.z*(1.-${DOUX('position')}); }
+{ float se=mix(.70,1.35,aux.y); transformed-=normal*aux.z*(1.-${DOUX('position')}); }
 #endif`;
 const mincit = m => { const f = m.onBeforeCompile; m.onBeforeCompile = s => { f(s); s.vertexShader = (/attribute vec3 aux/.test(s.vertexShader) ? '' : 'attribute vec3 aux;\n') + s.vertexShader.replace('#include <begin_vertex>', MINCIT); }; return m; };
 
@@ -45,7 +45,7 @@ function aiguillons(C, r0, r1, tour, n) {
 export function eglantiers({ S, haut }) {
   const alea = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(1943), h = () => alea() - .5, groupe = new THREE.Group(); groupe.name = 'eglantiers';
   const ecorce = mincit(dehors('eglantier', { color:'#76533c', roughness:.82 }, 'float ve=vn(vU*vec2(5.,60.)), st=pl(vec2(vU.x*9.,vU.y*14.)+vLp.x*3.); hB=.0004*ve+.00022*st; diffuseColor.rgb*=(.44+.50*ve)*(.74+.40*st)*(.80+.34*fb(vLp.xz*7.+vLp.y*5.)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.082,.092,.040)*(.6+.7*ve),smoothstep(.36,.72,fb(vLp.xz*2.+vLp.y*1.5))*.72);', { neige:.6 }));
-  const neige = mincit(new THREE.MeshStandardMaterial({ color:'#e4ebf4', roughness:.95 })), rouge = mincit(dehors('cynorhodon', { color:'#ffffff', roughness:.42, emissive:'#2a0301', emissiveIntensity:.08 }, 'float ri=pl(vec2(vLp.x*430.+vLp.z*310.,vLp.y*95.)+3.)*.65+pl(vec2(vLp.z*560.-vLp.x*240.,vLp.y*150.)+8.)*.35; hB=-.00042*ri; diffuseColor.rgb*=.66*(.74+.52*fb(vLp.xy*230.+vLp.z*170.))*mix(1.10,.62,ri*ri); /* vU : le brun de la couronne sèche, puis le col plus clair */ diffuseColor.rgb=mix(mix(diffuseColor.rgb,vec3(.115,.030,.009),vU.y*.7),vec3(.036,.023,.015)*(.7+.6*vn(vLp.xz*2600.)),vU.x);')), teinte = new THREE.Color(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler();
+  const neige = mincit(new THREE.MeshStandardMaterial({ color:'#e4ebf4', roughness:.95 })), rouge = mincit(dehors('cynorhodon', { color:'#ffffff', roughness:.66, emissive:'#2a0301', emissiveIntensity:.08 }, 'float ri=pl(vec2(vLp.x*430.+vLp.z*310.,vLp.y*95.)+3.)*.65+pl(vec2(vLp.z*560.-vLp.x*240.,vLp.y*150.)+8.)*.35; hB=-.00042*ri; diffuseColor.rgb*=.66*(.74+.52*fb(vLp.xy*230.+vLp.z*170.))*mix(1.10,.62,ri*ri); /* vU : le brun de la couronne sèche, puis le col plus clair */ diffuseColor.rgb=mix(mix(diffuseColor.rgb,vec3(.115,.030,.009),vU.y*.7),vec3(.036,.023,.015)*(.7+.6*vn(vLp.xz*2600.)),vU.x);')), teinte = new THREE.Color(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler();
   const l = L.EGLANTIERS.map(([x, z], n) => {
     const g = new THREE.Group(), bois = [], fins = [], blanc = [], baies = [], y = haut(x, z); g.position.set(x, y - .04, z);
     // de grands arceaux qui retombent, des pousses plus droites au milieu, quelques jeunes tiges basses : un fouillis, pas une étoile
@@ -67,8 +67,8 @@ export function eglantiers({ S, haut }) {
     }
     // tombés dans la neige, sous le buisson
     const terre = []; for (let i = 0; i < 9; i++) { const a = alea() * 6.283, r = .30 + .75 * alea(), px = Math.cos(a) * r, pz = Math.sin(a) * r; terre.push(V(px, haut(x + px, z + pz) - y + .045, pz)); }
-    const lie = (G, m) => { const o = new THREE.Mesh(mergeGeometries(G.map(b => { b.userData = {}; return b; })), m); o.receiveShadow = true; g.add(o); return o; }; lie(bois, ecorce).castShadow = true; /* l'ombre des cannes suffit, celle des rameaux ne se voit pas */ lie(fins, ecorce); if (blanc.length) lie(blanc, neige); for (let i = baies.length; i-- > 1;) { const k = Math.floor(alea() * (i + 1)); [baies[i], baies[k]] = [baies[k], baies[i]]; } // mêlées : de loin, on en dessine moins, prises partout dans le buisson
-    const grappe = (P, gros = 1, f = baie(10, 1)) => { f.setAttribute('aux', new THREE.InstancedBufferAttribute(new Float32Array(P.flatMap(p => [1, p.tour ?? .5, 0])), 3)); const o = new THREE.InstancedMesh(f, rouge, P.length); P.forEach((p, i) => { const s = (.92 + .5 * alea()) * gros; o.setMatrixAt(i, M.compose(p, Q.setFromEuler(E.set(h() * .8, h() * 3, h() * .8)), V(s, s * (.95 + .25 * alea()), s))); o.setColorAt(i, teinte.setHSL((.995 + .022 * alea()) % 1, .90, .10 + .085 * alea())); }); o.computeBoundingSphere(); o.receiveShadow = true; g.add(o); return o; };
+    const lie = (G, m) => { const o = new THREE.Mesh(mergeGeometries(G.map(b => { b.userData = {}; return b; })), m); o.receiveShadow = true; g.add(o); return o; }; lie(bois, ecorce).castShadow = true; /* l'ombre des cannes suffit, celle des rameaux ne se voit pas */ lie(fins, ecorce); if (blanc.length) lie(blanc, neige); for (let i = baies.length; i-- > 1;) { const k = Math.floor(alea() * (i + 1)); [baies[i], baies[k]] = [baies[k], baies[i]]; } baies.length = Math.ceil(baies.length * .55); /* fin février, les grives sont passées */ // mêlées : de loin, on en dessine moins, prises partout dans le buisson
+    const grappe = (P, gros = 1, f = baie(10, 1)) => { f.setAttribute('aux', new THREE.InstancedBufferAttribute(new Float32Array(P.flatMap(p => [1, p.tour ?? .5, 0])), 3)); const o = new THREE.InstancedMesh(f, rouge, P.length); P.forEach((p, i) => { const s = (.74 + .40 * alea()) * gros; o.setMatrixAt(i, M.compose(p, Q.setFromEuler(E.set(h() * .8, h() * 3, h() * .8)), V(s, s * (.95 + .25 * alea()), s))); o.setColorAt(i, teinte.setHSL((.992 + .022 * alea()) % 1, .80, .062 + .060 * alea())); }); o.computeBoundingSphere(); o.receiveShadow = true; g.add(o); return o; };
     // une fois cueilli, il garde ce qui est tombé et quelques fruits trop hauts ou trop loin
     const im = grappe(baies.filter((_, i) => i % 9)), reste = grappe([...baies.filter((_, i) => i % 9 === 0), ...terre]), loin = grappe(baies.filter((_, i) => i % 9).slice(0, baies.length * .34 | 0), 1.6, baie(5)); // vues de loin : trois fois moins, plus grosses, autant de rouge
     groupe.add(g); return { x, z, y, g, im, reste, loin, t:9, n:baies.length };

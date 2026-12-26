@@ -1,5 +1,5 @@
 // Le corps d'un maquisard dans la journée jouable : marche, port, et mains posées sur l'outil par deux os (épaule, coude).
-import * as THREE from 'three'; import { creuse } from './lieux.js';
+import * as THREE from 'three'; import { creuse } from './lieux.js'; import { repose } from './repos.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion();
 const B = { L:[6, 7, 8, 9], R:[12, 13, 14, 15] }, X = V(1, 0, 0), DROIT = Q();
 const a_ = V(), b_ = V(), c_ = V(), t_ = V(), e_ = V(), h_ = V(), u_ = V(), v_ = V(), q1 = Q(), q2 = Q(), q3 = Q();
@@ -232,6 +232,7 @@ export class Corps {
     if (g === 'casse') { const w = lis(.03, .16, f) * (1 - lis(.80, .97, f)), t = lis(.20, .70, f), s = Math.sin(f * 46) * .018 * lis(.18, .3, f) * (1 - lis(.66, .72, f)), c = this.vers.clone().add(this.dir(0, -.30 * t - .25 * lis(.70, .80, f) + s, -.20 * t - .10 * lis(.70, .80, f))); for (const [q, i] of deux) if (q === 'R' || this.brasse < .5) { main(h, q, c.clone().add(this.dir(.13 * i, .02 * i, 0)), this.dir(.8 * i, -.8, -.2), null, w); serre(h, q, 1, 1.05, .9, w); } this.vise(c, .8 * w); }
     if (g === 'hache' && o.hache && !this.outil) { const w = lis(.08, .42, f); main(h, 'R', o.hache.position.clone().addScaledVector(V(0, 1, 0).applyQuaternion(o.hache.quaternion), .47), this.dir(-.8, -.6, -.3), null, w); serre(h, 'R', 1.1, 1.2, 1, lis(.35, .5, f)); this.vise(o.hache.position, .6 * w * (1 - lis(.7, 1, f))); }
     if (g === 'deroule' && o.rouleau) { const w = lis(.05, .20, f) * (1 - lis(.90, 1, f)); for (const [q, s] of deux) { main(h, q, o.rouleau.clone().add(this.dir(s * .30, 0, -.06)), this.dir(s, -.5, -.3), null, w); serre(h, q, .8, .9, .6, w); } this.vise(o.rouleau, .8 * w); }
+    repose(this, dt, main, serre); // debout, les mains vides : dans les poches, croisées, au feu (repos.js)
     // rien ne saute : un bras ou une tête ne tourne jamais plus vite qu'en vrai
     const mx = (g === 'fend' || g === 'cloue' || g === 'abat' ? 26 : g === 'prend' || g === 'pose' ? 15 : 10) * dt, P = this.pq ||= {}; for (const i of [4, 6, 7, 8, 12, 13, 14]) { const b = h.os[i], p = P[i] ||= b.quaternion.clone(), a = p.angleTo(b.quaternion); if (a > mx) b.quaternion.slerpQuaternions(p, b.quaternion.clone(), mx / a); p.copy(b.quaternion); } h.os[2].updateMatrixWorld(true);
     if (tenu) tenu[0].position.add(paume(h, 'R').sub(tenu[1])); // le marteau est dans la main, pas là où elle va
