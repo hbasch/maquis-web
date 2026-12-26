@@ -51,11 +51,10 @@ function camp(j, m) {
   f.trace(m.niveaux, 'terre', .55);
   // l'abri : trois murs de rondins, le toit de tôle rayé, la façade ouverte ou fermée par la toile
   f.trace(trait([A(-2.9, 0), A(-2.9, 3), A(2.9, 3), A(2.9, 0)]), 'encre', 1.5).trace([-2.2, -1.5, -.8, -.1, .6, 1.3, 2, 2.6].map(x => trait([A(x, .25), A(x, 2.8)], { amp:.04 })).join(''), 'encre', .4); if (m.toile) f.trace(trait([A(1, -.05), A(2.9, -.05)]), 'encre', 1.5);
-  // la table et ses bancs, le feu dans ses pierres, la corde à linge, le mur de pierres, le ruisseau de la source
+  // la table et ses bancs, le feu dans ses pierres, la corde à linge, le mur de pierres
   f.trace(trait([[-.45, -1.3], [.45, -1.3], [.45, 1.15], [-.45, 1.15]], { ferme:true }) + trait([[-.88, -1.35], [-.88, 1.2]]) + trait([[.88, -1.35], [.88, 1.2]]), 'encre', 1);
   f.trace(Array.from({ length:8 }, (_, i) => rond(F.x + Math.cos(i * .785) * .72, F.z + Math.sin(i * .785) * .72, .17, 6, .03)).join('') + flamme(F.x, F.z + .1), 'encre', .8);
   f.trace(Array.from({ length:9 }, (_, i) => rond(.9 + i * .65, -3.05 + .06 * (i % 2), .30, 7, .04)).join(''), 'encre', .55);
-  f.trace(Array.from({ length:3 }, (_, i) => trait([[8.3, 4.9 + i * .42], [8.6, 4.72 + i * .42], [8.95, 4.95 + i * .42], [9.3, 4.74 + i * .42], [9.7, 4.95 + i * .42]], { amp:.02, pas:9 })).join(''), 'bleu', .9);
   if (m.recolte) { f.trace(trait([[S.x - .85, S.z], [S.x + .85, S.z]]) + [-.6, .6].map(x => trait([[S.x + x - .22, S.z - .35], [S.x + x + .22, S.z + .35]]) + trait([[S.x + x + .22, S.z - .35], [S.x + x - .22, S.z + .35]])).join('') + rond(L.BILLOT.x, L.BILLOT.z, .33, 9, .04), 'encre', .9).mot(S.x - .1, S.z + 1.25, 'la scie').mot(L.BILLOT.x + .55, L.BILLOT.z + .32, 'le billot', { a:'start', s:.92 }); }
   if (m.sapin === 'debout') f.trace(trait([[L.SAPIN.x, L.SAPIN.z], [L.SAPIN.x + .05, L.SAPIN.z - 1.9]]) + [.5, .9, 1.3].map((y, i) => trait([[L.SAPIN.x - .42 + i * .08, L.SAPIN.z - y + .2], [L.SAPIN.x, L.SAPIN.z - y], [L.SAPIN.x + .42 - i * .08, L.SAPIN.z - y + .2]], { pas:9 })).join(''), 'encre', 1).mot(L.SAPIN.x + .3, L.SAPIN.z + .95, 'le sapin mort');
   if (m.sapin === 'sol') f.trace(trait([[L.SAPIN.x, L.SAPIN.z], L.auSol(7)], { amp:.03 }), 'encre', 1.5);
@@ -64,7 +63,7 @@ function camp(j, m) {
   // les deux chemins : celui de la vallée, et celui du ruisseau, par où l'on part
   f.trace([-.55, .55].map(c => trait([d(-1.2, c), d(2.6, c * 1.05), d(6.4, c * 1.1)], { amp:.09 })).join(''), 'encre', .8, ' stroke-dasharray="7 5"').mot(...(m.feux ? d(5.0, -.95) : d(2.8, 1.35)), 'la vallée', { a:m.feux ? 'end' : 'start' });
   f.trace(fleche([[1.9, -4.2], [2.4, -7.5], [2.2, -10.6], H.SORTIE], { amp:.10, t:.7 }), 'encre', .8, ' stroke-dasharray="7 5"').mot(3.1, -12.2, 'le ruisseau', { a:'start' });
-  f.mot(0, -1.75, 'la table').mot(F.x + 1.15, F.z + .75, 'le feu', { a:'start' }).mot(...A(0, 3.85), 'l’abri').mot(8.9, 7.1, 'la source');
+  f.mot(0, -1.75, 'la table').mot(F.x + 1.15, F.z + .75, 'le feu', { a:'start' }).mot(...A(0, 3.85), 'l’abri');
   if (m.fin) f.trace(fleche([d(6.2, -.9), d(4.4, -.2), d(2.3, 0)], { amp:.05, t:.8 }), 'rouge', 1.7).mot(...d(4.7, -1.5), 'ils montent', { c:'r', a:'end', s:1.05 });
   if (m.sentier) f.trace(trait([d(.9, -1.65), d(.9, 1.85)], { amp:.03 }) + trait([d(1.25, -1.6), d(1.25, 1.8)], { amp:.03 }), 'encre', 1.2);
   return f.bois(arbresDuCamp(j).filter(([x, z]) => z > -4 || Math.abs(x - 2.2) > 1.1));
