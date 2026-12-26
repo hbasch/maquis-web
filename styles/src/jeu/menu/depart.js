@@ -1,0 +1,49 @@
+// Le menu s'ouvre avant le jeu : la table de photos, les commandes et les réglages sont là tout de suite, les fichiers arrivent
+// et le camp se monte derrière. Un choix fait trop tôt est retenu ; la page dit où l'on en est, et la partie part dès qu'elle peut.
+import { Menu } from '../menu.js';
+import { accueille, rejoue } from '../liaison.js';
+const $ = i => document.getElementById(i), promesse = () => { let f; const p = new Promise(r => { f = r; }); p.dit = () => { p.oui = true; f(); }; return p; };
+// où en est le chargement, de 0 à 1 : les fichiers d'abord, puis de quoi jouer dans la cuisine, puis tout le camp
+export const FICHIERS = .45, CUISINE = .8;
+/** On peut commencer dans la cuisine ; le camp entier est prêt à montrer. */
+export const jouable = promesse(), complet = promesse();
+const TOT = /^(seul|seulcamp|suite|retour|creer|joindre)$/; // les boutons qui ont besoin du jeu
+let k = 0, choix = null, poses = null;
+
+const ou = vers => `On monte le camp… ${Math.min(99, Math.floor(k / vers * 100))} %`;
+function ecrit() {
+  const m = $('monte'), vers = choix?.vers || CUISINE; if (!m) return; m.hidden = !choix && !!jouable.oui; if (choix?.deux) $('err').textContent = ou(vers);
+  m.querySelector('b').textContent = choix?.pret ? 'Le camp est prêt.' : ou(vers); m.querySelector('u').style.transform = `scaleX(${choix?.pret ? 1 : Math.min(1, k / vers)})`;
+}
+export function avance(v) { if (v > k) { k = v; ecrit(); } }
+
+// le navigateur ne donne la souris qu'à la suite d'un clic récent : après une longue attente, on en demande un autre
+const frais = () => new URLSearchParams(location.search).has('test') || navigator.userActivation?.isActive !== false;
+/** L'attente prend la place des boutons, la table de photos reste. quand : ce qu'on attend ; vers : où en sera alors le chargement. Rend vrai quand la partie peut partir, faux si le joueur renonce. bouton : ce qu'on lui redemande alors de cliquer ; rien, s'il n'a pas besoin de la souris tout de suite. */
+export function attends(quand, vers = 1, bouton = 'Commencer') {
+  const r = $('m-racine'), ici = [...document.querySelectorAll('#accueil section')].find(s => !s.hidden) || r, c = choix = { vers }; ici.hidden = true; r.hidden = false; r.classList.add('part'); $('part').hidden = true; ecrit();
+  return new Promise(f => {
+    const fin = v => { if (choix !== c) return; choix = null; r.classList.remove('part'); r.hidden = true; ici.hidden = false; ecrit(); f(v); };
+    $('renonce').onclick = () => fin(false); $('part').onclick = () => fin(true);
+    quand.then(() => { if (choix !== c) return; if (!bouton || frais()) { fin(true); return; } c.pret = true; ecrit(); $('part').textContent = bouton; $('part').hidden = false; $('part').focus({ preventScroll:true }); });
+  });
+}
+/** À deux, on reste sur sa page : le nom et le code peuvent s'écrire pendant ce temps. */
+function gele(o) { if (o) { poses = [...document.querySelectorAll('#m-deux button:not(.ret)')].filter(b => !b.disabled); choix = { vers:CUISINE, deux:1 }; } else choix = null; for (const b of poses) b.disabled = o; if (!o) $('err').textContent = ''; ecrit(); return choix; }
+async function choisit(b) {
+  if (b.closest('#m-deux')) { const c = gele(true); await jouable; if (choix !== c) return; gele(false); } else if (!await (b.id === 'seul' ? attends(jouable, CUISINE) : attends(complet, 1, { suite:'Reprendre', seulcamp:'Commencer' }[b.id]))) return;
+  b.click();
+}
+
+/** Ouvre le menu, avant que le jeu existe. Le jeu s'y branche ensuite (jeu.js, charge). */
+export function ouvreMenu() {
+  const m = new Menu(), a = accueille(); globalThis.__avance = p => avance(p * FICHIERS); avance((globalThis.__lots ? globalThis.__lu || 0 : 1) * FICHIERS); ecrit();
+  $('accueil').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || jouable.oui) return; if (b.classList.contains('ret') && choix?.deux) { gele(false); return; } if (!TOT.test(b.id)) return;
+    e.stopImmediatePropagation(); choisit(b); }, true);
+  if (a) m.va('deux'); $('att')?.remove(); rejoue(m);
+  const t = globalThis.__tot, q = globalThis.__veut; if (t) removeEventListener('click', t, true); if (q) { q.style.color = ''; q.click(); } // cliqué avant même que ce code soit là (outils/alleger.mjs)
+  return m;
+}
+/** Une panne au démarrage : le dire en grand, à la place du menu. */
+export function panne(t) { const a = $('att') || document.createElement('div'); a.id = 'att'; a.hidden = false; a.textContent = t; document.body.append(a); }

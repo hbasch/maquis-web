@@ -21,10 +21,10 @@ function empreinte(o) {
 }
 function ombrer() { const fin = flou(C, 1), pres = flou(C, 4), large = flou(C, 11), d = new Uint8Array(N * N); for (let k = 0; k < N * N; k++) d[k] = 255 * borne(1 - (1 - .50 * fin[k]) * (1 - .62 * pres[k]) * (1 - .60 * large[k]), 0, 1);
   const t = new THREE.DataTexture(d, N, N, THREE.RedFormat); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; CONTACT.uCo.value.dispose(); CONTACT.uCo.value = t; }
-/** objets : les mailles posées dans le camp ; sol(x, z) : la hauteur de la neige sans eux ; troncs : [x, z, rayon]. */
-export function contacts(objets, sol, troncs) { C = new Float32Array(N * N); Hm = new Float32Array(N * N); G = new Float32Array(221 * 221).fill(NaN); sol0 = sol; objets.forEach(empreinte); { const haut = Float32Array.from(C, (c, k) => c * Math.min(1, Hm[k] / .32)); tapis = flou(haut, 5); } /* une bûche de dix centimètres n'arrête pas autant de neige qu'un tonneau */ // les troncs, eux, gardent leur creux (voir sol.js) : ils ne comptent que pour l'ombre
+/** objets : les mailles posées dans le camp ; sol(x, z) : la hauteur de la neige sans eux ; troncs : [x, z, rayon] ; suite : contactsEnPlus viendra, et fera l'ombre de tout d'un coup. */
+export function contacts(objets, sol, troncs, suite) { C = new Float32Array(N * N); Hm = new Float32Array(N * N); G = new Float32Array(221 * 221).fill(NaN); sol0 = sol; objets.forEach(empreinte); { const haut = Float32Array.from(C, (c, k) => c * Math.min(1, Hm[k] / .32)); tapis = flou(haut, 5); } /* une bûche de dix centimètres n'arrête pas autant de neige qu'un tonneau */ // les troncs, eux, gardent leur creux (voir sol.js) : ils ne comptent que pour l'ombre
   for (const [x, z, r] of troncs) for (let j = Math.floor((z - r - Z0) / PAS); j <= (z + r - Z0) / PAS; j++) for (let i = Math.floor((x - r - X0) / PAS); i <= (x + r - X0) / PAS; i++) if (i >= 0 && j >= 0 && i < N && j < N && Math.hypot(X0 + i * PAS - x, Z0 + j * PAS - z) < r) C[j * N + i] = 1;
-  ombrer(); }
+  if (!suite) ombrer(); }
 /** Ce que le jeu pose ensuite et qui ne bouge plus : l'ombre seule, sans changer la hauteur de la neige. */
 export function contactsEnPlus(groupes) { for (const g of groupes) g?.traverse(o => { if (o.isMesh) empreinte(o); }); ombrer(); C = Hm = G = null; }
 /** De 0 (rien) à 1 (sous un objet) : la neige s'est amassée au bord. */

@@ -1,13 +1,29 @@
 // La partie tient quand la page ou la liaison lâche. L'hôte note où l'on en est : il peut rouvrir la partie, seul ou à deux.
 // À deux, on attend celui qui a disparu au lieu de tout perdre. Et quand la fenêtre est cachée, le jeu avance quand même : sinon l'autre reste figé.
 import * as L from './lieux.js';
-import { derniere } from './maison.js';
+import { derniere } from './maison.js'; import { attends, complet } from './menu/depart.js';
 const $ = i => document.getElementById(i), CLE = 'maquis-partie', INVITE = 'maquis-invite', REJOUE = 'maquis-rejoue', VIE = 48 * 3600e3;
 const TITRE = document.title, VERSION = 1; // à changer quand une partie notée ne se lit plus avec les nouvelles règles
 const OU = { cuisine:'Dans la cuisine', matin:'À l’arrivée au camp', travail:'Au camp, avant la nuit', soir:'Autour du feu', convoi:'Au bord de la route', retour:'Au retour au camp', para:'La nuit du parachutage', fin7:'Au sentier, à l’aube' };
 const depuis = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'à l’instant' : m < 60 ? `il y a ${m} min` : m < 1440 ? `il y a ${Math.round(m / 60)} h` : 'hier'; };
 const lis = (S, k) => { try { return JSON.parse(S.getItem(k) || 'null'); } catch { return null; } }, ecris = (S, k, v) => { try { if (v) S.setItem(k, JSON.stringify(v)); else S.removeItem(k); } catch { /* navigation privée : tant pis */ } };
 const notee = () => { const s = lis(localStorage, CLE); return s && s.v === VERSION && Date.now() - s.t < VIE && s.r?.G?.h && OU[s.r.G.ph] ? s : null; };
+
+const bouton = (id, t, d) => { const b = document.createElement('button'), e = document.createElement('small'); b.id = id; b.append(t, e); e.textContent = d; document.querySelector('#m-racine .liste').prepend(b); };
+let vu = null;
+/** Ce que le menu doit montrer dès qu'il s'ouvre, avant même que le jeu soit chargé : sinon la liste bougerait sous la main. Rend vrai si un ami l'a envoyé ici avec un code. */
+export function accueille() {
+  if (vu != null) return vu; const s = notee(), i = lis(sessionStorage, INVITE), code = (new URLSearchParams(location.search).get('code') || '').toUpperCase(), c = $('code');
+  try { $('nom').value = localStorage.getItem('maquis-nom') || ''; } catch { /* navigation privée */ } if (derniere() != null) $('seul').lastElementChild.textContent = 'Avec les hommes du camp. Cette fois, tu pars d’une autre maison';
+  c.onkeydown = e => { if (e.key === 'Enter') $('joindre').click(); }; c.onpaste = e => { /* il colle le lien entier : on n'en garde que le code */ const m = /code=([a-z]{4})/i.exec(e.clipboardData?.getData('text') || ''); if (m) { e.preventDefault(); e.target.value = m[1].toUpperCase(); } };
+  if (s) bouton('suite', 'Reprendre la partie', `${OU[s.r.G.ph]}, ${depuis(s.t)}${s.autre ? `, avec ${s.autre.name}` : ''}`); if (i) bouton('retour', 'Revenir dans la partie', `Celle du code ${i.code}`);
+  if (!(vu = /^[A-Z]{4}$/.test(code) && !i)) return vu; c.value = code; $('err').textContent = `On t’invite dans la partie ${code}. Écris ton nom, puis clique sur Rejoindre.`; return vu;
+}
+/** La page s'est rouverte pour rejouer : le menu le dit tout de suite, et repart (plus bas) s'en charge dès que le jeu est là. */
+export function rejoue(m) {
+  const r = lis(sessionStorage, REJOUE); if (!r) return; if (!r.code) { $('seul').click(); return; }
+  m.va('deux'); $('nom').value = r.nom; document.querySelectorAll('#accueil button:not(.ret)').forEach(b => { b.disabled = true; }); $('err').textContent = r.hote ? 'On rouvre la partie…' : `On retrouve ${r.avec || 'l’autre joueur'}…`;
+}
 
 export class Liaison {
   constructor(j) {
@@ -51,7 +67,7 @@ export class Liaison {
   repars() { const j = this.j, n = j.net; if (!this.veux || !this.veut) return; ecris(sessionStorage, REJOUE, { code:n.self.code, nom:j.nom, avec:this.la()?.name, hote:n.isHost ? 1 : 0 }); setTimeout(() => location.reload(), 500); }
   /** La page s'est rouverte pour rejouer. Seul, la partie part tout de suite ; à deux, on se retrouve sous le même code, et elle part quand les deux sont là. */
   async repart() {
-    const j = this.j, r = lis(sessionStorage, REJOUE); ecris(sessionStorage, REJOUE, null); if (!r) return; if (!r.code) { $('seul').click(); return; }
+    const j = this.j, r = lis(sessionStorage, REJOUE); ecris(sessionStorage, REJOUE, null); if (!r) return; if (!r.code) { if (!j.accueil) $('seul').click(); return; }
     j.m.va('deux'); $('nom').value = r.nom; if (r.hote) { this.hote = 1; j.ouvre(r.code); return; }
     $('code').value = r.code; document.querySelectorAll('#accueil button:not(.ret)').forEach(b => { b.disabled = true; }); $('err').textContent = `On retrouve ${r.avec || 'l’autre joueur'}…`; const moi = this.quete = {}; await j.S.fond;
     for (let k = 0; k < 90 && this.quete === moi; k++) { try { await j.net.join(r.nom, r.code); if (this.quete !== moi) return; j.nom = r.nom; j.role('Boby'); this.rejoint(r.code, r.nom); $('err').textContent = 'Retrouvé. La partie va commencer.'; return; } catch { await new Promise(f => setTimeout(f, 2000)); } }
@@ -67,11 +83,8 @@ export class Liaison {
     const a = j.autre(); ecris(localStorage, CLE, { v:VERSION, t, nom:j.nom, code:n.self.code, autre:a ? { id:a.id, name:a.name } : null, moi:[j.c.x, j.c.z, j.c.ry], r:j.partie.cliche() });
   }
   menu() {
-    const j = this.j, l = document.querySelector('#m-racine .liste'), s = notee(), i = lis(sessionStorage, INVITE), code = (j.Q.get('code') || '').toUpperCase();
-    const bouton = (t, d, f) => { const b = document.createElement('button'), e = document.createElement('small'); b.append(t, e); e.textContent = d; b.onclick = () => f(e, b); l.prepend(b); return b; };
-    if (s) bouton('Reprendre la partie', `${OU[s.r.G.ph]}, ${depuis(s.t)}${s.autre ? `, avec ${s.autre.name}` : ''}`, (e, b) => this.reprends(s, e, b)).id = 'suite';
-    if (i) bouton('Revenir dans la partie', `Celle du code ${i.code}`, (e, b) => this.reviens(i, e, b)).id = 'retour';
-    if (/^[A-Z]{4}$/.test(code) && !i) { $('code').value = code; $('err').textContent = `On t’invite dans la partie ${code}. Écris ton nom, puis clique sur Rejoindre.`; this.invite = true; }
+    this.invite = accueille(); const s = notee(), i = lis(sessionStorage, INVITE), a = $('suite'), b = $('retour');
+    if (a) a.onclick = () => this.reprends(s, a.lastElementChild, a); if (b) b.onclick = () => this.reviens(i, b.lastElementChild, b);
   }
   /** Le code et un lien à envoyer : l'ami clique, il n'a plus que son nom à écrire. */
   salon(c) {
@@ -88,7 +101,7 @@ export class Liaison {
   /** Il se passe quelque chose pendant qu'on est dans un autre onglet : deux coups de sifflet, et le titre de la page le dit jusqu'au retour. */
   signale(t) { this.j.v2.h.s.sifflet(2); if (!document.hidden) return; document.title = '● ' + t; document.addEventListener('visibilitychange', () => { document.title = TITRE; }, { once:true }); }
   async reprends(s, e, b) {
-    const j = this.j, n = j.net; if (j.S.fond) { b.disabled = true; e.textContent = 'On prépare le camp, encore quelques secondes'; await j.S.fond; b.disabled = false; } j.nom = n.self.name = s.nom || 'Maquisard'; j.son.pret(); if (s.autre) {
+    const j = this.j, n = j.net; if (j.S.fond && !await attends(complet, 1, 'Reprendre')) return; j.nom = n.self.name = s.nom || 'Maquisard'; j.son.pret(); if (s.autre) {
       b.disabled = true; e.textContent = 'On rouvre la partie…'; const c = await n.host(j.nom, s.code); b.disabled = false;
       if (!c) { e.textContent = `Le serveur de mise en relation ne répond pas. Clique encore pour continuer sans ${s.autre.name}.`; s.autre = null; s.seul = 1; return; }
       n.players.set(s.autre.id, { ...s.autre, pos:null, absent:true }); j.duo = true; this.attend = { ...s.autre };
