@@ -26,8 +26,8 @@ export class Ailleurs {
   crie() { if (!this.peut) return; this.der = this.t; this.n++; this.j.envoie({ a:'chouette' }); }
   pas(dt) {
     const { h, j, p, ad } = this, c = this.lui, H = h.Hs; if (!c) return; const vu = !h.jr.seq; if (vu) this.t += dt;
-    p.tract.visible = !!H.glisse; for (const [k, o] of Object.entries(p.obj)) o.visible = !c.m.includes(k);
-    ad.avant(); p.mere.userData.maj?.(dt, j.t, j.C[j.lui], !!c.mere, H.frappe && this.foyer.porte); ad.elle(); if (vu) this.foyer.pas(dt, c, p.tract.visible, H.frappe);
+    for (const [k, o] of Object.entries(p.obj)) o.visible = !c.m.includes(k);
+    ad.avant(); p.mere.userData.maj?.(dt, j.t, j.C[j.lui], !!c.mere, H.frappe && this.foyer.porte); ad.elle(); if (vu) this.foyer.pas(dt, c, !!H.glisse, H.frappe);
     for (const q of h.cu) q.g.visible = q === p; j.c.h.g.visible = false; if (K.HEURE) j.rd.shadowMap.needsUpdate = true;
     if (!j.film) { j.filme(900, () => this.plan(), true); j.film.tenu = 1; }
   }

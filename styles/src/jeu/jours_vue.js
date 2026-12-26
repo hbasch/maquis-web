@@ -17,7 +17,7 @@ const $ = i => document.getElementById(i), q0 = new THREE.Quaternion(), DEMI = n
 const FERME = ['Une heure de marche par le bois, jusqu’à la ferme d’Henry.', 'Sa femme, sur le pas de la porte : « Henry n’est pas là. Il est descendu au village ce matin. »', '« Les gendarmes sont passés hier. Ils demandaient où sont les garçons qui ne sont pas partis en Allemagne. »', '« Le pain, je vous le donne. La paille, non : ils ont compté les bottes dans la grange. »', 'Une heure pour remonter, le pain sous le bras.'];
 
 // ce que lit celui qui entre dans une partie en cours : ce qu'il n'a pas vu, puis où et quand il arrive
-const AVANT = 'Février 1943. L’Allemagne réclame des travailleurs. Tu as refusé de partir.';
+const AVANT = 'Février 1943. L’Allemagne réclame des travailleurs. Tu as refusé de partir.', OUVRE = ['Février 1943. La France est occupée. L’Allemagne réclame des travailleurs.', 'Tu as vingt et un ans. Tu es sur la liste.']; // la loi du 16 février requiert les jeunes gens nés de 1920 à 1922
 const ENTREE = { cuisine:'Février 1943, dans la cuisine.', matin:'Février 1943. Au camp, avant la nuit.', travail:'Février 1943. Au camp, avant la nuit.', soir:'Février 1943. Le soir, autour du feu.', convoi:'Février 1943. Au bord de la route, on attend un camion.', retour:'Février 1943. De retour au camp.', para:'Novembre 1943. La nuit du parachutage.', fin7:'Novembre 1943. Avant l’aube.' };
 /** Le temps laissé à un carton : de quoi le lire (dix-sept signes par seconde), le fondu en plus. Un court garde ses 3,4 s. */
 const lu = s => Math.max(3.4, .9 + s.length / 17), lus = l => l.reduce((a, s) => a + lu(s), 0), aLire = (l, t) => l.find(s => (t -= lu(s)) < 0) ?? l[l.length - 1];
@@ -202,7 +202,7 @@ export class Jours {
   /** On le sait : en cours de partie, un carton dit où et quand ; et l'image s'ouvre quand chacun est à sa place. */
   entree(p) {
     const E = this.seq, qui = E?.entre; if (!qui) return; E.entre = null; E.venu = 1; const c = p === 'retour' && this.G.h?.etape === 'feux' ? 'Novembre 1943. On attend un avion.' : p === 'convoi' && this.G.cv?.boum ? 'Février 1943. Le camion est au fossé.' : ENTREE[p];
-    if (qui === 'debut' || p === 'matin' && E.l0) E.l = E.l0 || []; else if (p === 'cuisine') E.l = [c]; else if (c) E.l.push(E.l.length ? c.replace('Février 1943. ', '') : c); else E.l = [];
+    if (qui === 'debut' || p === 'matin' && E.l0) E.l = E.l0 || (p === 'cuisine' ? OUVRE : []); else if (p === 'cuisine') E.l = [c]; else if (c) E.l.push(E.l.length ? c.replace('Février 1943. ', '') : c); else E.l = [];
     E.d = Math.max(.9 + lus(E.l), E.t + (E.l.length ? 2.8 : 1.3));
   }
   /** Le moment, pour le décor : jour (1, 2, 3…), heure (décimale, 6.5 = 6 h 30), lieu (« refuge » ou « convoi »), phase.

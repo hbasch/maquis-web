@@ -48,12 +48,6 @@
   0.5
  ],
  [
-  "g_bouge",
-  "Gaspard",
-  "Elle ne bougera plus. On dormira au sec.",
-  0.5
- ],
- [
   "g_garde",
   "Gaspard",
   "Alors on le garde. À la grâce de Dieu.",
@@ -576,12 +570,6 @@
   0.5
  ],
  [
-  "rc_01",
-  "Baptiste",
-  "La nuit tombe vite, ici, et il ne reste plus rien à brûler. Du bois mort pour le feu, du sapin pour dormir dessus.",
-  0.5
- ],
- [
   "rc_02",
   "Baptiste",
   "Il y a un sapin mort, au bord de la clairière. Prends la hache, près de la table. Et la toile est roulée devant l’abri.",
@@ -603,18 +591,6 @@
   "rc_05",
   "Paulo",
   "Il part ! Reculez !",
-  0.5
- ],
- [
-  "rc_06",
-  "Paulo",
-  "Sec comme un os, il s’est brisé en tombant. La bille au chevalet, à deux. Les branches, au feu.",
-  0.5
- ],
- [
-  "rc_07",
-  "Paulo",
-  "Trop lourde seul. Il faut quelqu’un à l’autre bout.",
   0.5
  ],
  [
@@ -681,12 +657,6 @@
   "rc_19",
   "Baptiste",
   "Le sapin mort est toujours debout. La hache est près de la table.",
-  0.5
- ],
- [
-  "rc_20",
-  "Baptiste",
-  "La bille est restée dans la neige. Elle se porte à deux.",
   0.5
  ],
  [
@@ -876,24 +846,6 @@
   0.5
  ],
  [
-  "je_01",
-  "Jeanne",
-  "La convocation est sur la table. Ils t’attendent lundi, à la gare.",
-  0.5
- ],
- [
-  "je_02",
-  "Jeanne",
-  "Ils ont déjà ton père, là-bas. Ils ne t’auront pas, toi.",
-  0.5
- ],
- [
-  "je_03",
-  "Jeanne",
-  "Prends ta musette. Trois choses, pas plus. Il faut marcher léger.",
-  0.5
- ],
- [
   "je_pain",
   "Jeanne",
   "Prends-le entier. Nous, on se débrouillera.",
@@ -951,12 +903,6 @@
   "od_01",
   "Odette",
   "Lis la convocation. C’est pour lundi, à sept heures.",
-  0.5
- ],
- [
-  "od_02",
-  "Odette",
-  "Ton frère est parti travailler là-bas, en juin. On n’a plus de nouvelles.",
   0.5
  ],
  [
@@ -1143,12 +1089,6 @@
   "od_adieu",
   "Odette",
   "Ne nous écris pas. On saura attendre.",
-  0.5
- ],
- [
-  "je_photo",
-  "Jeanne",
-  "Si on te prend, brûle-la. Ils viendraient jusqu’ici.",
   0.5
  ],
  [
@@ -1395,12 +1335,6 @@
   "ar_11",
   "Baptiste",
   "Ton nom de maquis, je l’écris là. Le vrai, garde-le pour toi.",
-  0.5
- ],
- [
-  "ar_12",
-  "Baptiste",
-  "C’est écrit. S’ils montent un jour, cette page brûle la première.",
   0.5
  ],
  [
@@ -1782,27 +1716,9 @@
   0.5
  ],
  [
-  "p32pa1",
-  "Paulo",
-  "C’est bon, elle tient. Prends l’autre poignée de la scie, on débite la bille.",
-  0.5
- ],
- [
   "p32pa2",
   "Paulo",
   "Je remplis un dernier chargeur. Donne-moi un paquet, et j’y vais.",
-  0.5
- ],
- [
-  "p32je1",
-  "Jeanne",
-  "On a glissé un papier sous la porte. Apprends-le par cœur.",
-  0.5
- ],
- [
-  "p32od1",
-  "Odette",
-  "Quelqu’un a passé un papier sous la porte. Apprends-le, et ne le montre à personne.",
   0.5
  ],
  [
@@ -2226,9 +2142,123 @@
   0.5
  ],
  [
-  "paulo_bille_deux",
+  "pn_f1",
+  "Jeanne",
+  "La convocation est sur la table. Les gendarmes t’attendent lundi, à la gare.",
+  0.5
+ ],
+ [
+  "pn_f2",
+  "Jeanne",
+  "Ton père est prisonnier en Allemagne depuis quarante. Toi, ils ne t’auront pas.",
+  0.5
+ ],
+ [
+  "pn_f3",
+  "Jeanne",
+  "Dans ta musette, trois choses, pas plus. Il faut marcher léger.",
+  0.5
+ ],
+ [
+  "pn_f4",
+  "Jeanne",
+  "Si tu les vois venir, brûle-la. Elle les mènerait jusqu’ici.",
+  0.5
+ ],
+ [
+  "pn_f5",
+  "Jeanne",
+  "On a glissé un papier sous la porte. Apprends-le par cœur, et brûle-le.",
+  0.5
+ ],
+ [
+  "pn_f6",
+  "Jeanne",
+  "Voilà. Personne ne le lira.",
+  0.5
+ ],
+ [
+  "pn_o1",
+  "Odette",
+  "Ton frère est parti travailler en Allemagne, en juin. On n’a plus de nouvelles.",
+  0.5
+ ],
+ [
+  "pn_o2",
+  "Odette",
+  "Quelqu’un a passé un papier sous la porte. Apprends-le, puis mets-le au feu.",
+  0.5
+ ],
+ [
+  "pn_o3",
+  "Odette",
+  "C’est bien. On n’a rien vu.",
+  0.5
+ ],
+ [
+  "pn_b1",
+  "Baptiste",
+  "C’est écrit. Si les Allemands montent un jour, cette page brûle la première.",
+  0.5
+ ],
+ [
+  "pn_b2",
+  "Baptiste",
+  "On cache ceux qui refusent de partir en Allemagne. Et on attend des armes.",
+  0.5
+ ],
+ [
+  "pn_b3",
+  "Baptiste",
+  "La nuit tombe vite, ici. Le bois coupé est encore vert, il fume. Du bois mort pour le feu, du sapin pour dormir dessus.",
+  0.5
+ ],
+ [
+  "pn_b4",
+  "Baptiste",
+  "Le tronc est resté dans la neige. Il se porte à deux.",
+  0.5
+ ],
+ [
+  "pn_g1",
+  "Gaspard",
+  "Elle ne bougera plus. Le vent vient toujours de ce côté.",
+  0.5
+ ],
+ [
+  "pn_g2",
+  "Gaspard",
+  "Laisse-moi ta place, petit. Je finis avec Paulo.",
+  0.5
+ ],
+ [
+  "pn_p1",
   "Paulo",
-  "C’est bon, elle tient. Prenez chacun une poignée de la scie, et débitez la bille.",
+  "Sec comme un os, il s’est brisé en tombant. Le tronc au chevalet, à deux. Les branches, au feu.",
+  0.5
+ ],
+ [
+  "pn_p2",
+  "Paulo",
+  "C’est bon, il tient. Prends l’autre poignée de la scie, on débite le tronc.",
+  0.5
+ ],
+ [
+  "pn_p3",
+  "Paulo",
+  "C’est bon, il tient. Prenez chacun une poignée de la scie, et débitez le tronc.",
+  0.5
+ ],
+ [
+  "pn_p4",
+  "Paulo",
+  "Je prends l’autre moitié des bûches. À deux, c’est vite rentré.",
+  0.5
+ ],
+ [
+  "pn_p5",
+  "Paulo",
+  "Trop lourd, tout seul. Il faut quelqu’un à l’autre bout.",
   0.5
  ]
 ]

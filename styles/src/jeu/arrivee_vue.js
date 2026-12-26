@@ -57,7 +57,7 @@ export class Arrivee {
   but() {
     const H = this.h.Hs, id = this.h.moi, [x, z] = A.TABLE; if (H.acc === 1) { const a = this.j.autre(), lu = q => (H.cu?.[q]?.lu || 0) & 2, moi = lu(id), ami = a && lu(a.id); /* à deux, celui qui a lu le papier répond pour l'autre */
       return this.ch ? { t:'Le mot de passe', s:moi ? 'Il était sur le papier glissé sous la porte.' + (a && !ami ? ` ${a.name} ne l’a pas lu : à toi de répondre.` : '') : 'Il était sur un papier, à la maison. ' + (ami ? `${a.name} l’a lu, pas toi : laisse-le répondre.` : a ? 'Vous ne l’avez lu ni l’un ni l’autre.' : 'Tu ne l’as pas lu.'), urgent:1 } : null; }
-    if (!this.bas || this.pg) return null; return H.noms[id] ? { t:'Attends l’autre', s:'Il donne son nom, lui aussi.' } : { t:'Donne ton nom de maquis', s:'Baptiste t’attend au bout de la table, avec le carnet.', l:[{ x:x + .1, z:z - .1, n:'Baptiste', h:1.9, e:'' }] };
+    if (!this.bas || this.pg) return null; return H.noms[id] ? { t:'Attends l’autre', s:'Il donne son nom, lui aussi.' } : { t:'Donne ton nom de maquis', s:'Baptiste t’attend au bout de la table.', l:[{ x:x + .1, z:z - .1, n:'Baptiste', h:1.9, e:'' }] };
   }
   // si l'on se tient déjà à sa place, il s'arrête juste devant : on lui parle là
   cibles(add) { const H = this.h.Hs, B = this.j.C.Robert; if (H.acc === 2 && this.bas && !H.noms[this.h.moi] && !this.pg && Math.hypot(B.x - A.TABLE[0], B.z - A.TABLE[1]) < (this.pose_ && B.v < .1 ? 1.6 : .5)) add([B.x, B.z], 2.3, 'Dire ton nom de maquis', () => this.ouvre()); }

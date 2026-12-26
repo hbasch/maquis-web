@@ -21,7 +21,7 @@ export function pas(p, dt) {
   if (H.acc === 1 && H.ta > 90) mot(p, J[0].id, 3); // personne au clavier : on finit par entrer
   if (H.acc === 2) {
     const B = p.positions('Baptiste'), la = pres(B, TABLE, 1.2); if (!G.o.some(o => o.k === 'L') && (pres(B, BORD, .3) || H.ta > 25)) { fusil(G); p.sale(); } // il pose le fusil du camp : l'arme restera là jusqu'à la leçon
-    if (la && J.some(j => pres(p.positions(j.id), TABLE, 3))) { p.une('ar1', 'Baptiste', J.length > 1 ? 'Ici, il n’y a pas de bleus. On est six, maintenant.' : 'Ici, il n’y a pas de bleus. Tu es le sixième du camp.', .3); p.une('ar2', 'Baptiste', 'Ton nom de maquis, je l’écris là. Le vrai, garde-le pour toi.', .6); }
+    if (la && J.some(j => pres(p.positions(j.id), TABLE, 3))) { p.une('ar1', 'Baptiste', J.length > 1 ? 'Ici, il n’y a pas de bleus. On est six, maintenant.' : 'Ici, il n’y a pas de bleus. Tu es le sixième du camp.', .3); p.une('ar1b', 'Baptiste', 'On cache ceux qui refusent de partir en Allemagne. Et on attend des armes.', .45); p.une('ar2', 'Baptiste', 'Ton nom de maquis, je l’écris là. Le vrai, garde-le pour toi.', .6); }
     else if (H.ta > 30) p.une('ar3', 'Baptiste', 'Approche, personne ne va te mordre. Ton nom de maquis ?', 0);
     if (J.every(j => H.noms[j.id]) || H.ta > 120) { H.acc = 3; for (const j of J) if (!H.noms[j.id]) nomme(p, j, ''); p.debut(); }
   }
@@ -42,5 +42,5 @@ export function act(p, m, id) {
   const H = p.G.h;
   if (m.a === 'arrive' && H.acc === 1 && !H.halte) { H.halte = 1; p.ev('culasse', { x:GARDE[0], z:GARDE[1] }); p.dit('Baptiste', 'Halte ! Qui est avec toi, Paulo ?', 0, { u:1 }); p.dit('Paulo', 'Du renfort, Baptiste. Trois nuits qu’on marche.', .1); p.dit('Baptiste', 'Laisse-moi faire. Le Vercors est loin ?', .2); p.sale(); }
   if (m.a === 'mot' && H.acc === 1 && H.halte && m.v >= 0 && m.v <= 3) mot(p, id, m.v);
-  if (m.a === 'nom' && H.acc === 2 && !H.noms[id]) { const j = p.joueurs().find(j => j.id === id); if (!j) return; nomme(p, j, m.n); p.une('ar4', 'Baptiste', 'C’est écrit. S’ils montent un jour, cette page brûle la première.', .5); }
+  if (m.a === 'nom' && H.acc === 2 && !H.noms[id]) { const j = p.joueurs().find(j => j.id === id); if (!j) return; nomme(p, j, m.n); p.une('ar4', 'Baptiste', 'C’est écrit. Si les Allemands montent un jour, cette page brûle la première.', .5); }
 }

@@ -11,6 +11,7 @@ export const CHUTE = 2.9; // secondes entre le dernier coup et le sol
 export const NUIT = { baisse:560, fin:680 }; // le jour baisse, puis on n'y voit plus : tout le monde au feu
 export const TIEDE = 90, CHAUFFE = 2.6; // après s'être chauffé les mains (en secondes, au feu), on travaille plus vite ce temps-là
 export const BAIES = 3; // poignées de baies d'églantier pour que chacun ait sa tisane
+export const SECOND = 'Gaspard'; // seul au camp : celui qui prend la scie quand le joueur la laisse
 const besoins = n => n > 1 ? { m:18, r:9 } : { m:12, r:6 }; // deux pleines brassées chacune seul, trois à deux
 const pres = (P, q, r) => P && Math.hypot(P[0] - q[0], P[1] - q[1]) < r;
 
@@ -31,6 +32,8 @@ export const charbon = G => G.r?.cb === 2;
 export const fume = G => !!G.r && !charbon(G) && G.r.b[1] >= SEUIL;
 /** Des lits de sapin et une toile fermée gardent la chaleur, même sans feu. */
 export const lits = G => !!G.r && G.r.l >= G.r.bes.r && G.clous.every(c => c === 1);
+/** Les idées en plus dont on a parlé et qui attendent : jamais plus de deux, sinon la liste s'allonge à mesure qu'on travaille. */
+export const ouverts = G => { const r = G.r; return (r.ph && !r.pb && bois(r) < r.bes.m ? 1 : 0) + (r.eh && r.ti < BAIES ? 1 : 0) + (r.lh && r.li < 2 ? 1 : 0) + (r.fh && !r.cb ? 1 : 0); };
 /** Ce que la première nuit a trouvé au camp, pour le bilan. */
 export const compte = G => ({ m:bois(G.r), t:G.r.b[1], l:G.r.l, b:pile(G), feu:G.choix === 'feu', tient:assez(G), fume:G.choix === 'feu' && fume(G), lits:lits(G), ti:tisane(G), li:G.r.li === 2, cb:charbon(G) });
 /** Assez de baies pour tout le monde : la tisane réchauffe et calme la toux. */
@@ -44,19 +47,19 @@ function range(p, h, id) { const S = L.SAPIN; if (pres(p.positions(id), [S.x, S.
 
 export function pas(p, dt) {
   const G = p.G, r = G.r; if (!r) return; r.t += dt; const a = r.a, H = hache(G);
-  if (a.e === 'tombe' && (p.chute = (p.chute || 0) + dt) > CHUTE) { a.e = 'sol'; const S = L.SAPIN; G.o.push({ id:711, k:'T', gros:1, e:'sol', p:null, x:S.bille[0], z:S.bille[1], r:S.ry }); p.ev('chute', { x:S.bille[0], z:S.bille[1] }); p.dit('Paulo', 'Sec comme un os, il s’est brisé en tombant. La bille au chevalet, à deux. Les branches, au feu.', 1.6, { si:'bille' }); p.sale(); }
+  if (a.e === 'tombe' && (p.chute = (p.chute || 0) + dt) > CHUTE) { a.e = 'sol'; const S = L.SAPIN; G.o.push({ id:711, k:'T', gros:1, e:'sol', p:null, x:S.bille[0], z:S.bille[1], r:S.ry }); p.ev('chute', { x:S.bille[0], z:S.bille[1] }); p.dit('Paulo', 'Sec comme un os, il s’est brisé en tombant. Le tronc au chevalet, à deux. Les branches, au feu.', 1.6, { si:'bille' }); p.sale(); }
   // une fois l'arbre à terre, on la plante dans la souche ; loin d'elle, on la passe dans le dos. Elle retrouve le billot quand on revient au camp, ou quand la bille est au chevalet
   if (H && (a.e === 'sol' || a.e === 'chevalet') && H.e === 'main' && (p.dos = (p.dos || 0) + dt) > 1.0) { range(p, H, H.p); p.sale(); }
   if (H && H.e === 'souche' && a.e === 'chevalet') { G.o.splice(G.o.indexOf(H), 1); p.sale(); }
   if (H && H.e === 'dos') { const P = p.positions(H.de); if (!P || pres(P, [L.BILLOT.x, L.BILLOT.z], 3.4)) { G.o.splice(G.o.indexOf(H), 1); p.sale(); } }
-  const T = G.o.find(o => o.k === 'T'); if (T && T.e === 'deux' && pres([T.x, T.z], [L.SCIE.x, L.SCIE.z], 1.75)) { G.o.splice(G.o.indexOf(T), 1); a.e = 'chevalet'; p.dit('Paulo', p.joueurs().length > 1 ? 'C’est bon, elle tient. Prenez chacun une poignée de la scie, et débitez la bille.' : 'C’est bon, elle tient. Prends l’autre poignée de la scie, on débite la bille.', 2.6, { si:'scie' }); p.sale(); }
-  if (r.t > 105 && !r.eh && !G.av && a.e !== 'tombe') { r.eh = 1; if (!r.eg.length) p.dit('Marcel', 'Si tu vois de l’églantier, rapporte les baies. En tisane, ça tient la gorge.', 0, { v:25, re:1 }); }
-  if (r.t > 145 && !r.lh && !G.av && a.e !== 'tombe') { r.lh = 1; if (!r.li) p.dit('Gaspard', 'J’ai posé un collet, hier, au bout des traces de lièvre. Va voir s’il a pris.', 0, { v:25, re:1 }); p.sale(); }
-  if (r.t > 200 && !r.fh && !G.av && a.e !== 'tombe') { r.fh = 1; if (!r.cb) p.dit('Gaspard', 'Derrière le poêle, après les petits sapins, il y a un four de charbonniers. Va voir s’il reste du charbon.', 0, { v:25, re:1 }); p.sale(); }
+  const T = G.o.find(o => o.k === 'T'); if (T && T.e === 'deux' && (pres([T.x, T.z], [L.SCIE.x, L.SCIE.z], 1.75) || pres(p.positions(T.p), [L.SCIE.x, L.SCIE.z], 1.55) || T.p2 && pres(p.positions(T.p2), [L.SCIE.x, L.SCIE.z], 1.55)) /* le premier des deux est au chevalet : il s'y pose, sans chercher l'endroit */) { G.o.splice(G.o.indexOf(T), 1); a.e = 'chevalet'; p.dit('Paulo', p.joueurs().length > 1 ? 'C’est bon, il tient. Prenez chacun une poignée de la scie, et débitez le tronc.' : 'C’est bon, il tient. Prends l’autre poignée de la scie, on débite le tronc.', 2.6, { si:'scie' }); p.sale(); }
+  const plus = ouverts(G) < 2; if (plus && r.t > 105 && !r.eh && !G.av && a.e !== 'tombe') { r.eh = 1; if (!r.eg.length) p.dit('Marcel', 'Si tu vois de l’églantier, rapporte les baies. En tisane, ça tient la gorge.', 0, { v:25, re:1 }); }
+  else if (plus && r.t > 145 && !r.lh && !G.av && a.e !== 'tombe') { r.lh = 1; if (!r.li) p.dit('Gaspard', 'J’ai posé un collet, hier, au bout des traces de lièvre. Va voir s’il a pris.', 0, { v:25, re:1 }); p.sale(); }
+  else if (plus && r.t > 200 && !r.fh && !G.av && a.e !== 'tombe') { r.fh = 1; if (!r.cb) p.dit('Gaspard', 'Derrière le poêle, après les petits sapins, il y a un four de charbonniers. Va voir s’il reste du charbon.', 0, { v:25, re:1 }); p.sale(); }
   if (r.t > 32 && !r.bh && !G.av && a.e !== 'tombe') { r.bh = 1; if (!r.sp.some(i => p.lieux?.branches[i]?.h)) p.dit('Gaspard', 'Les branches basses des sapins sont mortes, et bien sèches. Casse-les sur le tronc, ça prend tout seul.', 0, { v:25, re:1 }); }
   for (const id in r.ch ||= {}) if ((r.ch[id] -= dt) <= 0) { delete r.ch[id]; p.sale(); }
   if (r.t > 100 && !G.av && !Object.keys(r.ch).length && p.joueurs().some(j => !G.o.some(o => o.p === j.id) && pres(p.positions(j.id), [L.FEU.x, L.FEU.z], 2.6))) p.une('ch', 'Marcel', 'Approche, chauffe-toi les mains. Avec les doigts raides, on ne fait rien de bon.', .1, { v:12 });
-  aide(p); pic(p, dt);
+  aide(p); rentre(p); releve(p, dt); pic(p, dt);
   if (r.t > NUIT.baisse && !r.bas && !G.av) { r.bas = 1; p.dit('Baptiste', 'Le jour baisse. Finissez ce que vous avez en main.', 0); p.sale(); }
 }
 const voit = P => { if (!pres(P, L.PIC.p, 4.9)) return false; const [u, v] = L.dansAbri(P[0], P[1]); return !(v > -.2 && v < 3 && u > -3 && u < 3.1); }; // derrière les rondins de l'abri, il ne nous voit pas
@@ -77,11 +80,29 @@ function aide(p) {
   if (o.e === 'sol' && S[4] === 'prend' && S[5] >= PRIS && pres(S, [o.x, o.z], .9)) { o.e = 'main'; o.p = 'Paulo'; p.ev('bois', { x:o.x, z:o.z }); p.sale(); }
   else if (o.e === 'main' && S[4] === 'pose' && S[5] >= POSE && !G.o.some(q => q.e === 'billot')) { Object.assign(o, { e:'billot', p:null, x:L.BILLOT.x, z:L.BILLOT.z, n:0 }); r.pl = null; p.ev('bois', { x:L.BILLOT.x, z:L.BILLOT.z }); p.sale(); }
 }
+/** Seul, deux coupes suffisent pour apprendre : si l'on quitte la scie, Gaspard prend la place et finit avec Paulo. */
+export const passe = (G, n) => !!G.r && n === 1 && G.r.a.e === 'chevalet' && G.coupes >= 2 && G.coupes < L.COUPES;
+function releve(p, dt) {
+  const G = p.G; if (!passe(G, p.joueurs().length) || G.av) { p.seulT = 0; return; } const J = p.joueurs()[0].id;
+  if ((G.g === J || G.d === J) && G.coupes === 2) p.une('g2', SECOND, 'Laisse-moi ta place, petit. Je finis avec Paulo.', 1.1, { v:8 });
+  if (G.g || G.d) { p.seulT = 0; return; } if ((p.seulT = (p.seulT || 0) + dt) > .7) { G.g = SECOND; G.d = 'Paulo'; p.sale(); }
+}
+/** Tout est fendu : Paulo rentre les bûches avec toi, par brassées de quatre. r.br : la bûche qu'il va prendre, ou 'pile' quand il a les bras pleins. */
+function rentre(p) {
+  const G = p.G, r = G.r, S = p.positions('Paulo'), D = G.o.filter(o => o.k === 'd'); if (r.a.e !== 'chevalet' || D.length < L.N_BILLETS * 2 || !S || G.av || G.h && !G.avFait) return;
+  const mains = D.filter(o => o.p === 'Paulo'), sol = D.filter(o => o.e === 'sol'), loin = o => Math.hypot(o.x - S[0], o.z - S[1]), n = typeof r.br === 'number' ? D.find(o => o.id === r.br) : null, [, , , , g, f] = S;
+  if (p.brf && !(g === p.brf && f > .3)) p.brf = null; // un geste ne compte qu'une fois
+  if (r.br == null || n && n.e !== 'sol') { const v = mains.length < 4 && sol.length ? sol.sort((a, b) => loin(a) - loin(b))[0].id : mains.length ? 'pile' : null; if (v !== (r.br ?? null)) { r.br = v; p.sale(); } return; }
+  if (p.silence() > 2 && p.joueurs().some(j => pres(p.positions(j.id), S, 6))) p.une('pr', 'Paulo', 'Je prends l’autre moitié des bûches. À deux, c’est vite rentré.', .2);
+  if (p.brf) return;
+  if (n && g === 'prend' && f >= PRIS && pres(S, [n.x, n.z], .9)) { p.brf = g; for (const o of [n, ...sol.filter(o => o !== n && Math.hypot(o.x - n.x, o.z - n.z) < .9).sort((a, b) => loin(a) - loin(b))].slice(0, Math.min(2, 4 - mains.length))) { o.e = 'main'; o.p = 'Paulo'; } p.ev('bois', { x:n.x, z:n.z }); r.br = null; p.sale(); }
+  else if (r.br === 'pile' && g === 'range' && f >= .5 && pres(S, L.PILE.porte, 1.2)) { p.brf = g; for (const o of mains) { const k = pile(G); Object.assign(o, { e:'pile', p:null, n:k, ...L.casePile(k) }); } p.ev('bois', { x:S[0], z:S[1], n:mains.length }); r.br = null; p.sale(); }
+}
 /** La nuit est tombée avant la fin : on s'arrête là, ce qui manque se paiera cette nuit. */
 export const nuit = G => !!G.r && G.r.t > NUIT.fin;
 /** Le soir commence : on ne garde rien de la récolte dans les mains, et le feu brûle ce qu'on lui a donné. */
 export function soir(p) {
-  const G = p.G; if (!G.r) return; for (const b of [G.g, G.d]) if (b) p.sort(b); for (const o of G.o) if (o.p === 'Paulo') { o.e = 'sol'; o.p = null; } G.r.pl = null; if (G.o.some(o => o.k === 'h' && o.e !== 'table')) G.r.li = 2; if (G.o.some(o => o.k === 'w')) G.r.cb = 2; /* rapportés au feu en courant */ G.o = G.o.filter(o => !'mrHThw'.includes(o.k)); if (G.r.a.e === 'tombe') G.r.a.e = 'sol'; if (!charbon(G)) G.mouille += G.r.b[1];
+  const G = p.G; if (!G.r) return; for (const b of [G.g, G.d]) if (b) p.sort(b); for (const o of G.o) if (o.p === 'Paulo') { o.e = 'sol'; o.p = null; } G.r.pl = G.r.br = null; if (G.o.some(o => o.k === 'h' && o.e !== 'table')) G.r.li = 2; if (G.o.some(o => o.k === 'w')) G.r.cb = 2; /* rapportés au feu en courant */ G.o = G.o.filter(o => !'mrHThw'.includes(o.k)); if (G.r.a.e === 'tombe') G.r.a.e = 'sol'; if (!charbon(G)) G.mouille += G.r.b[1];
 }
 /** Ce que Baptiste dit en s'asseyant. */
 export const mot = G => charbon(G) ? 'On a du charbon de bois. Le feu tiendra jusqu’au matin, et il ne fumera pas.' : fume(G) ? 'Il y a trop de bois trempé dans ce feu. Il va fumer toute la nuit.' : !assez(G) ? 'On n’a pas rentré assez de bois. Il ne tiendra pas jusqu’au matin.' : 'Le bois est sec, et il y en a assez. Vous avez bien travaillé.';
@@ -100,7 +121,7 @@ export function act(p, m, id, main, P) {
   if (m.a === 'etale') { const f = main.find(o => o.k === 'r'); if (!f || !pres(P, L.LITIERE.p, 2.6)) return; const av = r.l; r.l += f.n; G.o.splice(G.o.indexOf(f), 1); p.ev('etale', { x:L.LITIERE.p[0], z:L.LITIERE.p[1], n:f.n, id }); if (!av) p.une('rr1', 'Gaspard', 'Du sapin sous le dos, c’est bien. Sur la terre, on gèle toute la nuit.', .5, { re:1 }); if (av < r.bes.r && r.l >= r.bes.r) p.une('rr2', 'Gaspard', 'Ça, ce sont de bons lits. Même sans feu, on ne gèlera pas cette nuit.', av ? .5 : 4, { re:1 }); p.sale(); }
   if (m.a === 'hache' && a.e === 'debout' && !main.length && hacheLibre(G) && !G.o.some(o => o.e === 'billot')) { G.o.push({ id:710, k:'H', e:'main', p:id }); p.une('ra1', 'Paulo', 'Le sapin mort, au bord de la clairière. L’entaille est faite de l’autre côté : tape en face, toujours au même endroit.', .3, { si:'entaille' }); p.sale(); }
   if (m.a === 'abat' && a.e === 'debout' && main.some(o => o.k === 'H') && pres(P, L.SAPIN.pied, 1.2)) { const net = m.q > .78; a.n = Math.min(1, a.n + (net ? 1 : m.q * .45) / COUPS); if (a.n > .985) a.n = 1; p.ev('entaille', { x:L.SAPIN.x, z:L.SAPIN.z, net, id }); if (a.n >= 1) { a.e = 'tombe'; p.chute = 0; p.ev('craque', { x:L.SAPIN.x, z:L.SAPIN.z }); p.dit('Paulo', 'Il part ! Reculez !', .05, { u:1 }); } else if (!net && m.q < .5) p.une('ra2', 'Paulo', 'Laisse la hache partir jusqu’au bout avant de frapper.', .3, { si:'debout' }); p.sale(); }
-  if (m.a === 'saisir' && m.id === 711 && main.every(o => 'mr'.includes(o.k))) { const T = G.o.find(o => o.k === 'T'); if (!T || !pres(P, [T.x, T.z], 2.6)) return; for (const o of main) pose(p, o, id); if (T.e === 'sol') { T.e = 'attend'; T.p = id; T.ta = 0; if (p.joueurs().length > 1) p.dit('Paulo', 'Trop lourde seul. Il faut quelqu’un à l’autre bout.', 0, { si:'attend' }); } else if (T.e === 'attend' && T.p !== id) { T.e = 'deux'; T.p2 = id; } p.sale(); }
+  if (m.a === 'saisir' && m.id === 711 && main.every(o => 'mr'.includes(o.k))) { const T = G.o.find(o => o.k === 'T'); if (!T || !pres(P, [T.x, T.z], 2.6)) return; for (const o of main) pose(p, o, id); if (T.e === 'sol') { T.e = 'attend'; T.p = id; T.ta = 0; if (p.joueurs().length > 1) p.dit('Paulo', 'Trop lourd, tout seul. Il faut quelqu’un à l’autre bout.', 0, { si:'attend' }); } else if (T.e === 'attend' && T.p !== id) { T.e = 'deux'; T.p2 = id; } p.sale(); }
   if (m.a === 'cueille') { const q = L.EGLANTIERS[m.i]; if (!q || r.eg.includes(m.i) || main.length || !pres(P, q, 2)) return; r.eg.push(m.i); r.po[id] = (r.po[id] || 0) + 1; p.ev('cueille', { x:P[0], z:P[1], id, i:m.i }); p.sale(); }
   if (m.a === 'tisane') { const n = r.po[id] || 0; if (!n || !pres(P, L.MARMITE.p, 2.6)) return; const av = r.ti; r.ti += n; r.po[id] = 0; p.ev('tisane', { x:L.FEU.x, z:L.FEU.z, id, n }); if (av < BAIES && r.ti >= BAIES) p.dit('Marcel', 'Avec ça, il y aura de la tisane pour tout le monde.', .6); else if (!av) p.une('re2', 'Marcel', 'Des gratte-culs ! Ne ris pas, c’est leur nom. Il m’en faudrait encore.', .6); p.sale(); }
   if (m.a === 'lievre') { if (r.li || main.length || !pres(P, L.LIEVRE.p, 2)) return; r.li = 1; G.o.push({ id:712, k:'h', e:'main', p:id }); p.ev('lievre', { x:L.LIEVRE.p[0], z:L.LIEVRE.p[1], id }); p.sale(); }
