@@ -55,7 +55,7 @@ export function scene(p, dt) {
 export function eux(p, dt, cache) { const G = p.G, H = G.h, A = G.o.find(o => o.id === 900); if (A?.e !== 'deux' || A.p !== 'Susz') return; H.tp = (H.tp || 0) + dt; if (H.tp > 40) cache(A); }
 function degage(p) { va(p, 3); p.ev('degage'); }
 /** On le pose à sa place de la nuit, le long de la table, et on retourne au travail. */
-function couche(p, B) { if (B) Object.assign(B, { e:'sol', p:null, p2:null, ...L.BRANCARD }); p.G.h.tl = 0; va(p, 5); p.ev('bois', { x:L.BRANCARD.x, z:L.BRANCARD.z }); p.dit('Marcel', 'La jambe est cassée. Il ne marchera pas.', .5); p.dit('Baptiste', 'Aux containers, maintenant. Vite.', .8); }
+function couche(p, B) { if (B) Object.assign(B, { e:'sol', p:null, p2:null, ...L.BRANCARD }); p.G.h.tl = 0; va(p, 5); p.ev('bois', { x:L.BRANCARD.x, z:L.BRANCARD.z }); p.dit('Marcel', 'La jambe est cassée. Il ne marchera pas.', .5); p.dit('Baptiste', 'Aux containers, maintenant. Vite.', .8, { si:'caisses' }); }
 export function act(p, m, P) { const H = p.G.h; if (m.a !== 'aide' || H.le !== 2 || !P || Math.hypot(P[0] - BOUT[0], P[1] - BOUT[1]) > 2.6) return false; degage(p); return true; }
 /** Essais, et parties commencées avant lui : il est déjà couché. */
 export function saute(H) { H.le = 5; H.lc = 1; }
