@@ -11,7 +11,7 @@ import { Guide, sousToit, SEUIL } from './guide.js';
 import { Carnet } from './carnet.js';
 import { typo } from './typo.js';
 import { Menu } from './menu.js';
-import { attends, complet } from './menu/depart.js'; export { ouvreMenu, avance, jouable, complet, panne, FICHIERS, CUISINE } from './menu/depart.js';
+import { attends, complet } from './menu/depart.js'; export { ouvreMenu, avance, duCamp, jouable, complet, panne, FICHIERS, BATI, CUISINE } from './menu/depart.js';
 import { FW } from '../shaders.js';
 import * as L from './lieux.js';
 import { cede, ecarte } from './cede.js';

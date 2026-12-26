@@ -6,12 +6,14 @@ import { TRACES, lire, CREUSE, FOND, PASCREUX } from './traces.js'; import { CON
 import uRam from '../../assets/reel/rameaux.webp?inline'; import uRamN from '../../assets/reel/rameaux_n.webp?inline';
 const TX = { ...import.meta.glob('../../assets/reel/*_{diff,nor_gl}.webp', { query:'?inline', import:'default', eager:true }), ...import.meta.glob('../../assets/tex/{mud_forest,leaves_forest_ground,rock_boulder_dry,denim_fabric_04,bark_brown_02,brown_planks_09,forest_leaves_02}_*.webp', { query:'?inline', import:'default', eager:true }) };
 import uCarte from '../../assets/tex/carte.webp?inline';
-export const attente = []; const par = {}; for (const k in TX) par[k.split('/').pop().slice(0, -5)] = TX[k];
+export const attente = [], images = new Map(); /* ce qui se prépare encore ; les images pas encore arrivées, chacune avec sa promesse */ const par = {}; for (const k in TX) par[k.split('/').pop().slice(0, -5)] = TX[k];
 // Les images sont dépliées à part par le navigateur : sinon chacune arrête la page 30 à 100 ms quand elle part à la carte graphique (283 Mo en tout). La copie est rendue dès qu'elle est partie.
 const agent = globalThis.navigator?.userAgent || '', deplie = typeof createImageBitmap === 'function' && !(/safari/i.test(agent) && !/chrome|android/i.test(agent) && +(agent.match(/version\/(\d+)/i)?.[1] || 0) < 17);
-const lireImage = (t, u, fin) => { const simple = () => new THREE.ImageLoader().load(u, i => { t.image = i; t.needsUpdate = true; fin(); }, undefined, fin); if (!deplie) return simple();
+const lireImage = (t, u, fin, rate) => { const simple = () => new THREE.ImageLoader().load(u, i => { t.image = i; t.needsUpdate = true; fin(); }, undefined, () => u.startsWith('data:') ? fin() : rate(Object.assign(Error('image ' + u), { reseau:1 }))); if (!deplie) return simple();
   (globalThis.__image?.(u) /* déjà demandée par la page (outils/alleger.mjs) */ || fetch(u).then(r => r.blob())).then(b => createImageBitmap(b, { imageOrientation:t.flipY ? 'flipY' : 'none', premultiplyAlpha:'none', colorSpaceConversion:'none' })).then(i => { t.flipY = false; t.image = i; t.onUpdate = () => { t.onUpdate = null; i.close(); }; t.needsUpdate = true; fin(); }).catch(simple); };
-export const tex = (u, srgb, rep = true) => { const t = new THREE.Texture(); attente.push(new Promise(r => lireImage(t, u, r))); if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
+/** La texture t montrera l'image u dès qu'elle arrive. D'ici là elle est vide : ce qui doit la voir attend images.get(t). */
+export const vient = (t, u) => { t.userData.u = u; const p = new Promise((r, j) => lireImage(t, u, r, j)).then(() => { images.delete(t); }); p.catch(() => 0); images.set(t, p); return t; };
+export const tex = (u, srgb, rep = true) => { const t = vient(new THREE.Texture(), u); if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
 const sens = (t, n) => { if (n === 'tronc' || n === 'branche' || /^roc\d$/.test(n)) t.flipY = false; return t; }; const memo = {}; export const D = n => memo[n + 'd'] ||= sens(tex(par[n + '_diff'], true), n), N = n => memo[n + 'n'] ||= sens(tex(par[n + '_nor_gl'], false), n), C = h => new THREE.Color(h), v2 = (x, y = -x) => new THREE.Vector2(x, y);
 export const ram = tex(uRam, true, false), ramN = tex(uRamN, false, false); ram.flipY = ramN.flipY = false;
 export const MOUV = { on:false };   // vrai quand des hommes bougent : leur ombre vient d'une carte à part, redessinée à chaque image
@@ -158,7 +160,7 @@ float debris(vec2 u){ float o=0.; vec2 p=u*1.6;
 `;
 export function emballer(rd) {
   const o = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest:false, depthWrite:false, uniforms:{ d:{ value:null }, n:{ value:null }, deb:{ value:0 } }, vertexShader:'varying vec2 u; void main(){ u=uv; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader:'varying vec2 u; uniform sampler2D d,n; uniform float deb; ' + DEBRIS + 'void main(){ gl_FragColor=vec4(dot(texture2D(d,u).rgb,vec3(.33333)),texture2D(n,u).xy-textureLod(n,vec2(.5),20.).xy+.5,deb>.5?debris(u):1.); }' })), s = new THREE.Scene(), c = new THREE.Camera(); o.frustumCulled = false; s.add(o);
-  for (const k in PAQ) { const p = PAQ[k]; if (p.fait) continue; p.fait = true; o.material.uniforms.d.value = p.d; o.material.uniforms.n.value = p.n; o.material.uniforms.deb.value = k === 'snow_02' ? 1 : 0; rd.setRenderTarget(p.rt); rd.render(s, c); if (p.seul) p.d.dispose(); p.n.dispose(); }
+  for (const k in PAQ) { const p = PAQ[k]; if (p.fait || images.has(p.d) || images.has(p.n)) continue; p.fait = true; o.material.uniforms.d.value = p.d; o.material.uniforms.n.value = p.n; o.material.uniforms.deb.value = k === 'snow_02' ? 1 : 0; rd.setRenderTarget(p.rt); rd.render(s, c); if (p.seul) p.d.dispose(); p.n.dispose(); }
   rd.setRenderTarget(null); o.geometry.dispose(); o.material.dispose();
 }
 const SOLTETE = `uniform vec2 uIci; uniform sampler2D uTr,t1,t2,t3,t3n,t4,t5,t7; uniform float uA; varying float vCo; vec3 gT; float gK; vec4 gTr;

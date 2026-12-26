@@ -1,6 +1,6 @@
 // Arbres lointains : chaque espèce est photographiée au chargement sous huit angles (couleur et normale), puis posée sur une image qui se tourne vers la caméra.
 import * as THREE from 'three';
-import { D, ram, ramN, NEIGE, RAMEAU, RELIEF, EPAIS, attente } from './matieres.js'; import { G, RE, FOGRE } from '../shaders.js';
+import { D, ram, ramN, NEIGE, RAMEAU, RELIEF, EPAIS, images } from './matieres.js'; import { G, RE, FOGRE } from '../shaders.js';
 const NV = 8, TAILLE = { grand:[320, 1088], lisiere:[336, 736], moyen:[272, 560], jeune:[192, 320] };   // une photo : assez de points pour un écran de 1440 lignes, à la distance où l'image remplace la maille
 const HN = `float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);} float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+1.),f.x),f.y);} float fb(vec2 p){return vn(p)*.55+vn(p*2.1+7.)*.3+vn(p*4.3+3.)*.15;} vec2 fv(vec2 p){return vec2(fb(p),vn(p));}`;
 export class Lointain {
@@ -30,6 +30,6 @@ export class Lointain {
     rd.setRenderTarget(null); rd.setClearColor(cc, c); ta.dispose(); qm.dispose(); qg.geometry.dispose(); for (const m of vues) m.dispose(); /* seulement à la fin : la suivante s'en sert encore */ }
   lumiere(sun, E) { for (const e of this.l) { e.u.cl.value.copy(sun.color).multiplyScalar(E.sunI / Math.PI * (E.loin ?? 1)); e.u.am.value.set(E.cz).lerp(new THREE.Color(E.ho), .55).multiplyScalar(E.env * 1.15); } }
   refaire() { for (const e of this.l) e.fait = false; }
-  face() { if (this.l.some(e => !e.fait)) this.photographier(); }
+  face() { if (!images.size && this.l.some(e => !e.fait)) this.photographier(); } // pas avant que l'écorce et les rameaux soient arrivés
 }
 const BOIS = { tronc:1, ecorce:2, ecorce_hetre:3 }, GRIS = new THREE.DataTexture(new Uint8Array([74, 64, 57, 255]), 1, 1); GRIS.colorSpace = THREE.SRGBColorSpace; GRIS.needsUpdate = true;
