@@ -409,6 +409,7 @@ export class Histoire {
       for (const o of this.caches || []) o.visible = false;
     }
     { // sorti le premier : une fois l'écran noir, on passe chez l'autre, jusqu'à ce qu'il sorte à son tour (ailleurs.js)
+      if (this.ail && !j.autre() && !this.jr.seq && G.ph === 'cuisine') this.jr.noir(['Paulo t’attend au bout du chemin.'], null, null, 'fuite'); // il a quitté la partie pendant qu'on le regardait : on part sans lui, sans repasser par sa propre cuisine
       const a = j.autre(), lui = a && Hs.cu?.[a.id], voir = G.ph === 'cuisine' && this.on && !!Hs.cu[this.moi]?.parti && !!lui && !lui.parti, S = this.jr.seq; if (voir !== !!this.ail && (!S || S.t > .85)) { if (voir) { const i = 1 - this.maison(); this.ail = new Ailleurs(this, i, OFS[i], H.CUI); } else { this.ail.fin(); this.ail = null; } }
     }
     if (this.ail) this.ail.pas(dt); else if (G.ph === 'cuisine') { const c = this.cu?.[this.maison()]; if (c) { c.tract.visible = !!Hs.glisse; if (c.tract.visible && !this.tractVu) { this.tractVu = 1; j.son.page?.(); j.info('Un papier a glissé sous la porte d’entrée.'); } const m = Hs.cu[this.moi]?.m || []; for (const [k, o] of Object.entries(c.obj)) o.visible = this.mu.vu(k, !m.includes(k)); this.ad?.avant(); c.mere.userData.maj?.(dt, j.t, j.c, !!Hs.cu[this.moi]?.mere, Hs.frappe && this.foyer?.porte); this.ad?.elle(); if (!this.jr.seq) this.foyer?.pas(dt, Hs.cu[this.moi], c.tract.visible, Hs.frappe); this.cu.forEach(p => { p.g.visible = p === c; }); if (K.HEURE) j.rd.shadowMap.needsUpdate = true; } }

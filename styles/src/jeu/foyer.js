@@ -36,7 +36,7 @@ export class Foyer {
   /** L'ami, déjà dehors, fait la chouette sous la fenêtre (ailleurs.js) : elle a compris avant lui. */
   appelle() { if (this.tf < 0) this.dit(this.nom, this.m.appel, 2.5, { v:5 }) /* le cri dure deux secondes et demie */; }
   /** On est sorti : ce qui restait à dire dans cette cuisine se tait. */
-  sort() { if (this.fini) return; this.fini = 1; const j = this.j; j.dits = j.dits.filter(d => !d.foyer); if (j.dit_?.foyer) { j.dit_.v?.coupe?.(); j.dit_.r = 0; } }
+  sort() { if (this.fini) return; this.fini = 1; const j = this.j; j.dits = j.dits.filter(d => !d.foyer); if (j.dit_?.foyer) { j.dit_.v?.coupe?.(); j.dit_.r = j.dit_.lit = 0; } }
   /** Chaque image : c = ce que ce joueur a fait, tract = le papier est là, frappe = on a frappé. */
   pas(dt, c, tract, frappe) {
     if (!c || c.parti) { this.sort(); return; } const j = this.j, m = this.m, M = this.nom, t = this.t += dt; if (this.horloge) { const n = Math.floor(performance.now() / 1000); if (n !== this.battu) { this.battu = n; j.son.tictac?.(this.horloge, n & 1); } } // au passage du balancier, à la seconde ronde

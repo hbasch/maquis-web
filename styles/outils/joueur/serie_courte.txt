@@ -1,0 +1,5 @@
+solo MUS=pain,chandail,couteau VOTE=feu BAIES=2 CHARBON=1 LIEVRE=1 PIC=1
+solo MUS=photo,souliers,pain VOTE=eau PELLICULE=1 REPREND=1 LENT=1
+solo SINGE=11 MUS=couteau,photo,chandail
+duo MUS=pain,chandail,couteau MUS2=photo,souliers,pain VOTE=feu CHARBON=1 LIEVRE=1 BAIES=2
+duo SINGE=12 VOTE=feu VOTE2=eau BRANCHE=1 LENT=H

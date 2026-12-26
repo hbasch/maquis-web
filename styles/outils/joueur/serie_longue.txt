@@ -1,0 +1,8 @@
+solo SINGE=21
+solo SINGE=22 VOTE=eau LENT=1
+solo SINGE=23 VOTE=feu REPREND=1
+solo HZ=20 MUS=pain,photo,souliers
+solo HZ=144 VOTE=eau
+duo SINGE=24 MUS2=couteau,photo,pain
+duo SINGE=25 VOTE=eau VOTE2=eau LENT=C
+duo RETARD=30 PIC=1 PELLICULE=1 REPREND=1
