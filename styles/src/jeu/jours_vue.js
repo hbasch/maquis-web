@@ -86,7 +86,7 @@ export class Jours {
   arme(o, v, joueurs, dt) {
     const j = this.j, S = j.S, Hs = this.G.h, u = v.userData, main = o.e === 'main', c = main ? joueurs.find(q => q[0] === o.p)?.[1] : u.par, moi = c === j.c, tenue = droit => { v.visible = true; S.tenir(v, c, droit, dt, moi && droit ? j.cp - .12 : 0, n => this.h.metal(v, n)); c.tenus?.push(v); };
     this.h.manoeuvre(u, c, o.k === 'S' ? 's' + Hs?.sten : Hs?.net == null ? 'l' + Hs?.lebel : 'n' + Hs.net); if (o.k === 'S') { u.vide = Hs?.sten === 1; if (!main && u.chargeur) u.chargeur.visible = !u.vide; }
-    if (main) { if (!c) return false; u.par = c; u.rend = 0; tenue(moi && !!j.droit); if (c.geste === 'saisit' || c.geste === 'prend') S.empoigne(v, c, lis(.45, .95, c.f), 1); return true; }
+    if (main) { if (!c) return false; u.par = c; u.rend = 0; tenue(moi && !!j.droit && !this.h.droitPris); if (c.geste === 'saisit' || c.geste === 'prend') S.empoigne(v, c, lis(.45, .95, c.f), 1); return true; }
     if (c) { // il vient de la lâcher : il finit sa manœuvre, puis la repose lui-même
       if (c.man) { tenue(false); return true; }
       if (o.e === 'table') {
@@ -192,7 +192,7 @@ export class Jours {
   entre(qui) { this.seq = { t:.8, l:qui === 'neuf' ? [AVANT] : [], f:null, fait:true, entre:qui, d:1e3 }; $('noir').style.opacity = 1; }
   /** On le sait : en cours de partie, un carton dit où et quand ; et l'image s'ouvre quand chacun est à sa place. */
   entree(p) {
-    const E = this.seq, qui = E?.entre; if (!qui) return; E.entre = null; const c = p === 'retour' && this.G.h?.etape === 'feux' ? 'Novembre 1943. On attend un avion.' : ENTREE[p];
+    const E = this.seq, qui = E?.entre; if (!qui) return; E.entre = null; const c = p === 'retour' && this.G.h?.etape === 'feux' ? 'Novembre 1943. On attend un avion.' : p === 'convoi' && this.G.cv?.boum ? 'Février 1943. Le camion est au fossé.' : ENTREE[p];
     if (qui === 'debut' || p === 'matin' && E.l0) E.l = E.l0 || []; else if (p === 'cuisine') E.l = [c]; else if (c) E.l.push(E.l.length ? c.replace('Février 1943. ', '') : c); else E.l = [];
     E.d = Math.max(.9 + E.l.length * 3.4, E.t + (E.l.length ? 2.8 : 1.3));
   }
