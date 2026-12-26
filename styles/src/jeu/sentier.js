@@ -55,7 +55,7 @@ export function pas(p, dt) {
   if (avant > 0 && !H.plaque && H.tenait && qui.some(id => id !== 'Marcel') && H.releves < 2) { H.releves++; p.dit('Marcel', 'Attention, ils se relèvent !', 0, { u:1, v:2.5 }); } H.tenait = H.plaque > 2 || H.plaque > 0 && H.tenait;
   // qui s'éloigne du tronc ne tient plus le sentier
   for (const j of J) { const q = p.positions(j.id); if (q && H.postes[j.id] === 'sentier' && !pres(q, POSTE, PORTEE + 1)) { H.postes[j.id] = 'camp'; p.sale(); } } // celui qui revient d'une coupure n'a pas encore de place
-  if (H.pas > PERDU && !H.perdu) { H.perdu = 1; H.plaque = 0; p.dit('Marcel', 'Ils arrivent sur nous ! On décroche, vite !', 0, { u:1 }); for (const id in H.postes) H.postes[id] = 'camp'; H.postes.Marcel = 'couvre'; H.ech = { e:'fait' }; p.sale(); return; }
+  if (H.pas > PERDU && !H.perdu) { H.perdu = 1; H.plaque = 0; p.dit('Marcel', 'Ils arrivent sur nous ! On décroche, vite !', 0, { u:1 }); for (const id in H.postes) H.postes[id] = 'camp'; H.postes.Marcel = 'couvre'; arme(H, 'Marcel') /* à deux, il n'en avait pas encore */; H.ech = { e:'fait' }; p.sale(); return; }
   if (J.length === 1 || /sentier|remplit/.test(H.postes.Marcel)) marcel(p, dt, (J.find(j => qui.includes(j.id)) || J[0]).id, porte); else relais(p, dt, qui[0], porte);
   const nv = qui.find(id => id !== 'Marcel'); if (nv && !H.lecon) { H.lecon = 1; p.dit('Marcel', 'Vise, et tire court. Quand ils se couchent, attends.', .4, { u:1, poli:7 /* Baptiste dit à chacun ce qu'il a à faire : qu'il finisse */ }); }
 }

@@ -42,6 +42,9 @@ const COURT = { Leon:.5, Marcel:.7, Susz:.9, Boby:1.2, Robert:8.6 }, COURT2 = { 
 // la dernière nuit, ce que font ceux qui ne sont pas encore partis : Baptiste va du feu à l'entrée du camp, Paulo garnit des chargeurs, Gaspard guette le sentier
 const OCCUPE = { Baptiste:[[2.18, .36, 2.45], [2.75, 2.55, -.66]], Paulo:[[1.78, -1.80, 1.10]], Gaspard:[[-.42, 2.72, -.25]] };
 const OFS = [V(0, 0, -200), V(40, 0, -200)]; // les deux cuisines, loin du camp ; la seconde pour le second joueur
+// Le manteau de la cheminée, à la ferme : une poutre à hauteur d'objectif, et sa hotte. On passe dessous, la caméra non : dos au feu, elle entrait dans le bois et l'écran devenait noir.
+const HOTTE = (() => { const x0 = OFS[0].x - K.W / 2, x = x0 + .80, z = OFS[0].z + K.PTS.poele[1], b = (ax, az, bx, bz, r) => ({ ax, az, bx, bz, r, haut:1 }); return [b(x, z - .98, x, z + .98, .16), b(x0, z - .95, x, z - .95, .10), b(x0, z + .95, x, z + .95, .10)]; })();
+const ATRE = { ...HOTTE[0], r:.30, haut:0 }; // et l'on ne se tient pas la tête sous la poutre : il n'y aurait plus de place pour la caméra
 const SALUT = ['La porte de derrière donne sur le jardin, puis sur le bois.'];
 const ETALE = [[1.30, -1.15], [.76, -1.29], [.74, 1.31]]; // les trois soies, affalées à côté de l'endroit où l'on se met pour les rouler, loin des feux
 const MICHE = 1.20; // du milieu de la table à celui qui y pose la miche, les genoux contre le banc
@@ -67,12 +70,15 @@ export class Histoire {
     this.garde = { h:plan.h, hg:plan.hg }; plan.h = { n:plan.h.n, ext:plan.h.ext }; plan.hg = new Float32Array(plan.h.n * plan.h.n);
     const garder = new Set([S.sun, S.sun.target, S.hemi, S.feu, S.lampe, S.ciel, ...Object.values(j.hommes.h).map(h => h.g), ...this.cu.map(p => p.g)]);
     this.caches = S.sc.children.filter(o => !garder.has(o) && o.visible); for (const o of this.caches) o.visible = false; for (const p of this.cu) p.g.visible = true;
-    this.obs0 = [j.obs, j.murs]; j.obs = [...this.cu[0].obs, ...this.cu[1].obs]; j.murs = j.obs.filter(o => o.haut); /* sans cette borne, marcher ramène à moins de 15 m du camp, donc hors de la pièce */ j.obs.borne = (x, z) => { const O = OFS[this.maison()], mx = K.W / 2 - .3, mz = K.P / 2 - .3; return [O.x + cl(x - O.x, -mx, mx), O.z + cl(z - O.z, -mz, mz)]; }; S.feuK = 0; j.feuK = 0; j.piece = { haut:(K.HT || 2.6) - .36 }; // la caméra reste sous les solives
+    this.obs0 = [j.obs, j.murs]; j.obs = [...this.cu[0].obs, ...this.cu[1].obs, ATRE]; j.murs = [...j.obs.filter(o => o.haut), ...HOTTE]; /* sans cette borne, marcher ramène à moins de 15 m du camp, donc hors de la pièce */ j.obs.borne = (x, z) => { const O = OFS[this.maison()], mx = K.W / 2 - .3, mz = K.P / 2 - .3; return [O.x + cl(x - O.x, -mx, mx), O.z + cl(z - O.z, -mz, mz)]; }; S.feuK = 0; j.feuK = 0; j.piece = { haut:(K.HT || 2.6) - .36 }; // la caméra reste sous les solives
     j.regler(K.HEURE || 'aube'); j.jk = 0; const i = this.maison(), O = OFS[i]; j.c.poser(O.x + K.PTS.depart[0], O.z + K.PTS.depart[1], Math.PI + 1.04); /* la mère au fourneau, la table et la convocation sont à l'image, la lampe ne cache personne */ j.cy = j.c.ry; j.cp = .12; this.tLoc = 0; this.foyer = new Foyer(j, this.cu[i], i, O, K, H.CUI); this.ad = new Adieu(this, O, this.cu[i].mere, K.PTS.mere);
   }
   desinstalle() {
     const j = this.j, S = j.S; if (!this.on) return; this.on = false; this.ail?.fin(); this.ail = null; j.plan.h = this.garde.h; j.plan.hg = this.garde.hg; for (const o of this.caches) o.visible = true; for (const p of this.cu) p.g.visible = false; [j.obs, j.murs] = this.obs0; j.piece = null; this.foyer?.sort(); this.foyer = this.ad = null; j.ek = undefined; S.feuK = 1; this.papier(null);
   }
+  /** Dos à sa mère, la caméra passait dans elle : trop près de l'objectif, ou devant le joueur, elle n'est plus dessinée. */
+  voile(devant) { const n = this.maison(), M = this.cu?.[n]?.mere; if (!M) return; if (!devant) { M.visible = true; return; } const q = this.mv ||= {}; q.x = OFS[n].x + M.position.x; q.z = OFS[n].z + M.position.z; M.visible = !devant(q); }
+  get papierOuvert() { return !!this.pe && !this.pe.hidden; } // tant qu'on lit, E ne sert qu'à replier
   /** Un papier lu à l'écran (convocation, tract) ; null le range. */
   papier(l) {
     let e = this.pe; if (!e) { e = this.pe = document.createElement('div'); e.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,80vw);padding:26px 30px;background:#efe6cf;color:#2a2118;font:17px/1.45 Georgia,serif;box-shadow:0 8px 40px #0008;pointer-events:none;z-index:5'; document.body.append(e); }
@@ -127,10 +133,10 @@ export class Histoire {
     const tient = k => main.some(o => o.k === k);
     if (G.ph === 'cuisine') { const c = Hs.cu[id]; if (!c || c.parti || !this.cu) return; const O = OFS[this.maison()], P = (q, y = 0) => [O.x + q[0], O.z + q[1]], cuis = this.cu[this.maison()];
       if (c.m.length < 3) for (const k of Object.keys(K.PTS.objets)) if (!c.m.includes(k)) add(P(K.PTS.objets[k]), 1.4, `Prendre ${H.MUSETTE[k].toLowerCase()} pour la musette`, () => { const p = P(K.PTS.objets[k]), q = this.mu.vers(k, cuis.obj[k], p), m = { a:'musette', o:k }; q ? j.fais('empoche', q, 0, m, null, p) : j.envoie(m); });
-      add(P(K.PTS.convocation), 1.4, 'Lire la convocation', () => { this.papier(CONVOC); j.envoie({ a:'lu', v:1 }); });
+      add(P(K.PTS.convocation), 1.4, 'Lire la convocation', () => { this.papier(CONVOC); j.envoie({ a:'lu', v:1 }); }, c.lu & 1 ? .6 : 0); /* déjà lue : le pain, à côté, passe devant */
       if (cuis.tract.visible) add(P(K.PTS.tract), 1.3, 'Lire le papier glissé sous la porte', () => { this.papier(TRACT); j.envoie({ a:'lu', v:2 }); });
       if (!c.mere) add(P(K.PTS.mere), 1.5, 'Embrasser ta mère', () => this.ad.commence());
-      add(P([K.PTS.derriere[0], K.PTS.derriere[1] + .35]), 1.4, 'Sortir par la porte de derrière', () => j.envoie({ a:'sortir' }));
+      add(P([K.PTS.derriere[0], K.PTS.derriere[1] + .35]), 1.15, 'Sortir par la porte de derrière', () => j.envoie({ a:'sortir' }));
       return; }
     if (G.ph === 'matin') { this.arr?.cibles(add); return; }
     if (!main.length && (G.j === 1 && G.ph === 'travail' && !Hs.mus?.[id] || G.ph === 'fin7' && !Hs.fuite && Hs.mus?.[id] !== 2)) { const k = L.MUSETTES[this.ordre()], g = G.ph === 'fin7' ? 'decroche' : 'accroche'; add(k.p, 1.35, g === 'accroche' ? 'Accrocher ta musette' : 'Reprendre ta musette', () => j.fais(g, k.pied, 0, { a:g }, null, k.p), g === 'decroche' && this.pel.la && this.regarde(k.p, L.BOITE.p) ? -.5 : 0); }
@@ -164,7 +170,7 @@ export class Histoire {
       if (tient('P')) add([L.FEU.x, L.FEU.z], 2.2, 'Brûler les papiers', () => j.fais('pose', [L.FEU.x, L.FEU.z], .8, { a:'brule' }));
       const arme = tient('A'), reste = G.o.filter(o => o.k === 'A' && o.e === 'sol'); if (!main.length && (Hs.papiers || j.autre())) /* seul, les papiers d'abord */ for (const o of reste) add([o.x, o.z], 1.9, 'Prendre un paquet de Sten', () => j.fais('prend', [o.x, o.z], .45, { a:'saisir', id:o.id }));
       if (!tient('P') && !Hs.don) for (const n of H.CAMARADES) if (!Hs.partis.some(c => c.n === n) && (arme || !reste.length || Hs.pas > .3)) { /* les mains vides, seulement s'il ne reste plus d'armes ou plus de temps */ const c = j.C[NOMS[n]]; add([c.x, c.z], 1.8, arme ? `Donner les armes à ${n}, et qu’il parte` : reste.length ? `Dire à ${n} de partir, les mains vides` : `Dire à ${n} de partir`, () => j.envoie({ a:'appelle', n })); }
-      const B = G.o.find(o => o.k === 'B'); if (B && !B.ici && (!main.length || arme) && (B.e === 'sol' || B.e === 'attend' && B.p !== id)) for (const p of this.libres(B)) add(p, 1.5, B.e === 'attend' ? 'Prendre l’autre bout' : arme ? 'Poser le paquet et porter Léon' : 'Porter Léon', () => { if (arme) j.envoie({ a:'lache' }); j.fais('prend', p, 0, { a:'saisir', id:990 }, null, [B.x, B.z]); });
+      const B = G.o.find(o => o.k === 'B'); const attendus = H.CAMARADES.some(n => !Hs.partis.some(c => c.n === n)); /* le paquet est pour un camarade : tant qu'il en reste un, on ne le pose pas pour Léon sans le vouloir */ if (B && !B.ici && (!main.length || arme && (B.e === 'attend' || Hs.perdu || !attendus)) && (B.e === 'sol' || B.e === 'attend' && B.p !== id)) for (const p of this.libres(B)) add(p, 1.5, B.e === 'attend' ? 'Prendre l’autre bout' : arme ? 'Poser le paquet et porter Léon' : 'Porter Léon', () => { if (arme) j.envoie({ a:'lache' }); j.fais('prend', p, 0, { a:'saisir', id:990 }, null, [B.x, B.z]); });
     }
   }
   /** Clic gauche (b vrai : appuyé). Rend true s'il est pris ici. */
@@ -197,14 +203,15 @@ export class Histoire {
     if (code === 'KeyT' && G.ph === 'cuisine') { this.ail?.crie(); return true; } // personne n'a encore de sifflet
     if (code === 'KeyT' && G.ph !== 'convoi') { j.envoie({ a:'siffle', n:j.key.ShiftLeft ? 2 : 1 }); return true; }
     if (code === 'KeyR' && this.se.poste() === 'sentier') { j.envoie({ a:'recharge' }); return true; }
-    if (code === 'KeyE' && this.pe && !this.pe.hidden) { this.papier(null); return true; }
+    if (code === 'KeyE' && this.papierOuvert) { this.papier(null); return true; }
     return false;
   }
   // ---------- le but du moment ; undefined laisse la main au guide d'origine
   but() {
     const j = this.j, G = this.G, Hs = G.h, id = this.moi, main = G.o.filter(o => o.p === id), lieu = (x, z, n, h = 1.1, e = '') => ({ x, z, n, h, e }); if (!Hs) return undefined;
-    if (G.ph === 'cuisine') { const c = Hs.cu[id]; if (!c || c.parti) return { t:'Attends l’autre', s:'Il quitte sa famille, lui aussi.' }; const O = OFS[this.maison()];
-      if (Hs.frappe) return { t:'Sors par la porte de derrière', s:'Les gendarmes sont à l’entrée. Passé quelques secondes, ils feront le tour par le jardin.', urgent:1, l:[lieu(O.x + K.PTS.derriere[0], O.z + K.PTS.derriere[1] + .3, 'La porte de derrière', 1.2)] };
+    if (G.ph === 'cuisine') { const c = Hs.cu[id]; if (!c || c.parti) return { t:'Attends l’autre', s:'Il quitte sa famille, lui aussi.' }; const O = OFS[this.maison()], sortie = [lieu(O.x + K.PTS.derriere[0], O.z + K.PTS.derriere[1] + .3, 'La porte de derrière', 1.2)];
+      if (Hs.frappe) return { t:'Sors par la porte de derrière', s:'Les gendarmes sont à l’entrée. Passé quelques secondes, ils feront le tour par le jardin.', urgent:1, l:sortie };
+      if (c.m.length >= 3) return !c.mere ? { t:'Dis au revoir à ta mère', s:'Puis pars par la porte de derrière, avant qu’on vienne.' } : Hs.glisse && !(c.lu & 2) ? { t:'Le papier sous la porte', s:'Lis-le avant de partir.', l:[lieu(O.x + K.PTS.tract[0], O.z + K.PTS.tract[1], 'Le papier', .35)] } : { t:'Pars par la porte de derrière', s:'Avant qu’on vienne.', l:sortie };
       return { t:'Prépare ta musette', s:`Trois choses, pas plus (${c.m.length} sur 3). Puis pars par la porte de derrière, avant qu’on vienne.`, p:[c.m.length, 3] }; }
     if (G.ph === 'matin') return this.arr?.but() || null;
     if (G.j === 1) {
@@ -248,7 +255,7 @@ export class Histoire {
       if (Hs.sten >= 3 && (Hs.remplis || 0) < 2) return { t:'Remplis les chargeurs', s:`Sous la toile de l’abri, cartouche par cartouche (${Hs.remplis || 0} sur 2). Ça servira, s’ils montent.`, l:[lieu(...H.CACHE, 'Le fond de l’abri', 1.2)] };
       return { t:'Tout est caché', s:'On attend le jour.' }; }
     if (G.ph === 'fin7') { if (!this.se.vue) return null; // on les voit monter d'abord : écrite avant, la consigne ne faisait que passer
-      if (Hs.fuite) return { t:'Cours !', s:'Par le haut, jusqu’au ruisseau. Majuscule tenue : tu cours.', urgent:1, l:[lieu(...H.SORTIE, 'Par ici', 1)] };
+      if (Hs.fuite) return { t:'Cours !', s:this.charge2() ? 'Par le haut, avec Léon. Ne le lâche pas.' : 'Par le haut, jusqu’au ruisseau. Majuscule tenue : tu cours.', urgent:1, l:[lieu(...H.SORTIE, 'Par ici', 1)] };
       const poste = Hs.postes[id], B = G.o.find(o => o.k === 'B'), papier = G.o.find(o => o.k === 'P'), restent = H.CAMARADES.filter(n => !Hs.partis.some(c => c.n === n));
       if (B && (B.e === 'deux' && (B.p === id || B.p2 === id))) return { t:'Emporte Léon', s:'Par le haut, vers le ruisseau.', urgent:1, l:[lieu(...H.SORTIE, 'Par ici', 1)] };
       if (B && B.e === 'attend' && B.p !== id) return { t:'Léon', s:'Prends l’autre bout, on part.', urgent:1, l:[lieu(...this.libres(B)[0], 'L’autre bout', .6)] };
@@ -485,7 +492,7 @@ export class Histoire {
     this.quignons(dt); this.balles(joueurs); this.hal.pas(dt); this.tor.pas(dt); this.fo.pas(dt); this.so.pas(dt);
     const j = this.j, G = this.G, Hs = G?.h, S = j.S; if (!S.tenir || !Hs) return; this.bras ||= {}; const vus = new Set(), cv = this.jr.cv, V_ = cv.on ? cv.V : null; // l'embuscade, jusqu'au noir du départ
     const l = [...joueurs]; if (!l.some(([id]) => id === 'Marcel') && !joueurs[1]?.[0] && j.C.Marcel) l.push(['Marcel', j.C.Marcel]); if (this.arr?.fusil) l.push(['Baptiste', j.C.Robert]); // il garde le sentier
-    if (G.ph === 'fin7') for (const n in Hs.postes || {}) if (Hs.postes[n] === 'couvre' && !l.some(([id]) => id === n)) l.push([n, this.porteur(n)]);
+    if (G.ph === 'fin7') for (const n in Hs.arm || {}) if (!l.some(([id]) => id === n)) l.push([n, this.porteur(n)]);
     for (const [id, c] of l) if (id && c) { if (id !== 'Marcel') c.garnit = G.ph === 'para' && Hs.garni?.[id] > 0 && c.v < .2 && Math.hypot(c.x - H.CACHE[0], c.z - H.CACHE[1]) < 2.75;
       const n = c.gn > .5 ? Math.floor((c.gu - .26) / .66 * 5 + .7) : -1; if (n !== c.gt) { c.gt = n; if (n > 0 && n <= 5) this.s.tic?.([c.x, j.haut(c.x, c.z) + 1.2, c.z]); } } // les cartouches qui entrent une à une
     for (const [id, c] of l) { if (!id || !c) continue; const sienne = G.ph === 'fin7' && Hs.arm?.[id], poste = sienne ? Hs.postes?.[id] : null, tient = poste === 'sentier' || poste === 'remplit' || poste === 'couvre', k = id === 'Baptiste' && !sienne ? 'L' : V_ && (V_.roles[id] || '').includes('guetteur') && Hs.cart > 0 ? 'L' : sienne ? sienne.l ? 'L' : 'S' : null, prises = G.o.some(o => o.p === id && o.e === 'main' && !(tient && o.k === 'P')); if (!k || prises && !sienne && !V_) continue;
@@ -541,7 +548,7 @@ export class Histoire {
     j.fin(F.tous ? 'Tout le monde est parti' : `${la} sur ${tous} sont partis à temps`, `${F.joueurs.length > 1 ? 'Vous aviez' : 'Tu avais'} ${sp(Math.max(1, Math.round(F.avance / 60)), 'minute')} d’avance quand ils sont montés.`);
     const N = F.nuit;
     $('bilan').replaceChildren(
-      ...(N ? [lig('La première nuit', F.chaud ? N.feu ? 'Au chaud' : 'À l’abri' : 'Dans le froid', `${sp(N.m, 'branche')} de bois mort${N.t ? `, dont ${N.t} trempée${N.t > 1 ? 's' : ''}` : ''}, ${sp(N.b, 'bûche')} au sec, ${sp(N.l, 'brassée')} de sapin. ${N.feu ? N.cb ? 'Le charbon de bois a chauffé jusqu’au matin, sans fumée.' : N.fume ? 'Le feu a fumé jusqu’au matin.' : N.tient ? 'Le feu a tenu sans fumer.' : 'Le feu est mort avant le jour.' : N.lits ? 'Pas de feu, mais de vrais lits et la toile fermée.' : 'Pas de feu.'}${N.ti ? ' De la tisane d’églantier pour tous.' : ''}${N.li ? ' Du lièvre dans la soupe.' : ''}${F.chaud ? '' : ' Les mains gourdes au convoi.'}`, F.chaud)] : []),
+      ...(N ? [lig('La première nuit', F.chaud ? N.feu && N.tient ? 'Au chaud' : N.lits ? 'À l’abri' : 'Un chandail pour tous' : 'Dans le froid', `${sp(N.m, 'branche')} de bois mort${N.t ? `, dont ${N.t} trempée${N.t > 1 ? 's' : ''}` : ''}, ${sp(N.b, 'bûche')} au sec, ${sp(N.l, 'brassée')} de sapin. ${N.feu ? N.cb ? 'Le charbon de bois a chauffé jusqu’au matin, sans fumée.' : N.fume ? 'Le feu a fumé jusqu’au matin.' : N.tient ? 'Le feu a tenu sans fumer.' : 'Le feu est mort avant le jour.' : N.lits ? 'Pas de feu, mais de vrais lits et la toile fermée.' : 'Pas de feu.'}${N.ti ? ' De la tisane d’églantier pour tous.' : ''}${N.li ? ' Du lièvre dans la soupe.' : ''}${F.chaud ? '' : ' Les mains gourdes au convoi.'}`, F.chaud)] : []),
       lig('Les repérages', F.causes.length ? `${F.causes.length}` : 'Aucun', F.causes.length ? F.causes.join('. ') + '. Chaque repérage a coûté de l’avance.' : 'Ni fumée, ni feux, ni soie : ils ont mis du temps à trouver.', !F.causes.length),
       lig('Le camion', F.butin > 0 ? `${F.butin} caisse${F.butin > 1 ? 's' : ''}` : 'Rien', F.butin > 0 ? 'Des godillots : on a marché vite, même avec Léon.' : 'Des semelles de carton dans la neige.', F.butin > 0),
       lig('Les armes du ciel', F.recup ? `${F.sauve} paquet${F.sauve > 1 ? 's' : ''} de Sten sur 3` : 'Perdues', !F.recup ? 'Rien n’a été caché à temps.' : F.sauve >= F.recup ? `${F.recup < 3 ? `${sp(F.recup, 'container')} caché${F.recup > 1 ? 's' : ''} sur 3. ` : ''}Les armes sont parties avec les camarades.` : F.sauve ? `${F.sauve > 1 ? 'Parties' : 'Parti'} avec les camarades. Le reste est tombé entre leurs mains.` : 'Cachées, puis restées au camp : elles sont tombées entre leurs mains.', F.recup >= 3 && F.sauve >= 3),

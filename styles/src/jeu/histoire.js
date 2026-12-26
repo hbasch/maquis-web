@@ -35,7 +35,7 @@ const AILES = 5.6, DEMI_TOUR = 4.2; // l'avion : le temps de passer en battant d
 export const { LEBEL, BORD } = Arr, PAIN = [0, .41], BALLES = [.35, 1.45]; // le fusil posé en travers du bout de la table, et d'où on l'atteint ; la miche, plus loin ; la boîte de cartouches, au coin, du côté de la main droite
 export const { AV } = Av; // l'avion du jour
 /** Le carnet, de février à novembre (jeu/pages.js) : les secondes laissées à chaque page, le temps de la lire (seize signes par seconde) et de regarder le croquis. Une page que tout le monde a lue se tourne avant (Espace). */
-export const MOIS = [5.4, 3.6, 16.4, 6.3, 14.6], NOIR_MOIS = .85, AVANT_RADIO = 2.6 /* on cherche la station pendant la page de septembre */, LETTRE_VUE = 13;
+export const MOIS = [5.7, 3.6, 16.4, 6.3, 14.6], NOIR_MOIS = .85, AVANT_RADIO = 2.6 /* on cherche la station pendant la page de septembre */, LETTRE_VUE = 13;
 export const debutPage = i => MOIS.slice(0, i).reduce((a, b) => a + b, NOIR_MOIS), pageA = t => MOIS.reduce((n, _, i) => t >= debutPage(i) ? i : n, 0);
 const ELLIPSE = debutPage(MOIS.length) - .75;
 /** Où l'on va si l'on tourne maintenant ; null : trop tôt (elle vient d'arriver, la lettre n'est pas écrite), ou plus rien à gagner. */
@@ -61,7 +61,8 @@ export function debut(p) {
 function cuisine(p, dt) {
   const G = p.G, H = G.h; H.t += dt;
   for (const j of p.joueurs()) H.cu[j.id] ||= { m:[], parti:0, lu:0, mere:0 };
-  if (H.t > 40 && !H.glisse) { H.glisse = 1; p.sale(); } // un papier passe sous la porte d'entrée : le mot de passe
+  const pret = p.joueurs().some(j => { const c = H.cu[j.id]; if (c.mere && c.m.length >= 3 && !c.parti) c.fa = (c.fa || 0) + dt; return c.fa > 9; }); // la musette est faite, il vient d'embrasser sa mère : il n'attend pas
+  if ((H.t > 40 || pret) && !H.glisse) { H.glisse = 1; p.sale(); } // un papier passe sous la porte d'entrée : le mot de passe
   if (H.t >= CUI.frappe && !H.frappe) { H.frappe = 1; p.ev('frappe'); p.sale(); }
   const reste = p.joueurs().filter(j => !H.cu[j.id].parti);
   if (H.t >= CUI.fin) for (const j of reste) sortir(p, j.id, true);
@@ -237,7 +238,7 @@ function finPas(p, dt) {
 }
 function terminer(p) {
   const G = p.G, H = G.h; if (H.fin) return; const J = p.joueurs(), a = k => G.o.filter(o => o.k === k && o.p && o.e === 'main').length;
-  const partis = H.partis.map(c => c.n), pris = CAMARADES.filter(n => !partis.includes(n)), papiers = H.papiers ? 1 : a('P') ? 2 : 0 /* 2 : on court avec */, tous = !pris.length && !!papiers && !!H.blesse; H.sauve = (H.sauve || 0) + a('A'); // les paquets de ceux qui courent avec
+  const partis = H.partis.map(c => c.n), pris = CAMARADES.filter(n => !partis.includes(n)), papiers = H.papiers ? 1 : a('P') ? 2 : 0 /* 2 : on court avec */, tous = !pris.length && !!H.blesse; H.sauve = (H.sauve || 0) + a('A'); // les paquets de ceux qui courent avec
   const M = (H.marques || []).map(([mo, t], i, a) => [mo, Math.round(((a[i + 1]?.[1] ?? Date.now()) - t) / 1000)]);
   H.fin = { net:H.net ?? 3, rate:!!H.rate, pain:H.pain, duree:Math.round((Date.now() - (H.debut || Date.now())) / 1000), moments:M, musette:[...new Set(Object.values(H.cu).flatMap(c => c.m))], photo:aPris(G, 'photo'), mus:{ ...H.mus }, chaud:!!H.chaud, nuit:H.nuit || null, remplis:H.remplis || 0, sif:!!H.decroche, tous, partis, pris, blesse:!!H.blesse, papiers, film:!!H.film, joueurs:J.map(j => j.name), avance:H.av, causes:H.causes.slice(), recup:H.recup || 0, sauve:H.sauve || 0, rechange:H.rechange || 0, butin:G.c.butin, cart:H.cart, balai:G.c.cv?.traces === 1 ? G.c.cv.br : null };
   G.ph = 'noms'; H.mo = 'noms'; if (pris.includes('Baptiste')) p.dit('Marcel', 'Ils sont dans le camp. Baptiste les a retenus. On ne s’arrête pas.', .2); else p.dit('Baptiste', tous ? 'Tout le monde est parti. On ne se retourne pas.' : 'Ils sont dans le camp. Ceux qui restent, on ne peut plus rien pour eux.', .2); p.sale();
