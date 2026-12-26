@@ -13,7 +13,7 @@ export function bucher(j) {
   const pose = (g, nom) => { const o = new THREE.Mesh(g, j.S.get(nom)); o.castShadow = o.receiveShadow = true; o.layers.enable(1); tas.add(o); };
   if (j.T.tas) { const [x, z] = L.abri(0, 0); tas.position.set(x, 0, z); tas.rotation.y = L.RY_ABRI; for (const [g, nom] of j.T.tas) pose(g, nom); } // tombé dans un calcul de chocs, dans le repère de l'abri (blender/reel/buches.py)
   else empile(j, pose);
-  return on => { if (tas.visible === on) return false; tas.visible = on; if (j.S.skis) j.S.skis.visible = on; for (const m of j.S.skis ? MURS : MURS.slice(0, 1)) { const i = j.obs.indexOf(m); if (on && i < 0) j.obs.push(m); else if (!on && i >= 0) j.obs.splice(i, 1); } return true; };
+  return on => { if (tas.visible === on) return false; tas.visible = on; if (j.S.skis) j.S.skis.visible = on; if (j.S.boite) j.S.boite.g.visible = on; for (const m of j.S.skis ? MURS : MURS.slice(0, 1)) { const i = j.obs.indexOf(m); if (on && i < 0) j.obs.push(m); else if (!on && i >= 0) j.obs.splice(i, 1); } return true; };
 }
 /** Sans ce calcul : des moitiés rangées une à une. */
 function empile(j, pose) {

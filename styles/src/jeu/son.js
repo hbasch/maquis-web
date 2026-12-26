@@ -38,6 +38,8 @@ export function creerSon() {
     page() { joue('toile', { v:.10, r:1.9 }); },
     /** L'air de Paulo, au coin du feu : ce qu'on entend de musique a toujours quelqu'un qui la joue. */
     harmonica(p, v = .55) { return joue('harmonica', { p, v, b:'fond', pres:3, perte:.7 }); },
+    /** La pellicule de Paulo : le troupeau du berger, au loin ou tout près ; le déclic de l'appareil ; le bain où l'image monte. */
+    troupeau(v = .5, coupe) { return joue('troupeau', { v, b:'fond', coupe }); }, declic(v = .6) { joue('declic', { v }); }, bain() { [0, .8, 2.1, 3.7, 4.6].forEach((dt, i) => joue('goutte' + [1, 3, 4][i % 3], { v:alea(.12, .20), r:alea(.52, .70), dt, coupe:2400 })); },
     pas(p, v, moi, mouille) { joue(un('pas', 8), { p:moi ? null : p, v:(moi ? .13 : .16) * v * alea(.75, 1), r:alea(.92, 1.06) * (mouille ? .92 : 1), pres:1.4, perte:1.8, coupe:mouille ? 2400 : 3800 }); },
     coup(p, net, vide) { if (net) { joue(un('hache', 3), { p, v:.85, r:alea(.96, 1.04), pres:3 }); joue(un('bois', 2), { p, v:.28, dt:.22, r:1.1 }); } else joue(vide ? 'bois1' : 'hache2', { p, v:vide ? .35 : .55, r:.8, coupe:1500, pres:3 }); },
     clou(p, droit) { joue(un('clou', 6), { p, v:droit ? .8 : .5, r:droit ? alea(.97, 1.03) : alea(.78, .84), coupe:droit ? 12000 : 1800, pres:2.5 }); },

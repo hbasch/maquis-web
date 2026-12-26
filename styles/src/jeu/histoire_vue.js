@@ -24,7 +24,7 @@ import { LeonVue } from './leon_vue.js';
 import { Noel } from './noel.js';
 import { Lampe } from './lampe.js';
 import { Halifax, GRAVE } from './halifax.js';
-import { Musettes } from './musette.js'; import { ForetVue } from './foret_vue.js';
+import { Musettes } from './musette.js'; import { Pellicule } from './pellicule.js'; import { Tirage, cartons } from './photo.js'; import { ForetVue } from './foret_vue.js';
 import { Adieu } from './adieu.js';
 import { Souliers } from './souliers.js';
 const $ = i => document.getElementById(i), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lis = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -48,7 +48,7 @@ const PLACES_NUIT = [[5.4, 7.2], [4.4, 6.55]]; // où chacun attend l'avion : c�
 /** Le carton noir au retour du convoi : ce qu'on en rapporte. */
 const bilanCamion = c => !c ? '' : /^Raté/.test(c.res) ? 'Le camion nous a échappé.' : c.ramene ? `${['', 'Une caisse', 'Deux caisses', 'Trois caisses', 'Quatre caisses', 'Cinq caisses'][c.ramene]} sauvée${c.ramene > 1 ? 's' : ''} du camion.` : 'Rien sauvé du camion.';
 export class Histoire {
-  constructor(j, jours) { this.j = j; this.jr = jours; this.v = {}; this.s = sons(j.son); this.fx = []; this.etat = {}; this.se = new SentierVue(this); this.lv = new Levee(this); this.ve = new VeilleeVue(this); this.leon = new LeonVue(this); this.tor = new Lampe(this); this.hal = new Halifax(this); this.mu = new Musettes(this); this.fo = new ForetVue(this); this.so = new Souliers(j); }
+  constructor(j, jours) { this.j = j; this.jr = jours; this.v = {}; this.s = sons(j.son); this.fx = []; this.etat = {}; this.se = new SentierVue(this); this.lv = new Levee(this); this.ve = new VeilleeVue(this); this.leon = new LeonVue(this); this.tor = new Lampe(this); this.hal = new Halifax(this); this.mu = new Musettes(this); this.pel = new Pellicule(this); this.fo = new ForetVue(this); this.so = new Souliers(j); }
   eclair(p) { return eclair(this.j.S, p); }
   get G() { return this.j.G; }
   get Hs() { return this.j.G.h; }
@@ -86,7 +86,7 @@ export class Histoire {
     if (p === 'retour') { if (!['balaie', 'pousse'].includes(j.c.geste)) j.quitte(); /* on les laisse finir leur geste : le noir tombe dessus */ this.jr.noir([[bilanCamion(G.c.cv), ['', 'Derrière vous, la neige est lisse.', 'Derrière vous, deux sillons montent droit vers le camp.'][G.c.cv?.traces || 0]].filter(Boolean).join(' '), 'Au camp, le soir même.'].filter(Boolean), () => { j.quitte(); this.jr.matin(); j.regler('soir'); this.place({ Susz:[...L.VEILLE.Susz, Math.atan2(L.FEU.x - L.VEILLE.Susz[0], L.FEU.z - L.VEILLE.Susz[1])] }); const c = j.c; c.ry = j.cy = Math.atan2(L.CAISSES[0][0] - c.x, L.CAISSES[0][1] - c.z); }); return true; } // face aux caisses de godillots
     if (p === 'para') { j.quitte(); this.jr.noir(['La nuit.', 'Les quatre feux sont prêts.'], () => { j.regler('nuit'); this.placeNuit(); }); return true; }
     if (p === 'fin7') { j.quitte(); this.jr.noir(['Avant l’aube.'], () => { j.regler('aube'); this.place({ Robert:OCCUPE.Baptiste[0], Susz:OCCUPE.Paulo[0], Leon:OCCUPE.Gaspard[0], Boby:[-2.72, -.30, Math.PI / 2 + .25] }); }); return true; }
-    if (p === 'noms') { const F = this.G.h.fin; this.ap = new Appel(j, F, () => { this.noel = new Noel(this, F, () => { this.noel = null; this.noms(); }); }); return true; } // l'appel, la lettre de Noël, le bilan
+    if (p === 'noms') { const F = this.G.h.fin; this.ap = new Appel(j, F, () => { this.noel = new Noel(this, F, () => { this.noel = new Tirage(this, F, () => { this.noel = null; this.noms(); }); }, cartons(F)); }); return true; } // l'appel, la lettre de Noël, l'été 1945, le bilan
     return false;
   }
   /** Dessiner une fois, minuscules, sur le noir, des objets qui viendront plus tard : la carte graphique les a prêts. */
@@ -115,6 +115,8 @@ export class Histoire {
     if (o.k === 'B') { const g = new THREE.Group(), c = forme(S, new THREE.CapsuleGeometry(.2, 1.3, 4, 10).rotateZ(Math.PI / 2), 'ardoise'), t = forme(S, new THREE.SphereGeometry(.12, 10, 8), 'patate'); t.position.x = .95; const cv = forme(S, new THREE.BoxGeometry(1.45, .08, .6), 'toile'); cv.position.y = .16; g.add(c, t, cv); g.userData.h = .3; return g; }
     return null;
   }
+  /** Au milieu de l'écran, à onze degrés près. */
+  regarde(p) { const q = this.j.cam.position, d = this.j.cam.getWorldDirection(V()); return Math.cos(Math.atan2(p[0] - q.x, p[1] - q.z) - Math.atan2(d.x, d.z)) > .98; }
   // ---------- ce qu'on peut faire, à portée
   cibles(add, main) {
     const j = this.j, G = this.G, Hs = G.h, id = this.moi; if (!Hs) return;
@@ -153,6 +155,7 @@ export class Histoire {
       return; }
     if (G.ph === 'fin7') { if (Hs.fuite) return;
       this.se.cibles(add); if (this.se.poste() === 'sentier') return;
+      if (!main.length && this.pel.la && !(j.autre() && j.C[j.lui].geste === 'boite')) add(L.BOITE.p, 1.35, 'Prendre la pellicule de Paulo', () => j.fais('boite', L.BOITE.pied, 0, { a:'pellicule' }, () => j.info('La pellicule de Paulo est dans ta poche.'), L.BOITE.p), this.regarde(L.BOITE.p) ? -.5 : 0); // sa voisine, la musette, est plus près des pieds : c'est ce qu'on regarde qui compte
       const P_ = G.o.find(o => o.k === 'P'); if (P_ && (P_.e === 'table' || P_.e === 'sol') && !main.length) add([P_.x, P_.z], 1.8, 'Prendre les papiers', () => P_.e === 'table' ? j.fais('saisit', H.BORD, 0, { a:'saisir', id:980 }, null, [P_.x, P_.z]) : j.fais('prend', [P_.x, P_.z], .5, { a:'saisir', id:980 }));
       if (tient('P')) add([L.FEU.x, L.FEU.z], 2.2, 'Brûler les papiers', () => j.fais('pose', [L.FEU.x, L.FEU.z], .8, { a:'brule' }));
       const arme = tient('A'), reste = G.o.filter(o => o.k === 'A' && o.e === 'sol'); if (!main.length && (Hs.papiers || j.autre())) /* seul, les papiers d'abord */ for (const o of reste) add([o.x, o.z], 1.9, 'Prendre un paquet de Sten', () => j.fais('prend', [o.x, o.z], .45, { a:'saisir', id:o.id }));
@@ -487,6 +490,7 @@ export class Histoire {
     if (m.e === 'sortie' && m.id === this.moi) { this.jr.noir(['Tu passes par le jardin, puis par le bois.', this.G.h.frappe ? 'Derrière toi, la porte d’entrée cède.' : 'Derrière toi, ta mère balaie la neige. Elle efface tes pas.'], null); }
     if (m.e === 'largage') this.tor.allume(false);
     if (m.e === 'signal' && m.qui !== this.moi) { this.tor.allume(true, this.porteur(m.qui)); setTimeout(() => this.tor.allume(false), m.s === '-' ? 650 : 220); j.info(m.s === '-' ? '[ Un trait de lampe ]' : '[ Un point de lampe ]'); }
+    if (m.e === 'pellicule' && m.qui !== this.moi) j.info(`${j.autre()?.name || 'L’autre'} a pris la pellicule de Paulo.`);
     if (m.e === 'ici') j.info('Léon est posé là-haut. Les premiers qui montent l’emporteront.');
     if (m.e === 'sifflet' && this.G.ph !== 'convoi') { this.s.sifflet(m.n, m.qui === this.moi ? null : p); j.info(m.n > 1 ? '[ Deux coups de sifflet courts ]' : '[ Un coup de sifflet ]'); }
     if (m.e === 'culasse') j.son.clou?.(p, false);
@@ -515,10 +519,11 @@ export class Histoire {
       lig('Les papiers', F.papiers ? 'Brûlés' : 'Restés au camp', F.papiers ? 'Aucun nom n’est tombé entre leurs mains.' : 'Des noms et des adresses, sur la table.', !!F.papiers),
       ...(F.net != null ? [lig('Le Lebel', F.net >= 2 ? 'Nettoyé' : 'Encrassé', `${F.net >= 2 ? 'Nettoyé la veille du convoi' : 'Pas nettoyé'}${(F.cart ?? 5) > 4 && !F.rate ? '. Personne n’a eu à tirer.' : F.net >= 2 ? ' : il a tiré du premier coup.' : ' : il s’est enrayé sur la route.'}`, F.net >= 2)] : []),
       lig('Léon', F.blesse ? 'Emporté' : 'Resté', F.blesse ? 'La jambe cassée. Porté à deux, jusqu’au ruisseau.' : 'La jambe cassée. On n’a pas pu.', !!F.blesse),
-      ...(F.musette ? [lig('La musette', F.musette.map(k => H.MUSETTE[k].toLowerCase()).join(', ') || 'Vide', [F.musette.includes('pain') && (F.pain === 1 ? 'Le pain partagé le premier soir.' : 'Le pain est resté dans la musette.'), F.musette.includes('chandail') ? 'Le chandail a passé la nuit de main en main.' : F.chaud || N ? '' : 'Sans feu ni chandail, les mains gourdes au convoi.', F.musette.includes('couteau') ? 'Le couteau a coupé les suspentes.' : 'Sans couteau, la soie s’est roulée lentement.', F.photo && (F.papiers ? 'La photo brûlée avec les papiers.' : 'La photo, l’adresse au dos, restée au camp.'), [0, F.joueurs.length > 1 ? 'Une musette est restée à son clou.' : 'Elle est restée à son clou.', 'Les deux musettes sont restées à leur clou.'][Object.values(F.mus || {}).filter(v => v === 1).length]].filter(Boolean).join(' '), null),
+      lig('La pellicule', F.film ? 'Sauvée' : 'Restée à l’abri', F.film ? 'La seule image de tout le groupe.' : 'Elle était sur une planchette, au fond de l’abri.', F.film ? true : null),
+      ...(F.musette ? [lig('La musette', F.musette.map(k => H.MUSETTE[k].toLowerCase()).join(', ') || 'Vide', [F.musette.includes('pain') && (F.pain === 1 ? 'Le pain partagé le premier soir.' : 'Le pain est resté dans la musette.'), F.musette.includes('chandail') ? 'Le chandail a passé la nuit de main en main.' : F.chaud || N ? '' : 'Sans feu ni chandail, les mains gourdes au convoi.', F.musette.includes('couteau') ? 'Le couteau a coupé les suspentes.' : 'Sans couteau, la soie s’est roulée lentement.', F.photo && (F.papiers ? 'La photo de la famille a brûlé avec les papiers.' : 'La photo de la famille, l’adresse au dos, est restée au camp.'), [0, F.joueurs.length > 1 ? 'Une musette est restée à son clou.' : 'La musette est restée à son clou.', 'Les deux musettes sont restées à leur clou.'][Object.values(F.mus || {}).filter(v => v === 1).length]].filter(Boolean).join(' '), null),
         lig('La partie', `${Math.max(1, Math.round(F.duree / 60))} min`, 'De la cuisine au ruisseau.', null)] : []));
     console.info('durées', (F.moments || []).map(([mo, t]) => `${mo} ${t} s`).join(', ')); // pour régler le rythme
-    $('idee').textContent = `Le premier parachutage d’armes du Vercors a lieu le 13 novembre 1943, à Darbounouse. Le 21 mars 1944, des Allemands attaquent le maquis d’Ornano (Tarn-et-Garonne) la nuit d’un parachutage. L’accident de Léon et le coup du camion sont inventés, le second d’après celui d’Artemare (Ain) : dans la nuit du 10 septembre 1943, des maquisards vident un dépôt d’uniformes. Au camp C3, écrire chez soi était interdit ; à Noël 1943, on l’a permis, et les lettres ont été portées en cachette. À La Balme-de-Thuy (Haute-Savoie), le 26 janvier 1944, des familles ont effacé dans la neige les pas de ceux qui se cachaient. En février 1943, le Vercors est encore occupé par les Italiens ; les Allemands les remplacent en septembre.`;
+    $('idee').textContent = `Le premier parachutage d’armes du Vercors a lieu le 13 novembre 1943, à Darbounouse. Le 21 mars 1944, des Allemands attaquent le maquis d’Ornano (Tarn-et-Garonne) la nuit d’un parachutage. L’accident de Léon est inventé. Le coup du camion vient d’Artemare (Ain), où des maquisards ont vidé un dépôt d’uniformes le 10 septembre 1943 ; la photo, du maquis Fort-de-France (Basses-Alpes), où Paul Delobeau a gardé ses négatifs dans une boîte à cigarettes jusqu’à la Libération. Au camp C3, écrire chez soi était interdit ; à Noël 1943, on l’a permis, et les lettres ont été portées en cachette. À La Balme-de-Thuy (Haute-Savoie), le 26 janvier 1944, des familles ont effacé dans la neige les pas de ceux qui se cachaient. En février 1943, ce sont encore les Italiens qui occupent le Vercors, jusqu’en septembre.`;
     $('idee').hidden = $('bilan').hidden = false; $('reprise').textContent = 'Rejouer depuis le début';
   }
 }

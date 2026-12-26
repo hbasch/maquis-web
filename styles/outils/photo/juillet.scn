@@ -1,0 +1,33 @@
+/* La photo du groupe, juillet 1943 (assets/photo/juillet.webp). Joué par outils/joueur/scene.mjs (SAUT=bois, W=2160 H=1440), puis tiré par tirage.py.
+   Demande une version d'essai de la page qui montre quatre choses de plus : window.__T (three), __o (jeu/corps.js), __H (les heures de reel/heures.js), __et (effaceTraces de reel/traces.js),
+   et un sol sans neige du tout quand novembre est là (matieres.js). Les sept hommes posent devant l'abri, en plein soleil. */
+document.head.insertAdjacentHTML('beforeend','<style>.vu,.jeu,#dit,#but,#reperes,#info2,#viseur{display:none!important}</style>'); av(3); __H.juillet = { ...__H.matin, saison:1, el:48, az:-.78, sun:'#fff1da', sunI:13, env:1.0, hemi:.4, cz:'#6f93b5', ho:'#e6e6d6', fog:'#c3c9bd', fsun:'#6d6352', d:.010, exp:1.10, feu:0, lampe:0 }; J.S.lessive(false); J.S.lessive = () => false; J.S.novembre(true); J.S.novembre = () => {}; J.regler('juillet'); J.S.sc.traverse(o => { if (/^(hetre|hetreb|feuilles_sol)$/.test(o.name)) o.layers.mask = 0; if (/^(moyen|jeune|lisiere|grand)$/.test(o.name)) o.castShadow = false; }); 1
+---
+{ const n = [-.53,.847], d = [.847,.53], T = __T, V3 = (x,y,z) => new T.Vector3(x,y,z); window.P = (a, b) => [-6.56 + d[0]*a + n[0]*b, -4.17 + d[1]*a + n[1]*b]; window.RY = Math.atan2(n[0], n[1]); J.v2.pas = () => {}; J.partie.pas = () => {}; J.rec.pas = () => {}; J.ambiance = () => {}; J.majToile = () => {}; window.L_ = { Leon:[-1.12,1.45,.10], Robert:[-.42,1.35,.02], Weygand:[.34,1.42,-.05], Inconnu:[.94,1.46,-.12], Susz:[-.88,2.20,.20], Marcel:[.02,2.30,.0], Boby:[.76,2.18,-.16] }; window.OEIL = [...P(.10,5.9)]; window.cale = () => { for (const k in L_) { const c = J.C[k]; const [a,b,r] = L_[k], [x,z] = P(a,b); c.geste = null; c.man = null; c.v = 0; c.port = 0; c.brasse = 0; c.garnit = false; c.sorti = 0; c.poser(x,z,RY + r); c.biais = 0; c.genou = ['Susz','Marcel','Boby'].includes(k); } }; cale(); J.G.o = [];
+  const fus = window.FUS = J.S.arme('L'), pain = window.PAIN_ = J.v2.h.mie()[0]; J.S.sc.add(fus); J.S.sc.add(pain); fus.visible = pain.visible = true;
+  const main = __o.main, serre = __o.serre, W = (a, b, y) => { const [x,z] = P(a,b); return V3(x, J.haut(...P(0,1.6)) + y, z); };
+  const os = (h, i) => h.os[i].getWorldPosition(V3()), genoux = h => [os(h,18), os(h,22)].sort((p, q) => q.y - p.y);
+  const EP = (h, k) => { const c = J.C[k]; main(h,'L', os(c.h, 12).add(c.dir(.015,.075,.03)), c.dir(.15,-.55,-.85), c.dir(-1,-.1,.12).normalize(), 1, c.dir(.10,-.50,.86).normalize()); serre(h,'L',.35,.45,.3); };
+  const HANCHE = (c, h, q) => { const s = q === 'L' ? 1 : -1; main(h, q, c.loc(s*.185,.92,.05), c.dir(s,-.1,-.8), null, 1, c.dir(-s*.15,-1,.12).normalize()); };
+  const CUISSE = (c, h, q, p, u) => { const s = q === 'L' ? 1 : -1; main(h, q, p.clone().add(V3(0,.078,0)), c.dir(s*.9,-.1,-.5), c.dir(-s*Math.cos(u),0,-Math.sin(u)), 1, c.dir(-s*Math.sin(u)*.88,-.42,Math.cos(u)*.88).normalize()); serre(h, q,.35,.45,.3); };
+  window.poses = { Leon(c, h) { main(h,'L', c.loc(-.13,1.15,.17), c.dir(1,-.9,.2), null, 1, c.dir(-1,.18,.05).normalize()); main(h,'R', c.loc(.15,1.20,.205), c.dir(-1,-.9,.2), null, 1, c.dir(1,.12,-.10).normalize()); serre(h,'R',.35,.4,.3); serre(h,'L',.35,.4,.3); },
+    Robert(c, h) { const b = c.loc(-.33,0,.12); fus.position.copy(b).setY(c.h.g.position.y + .66); fus.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(V3(0,1,0), c.dir(0,0,-1), c.dir(-1,0,0))); main(h,'R', c.loc(-.33,1.02,.12), c.dir(-1,-.4,-.5), V3(0,1,0), 1); serre(h,'R',1.1,1.2,.9); HANCHE(c, h, 'L'); },
+    Weygand(c, h) { EP(h, 'Inconnu'); HANCHE(c, h, 'R'); },
+    Inconnu(c, h) { pain.position.copy(c.loc(.255,1.13,.10)); pain.rotation.set(0, c.cap + Math.PI/2 + .1, 0); main(h,'L', c.loc(.245,1.065,.17), c.dir(.9,-.5,-.8), c.dir(1,.1,0).normalize(), 1, c.dir(-.25,.12,.95).normalize()); serre(h,'L',.6,.6,.3); HANCHE(c, h, 'R'); },
+    Susz(c, h) { const [k] = genoux(h); CUISSE(c, h, 'L', k.clone().add(c.dir(.01,0,-.02)), .45); CUISSE(c, h, 'R', k.clone().add(c.dir(-.01,.022,-.02)), 1.05); },
+    Marcel(c, h) { const [k, b] = genoux(h); EP(h, 'Boby'); CUISSE(c, h, 'R', b.clone().lerp(os(h,0),.40).add(c.dir(-.01,.01,.02)), .3); },
+    Boby(c, h) { const [k, b] = genoux(h); CUISSE(c, h, 'L', k.clone().add(c.dir(0,0,-.03)), .25); CUISSE(c, h, 'R', b.clone().lerp(os(h,0),.40).add(c.dir(-.01,.01,.02)), .3); } };
+  const CLIN = { Leon:.35, Robert:.25, Weygand:.2, Inconnu:.2, Susz:.3, Marcel:.35, Boby:.15 }, RIRE = { Leon:.35, Robert:.5, Weygand:1, Inconnu:1, Susz:.8, Marcel:1, Boby:1 }, OUV = { Marcel:.35, Boby:.16, Weygand:.10, Inconnu:.10 };
+  J.apresCorps = dt => { cale(); const o = V3(OEIL[0], J.haut(...P(0,1.6)) + 1.45, OEIL[1]); for (const k in L_) { const c = J.C[k]; c.redresse(dt); c.h.g.visible = true; c.h.g.updateMatrixWorld(true); } for (const k in L_) { const c = J.C[k], h = c.h; c.vise(o, .75); try { poses[k](c, h); } catch (e) { window.ERR = k + ' ' + e.message; } if (h.ex) { h.ex.sourire = RIRE[k]; h.ex.clin = CLIN[k] || .1; h.ex.arrondi = 0; h.ex.leve = 0; h.ex.fronce = k === 'Leon' ? .3 : 0; h.ex.ouvre = OUV[k] || 0; } h.parle = 0; h.voix = 0; h.g.updateMatrixWorld(true); } }; } av(2); window.ERR || Object.keys(J.C.Marcel.h.ex||{}).join()
+---
+for (const k in L_) J.C[k].h.g.visible = true; 1
+---
+__et(400, 400); window.vue = (a, b) => { J.camera = c => { c.position.set(OEIL[0], J.haut(...P(0,1.6)) + 1.30, OEIL[1]); const [x, z] = P(.08, 1.9); c.lookAt(x, J.haut(...P(0,1.6)) + .90, z); c.fov = 34; c.near = 2.55; c.updateProjectionMatrix(); }; }; 1
+---
+av(.4); for (const k in L_) J.C[k].h.g.visible = true; Object.entries(J.C).filter(([k]) => L_[k]).map(([k, c]) => k + ':' + JSON.stringify([c.h.clos, c.h.cil, c.h.paup, c.h.bat].map(v => v == null ? '-' : typeof v === 'number' ? +v.toFixed(2) : typeof v))).join(' ') + ' | ' + Object.keys(J.C.Weygand.h).join()
+---
+#shot b 0,0,0|1,1,1
+---
+av(.5); for (const k in L_) J.C[k].h.g.visible = true; 1
+---
+#shot c 0,0,0|1,1,1
