@@ -12,7 +12,7 @@ export function recolte({ S, FORETS, SEMIS, O, mx, haut, FLOC }) {
   const S_ = L.SAPIN, [fx, fz] = S_.f, y0 = haut(S_.x, S_.z), sc = S.sc;
   // ---------- les branches tombées : sèches à l'abri d'un arbre, trempées dans la neige ouverte
   const troncs = FORETS.filter(f => /grand|lisiere|moyen|jeune/.test(f.k)).flatMap(f => f.l.map(t => [t.x, t.z, { grand:1.7, lisiere:2.2 * t.s, moyen:1.3 * t.s, jeune:.9 * t.s }[f.k]])), abrite = (x, z) => troncs.some(([a, b, r]) => Math.hypot(x - a, z - b) < r);
-  const branches = [], pieces = [0, 1, 2].map(k => O['dry_branches_medium_01_' + k][0]), sechee = pieces.map(p => mx(p.material, .10, .62)), mouillee = pieces.map(p => mx(p.material, .7, .55));
+  const branches = [], pieces = [0, 1, 2].map(k => O['dry_branches_medium_01_' + k][0]), sechee = pieces.map(p => mx(p.material, .10, .92)), mouillee = pieces.map(p => mx(p.material, .7, .85));
   // deux fois la même branche côte à côte, elles se répondent comme dans un miroir : on n'en garde qu'une
   for (const q of SEMIS.filter(s => /^dry_branches/.test(s.im.name))) { const l = q.l.filter((t, i) => !q.l.slice(0, i).some(u => Math.hypot(u.x - t.x, u.z - t.z) < 1.3)); q.l.splice(0, q.l.length, ...l); }
   for (const q of SEMIS.filter(s => /^dry_branches/.test(s.im.name)).slice()) { const secs = q.l.filter(t => abrite(t.x, t.z)), k = +q.im.name.slice(-1); q.l.splice(0, q.l.length, ...q.l.filter(t => !secs.includes(t))); const nu = semis(q.im.geometry, sechee[k], secs.map(t => t.m), q.im.name); for (const t of q.l) branches.push({ x:t.x, z:t.z, sec:false, n:1, t, de:q }); for (const t of nu.l) branches.push({ x:t.x, z:t.z, sec:true, n:1, t, de:nu }); }
@@ -88,10 +88,10 @@ export function recolte({ S, FORETS, SEMIS, O, mx, haut, FLOC }) {
   /** vu : l'arbre existe ; n : l'entaille ; a : l'angle de la chute ; couche : il est à terre ; seul : la bille n'est plus à sa place. */
   function arbre(vu, n, a, couche, seul) {
     souche.visible = tete.visible = vu; sc_(vu, n); if (!vu) { bille.visible = false; return; } const parti = a > .5 || couche; if (Math.abs(n - ne) > .001 || parti !== rompu) { ne = n; rompu = parti; so.maj(n, parti); bi.maj(n, parti); for (const e of esq) e.visible = parti; }
-    const u = couche ? 1 : lis(.95, Math.PI / 2, a); if (couche) a = Math.min(Math.PI / 2, Math.max(a, Math.PI / 2 - .08)); /* la tête rebondit sur ses branches */ dir.copy(HAUT).applyAxisAngle(axe, a); base.set(S_.x, y0 + S_.entaille * (1 - u) + S_.r * .8 * u, S_.z).addScaledVector(F3, .27 * u);
+    const u = couche ? 1 : lis(.95, Math.PI / 2, a); if (couche) a = Math.min(Math.PI / 2, Math.max(a, Math.PI / 2 - .08)); /* la tête rebondit sur ses branches */ dir.copy(HAUT).applyAxisAngle(axe, a); base.set(S_.x, y0 + S_.entaille * (1 - u) + S_.r * .8 * u, S_.z).addScaledVector(F3, L.GLISSE * u);
     if (!couche) { bille.visible = true; bille.position.copy(base).addScaledVector(dir, 1.05); bille.quaternion.setFromAxisAngle(axe, a).multiply(Q.setFromUnitVectors(AX, HAUT)); }
     // la tête, retenue par ses branches, reste un peu au-dessus de la neige
-    tete.quaternion.setFromAxisAngle(axe, a - (couche ? pente : 0)); tete.position.copy(base).addScaledVector(dir, 2.1); if (u > 0) { const [x, z] = L.auSol(2.37); tete.position.y += (haut(x, z) + .30 - tete.position.y) * u; } if (couche && !seul && !bille.userData.pose) { bille.visible = true; bille.userData.pose = 1; }
+    tete.quaternion.setFromAxisAngle(axe, a - (couche ? pente : 0)); tete.position.copy(base).addScaledVector(dir, 2.1); if (u > 0) { const [x, z] = L.auSol(L.GLISSE + 2.10); tete.position.y += (haut(x, z) + .30 - tete.position.y) * u; } if (couche && !seul && !bille.userData.pose) { bille.visible = true; bille.userData.pose = 1; }
   }
   // ---------- la neige qui tombe des branches, les éclats sous la hache
   const NG = 460, gp = new Float32Array(NG * 3), gv = new Float32Array(NG * 3), gt = new Float32Array(NG), gk = new Float32Array(NG), go = new Float32Array(NG), oo = new Float32Array(NG), vie = new Float32Array(NG), dur = new Float32Array(NG), sol = new Float32Array(NG), gg = new THREE.BufferGeometry(); for (const [k, v, n] of [['position', gp, 3], ['t', gt, 1], ['k', gk, 1], ['o', go, 1]]) gg.setAttribute(k, new THREE.BufferAttribute(v, n).setUsage(THREE.DynamicDrawUsage));

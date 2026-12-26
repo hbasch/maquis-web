@@ -16,7 +16,7 @@ const REPOS = { attendre:[.28, .46, .28], parler:[.30, .48, .20], marcher:[.36, 
 export class Acte {
   constructor(nom, c, brut, os, arme, mains) {   // arme : il en tient une, ses doigts restent fermés ; mains : l'axe de pliure de ses doigts, s'il a les mains libres
     const N = os.length, n = c.n, q = this.q = Float32Array.from(brut, v => v / 32767); this.nom = nom; this.n = n; this.N = N; this.fps = c.fps; this.v = c.v || 0; this.time = 0; this.timeScale = 1; this.paused = false; this.t = Float32Array.from(c.t.flat()); this.debout = !COUCHE.test(nom);
-    if (N > 28 && DOIGTS[nom] && !arme) { const brutes = mains && q.slice(); this.detend(DOIGTS[nom]); if (mains) this.repose(REPOS[nom], brutes, os, mains); }
+    if (N > 28 && DOIGTS[nom] && !arme) { this.serre(os); const brutes = mains && q.slice(); this.detend(DOIGTS[nom]); if (mains) this.repose(REPOS[nom], brutes, os, mains); }
     if (N > TETE) this.nivelle(REGARD[nom]); if (!this.v && /^(attendre|parler)$/.test(nom)) this.surPlace();
     // toujours le plus court chemin d'une image à la suivante, et de la dernière à la première
     const oppose = (a, b) => q[a] * q[b] + q[a + 1] * q[b + 1] + q[a + 2] * q[b + 2] + q[a + 3] * q[b + 3] < 0; for (let i = 1; i < n; i++) for (let j = 0; j < N; j++) { const a = (i * N + j) * 4; if (oppose(a, a - N * 4)) for (let k = 0; k < 4; k++) q[a + k] *= -1; }
@@ -35,6 +35,13 @@ export class Acte {
     for (let c = 0; c < 3; c++) p[c] = D[im[0] * 3 + c] * w[0] + D[im[1] * 3 + c] * w[1] + D[im[2] * 3 + c] * w[2] + D[im[3] * 3 + c] * w[3]; }
   /** Des doigts au repos, à demi ouverts. */
   detend(part) { const { n, N, q } = this, a = Q(), b = Q(); for (let i = 0; i < n; i++) for (const [os, k] of MAINS) { const o = (i * N + os) * 4; a.fromArray(q, o); if (a.w < 0) a.set(-a.x, -a.y, -a.z, -a.w); b.identity().slerp(a, part[k]).toArray(q, o); } }
+  /** Les bras le long du corps. Filmés les pouces dans la ceinture ou les poings sur les hanches, certains attendaient les coudes à trente degrés du buste et les mains dans le vide, comme des lutteurs : au-delà de six degrés, on ne garde qu'un quart de l'écart, et l'avant-bras rentre d'autant moins. */
+  serre(os) {
+    const { n, N, q } = this, lu = (i, j) => Q().fromArray(q, (i * N + j) * 4), met = (r, i, j) => r.normalize().toArray(q, (i * N + j) * 4), vers = (a, b) => os[b].clone().sub(os[a]).normalize();
+    for (const [c, e, b, m, s] of [[5, 6, 7, 8, 1], [11, 12, 13, 14, -1]]) { const du = vers(e, b), df = vers(b, m);
+      for (let i = 0; i < n; i++) {
+        const T = lu(i, 0).multiply(lu(i, 1)).multiply(lu(i, 2)), I = T.clone().invert(), C = T.clone().multiply(lu(i, c)), U = C.clone().multiply(lu(i, e)), F = U.clone().multiply(lu(i, b)), u = du.clone().applyQuaternion(U).applyQuaternion(I), f = df.clone().applyQuaternion(F).applyQuaternion(I), w = lis(.35, .75, -u.y), a = Math.atan2(u.x * s, -u.y), g = Math.atan2(f.x * s, -f.y);
+        const da = Math.min(0, (.105 - a) * .75) * w, dg = Math.max(0, (-.05 - g) * .75) * w * lis(.15, .45, -f.y); if (da > -.01 && dg < .01) continue; const Z = V(0, 0, 1).applyQuaternion(T); U.premultiply(Q().setFromAxisAngle(Z, da * s)); F.premultiply(Q().setFromAxisAngle(Z, dg * s)); met(C.invert().multiply(U), i, e); met(U.clone().invert().multiply(F), i, b); } } }
   /** Un bras qui pend : les doigts dans le prolongement, le pouce contre l'index, la paume vers la cuisse et un peu vers l'arrière. Dès que l'avant-bras se lève (on parle avec les mains), le geste filmé revient. */
   repose([racine, milieu, coude], brut, os, mains) {
     const { n, N, q } = this, lu = (i, j, t = q) => Q().fromArray(t, (i * N + j) * 4), met = (r, i, j) => r.normalize().toArray(q, (i * N + j) * 4), vers = (a, b) => os[b].clone().sub(os[a]).normalize(), plie = (r, k) => Q().slerp(r.w < 0 ? r.set(-r.x, -r.y, -r.z, -r.w) : r, k), A = V(), B = V();

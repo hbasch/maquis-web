@@ -14,6 +14,8 @@ const MIETTES = 'float he=diffuseColor.a, ep=vAux.y; ep+=.34*(fb(vWp.xz*4.6)-.5)
 const faire = (nom, color, o = {}) => memo[nom] ||= (() => { const m = P(new THREE.MeshStandardMaterial({ map:D('terre'), normalMap:N('terre'), roughness:.96, alphaTest:.5, polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-2, ...o }), { neige:0, color:MIETTES + color }); m.alphaToCoverage = true; m.normalScale.set(1.15, 1.15); m.name = nom; return m; })();
 /** aux : l'ombre du creux, l'épaisseur de la couche, la suie. */
 export const terre = () => faire('terre', 'diffuseColor.rgb*=vec3(1.16,1.0,.80)*mix(.50,1.12,he)*(.72+.56*fb(vWp.xz*2.1+vWp.y*3.))*(1.-.72*vAux.z);');
+/** La même, sèche, de la couleur du sol battu : au pied des murs. */
+export const terreSeche = () => faire('terreSeche', 'diffuseColor.rgb*=vec3(1.80,1.64,1.34)*mix(.50,1.12,he)*(.72+.56*fb(vWp.xz*2.1+vWp.y*3.));');
 /** De la neige jetée par-dessus à la pelle : la même matière en miettes, blanche, un peu salie. */
 export const neigeJetee = () => faire('neigeJetee', 'float sale=smoothstep(.50,.24,he*.55+.45*fb(vWp.xz*9.+vWp.y*7.+3.)); diffuseColor.rgb=mix(blanc(vWp)*mix(.70,1.,smoothstep(.0,.6,he))*mix(vec3(1.),vec3(.82,.77,.70),.5*smoothstep(.62,.32,fb(vWp.xz*7.+3.))),diffuseColor.rgb*vec3(1.16,1.0,.80),sale*.85*vAux.z); gNei=.85*(1.-sale*vAux.z);', { roughness:.8 });
 
