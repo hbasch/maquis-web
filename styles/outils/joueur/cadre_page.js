@@ -1,13 +1,13 @@
 // CADRE=1 (joueur.mjs, joueur2.mjs) : les mots de l'écran qui se chevauchent, ou qui sortent de la fenêtre. Deux fois par seconde de jeu, à la taille de la page : ECRAN=1280x595, c'est un écran de 1080 lignes agrandi à 150 %, moins la barre du navigateur. TAILLE=1.25 : grandes lettres.
 window.__cadre = () => {
-  const J = window.__b.jeu, pas = J.pas, vus = window.__cd = new Map(), $ = i => document.getElementById(i); let t0 = 0;
+  const J = window.__b.jeu, pas = J.pas, vus = window.__cd = new Map(), $ = i => document.getElementById(i); let t0 = 0, nb = 0, mots = 0;
   const voit = e => { for (let q = e; q && q !== document.body; q = q.parentElement) { const s = getComputedStyle(q); if (s.display === 'none' || s.visibility === 'hidden' || +s.opacity < .2) return false; } return true; };
   const bouts = e => { const L = [], r = document.createRange(), w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { if (!n.textContent.trim() || !voit(n.parentElement)) continue; r.selectNodeContents(n); for (const c of r.getClientRects()) if (c.width > 2 && c.height > 2) L.push([c.left, c.top, c.right, c.bottom, n.textContent.trim().slice(0, 40)]); } for (const g of e.querySelectorAll('svg')) { const c = g.getBoundingClientRect(); if (c.width > 2 && c.height > 2 && voit(g)) L.push([c.left, c.top, c.right, c.bottom, 'dessin']); } return L; };
   const releve = () => { const l = []; for (const [n, i] of [['consigne', 'but'], ['verbe', 'verbe'], ['geste', 'geste'], ['paroles', 'dit'], ['info', 'info2'], ['passer', 'passer']]) { const e = $(i); if (e && voit(e)) l.push([n, bouts(e)]); } for (const e of $('reps')?.children || []) if (voit(e)) l.push(['repère', bouts(e)]); return l; };
   const note = (cle, d) => { const k = J.G.ph + '|' + cle, q = vus.get(k); if (!q) vus.set(k, { n:1, d, T:window.__T || 0, t:J.guide.b?.t || '' }); else q.n++; };
-  J.pas = function (dt, t) { const r = pas.call(this, dt, t); t0 += dt; if (t0 < .5) return r; t0 = 0; const l = releve(), W = innerWidth, H = innerHeight;
+  J.pas = function (dt, t) { const r = pas.call(this, dt, t); t0 += dt; if (t0 < .5) return r; t0 = 0; const l = releve(), W = innerWidth, H = innerHeight; nb++; mots += l.reduce((s, q) => s + q[1].length, 0);
     for (let i = 0; i < l.length; i++) { const [n, B] = l[i]; for (const a of B) if (a[0] < -2 || a[1] < -2 || a[2] > W + 2 || a[3] > H + 2) note(`${n} hors de la fenêtre : « ${a[4]} »`, a.slice(0, 4).map(Math.round).join(' '));
       for (let k = i + 1; k < l.length; k++) { const [m, C] = l[k]; for (const a of B) for (const b of C) { const w = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), h = Math.min(a[3], b[3]) - Math.max(a[1], b[1]); if (w > 6 && h > 5) note(`${n} et ${m} : « ${a[4]} » sur « ${b[4]} »`, `${w | 0} x ${h | 0}`); } } }
     return r; };
-  window.__cadres = () => [...vus].sort((a, b) => b[1].n - a[1].n).map(([k, q]) => `${k} | ${q.d} | ${(q.n / 2).toFixed(1)} s | ${q.T / 60 | 0}:${String(q.T % 60 | 0).padStart(2, '0')} ${q.t}`);
+  window.__cadres = () => [`(${nb} relevés, ${mots} bouts de texte)`, ...[...vus].sort((a, b) => b[1].n - a[1].n).map(([k, q]) => `${k} | ${q.d} | ${(q.n / 2).toFixed(1)} s | ${q.T / 60 | 0}:${String(q.T % 60 | 0).padStart(2, '0')} ${q.t}`)];
 };

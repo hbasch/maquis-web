@@ -132,8 +132,8 @@ export class Levee {
   // ---------- la caisse arrive au traîneau : l'un derrière les patins, l'autre contre le bord ; ils la hissent par-dessus, la posent, la lâchent
   range(u, o) {
     const cv = this.hv.jr.cv, T = cv.tr, R = this.j.S.rangs?.gros[o.n], { A, B } = u; if (!R || !cv.on || !T || T.on) return false;
-    const but = V(), q = new THREE.Quaternion(); cv.surTraineau(R, but, q); const X = V(1, 0, 0).applyQuaternion(q), flanc = c => (c.x - T.x) * Math.sin(T.a) + (c.z - T.z) * Math.cos(T.a), s = flanc(A) + flanc(B) < 0 ? -1 : 1; // du côté par où l'on arrive
-    const P = [[R[0] - .94, .12 * s], [R[0] + .68, .66 * s]].map(p => cv.auTraineau(...p)), loin = (c, i) => Math.hypot(c.x - P[i][0], c.z - P[i][1]), a = loin(A, 0) + loin(B, 1) <= loin(A, 1) + loin(B, 0) ? 0 : 1; // le plus près de l'arrière passe derrière
+    const but = V(), q = new THREE.Quaternion(); cv.surTraineau(R, but, q); const X = V(1, 0, 0).applyQuaternion(q), flanc = c => (c.x - T.x) * Math.sin(T.a) + (c.z - T.z) * Math.cos(T.a), s = o.fl ?? (flanc(A) + flanc(B) < 0 ? -1 : 1); // du côté par où l'on arrive
+    const P = [[R[0] - .94, .12 * s], [R[0] + .68, .66 * s]].map(p => cv.auTraineau(...p)), loin = (c, i) => Math.hypot(c.x - P[i][0], c.z - P[i][1]), a = o.f ?? (loin(A, 0) + loin(B, 1) <= loin(A, 1) + loin(B, 0) ? 0 : 1); // le plus près de l'arrière passe derrière : à deux, c'est l'hôte qui le dit
     const homme = (c, i) => { const e = but.clone().addScaledVector(X, i ? .54 : -.54); return { c, p:P[i], bord:i, face:Math.atan2(e.x - P[i][0], e.z - P[i][1]) }; };
     this.fin = { k:'c', id:o.id, u, t:0, d:0, pres:0, pose:POSE, fin:RETIRE, haute:R[1] > .9, but, x:X.multiplyScalar(a ? 1 : -1), qui:[homme(A, a), homme(B, 1 - a)] }; return true;
   }

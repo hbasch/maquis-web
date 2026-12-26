@@ -59,6 +59,32 @@ export function aCote(o) {
 export const postes = o => { if (o.k === 'T') { const A = aCote(o); return A.p.map(p => [...p, A.vers]); } return bouts(o).map(([x, z]) => [x, z, Math.atan2(o.x - x, o.z - z)]); };
 /** La place qui reste quand quelqu'un, en q, tient déjà l'autre bout. */
 export const enFace = (o, q) => postes(o).sort((a, b) => Math.hypot(b[0] - q[0], b[1] - q[1]) - Math.hypot(a[0] - q[0], a[1] - q[1]))[0];
+/** De (x, z) jusqu'au bout [X, Z] d'une lourde charge à terre (brancard, container, grosse caisse) en passant à côté d'elle, jamais par-dessus : les points à prendre, le dernier étant ce bout. cote : le bord où passer quand on est dans son axe. Un tronc se prend de côté, on y va tout droit. */
+export function tour(o, x, z, [X, Z], cote = 1) {
+  const D = Math.hypot(X - o.x, Z - o.z) || 1, u = [(X - o.x) / D, (Z - o.z) / D], a = (x - o.x) * u[0] + (z - o.z) * u[1], b = (x - o.x) * u[1] - (z - o.z) * u[0], s = .75 * (Math.abs(b) < .2 ? cote : Math.sign(b)), P = (a, b) => [o.x + u[0] * a + u[1] * b, o.z + u[1] * a - u[0] * b];
+  if (o.k === 'T' || a > D - .35) return [[X, Z]]; return [...Math.abs(b) < .6 ? [P(Math.max(Math.round(a * 2) / 2, -D), s)] : [], P(D * .95, s), [X, Z]];
+}
+/** Les lourdes charges posées à terre, qu'on n'enjambe pas (brancard, container, grosse caisse) : demi-longueur, demi-largeur. Rangées sous la toile, il faut pouvoir en ressortir : elles n'arrêtent personne. */
+const MASSE = { B:[.95, .26], C:[.875, .17], c:[.475, .20] }, A_TERRE = { sol:1, attend:1, camion:1 };
+export const masses = lo => lo.filter(o => MASSE[o.k] && (o.gros || o.k !== 'c') && A_TERRE[o.e]);
+/** Un point dans le repère d'une charge : le long d'elle, et de côté. */
+export const dans = (o, x, z) => { const u = Math.cos(o.r || 0), w = -Math.sin(o.r || 0), X = x - o.x, Z = z - o.z; return [X * u + Z * w, X * w - Z * u]; };
+const hors = (o, a, b) => { const u = Math.cos(o.r || 0), w = -Math.sin(o.r || 0); return [o.x + u * a + w * b, o.z + w * a - u * b]; };
+/** On bute contre elles : (x, z) ramené au bord, sauf pour celui qui en tient un bout. */
+export function bute(l, x, z, qui, r = .22) {
+  for (const o of l) { if (o.p === qui) continue; const [t, w] = MASSE[o.k], [a, b] = dans(o, x, z), q = Math.max(w - t, Math.min(t - w, a)), d = Math.hypot(a - q, b), m = w + r; if (d < m && d > 1e-4) [x, z] = hors(o, q + (a - q) / d * m, b / d * m); } return [x, z];
+}
+/** Le segment de A à B entre-t-il dans le rectangle |a| < T, |b| < W ? */
+const traverse = (A, B, T, W) => { let t0 = 0, t1 = 1; for (const [p, q, m] of [[A[0], B[0], T], [A[1], B[1], W]]) { const d = q - p; if (Math.abs(d) < 1e-6) { if (Math.abs(p) >= m) return false; continue; } const u = (-m - p) / d, v = (m - p) / d; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); } return t0 < t1 - 1e-4; };
+/** Pour aller de (x, z) vers but sans marcher sur l'une d'elles : but, ou le coin à contourner d'abord, celui qui rallonge le moins. */
+export function evite(l, x, z, but) {
+  for (const o of l) {
+    const [t, w] = MASSE[o.k], T = t + .16, W = w + .16, A = dans(o, x, z), B = dans(o, but[0], but[1]); if (Math.abs(B[0]) < T && Math.abs(B[1]) < W || !traverse(A, B, T, W)) continue;
+    if (Math.abs(A[0]) < T && Math.abs(A[1]) < W) return hors(o, A[0], (A[1] < 0 ? -1 : 1) * (w + .40)); // déjà contre elle : on s'en écarte d'abord
+    let m = 1e9, r = null; for (const a of [-1, 1]) for (const b of [-1, 1]) { const C = [a * (t + .34), b * (w + .34)]; if (traverse(A, C, T, W)) continue; const d = Math.hypot(C[0] - A[0], C[1] - A[1]) + Math.hypot(B[0] - C[0], B[1] - C[1]) + (traverse(C, B, T, W) ? .8 : 0); if (d < m) { m = d; r = C; } }
+    if (r) return hors(o, r[0], r[1]);
+  } return but;
+}
 /** L'homme du camp a-t-il l'autre bout en main ? On lève quand il est au plus bas. A : celui qui tient déjà ; M : lui, sa place et où il en est quand il se baisse (sans quoi on compte le temps). */
 export function tientAussi(o, A, M, dt) {
   o.ta = (o.ta || 0) + dt; const [x, z] = o.k === 'B' ? bouts(o)[1] : enFace(o, A); o.tb = M && Math.hypot(M[0] - x, M[1] - z) < .45 ? (o.tb || 0) + dt : 0;

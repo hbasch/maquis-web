@@ -8,7 +8,7 @@ export const ROUTE = 10, LARGE = 1.7; // demi-largeur de la chaussée
 export const CH = { x:2, z:ROUTE }; // la charge, au fanion rouge
 export const MANETTE = [-4.2, 1.6], ABRI = [-3.4, 4.4], ABRI2 = [-.75, 3.55]; // derrière deux gros rochers : on ne voit ni la route ni le fanion
 export const ROCHER = [-19.5, 4.6]; // le poste du guetteur, au-dessus de la route
-export const GARDE = [-8.9, -2.9], REPLI = [-10.5, -4.5], ARRIVEE = [[-8.5, -9.5], [-7.2, -10.4], [-9.8, -10.6]];
+export const GARDE = [-8.9, -2.9], REPLI = [-10.5, -4.5], R_TRAINEAU = .22 /* le traîneau, tourné un peu */, ARRIVEE = [[-8.5, -9.5], [-7.2, -10.4], [-9.8, -10.6]];
 export const EN_HAUT = [-8.8, -12.6], ASSEZ = 7; // où l'on se retrouve avec le traîneau chargé ; de combien de mètres de sillons il faut effacer la trace
 export const LA = 5.5; // à cette distance du traîneau, on est au repli : le chef peut siffler le départ
 export const COUVRE = [-6.4, 7.5]; // d'où Marcel tient la route pendant qu'on vide le camion
@@ -50,7 +50,9 @@ export function part(p, id) {
 
 /** La place d'une caisse sur le traîneau : après celles de sa taille qui y sont déjà. */
 const rang = (G, q) => G.o.filter(o => o.e === 'repli' && !o.gros === !q.gros).length;
-const auRepli = (p, q) => { q.n = rang(p.G, q); q.e = 'repli'; q.p = q.p2 = null; p.G.cv.ramene++; if (!q.gros) p.ev('bois', { x:q.x, z:q.z }); /* une grosse sonne quand les mains la posent (levee.js) */ p.sale(); };
+/** À deux devant le traîneau : f, 1 si le premier a l'avant et l'autre l'arrière, derrière les patins ; fl, le bord par où l'on arrive. Les deux machines doivent dire pareil, sinon chacun va à la même place. */
+const autour = (a, b) => { const c = Math.cos(R_TRAINEAU), s = Math.sin(R_TRAINEAU), [A, B] = [a, b].map(([x, z]) => [(x - REPLI[0]) * c - (z - REPLI[1]) * s, (x - REPLI[0]) * s + (z - REPLI[1]) * c]); return { f:A[0] <= B[0] ? 0 : 1, fl:A[1] + B[1] < 0 ? -1 : 1 }; };
+const auRepli = (p, q) => { const a = q.gros && p.positions(q.p), b = a && p.positions(q.p2); if (b) Object.assign(q, autour(a, b)); q.n = rang(p.G, q); q.e = 'repli'; q.p = q.p2 = null; p.G.cv.ramene++; if (!q.gros) p.ev('bois', { x:q.x, z:q.z }); /* une grosse sonne quand les mains la posent (levee.js) */ p.sale(); };
 const role = (G, id) => G.cv.roles[id] || '';
 const est = (G, id, r) => role(G, id).includes(r);
 const dans = (q, a, r) => q && Math.hypot(q[0] - a[0], q[1] - a[1]) < r;
