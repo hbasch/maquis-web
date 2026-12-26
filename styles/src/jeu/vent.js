@@ -15,7 +15,7 @@ export class Vent {
   pas(dt, { k, calme, abri, neige }) {
     const c = this.j.c, y = this.j.haut(c.x, c.z); this.t += dt; this.n = cl(.5 + .9 * onde(this.t * .035)); this.r += dt; this.raf -= dt; this.bra -= dt; this.tombe(dt);
     this.fort = k * (calme ? .04 : .3 * (.55 + .75 * this.n)) * (abri ? .5 : 1); if (calme || !k) return;
-    if (this.raf < 0 && this.n > FORT) { const a = Math.random() * 6.283; this.raf = alea(14, 30); this.r = 0; this.j.son.rafale([c.x + Math.cos(a) * 6, y + 12, c.z + Math.sin(a) * 6], (abri ? .4 : .8) * k, abri ? 1600 : 12000); if (Math.random() < .45) this.bra = Math.min(this.bra, alea(1.2, 2.8)); }
+    if (this.raf < 0 && this.n > FORT) { const a = Math.random() * 6.283; this.raf = alea(14, 30); this.r = 0; this.j.son.rafale([c.x + Math.cos(a) * 6, y + 12, c.z + Math.sin(a) * 6], (abri ? .4 : .8) * Math.min(1, k), abri ? 1600 : 12000); if (Math.random() < .45) this.bra = Math.min(this.bra, alea(1.2, 2.8)); }
     if (this.bra < 0) { this.bra = alea(45, 120); if (neige) this.lache(); }
   }
   /** Une branche lâche sa neige : de préférence sur un sapin qu'on a devant soi. */

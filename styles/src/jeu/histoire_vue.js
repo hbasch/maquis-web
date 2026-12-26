@@ -17,6 +17,7 @@ import { Appel, compte } from './appel.js';
 import { Levee } from './levee.js';
 import { compteur, paume } from './corps.js';
 import { sousToit } from './guide.js';
+import { Ailleurs } from './ailleurs.js';
 import { Foyer } from './foyer.js';
 import { Pages, annee } from './pages.js';
 import { Arrivee } from './arrivee_vue.js';
@@ -70,12 +71,12 @@ export class Histoire {
     j.regler(K.HEURE || 'aube'); j.jk = 0; const i = this.maison(), O = OFS[i]; j.c.poser(O.x + K.PTS.depart[0], O.z + K.PTS.depart[1], Math.PI + 1.04); /* la mère au fourneau, la table et la convocation sont à l'image, la lampe ne cache personne */ j.cy = j.c.ry; j.cp = .12; this.tLoc = 0; this.foyer = new Foyer(j, this.cu[i], i, O, K, H.CUI); this.ad = new Adieu(this, O, this.cu[i].mere, K.PTS.mere);
   }
   desinstalle() {
-    const j = this.j, S = j.S; if (!this.on) return; this.on = false; j.plan.h = this.garde.h; j.plan.hg = this.garde.hg; for (const o of this.caches) o.visible = true; for (const p of this.cu) p.g.visible = false; [j.obs, j.murs] = this.obs0; j.piece = null; this.foyer?.sort(); this.foyer = this.ad = null; j.ek = undefined; S.feuK = 1; this.papier(null);
+    const j = this.j, S = j.S; if (!this.on) return; this.on = false; this.ail?.fin(); this.ail = null; j.plan.h = this.garde.h; j.plan.hg = this.garde.hg; for (const o of this.caches) o.visible = true; for (const p of this.cu) p.g.visible = false; [j.obs, j.murs] = this.obs0; j.piece = null; this.foyer?.sort(); this.foyer = this.ad = null; j.ek = undefined; S.feuK = 1; this.papier(null);
   }
   /** Un papier lu à l'écran (convocation, tract) ; null le range. */
   papier(l) {
     let e = this.pe; if (!e) { e = this.pe = document.createElement('div'); e.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,80vw);padding:26px 30px;background:#efe6cf;color:#2a2118;font:17px/1.45 Georgia,serif;box-shadow:0 8px 40px #0008;pointer-events:none;z-index:5'; document.body.append(e); }
-    e.hidden = !l; if (l) { e.replaceChildren(...l.map((t, i) => { const p = document.createElement('p'); p.textContent = t; if (!i) p.style.cssText = 'font-weight:bold;letter-spacing:.04em;text-align:center'; return p; })); this.pt = 7; }
+    e.hidden = !l; if (l) { e.replaceChildren(...l.map((t, i) => { const p = document.createElement('p'); p.textContent = t; if (!i) p.style.cssText = 'font-weight:bold;letter-spacing:.04em;text-align:center'; return p; })); this.pt = 2.5 + l.join('').length / 15; /* de quoi le lire en entier ; E le replie, s'éloigner aussi */ this.po = [this.j.c.x, this.j.c.z]; }
   }
   // ---------- les moments : ce qui change quand la phase change
   phase(p, avant) {
@@ -83,10 +84,10 @@ export class Histoire {
     j.dits = j.dits.filter(d => !d.at || d.at > j.t - .6); // les répliques d'un moment passé ne débordent pas sur le suivant
     if (p === 'cuisine') { this.installe(); j.intro = null; return true; }
     if (p === 'matin' && G.j === 1) { j.intro = null; this.arr?.fin(); this.arr = null; if (G.h.acc > 1) { this.jr.matin(); this.arr = new Arrivee(this, true); return true; } // on revient dans la partie : les nouveaux sont déjà à la table
-      this.jr.noir([avant === 'cuisine' ? 'Février 1943.' : 'Février 1943. L’Allemagne réclame des travailleurs. Tu as refusé de partir.', 'Trois jours de marche dans la neige, de nuit, jusqu’au camp.'], () => { if (avant === 'cuisine') quittee(this.maison()); this.desinstalle(); this.jr.matin(); this.arr = new Arrivee(this); if (H.aPris(G, 'pain')) this.essuie(); setTimeout(() => j.S.ombres?.(), 300); /* toujours sur le noir, le feu rallumé */ }); return true; }
+      this.jr.noir([...avant === 'cuisine' ? [] : ['Février 1943. L’Allemagne réclame des travailleurs. Tu as refusé de partir.'], 'Trois jours de marche dans la neige, de nuit, jusqu’au camp.'], () => { if (avant === 'cuisine') quittee(this.maison()); this.desinstalle(); this.jr.matin(); this.arr = new Arrivee(this); if (H.aPris(G, 'pain')) this.essuie(); setTimeout(() => j.S.ombres?.(), 300); /* toujours sur le noir, le feu rallumé */ }, null, 'file'); return true; }
     this.arr?.fin();
-    if (p === 'convoi' && G.j === 2) { j.quitte(); this.jr.noir(['Avant le jour, on se rassemble.', 'Trois heures de marche dans la neige.'], () => this.jr.cv.installe()); return true; }
-    if (p === 'retour') { if (!['balaie', 'pousse'].includes(j.c.geste)) j.quitte(); /* on les laisse finir leur geste : le noir tombe dessus */ this.jr.noir(G.h.etape === 'feux' ? ['Novembre 1943. On attend un avion.'] /* on revient, ou l'on arrive, neuf mois plus tard */ : [[bilanCamion(G.c.cv), ['', 'Derrière vous, la neige est lisse.', 'Derrière vous, deux sillons montent droit vers le camp.'][G.c.cv?.traces || 0]].filter(Boolean).join(' '), 'Au camp, le soir même.'].filter(Boolean), () => { j.quitte(); this.jr.matin(); j.regler('soir'); this.place({ Susz:[...L.VEILLE.Susz, Math.atan2(L.FEU.x - L.VEILLE.Susz[0], L.FEU.z - L.VEILLE.Susz[1])] }); const c = j.c; c.ry = j.cy = Math.atan2(L.CAISSES[0][0] - c.x, L.CAISSES[0][1] - c.z); }); return true; } // face aux caisses de godillots
+    if (p === 'convoi' && G.j === 2) { j.quitte(); this.jr.noir(['Avant le jour, on se rassemble.', 'Trois heures de marche dans la neige.'], () => this.jr.cv.installe(), null, 'route'); return true; }
+    if (p === 'retour') { if (!['balaie', 'pousse'].includes(j.c.geste)) j.quitte(); /* on les laisse finir leur geste : le noir tombe dessus */ this.jr.noir(G.h.etape === 'feux' ? ['Novembre 1943. On attend un avion.'] /* on revient, ou l'on arrive, neuf mois plus tard */ : [[bilanCamion(G.c.cv), ['', 'Derrière vous, la neige est lisse.', 'Derrière vous, deux sillons montent droit vers le camp.'][G.c.cv?.traces || 0]].filter(Boolean).join(' '), 'Au camp, le soir même.'].filter(Boolean), () => { j.quitte(); this.jr.matin(); j.regler('soir'); this.place({ Susz:[...L.VEILLE.Susz, Math.atan2(L.FEU.x - L.VEILLE.Susz[0], L.FEU.z - L.VEILLE.Susz[1])] }); const c = j.c; c.ry = j.cy = Math.atan2(L.CAISSES[0][0] - c.x, L.CAISSES[0][1] - c.z); }, null, G.h.etape === 'feux' ? null : 'retour'); return true; } // face aux caisses de godillots
     if (p === 'para') { j.quitte(); this.jr.noir(['La nuit.', 'Les quatre feux sont prêts.'], () => { j.regler('nuit'); this.placeNuit(); }); return true; }
     if (p === 'fin7') { j.quitte(); this.jr.noir(['Avant l’aube.'], () => { j.regler('aube'); this.place({ Robert:OCCUPE.Baptiste[0], Susz:OCCUPE.Paulo[0], Leon:OCCUPE.Gaspard[0], Boby:[-2.72, -.30, Math.PI / 2 + .25] }); }); return true; }
     if (p === 'noms') { const F = this.G.h.fin; this.ap = new Appel(j, F, () => { this.noel = new Noel(this, F, () => { this.noel = new Tirage(this, F, () => { this.noel = null; this.noms(); }); }, cartons(F)); }); return true; } // l'appel, la lettre de Noël, l'été 1945, le bilan
@@ -137,7 +138,7 @@ export class Histoire {
       const fusil = G.o.find(o => o.k === 'L');
       const va = () => j.fais('saisit', H.BORD, 0, { a:'saisir', id:700 }, null, [fusil.x, fusil.z]), prend = () => { const c = j.c; if (main.length) j.fais('pose', [c.x + Math.sin(c.ry) * .6, c.z + Math.cos(c.ry) * .6], .6, { a:'lache' }, va); else va(); }, pose = main.length ? 'Poser ton bois et prendre le Lebel' : 'Prendre le Lebel';
       if (fusil && fusil.e === 'table' && Hs.lebel >= 1 && Hs.lebel < 4) add([fusil.x, fusil.z], 1.6, pose, prend);
-      if (G.ph === 'soir' && fusil && fusil.e === 'table' && Hs.net === 0 && Hs.nl) add([fusil.x, fusil.z], 1.6, main.length ? pose : 'Prendre le Lebel pour le nettoyer', prend);
+      if (G.ph === 'soir' && fusil && fusil.e === 'table' && Hs.net < 2 && Hs.nl) /* lâché la culasse ouverte, il se reprend aussi */ add([fusil.x, fusil.z], 1.6, main.length ? pose : 'Prendre le Lebel pour le nettoyer', prend);
       if (G.ph === 'soir' && Hs.pain === 0 && !main.length && Hs.cu[id]?.m.includes('pain')) add(H.PAIN, 1.9, 'Partager ton pain', () => j.fais('rend', [j.c.x < 0 ? -MICHE : MICHE, H.PAIN[1]], 0, { a:'pain' }, null, H.PAIN, 1.5));
       if (G.ph === 'soir' && fusil && Hs.net === 2 && !this.compteDeja()) add([fusil.x, fusil.z], 1.6, 'Compter les cartouches de la boîte', () => j.fais('compte', H.BORD, 0, { a:'compte' }, null, H.BALLES));
       if (G.ph === 'soir') this.ve.cibles(add, main);
@@ -168,7 +169,7 @@ export class Histoire {
   }
   /** Clic gauche (b vrai : appuyé). Rend true s'il est pris ici. */
   clic(b) {
-    const j = this.j, G = this.G, Hs = G.h; if (!Hs) return false; if (this.noel) { if (b) this.noel.passe(); return true; } if (this.ap) { if (b) this.ap.repond(); return true; }
+    const j = this.j, G = this.G, Hs = G.h; if (!Hs) return false; if (G.ph === 'retour' && Hs.etape === 'ellipse') { if (b) this.tourne(); return true; } if (this.noel) { if (b) this.noel.passe(); return true; } if (this.ap) { if (b) this.ap.repond(); return true; }
     if (!b && this.lt && !(G.ph === 'para' && Hs.etape === 'moteur' && Hs.lampe !== 1 && Hs.tr == null)) { this.lt = 0; this.tor.allume(false); } // l'avion est là : ce trait-là ne compte plus, la lampe s'éteint quand même
     // la lampe : tenu = trait, bref = point
     if (G.ph === 'para' && Hs.etape === 'moteur' && Hs.lampe !== 1 && Hs.tr == null) { if (b) { this.lt = performance.now(); this.tor.allume(true, j.c); } else if (this.lt) { const d = performance.now() - this.lt; this.lt = 0; this.tor.allume(false); j.envoie({ a:'signal', s:d > 320 ? '-' : '.' }); } return true; }
@@ -182,10 +183,16 @@ export class Histoire {
   }
   /** L'autre joueur a déjà les cartouches devant lui : on ne se met pas à sa place. */
   compteDeja() { const j = this.j; return !!j.autre() && j.C[j.lui].geste === 'compte'; }
+  /** Le carnet de l'ellipse : on tourne la page quand on l'a lue ; à deux, elle attend que l'autre l'ait lue aussi. */
+  tourne() { const P = this.jr.seq; if (P?.vue?.mois && H.apresPage(P.t) != null) this.j.envoie({ a:'page', i:H.pageA(P.t) }); }
+  /** En bas à droite : la touche du moment. */
+  get pied() { if (this.ail) return this.ail.aide; if (this.pe && !this.pe.hidden) return ['E', 'replier']; const P = this.jr.seq, j = this.j; if (!P?.vue?.mois || this.G.h?.etape !== 'ellipse' || H.apresPage(P.t) == null) return null; return this.G.h.pg?.[this.moi] === H.pageA(P.t) && j.autre() ? ['', `${j.autre().name} lit encore`] : ['Espace', 'tourner la page']; }
   /** Touches propres à ces moments. */
   touche(code) {
     const j = this.j, G = this.G, Hs = G.h; if (!Hs) return false; if (this.noel) { if (/KeyE|Space|Enter/.test(code)) this.noel.passe(); return true; } if (this.ap) { if (/KeyE|Space|Enter/.test(code)) this.ap.repond(); return true; }
+    if (G.ph === 'retour' && Hs.etape === 'ellipse' && /KeyE|Space|Enter/.test(code)) { this.tourne(); return true; }
     if (this.arr?.touche(code) || this.ve.touche(code)) return true;
+    if (code === 'KeyT' && G.ph === 'cuisine') { this.ail?.crie(); return true; } // personne n'a encore de sifflet
     if (code === 'KeyT' && G.ph !== 'convoi') { j.envoie({ a:'siffle', n:j.key.ShiftLeft ? 2 : 1 }); return true; }
     if (code === 'KeyR' && this.se.poste() === 'sentier') { j.envoie({ a:'recharge' }); return true; }
     if (code === 'KeyE' && this.pe && !this.pe.hidden) { this.papier(null); return true; }
@@ -238,7 +245,7 @@ export class Histoire {
       if (s >= 0) return { t:'Roule la soie', s:'Une toile pareille se voit d’avion, au matin.', l:[lieu(Hs.soie[s].x, Hs.soie[s].z, 'La soie', .3)] };
       if (Hs.sten >= 3 && (Hs.remplis || 0) < 2) return { t:'Remplis les chargeurs', s:`Sous la toile de l’abri, cartouche par cartouche (${Hs.remplis || 0} sur 2). Ça servira, s’ils montent.`, l:[lieu(...H.CACHE, 'Le fond de l’abri', 1.2)] };
       return { t:'Tout est caché', s:'On attend le jour.' }; }
-    if (G.ph === 'fin7') {
+    if (G.ph === 'fin7') { if (!this.se.vue) return null; // on les voit monter d'abord : écrite avant, la consigne ne faisait que passer
       if (Hs.fuite) return { t:'Cours !', s:'Par le haut, jusqu’au ruisseau. Majuscule tenue : tu cours.', urgent:1, l:[lieu(...H.SORTIE, 'Par ici', 1)] };
       const poste = Hs.postes[id], B = G.o.find(o => o.k === 'B'), papier = G.o.find(o => o.k === 'P'), restent = H.CAMARADES.filter(n => !Hs.partis.some(c => c.n === n));
       if (B && (B.e === 'deux' && (B.p === id || B.p2 === id))) return { t:'Emporte Léon', s:'Par le haut, vers le ruisseau.', urgent:1, l:[lieu(...H.SORTIE, 'Par ici', 1)] };
@@ -271,7 +278,7 @@ export class Histoire {
   // ---------- les hommes du camp
   vis() {
     const j = this.j, G = this.G, Hs = G.h; if (!Hs) return;
-    if (G.ph === 'cuisine') { for (const h of Object.values(j.hommes.h)) if (!h.joueur) h.g.visible = false; const a = j.autre(); if (a) j.C[j.lui].h.g.visible = false; return; }
+    if (G.ph === 'cuisine') { for (const h of Object.values(j.hommes.h)) if (!h.joueur) h.g.visible = false; const a = j.autre(); if (a) j.C[j.lui].h.g.visible = !!this.ail; return; }
     if (G.ph === 'fin7') { const B = G.o.find(o => o.k === 'B'), R = this.releve(B); for (const c of Hs.partis) if (c.ok && !R.includes(NOMS[c.n])) j.C[NOMS[c.n]].h.g.visible = false; if (B?.e === 'parti' && B.va != null && !j.C.Boby.h.joueur) j.C.Boby.h.g.visible = false; }
   }
   // ---------- porter à deux
@@ -301,10 +308,9 @@ export class Histoire {
   }
   /** Une caisse à cordes se porte côte à côte, une poignée chacun : le second reste à la hauteur du premier, du côté où il est venu. */
   cote(o, A, B, dt) {
-    const j = this.j, D = 1.66, pnj = !B.h.joueur, dx = B.x - A.x, dz = B.z - A.z, d = Math.hypot(dx, dz) || 1, tour = a => Math.atan2(Math.sin(a), Math.cos(a));
-    if (B !== j.c && !pnj) { if (A === j.c && d > D + .5) { const m = (d - D - .5) * (1 - Math.exp(-dt * 6)); [A.x, A.z] = L.pousse(j.obs, A.x + dx / d * m, A.z + dz / d * m, .2); } return; } /* l'autre le retient, sans le tirer dans un rocher */
-    const a = Math.atan2(dx, dz), P = this.pair?.id === o.id ? this.pair : this.pair = { id:o.id, s:tour(a - A.ry) >= 0 ? 1 : -1 }; const vers = () => { for (const k of [0, .35, .7, 1.05, 1.4]) { const q = A.ry + P.s * (Math.PI / 2 + k); if (L.libre(j.obs, A.x + Math.sin(q) * D, A.z + Math.cos(q) * D, .18)) return tour(q - a); } return tour(A.ry + P.s * Math.PI / 2 - a); }; let w = tour(A.ry + P.s * Math.PI / 2 - a); if (Math.abs(w) > 2.5) P.s = -P.s; w = vers(); /* entre deux rochers, il passe derrière */
-    const m = 2.0 * dt, b = a + Math.max(-m, Math.min(m, w)), e = d + (D - d) * (1 - Math.exp(-dt * (pnj ? 8 : 6))), [x, z] = L.pousse(j.obs, A.x + Math.sin(b) * e, A.z + Math.cos(b) * e, .2);
+    const j = this.j, D = L.CORDES, pnj = !B.h.joueur, dx = B.x - A.x, dz = B.z - A.z, d = Math.hypot(dx, dz) || 1;
+    if (B !== j.c && !pnj) { if (A === j.c && d > D + .5) { const m = Math.min(1.6 * dt, (d - D - .5) * (1 - Math.exp(-dt * 6))); [A.x, A.z] = L.pousse(j.obs, A.x + dx / d * m, A.z + dz / d * m, .2); } return; } /* l'autre le retient, sans le traîner ni le tirer dans un rocher */
+    const P = this.pair?.id === o.id ? this.pair : this.pair = { id:o.id }, [x, z] = L.cotea(j.obs, P, A, B, dt, pnj ? 8 : 6);
     if (pnj) { const v = Math.hypot(x - B.x, z - B.z) / Math.max(dt, .001); B.geste = null; B.v += (Math.min(1.9, v) - B.v) * (1 - Math.exp(-dt * 8)); B.tourne(A.ry, dt, 6); } B.x = x; B.z = z;
   }
   porteur(id) { const j = this.j; return id === this.moi ? j.c : id && id === j.autre()?.id ? j.C[j.lui] : j.C[id] || j.C[NOMS[id]] || null; }
@@ -396,9 +402,10 @@ export class Histoire {
   // ---------- chaque image
   pas(dt) {
     const j = this.j, G = this.G, Hs = G.h; if (!Hs) return;
-    if (this.pe && !this.pe.hidden) { this.pt -= dt; if (this.pt < 0) this.papier(null); }
+    if (this.pe && !this.pe.hidden) { this.pt -= dt; if (this.pt < 0 || Math.hypot(j.c.x - this.po[0], j.c.z - this.po[1]) > 1.3) this.papier(null); }
     { const S = j.S, noir = G.ph === 'retour' && G.av && G.av.t > 1.4, k = S.lampeK ?? 1; S.lampeK = noir ? (k < .02 ? 0 : k * Math.exp(-dt * 11)) : k + (1 - k) * Math.min(1, dt * 2.5); } // en novembre, le premier qui quitte la table souffle la lampe
     if (G.ph === 'retour' && Hs.etape === 'ellipse' && this.ell !== Hs.t0) { this.ell = Hs.t0; j.quitte(); this.jr.noir([], () => j.regler('soir'), new Pages(j, annee(G))); this.jr.seq.t = Hs.te || 0; /* celui qui arrive en route lit la même page que l'autre */ }
+    { const P = this.jr.seq; if (P?.vue?.mois && (Hs.te || 0) > P.t + .5) P.t = Hs.te; } // la page que tout le monde a lue
     if (G.ph === 'cuisine' && j.lancee) { // garder le joueur dans sa cuisine : un placement venu d'ailleurs (arrivée du second joueur, reprise) le remet dedans
       if (!this.on) this.installe();
       const O = OFS[this.maison()], c = j.c, dx = c.x - O.x, dz = c.z - O.z, mx = K.W / 2 - .3, mz = K.P / 2 - .3;
@@ -406,7 +413,11 @@ export class Histoire {
       else if (Math.abs(dx) > mx || Math.abs(dz) > mz) c.poser(O.x + Math.max(-mx, Math.min(mx, dx)), O.z + Math.max(-mz, Math.min(mz, dz)), c.ry);
       for (const o of this.caches || []) o.visible = false;
     }
-    if (G.ph === 'cuisine') { const c = this.cu?.[this.maison()]; if (c) { c.tract.visible = Hs.t > 40; if (c.tract.visible && !this.tractVu) { this.tractVu = 1; j.son.page?.(); j.info('Un papier a glissé sous la porte d’entrée.'); } const m = Hs.cu[this.moi]?.m || []; for (const [k, o] of Object.entries(c.obj)) o.visible = this.mu.vu(k, !m.includes(k)); this.ad?.avant(); c.mere.userData.maj?.(dt, j.t, j.c, !!Hs.cu[this.moi]?.mere, Hs.frappe && this.foyer?.porte); this.ad?.elle(); if (!this.jr.seq) this.foyer?.pas(dt, Hs.cu[this.moi], c.tract.visible, Hs.frappe); this.cu.forEach(p => { p.g.visible = p === c; }); if (K.HEURE) j.rd.shadowMap.needsUpdate = true; } }
+    { // sorti le premier : une fois l'écran noir, on passe chez l'autre, jusqu'à ce qu'il sorte à son tour (ailleurs.js)
+      if (this.ail && !j.autre() && !this.jr.seq && G.ph === 'cuisine') this.jr.noir(['Paulo t’attend au bout du chemin.'], null, null, 'fuite'); // il a quitté la partie pendant qu'on le regardait : on part sans lui, sans repasser par sa propre cuisine
+      const a = j.autre(), lui = a && Hs.cu?.[a.id], voir = G.ph === 'cuisine' && this.on && !!Hs.cu[this.moi]?.parti && !!lui && !lui.parti, S = this.jr.seq; if (voir !== !!this.ail && (!S || S.t > .85)) { if (voir) { const i = 1 - this.maison(); this.ail = new Ailleurs(this, i, OFS[i], H.CUI); } else { this.ail.fin(); this.ail = null; } }
+    }
+    if (this.ail) this.ail.pas(dt); else if (G.ph === 'cuisine') { const c = this.cu?.[this.maison()]; if (c) { c.tract.visible = !!Hs.glisse; if (c.tract.visible && !this.tractVu) { this.tractVu = 1; j.son.page?.(); j.info('Un papier a glissé sous la porte d’entrée.'); } const m = Hs.cu[this.moi]?.m || []; for (const [k, o] of Object.entries(c.obj)) o.visible = this.mu.vu(k, !m.includes(k)); this.ad?.avant(); c.mere.userData.maj?.(dt, j.t, j.c, !!Hs.cu[this.moi]?.mere, Hs.frappe && this.foyer?.porte); this.ad?.elle(); if (!this.jr.seq) this.foyer?.pas(dt, Hs.cu[this.moi], c.tract.visible, Hs.frappe); this.cu.forEach(p => { p.g.visible = p === c; }); if (K.HEURE) j.rd.shadowMap.needsUpdate = true; } }
     if (G.j === 1 && Hs.lebel >= 4 && !(this.tSif > 11)) { this.tSif = (this.tSif || 0) + dt; if (this.tSif > 11) j.info('T : un long coup de sifflet. Maj et T : deux courts.'); } // la touche, une fois la leçon dite
     // la Sten et le Lebel s'épaulent au clic droit
     const main = G.o.filter(o => o.p === this.moi);
@@ -498,7 +509,9 @@ export class Histoire {
     if (m.e === 'lebel') { this.s.boum?.(this.j.lieu(m.x, m.z, 1), 25); this.j.info('[ Un coup de Lebel ]'); const c = this.porteur(m.id) || this.j.C.Marcel; c.recul = 1; setTimeout(() => { c.man ||= { g:'culasse', f:0 }; }, 900); } // le recul, puis la douille qu'on éjecte
     const j = this.j, p = j.lieu(m.x ?? j.c.x, m.z ?? j.c.z, .5);
     if (m.e === 'frappe') j.info('On frappe à la porte d’entrée.');
-    if (m.e === 'sortie' && m.id === this.moi) { this.jr.noir(['Tu passes par le jardin, puis par le bois.', this.G.h.frappe ? 'Derrière toi, la porte d’entrée cède.' : 'Derrière toi, ta mère balaie la neige. Elle efface tes pas.'], null); }
+    if (m.e === 'appel') { const O = OFS[m.id === this.moi ? 1 - this.maison() : this.maison()]; this.jr.cv.s.chouette([O.x + K.PTS.derriere[0], 1.6, O.z + K.PTS.derriere[1] - 4]); (this.ail || this).foyer?.appelle(); if (m.id !== this.moi) j.info(`Une chouette, dehors : ${j.autre()?.name || 'l’autre'} t’appelle.`); }
+    if (m.e === 'sortie' && m.id !== this.moi) { const n = j.autre()?.name || 'L’autre'; if (this.Hs.cu[this.moi]?.parti) this.jr.noir([`${n} te rejoint à la lisière.`, ...this.jr.seq ? [] : ['Paulo vous attend au bout du chemin.']], null, null, 'lisiere'); else j.info(`${n} est déjà dehors, à la lisière du bois.`); }
+    if (m.e === 'sortie' && m.id === this.moi) { this.jr.noir(['Tu passes par le jardin, puis par le bois.', this.G.h.frappe ? 'Derrière toi, la porte d’entrée cède.' : 'Derrière toi, ta mère balaie la neige. Elle efface tes pas.'], null, null, this.G.h.frappe ? 'fuite2' : 'fuite'); }
     if (m.e === 'largage') this.tor.allume(false);
     if (m.e === 'signal' && m.qui !== this.moi) { this.tor.allume(true, this.porteur(m.qui)); setTimeout(() => this.tor.allume(false), m.s === '-' ? 650 : 220); j.info(m.s === '-' ? '[ Un trait de lampe ]' : '[ Un point de lampe ]'); }
     if (m.e === 'pellicule' && m.qui !== this.moi) j.info(`${j.autre()?.name || 'L’autre'} a pris la pellicule de Paulo.`);

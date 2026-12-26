@@ -50,10 +50,10 @@ export function pas(p, dt) {
   if (H && H.e === 'souche' && a.e === 'chevalet') { G.o.splice(G.o.indexOf(H), 1); p.sale(); }
   if (H && H.e === 'dos') { const P = p.positions(H.de); if (!P || pres(P, [L.BILLOT.x, L.BILLOT.z], 3.4)) { G.o.splice(G.o.indexOf(H), 1); p.sale(); } }
   const T = G.o.find(o => o.k === 'T'); if (T && T.e === 'deux' && pres([T.x, T.z], [L.SCIE.x, L.SCIE.z], 1.75)) { G.o.splice(G.o.indexOf(T), 1); a.e = 'chevalet'; p.dit('Paulo', 'C’est bon, elle tient. Prends l’autre poignée de la scie, on débite la bille.', 2.6, { si:'scie' }); p.sale(); }
-  if (r.t > 105 && !r.eh && !G.av && a.e !== 'tombe') { r.eh = 1; if (!r.eg.length) p.dit('Marcel', 'Si tu vois de l’églantier, rapporte les baies. En tisane, ça tient la gorge.', 0, { v:25 }); }
-  if (r.t > 145 && !r.lh && !G.av && a.e !== 'tombe') { r.lh = 1; if (!r.li) p.dit('Gaspard', 'J’ai posé un collet, hier, au bout des traces de lièvre. Va voir s’il a pris.', 0, { v:25 }); p.sale(); }
-  if (r.t > 200 && !r.fh && !G.av && a.e !== 'tombe') { r.fh = 1; if (!r.cb) p.dit('Gaspard', 'Derrière le poêle, après les petits sapins, il y a un four de charbonniers. Va voir s’il reste du charbon.', 0, { v:25 }); p.sale(); }
-  if (r.t > 32 && !r.bh && !G.av && a.e !== 'tombe') { r.bh = 1; if (!r.sp.some(i => p.lieux?.branches[i]?.h)) p.dit('Gaspard', 'Les branches basses des sapins sont mortes, et bien sèches. Casse-les sur le tronc, ça prend tout seul.', 0, { v:25 }); }
+  if (r.t > 105 && !r.eh && !G.av && a.e !== 'tombe') { r.eh = 1; if (!r.eg.length) p.dit('Marcel', 'Si tu vois de l’églantier, rapporte les baies. En tisane, ça tient la gorge.', 0, { v:25, re:1 }); }
+  if (r.t > 145 && !r.lh && !G.av && a.e !== 'tombe') { r.lh = 1; if (!r.li) p.dit('Gaspard', 'J’ai posé un collet, hier, au bout des traces de lièvre. Va voir s’il a pris.', 0, { v:25, re:1 }); p.sale(); }
+  if (r.t > 200 && !r.fh && !G.av && a.e !== 'tombe') { r.fh = 1; if (!r.cb) p.dit('Gaspard', 'Derrière le poêle, après les petits sapins, il y a un four de charbonniers. Va voir s’il reste du charbon.', 0, { v:25, re:1 }); p.sale(); }
+  if (r.t > 32 && !r.bh && !G.av && a.e !== 'tombe') { r.bh = 1; if (!r.sp.some(i => p.lieux?.branches[i]?.h)) p.dit('Gaspard', 'Les branches basses des sapins sont mortes, et bien sèches. Casse-les sur le tronc, ça prend tout seul.', 0, { v:25, re:1 }); }
   for (const id in r.ch ||= {}) if ((r.ch[id] -= dt) <= 0) { delete r.ch[id]; p.sale(); }
   if (r.t > 100 && !G.av && !Object.keys(r.ch).length && p.joueurs().some(j => !G.o.some(o => o.p === j.id) && pres(p.positions(j.id), [L.FEU.x, L.FEU.z], 2.6))) p.une('ch', 'Marcel', 'Approche, chauffe-toi les mains. Avec les doigts raides, on ne fait rien de bon.', .1, { v:12 });
   aide(p); pic(p, dt);
