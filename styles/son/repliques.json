@@ -2212,5 +2212,23 @@
   "Baptiste",
   "Et notre fanion rouge est resté au bord de la route. Ils vont le trouver.",
   0.5
+ ],
+ [
+  "gaspard_toile_deux",
+  "Gaspard",
+  "À deux, ça va plus vite : l’un tient la toile, l’autre cloue. Deux clous par poteau.",
+  0.5
+ ],
+ [
+  "paulo_scie_deux",
+  "Paulo",
+  "Tire vers toi, puis laisse ton camarade ramener la lame. Chacun son tour.",
+  0.5
+ ],
+ [
+  "paulo_bille_deux",
+  "Paulo",
+  "C’est bon, elle tient. Prenez chacun une poignée de la scie, et débitez la bille.",
+  0.5
  ]
 ]

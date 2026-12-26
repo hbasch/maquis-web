@@ -55,7 +55,8 @@ export class Arrivee {
   }
   // ---------- ce qu'on lit et ce qu'on fait
   but() {
-    const H = this.h.Hs, id = this.h.moi, [x, z] = A.TABLE; if (H.acc === 1) return this.ch ? { t:'Le mot de passe', s:(H.cu?.[id]?.lu || 0) & 2 ? 'Il était sur le papier glissé sous la porte.' : 'Il était sur un papier, à la maison. Tu ne l’as pas lu.', urgent:1 } : null;
+    const H = this.h.Hs, id = this.h.moi, [x, z] = A.TABLE; if (H.acc === 1) { const a = this.j.autre(), lu = q => (H.cu?.[q]?.lu || 0) & 2, moi = lu(id), ami = a && lu(a.id); /* à deux, celui qui a lu le papier répond pour l'autre */
+      return this.ch ? { t:'Le mot de passe', s:moi ? 'Il était sur le papier glissé sous la porte.' + (a && !ami ? ` ${a.name} ne l’a pas lu : à toi de répondre.` : '') : 'Il était sur un papier, à la maison. ' + (ami ? `${a.name} l’a lu, pas toi : laisse-le répondre.` : a ? 'Vous ne l’avez lu ni l’un ni l’autre.' : 'Tu ne l’as pas lu.'), urgent:1 } : null; }
     if (!this.bas || this.pg) return null; return H.noms[id] ? { t:'Attends l’autre', s:'Il donne son nom, lui aussi.' } : { t:'Donne ton nom de maquis', s:'Baptiste t’attend au bout de la table, avec le carnet.', l:[{ x:x + .1, z:z - .1, n:'Baptiste', h:1.9, e:'' }] };
   }
   // si l'on se tient déjà à sa place, il s'arrête juste devant : on lui parle là
@@ -63,13 +64,15 @@ export class Arrivee {
   touche(code) { if (this.ch && !this.ch.clos) return this.ch.touche(code); return !!this.pg && !this.ecrit; }
   /** La page du carnet : ceux du camp, et la ligne où l'on écrit. */
   ouvre() {
-    const j = this.j, H = this.h.Hs, e = this.pg = el('div', 'noms'), p = el('div', 'papier'), u = el('ul'), c = this.li = el('li', 'moi'), n = this.champ = el('input'); e.id = 'appel'; j.key = {}; j.quitte(); this.tp = 0;
+    const j = this.j, H = this.h.Hs, e = this.pg = el('div', 'noms'), p = el('div', 'papier'), u = el('ul'), c = this.li = el('li', 'moi'), n = this.champ = el('input'); e.id = 'appel'; j.key = {}; j.quitte(); this.tp = 0; this.la = Object.keys(H.noms);
     for (const s of ['Baptiste', 'Marcel', 'Paulo', 'Gaspard', ...(j.autre() ? [] : ['Émile']), ...Object.values(H.noms)]) u.append(el('li', '', s)); const m = j.net.self.name; Object.assign(n, { maxLength:16, spellcheck:false, autocomplete:'off', placeholder:'ton nom de maquis', value:/^(Maquisard|Joueur|Le (cinqu|six)ième)?$/.test(m || '') ? '' : m }); n.setAttribute('aria-label', 'Ton nom de maquis');
     n.onkeydown = k => { k.stopPropagation(); if (k.key === 'Enter') { k.preventDefault(); this.valide(); } }; c.append(n); u.append(c); this.inv = el('p', 'inv'); this.inv.append(el('kbd', '', 'Entrée'), ' Écrire'); p.append(el('h2', '', 'Ceux du camp'), el('p', 'lieu', 'Février 1943.'), u, el('p', 'tot', 'À brûler s’ils montent.'), this.inv); e.append(p); document.getElementById('dit').before(e); j.son.page?.(); n.focus({ preventScroll:true }); n.select();
   }
   valide() { const j = this.j, s = this.champ.value.replace(/[<>&"]/g, '').trim(); if (this.ecrit) return; this.ecrit = .001; this.champ.blur(); this.champ.disabled = true; this.inv.style.opacity = 0; j.son.page?.(); j.envoie({ a:'nom', n:s }); if (s) { j.nom = j.net.self.name = s; try { localStorage.setItem('maquis-nom', s); } catch { /* navigation privée */ } } }
   page(dt) {
-    if (!this.pg) return; const j = this.j, n = this.h.Hs.noms?.[this.h.moi]; this.tp += dt; if (!this.ecrit) { if (n) this.valide(); else if (document.activeElement !== this.champ && !j.m.enPause && !j.li.fige) this.champ.focus({ preventScroll:true }); return; }
+    if (!this.pg) return; const j = this.j, n = this.h.Hs.noms?.[this.h.moi]; this.tp += dt;
+    for (const [id, nom] of Object.entries(this.h.Hs.noms || {})) if (id !== this.h.moi && !this.la.includes(id)) { this.la.push(id); this.li.after(el('li', '', nom)); j.son.page?.(); } // l'ami écrit le sien pendant que la page est ouverte : on le lit sous le nôtre
+    if (!this.ecrit) { if (n) this.valide(); else if (document.activeElement !== this.champ && !j.m.enPause && !j.li.fige) this.champ.focus({ preventScroll:true }); return; }
     if (n && this.li.firstChild === this.champ) { this.li.replaceChildren(el('span', 'ecrit', n)); j.nom = j.net.self.name = n; } this.ecrit += dt; this.pg.style.opacity = Math.max(0, Math.min(1, (3.6 - this.ecrit) / .6)); if (this.ecrit > 3.6) this.ferme();
   }
   ferme() { this.pg?.remove(); this.pg = null; }
