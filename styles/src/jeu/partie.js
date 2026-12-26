@@ -37,7 +37,7 @@ export class Partie {
     const p = this.positions(id) || [0, 2.4, 0]; o.e = 'sol'; o.p = o.p2 = null; o.x = p[0] + Math.sin(p[2]) * .55 + (i % 2) * .22; o.z = p[1] + Math.cos(p[2]) * .55 + (i >> 1) * .24; o.r = p[2] + 1.5; this.sale(); }
   act(m, id) {
     const G = this.G, main = G.o.filter(o => o.p === id || G.j === 1 && o.p2 === id), P = m.p || this.positions(id); 
-    if (m.a === 'scie') { const b = m.b, au = b === 'g' ? 'd' : 'g'; if (G.r && G.r.a.e !== 'chevalet' || G.coupes >= COUPES || (G[b] && G[b] !== PNJ) || main.length) return; G[b] = id; if (!G[au]) G[au] = PNJ; this.une('s1', 'Paulo', 'Tire vers toi, puis laisse-moi ramener la lame. Chacun son tour.'); this.sale(); }
+    if (m.a === 'scie') { const b = m.b, au = b === 'g' ? 'd' : 'g'; if (G.r && G.r.a.e !== 'chevalet' || G.coupes >= COUPES || (G[b] && G[b] !== PNJ && G[b] !== id) || main.length) return; G[b] = id; if (!G[au]) G[au] = PNJ; this.une('s1', 'Paulo', 'Tire vers toi, puis laisse-moi ramener la lame. Chacun son tour.'); this.sale(); }
     if (m.a === 'quitte') this.sort(id);
     if (m.a === 'tire') this.tire[id] = m.v;
     if (m.a === 'prendre') { const k = m.k; if (k === 'b' ? main.length : main.some(o => o.k !== 'd') || main.length >= 4) return; const l = G.o.filter(o => o.k === k && o.e === 'sol').map(o => [Math.hypot(o.x - P[0], o.z - P[1]), o]).filter(q => q[0] < 1.3).sort((a, b) => a[0] - b[0]); for (const [, o] of l.slice(0, k === 'b' ? 1 : Math.min(2, 4 - main.length))) { o.e = 'main'; o.p = id; } if (l.length) this.ev('bois', { x:P[0], z:P[1] }); this.sale(); }
