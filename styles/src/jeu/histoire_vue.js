@@ -120,7 +120,7 @@ export class Histoire {
     return null;
   }
   /** Au milieu de l'écran, à onze degrés près. */
-  regarde(p) { const q = this.j.cam.position, d = this.j.cam.getWorldDirection(V()); return Math.cos(Math.atan2(p[0] - q.x, p[1] - q.z) - Math.atan2(d.x, d.z)) > .98; }
+  regarde(p, autre) { const q = this.j.cam.position, d = this.j.cam.getWorldDirection(V()), dans = p => Math.cos(Math.atan2(p[0] - q.x, p[1] - q.z) - Math.atan2(d.x, d.z)), a = dans(p); return a > .98 && !(autre && dans(autre) > a); } // autre : ce qui est juste à côté ; de loin, les deux tiennent dans le même regard
   // ---------- ce qu'on peut faire, à portée
   cibles(add, main) {
     const j = this.j, G = this.G, Hs = G.h, id = this.moi; if (!Hs) return;
@@ -133,7 +133,7 @@ export class Histoire {
       add(P([K.PTS.derriere[0], K.PTS.derriere[1] + .35]), 1.4, 'Sortir par la porte de derrière', () => j.envoie({ a:'sortir' }));
       return; }
     if (G.ph === 'matin') { this.arr?.cibles(add); return; }
-    if (!main.length && (G.j === 1 && G.ph === 'travail' && !Hs.mus?.[id] || G.ph === 'fin7' && !Hs.fuite && Hs.mus?.[id] !== 2)) { const k = L.MUSETTES[this.ordre()], g = G.ph === 'fin7' ? 'decroche' : 'accroche'; add(k.p, 1.35, g === 'accroche' ? 'Accrocher ta musette' : 'Reprendre ta musette', () => j.fais(g, k.pied, 0, { a:g }, null, k.p)); }
+    if (!main.length && (G.j === 1 && G.ph === 'travail' && !Hs.mus?.[id] || G.ph === 'fin7' && !Hs.fuite && Hs.mus?.[id] !== 2)) { const k = L.MUSETTES[this.ordre()], g = G.ph === 'fin7' ? 'decroche' : 'accroche'; add(k.p, 1.35, g === 'accroche' ? 'Accrocher ta musette' : 'Reprendre ta musette', () => j.fais(g, k.pied, 0, { a:g }, null, k.p), g === 'decroche' && this.pel.la && this.regarde(k.p, L.BOITE.p) ? -.5 : 0); }
     if (G.j === 1) {
       const fusil = G.o.find(o => o.k === 'L');
       const va = () => j.fais('saisit', H.BORD, 0, { a:'saisir', id:700 }, null, [fusil.x, fusil.z]), prend = () => { const c = j.c; if (main.length) j.fais('pose', [c.x + Math.sin(c.ry) * .6, c.z + Math.cos(c.ry) * .6], .6, { a:'lache' }, va); else va(); }, pose = main.length ? 'Poser ton bois et prendre le Lebel' : 'Prendre le Lebel';
@@ -159,7 +159,7 @@ export class Histoire {
       return; }
     if (G.ph === 'fin7') { if (Hs.fuite) return;
       this.se.cibles(add); if (this.se.poste() === 'sentier') return;
-      if (!main.length && this.pel.la && !(j.autre() && j.C[j.lui].geste === 'boite')) add(L.BOITE.p, 1.35, 'Prendre la pellicule de Paulo', () => j.fais('boite', L.BOITE.pied, 0, { a:'pellicule' }, () => j.info('La pellicule de Paulo est dans ta poche.'), L.BOITE.p), this.regarde(L.BOITE.p) ? -.5 : 0); // sa voisine, la musette, est plus près des pieds : c'est ce qu'on regarde qui compte
+      if (!main.length && this.pel.la && !(j.autre() && j.C[j.lui].geste === 'boite')) add(L.BOITE.p, 1.35, 'Prendre la pellicule de Paulo', () => j.fais('boite', L.BOITE.pied, 0, { a:'pellicule' }, () => j.info('La pellicule de Paulo est dans ta poche.'), L.BOITE.p), this.regarde(L.BOITE.p, Hs.mus?.[id] === 2 ? null : L.MUSETTES[this.ordre()].p) ? -.5 : 0); // sa voisine, la musette, est plus près des pieds : c'est ce qu'on regarde qui compte
       const P_ = G.o.find(o => o.k === 'P'); if (P_ && (P_.e === 'table' || P_.e === 'sol') && !main.length) add([P_.x, P_.z], 1.8, 'Prendre les papiers', () => P_.e === 'table' ? j.fais('saisit', H.BORD, 0, { a:'saisir', id:980 }, null, [P_.x, P_.z]) : j.fais('prend', [P_.x, P_.z], .5, { a:'saisir', id:980 }));
       if (tient('P')) add([L.FEU.x, L.FEU.z], 2.2, 'Brûler les papiers', () => j.fais('pose', [L.FEU.x, L.FEU.z], .8, { a:'brule' }));
       const arme = tient('A'), reste = G.o.filter(o => o.k === 'A' && o.e === 'sol'); if (!main.length && (Hs.papiers || j.autre())) /* seul, les papiers d'abord */ for (const o of reste) add([o.x, o.z], 1.9, 'Prendre un paquet de Sten', () => j.fais('prend', [o.x, o.z], .45, { a:'saisir', id:o.id }));

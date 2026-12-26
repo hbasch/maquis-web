@@ -64,7 +64,7 @@ function marcel(p, dt, id, porte) {
     if (M.b > 0 && !(H.plaque > 1) && (H.mt = (H.mt || 0) + dt) > 3.4) { H.mt = 0; const i = Math.random() * 4 | 0; tir(p, 'Marcel', { v:Math.random() < .7 ? 1 : 0, i, c:voie(H.pas, i) }); }
     if (M.b <= 0 && M.c > 0 && (M.t = (M.t || 0) + dt) > 3) { M.t = 0; M.c--; M.b = PLEIN; p.ev('culasse', { x:MARCEL[0], z:MARCEL[1] }); p.sale(); }
     // son chargeur est vide, ou les camarades sont en route : c'est le moment de l'échange
-    if (!E && (M.b <= 0 || H.papiers && H.partis.length >= 3)) { M.b = 0; H.postes.Marcel = 'remplit'; if (porte || H.pret) seul(); else { H.ech = { e:'appel', t:0 }; p.dit('Marcel', 'Mon chargeur est vide ! Viens tenir le sentier, pendant que j’en remplis un autre.', .2, { u:1, poli:2.2 }); } p.sale(); }
+    if (!E && (M.b <= 0 || H.papiers && H.partis.length >= 3)) { M.b = 0; H.postes.Marcel = 'remplit'; if (porte || H.pret) seul(); else { H.ech = { e:'appel', t:0 }; p.dit('Marcel', 'Mon chargeur est vide ! Viens tenir le sentier, pendant que j’en remplis un autre.', .2, { u:1, poli:3.2 }); } p.sale(); }
     if (E?.e === 'fait' && M.b <= 0 && M.c <= 0 && !H.vide) { H.vide = 1; p.dit('Marcel', 'Plus une cartouche. On se replie !', 0); }
   }
   const la = H.postes[id] === 'sentier' && pres(p.positions(id), POSTE, PORTEE), reprend = () => { Object.assign(M, { b:PLEIN, c:1 }); H.postes.Marcel = 'sentier'; H.ech = { e:'fait' }; H.mt = 0; p.ev('culasse', { x:REMPLIT[0], z:REMPLIT[1] }); p.sale(); };

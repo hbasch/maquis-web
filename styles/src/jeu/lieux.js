@@ -94,6 +94,8 @@ export const obstacleToile = () => ({ ...seg(abri(1.02, -.16), abri(2.88, -.16),
 const pres = (o, x, z) => { const dx = o.bx - o.ax, dz = o.bz - o.az, q = dx * dx + dz * dz, t = q ? Math.max(0, Math.min(1, ((x - o.ax) * dx + (z - o.az) * dz) / q)) : 0; return [x - o.ax - dx * t, z - o.az - dz * t]; };
 export function pousse(l, x, z, r = .26) { for (let k = 0; k < 2; k++) for (const o of l) { const [dx, dz] = pres(o, x, z), d = Math.hypot(dx, dz), m = o.r + r; if (d < m && d > 1e-4) { x += dx / d * (m - d); z += dz / d * (m - d); } } const R = Math.hypot(x, z); if (l.borne) [x, z] = l.borne(x, z); else if (R > 15) { x *= 15 / R; z *= 15 / R; } return [x, z]; }
 export const libre = (l, x, z, r) => l.every(o => { const [dx, dz] = pres(o, x, z); return Math.hypot(dx, dz) > o.r + r; });
+/** Ce qui est petit (une souche, un poteau, un jeune tronc), la carte des pas le saute : on le frôle au lieu de passer au travers. */
+export function frole(l, x, z, r = .13) { for (const o of l) { if (o.r > .35 || Math.hypot(o.bx - o.ax, o.bz - o.az) > .3) continue; const [dx, dz] = pres(o, x, z), d = Math.hypot(dx, dz), m = o.r + r; if (d < m && d > 1e-4) { x += dx / d * (m - d); z += dz / d * (m - d); } } return [x, z]; }
 /** Peut-on aller tout droit d'un point à l'autre, sans toucher un arbre ni un rocher ? */
 export const voie = (l, x0, z0, x1, z1, r = .18) => { const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / .15)); for (let i = 1; i <= n; i++) if (!libre(l, x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n, r)) return false; return true; };
 /** Les derniers pas du premier porteur, un tous les vingt centimètres. */
