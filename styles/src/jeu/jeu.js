@@ -255,7 +255,7 @@ export class Jeu {
       if (o.e === 'sol' && v.position.y > but.y + .02) { v.vy = (v.vy ?? 0) - 9.8 * dt; v.position.y = Math.max(but.y, v.position.y + v.vy * dt); const y = v.position.y; v.position.lerp(but, 1 - Math.exp(-dt * 5)); v.position.y = y; } else { v.position.lerp(but, k); v.vy = 0; } v.quaternion.slerp(q, k); }
     for (const c in this.objets) if (!vus.has(c)) { this.S.sc.remove(this.objets[c]); delete this.objets[c]; }
     this.v2.objets(dt, joueurs); this.rec.objets(dt, joueurs); this.v2.h.mu.pas(dt); this.v2.h.pel.pas();
-    this.clous.forEach((o, i) => { o.visible = !!G.toile && G.ph !== 'convoi'; const P = L.CLOUS[i], w = L.abri(P.lx, -.118 + .042 * G.clous[i]); o.position.set(w[0], this.sol(P) + P.y, w[1]); });
+    this.clous.forEach((o, i) => { o.visible = !!G.toile && G.ph !== 'convoi' && !this.sansToile && !this.coque.efface && (i % 2 > 0 || !this.coque.seuls[1]); const P = L.CLOUS[i], w = L.abri(P.lx, -.118 + .042 * G.clous[i]); o.position.set(w[0], this.sol(P) + P.y, w[1]); });
   }
   /** Ce point est-il à l'image ? */
   voit(p) { const q = p.clone().project(this.cam); return q.z < 1 && Math.abs(q.x) < 1.05 && Math.abs(q.y) < 1.05; }
