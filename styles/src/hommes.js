@@ -1,7 +1,7 @@
 // Les maquisards : squelettes, gestes, petite vie du camp, ombre portée légère.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { OH, patch, DIRFW } from './shaders.js'; import { pret as maillesPretes, reduire, finesses, finesse } from './mailles.js'; import { Acte, Passage, Pieds } from './pas.js';
+import { OH, patch, DIRFW } from './shaders.js'; import { pret as maillesPretes, reduire, finesses, finesse, jumelle } from './mailles.js'; import { Acte, Passage, Pieds } from './pas.js';
 import { octets } from './octets.js'; import glb from '../assets/hommes.glb?inline'; import data from '../assets/hommes.json';
 const C = h => ({ value:new THREE.Color(h) });
 // haut, bas, coiffe, cheveux, peau : personne n'a deux fois la même tenue
@@ -124,5 +124,5 @@ export class Hommes {
     // centrée devant la caméra (sur le joueur, ceux d'en face n'avaient pas d'ombre), et calée sur ses propres points pour que le bord des ombres ne frémisse pas
     const o = this.oc, v = this.vise ||= V(), k = 2 * LARGE / 2048; if (cam) { cam.getWorldDirection(v); v.set(cam.position.x + v.x * DEVANT, 0, cam.position.z + v.z * DEVANT); } else v.copy(joueur); v.y = this.haut(v.x, v.z) + .5; o.position.copy(soleil); o.lookAt(0, 0, 0); o.updateMatrixWorld(); const X = V(), Y = V(), Z = V(); o.matrixWorld.extractBasis(X, Y, Z); const a = v.dot(X), b = v.dot(Y); o.position.copy(v).addScaledVector(X, Math.round(a / k) * k - a).addScaledVector(Y, Math.round(b / k) * k - b).addScaledVector(Z, 40); o.updateMatrixWorld(); if (!(this.s.sun?.intensity ?? 1)) { OH.oOn.value = 0; this.enPlus?.(rd); return; } /* ni soleil ni lune : dans la cuisine, pas d'ombre à redessiner */ OH.oOn.value = 1; OH.oM.value.multiplyMatrices(o.projectionMatrix, o.matrixWorldInverse);
     // une scène à part, sans lampe : passer par celle du camp faisait recalculer toutes les matières à chaque image
-    const l = Homme.ombres(o, this.s.sc), ob = this.objets(), rt = this.rt; this.so.children = [...l, ...ob]; rt.viewport.set(0, 0, rt.width, rt.width); rd.setRenderTarget(rt); rd.clear(); rd.render(this.so, o); rd.setRenderTarget(null); OH.oH.value = rt.depthTexture; this.enPlus?.(rd, this.so, rt, rt.width, l.map(m => m.homme), ob, v, t); }
+    const l = Homme.ombres(o, this.s.sc), ob = this.objets(), rt = this.rt; const n = jumelle.faites; this.so.children = [...l, ...ob.map(o => jumelle(o, jumelle.faites - n < 1))]; rt.viewport.set(0, 0, rt.width, rt.width); rd.setRenderTarget(rt); rd.clear(); rd.render(this.so, o); rd.setRenderTarget(null); OH.oH.value = rt.depthTexture; this.enPlus?.(rd, this.so, rt, rt.width, l.map(m => m.homme), ob, v, t); }
 }

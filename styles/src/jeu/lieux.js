@@ -40,7 +40,7 @@ export function obstacles(plan) {
     seg([-3.75, -1.6], [-3.4, -1.55], .30), seg([-3.0, -2.0], [-3.0, -2.0], .36), seg([-5.72, -.35], [-5.72, -1.75], .36), seg([SCIE.x - .8, SCIE.z], [SCIE.x + .8, SCIE.z], .34),
     ...[seg(abri(-2.9, 3), abri(2.9, 3), .15), seg(abri(-2.9, .1), abri(-2.9, 3), .15), seg(abri(2.9, .1), abri(2.9, 3), .15), seg(abri(-2.8, -.12), abri(-1.15, -.12), .34)].map(o => ({ ...o, haut:1, abri:1 })), seg(abri(-.95, 0), abri(-.95, 0), .12), seg(abri(1.0, 0), abri(1.0, 0), .12), seg(abri(1.45, -.25), abri(2.6, -.25), .24), seg(abri(PILE.x, PILE.y - .32), abri(PILE.x, PILE.y + .32), .22),
     seg(abri(-3.15, 3.32), abri(3.15, 3.32), .15), ...[-3.2, 3.2].map(u => seg(abri(u, 1.75), abri(u, 3.32), .13)), // derrière et sur les côtés, la tôle descend sous la tête : on passe au large
-    seg(abri(-2, 1.5), abri(-2, 2.8), .36), seg(abri(-.4, 1.72), abri(-.4, 2.8), .34), seg(abri(1.2, 1.8), abri(1.2, 2.8), .34), seg([.6, -3.05], [6.3, -3.0], .55), ...EGLANTIERS.map(q => seg(q, q, .48)), ...four(), seg(PIC.p, PIC.p, .21)];
+    ...[-2, -.4, 1.2].map(u => seg(abri(u, 1.44), abri(u, 2.8), .38)), seg([.6, -3.05], [6.3, -3.0], .55), ...EGLANTIERS.map(q => seg(q, q, .48)), ...four(), seg(PIC.p, PIC.p, .21)];
   for (const [k, L] of Object.entries(plan.inst)) { const r = { heros:.27, grand:.24, loin:.24, fond:.24, hetre:.17, jeune:.12 }[k.replace(/\d$/, '')]; if (r) for (const i of L) if (Math.hypot(i[0], i[2]) < 26) l.push({ ...seg([i[0], i[2]], [i[0], i[2]], r * i[4]), haut:1 }); if (k.startsWith('bloc') && !plan.enfouis) /* sous la neige, aucun rocher ne dépasse : rien à contourner */ for (const i of L) if (i[4] > .24 && Math.hypot(i[0], i[2]) < 20) l.push(seg([i[0], i[2]], [i[0], i[2]], i[4] * .9)); }
   return l;
 }

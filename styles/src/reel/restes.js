@@ -1,8 +1,7 @@
-// Ce qui reste quand on a fini : la caisse de godillots ouverte, la soie roulée sous une branche de sapin, un feu éteint avec ses bûches noires.
-// Et les pierres qu'on pose en rond avant d'allumer. Branché sur S (S.caissePleine, S.rouleau, S.feuMort, S.pierres) ; tout est dessiné une fois au chargement, rien ne se prépare en cours de partie.
+// Ce qui reste quand on a fini : la caisse de godillots ouverte, un feu éteint avec ses bûches noires ; la soie roulée sous ses branches vient de soies.js.
+// Et les pierres qu'on pose en rond avant d'allumer. Branché sur S (S.caissePleine, S.feuMort, S.pierres) ; tout est dessiné une fois au chargement, rien ne se prépare en cours de partie.
 import * as THREE from 'three';
 import { Tas, soulier } from './cuisine.js';
-import { dehors, soieSol } from './armee.js';
 import { boisCaisse, caisse } from './caisses.js';
 import { lit } from './braises.js';
 import { mat } from './matieres.js';
@@ -13,17 +12,6 @@ function caissePleine() {
   const f = new Tas(); f.boite(.54, .012, .34, b, 0, -.012, 0); g.add(f.finir()); // le carton entre deux couches : on ne voit pas le fond
   const c = new Tas(); for (let i = 0; i < 3; i++) c.boite(.60, .017, .128, b, 0, 0, -.133 + i * .133, undefined, .002); for (const s of [-1, 1]) c.boite(.062, .016, .40, b, s * .225, .016, 0, undefined, .002);
   const l = c.finir(); l.position.set(.03, -H / 2 + .185, .272); l.rotation.set(1.22, .03, 0, 'YXZ'); g.add(l); g.userData.paires = paires; return g;
-}
-/** La soie roulée et ficelée avec ses suspentes. */
-function rouleau() {
-  const t = new Tas(), D = .34, geo = new THREE.CylinderGeometry(1, 1, 2 * D, 52, 44, true).rotateZ(PI / 2), p = geo.attributes.position, lie = [-.16, .17], corde = dehors('corde', { color:'#a39d8c', roughness:.9 }, '');
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), a = Math.atan2(p.getZ(i), p.getY(i)); let r = .128 * (1 + .075 * Math.sin(3 * a + 1.1 + x * 2.4) + .05 * Math.sin(5 * a - x * 7) + .035 * Math.sin(9 * a + x * 16) + .022 * Math.sin(17 * a - x * 31));
-    for (const l of lie) r *= 1 - .27 * Math.exp(-(((x - l) / .034) ** 2)); r *= 1 - .34 * Math.max(0, (Math.abs(x) - .24) / .10) ** 1.6; p.setXYZ(i, x + .016 * Math.sin(3 * a + 2) * Math.sign(x) * Math.max(0, Math.abs(x) / D - .6), Math.cos(a) * r * .86, Math.sin(a) * r * 1.10);
-  }
-  geo.computeVertexNormals(); t.add(geo, soieSol()); for (const s of [-1, 1]) t.add(new THREE.SphereGeometry(.088, 22, 14).scale(.34, .84, 1.08), soieSol(), s * (D - .012), 0, 0);
-  for (const l of lie) { for (const e of [-.008, .006]) t.add(new THREE.TorusGeometry(.0985, .0050, 6, 36).rotateY(PI / 2).scale(1, .87, 1.10), corde, l + e, 0, 0); t.tube([[l, .088, .010], [l + .030, .104, .030], [l + .055, .074, .062], [l + .050, .030, .098]], .0045, corde, 12, 5); }
-  const g = new THREE.Group(), c = t.finir(); c.position.y = .085; g.add(c); return g;
 }
 /** Un feu qu'on vient d'éteindre : la même étoile de bûches, froide, à peine une braise dans les fentes. */
 const froid = {}, FROID = { value:.010 }, eteinte = n => froid[n] ||= (() => { const v = mat(n), m = v.clone(); m.onBeforeCompile = s => { v.onBeforeCompile(s); s.uniforms.uBra = FROID; }; m.customProgramCacheKey = v.customProgramCacheKey; m.forceSinglePass = v.forceSinglePass; return m; })();
@@ -36,7 +24,7 @@ function pierres(O, mx) {
   return g;
 }
 export function restes({ S, O, mx }) {
-  const C = caissePleine(), R0 = rouleau(), P = pierres(O, mx), g = new THREE.Group(); g.add(C.clone(), R0.clone(), feuMort()); if (P) { g.add(P.clone()); S.pierres = () => P.clone(); }
+  const C = caissePleine(), R0 = S.rouleau(), P = pierres(O, mx), g = new THREE.Group(); g.add(C.clone(), R0, feuMort()); if (P) { g.add(P.clone()); S.pierres = () => P.clone(); }
   g.traverse(o => { if (o.isMesh) { o.userData.garde = true; o.visible = false; o.frustumCulled = false; } }); g.position.y = -50; S.sc.add(g); // dessinés une fois au chargement
-  Object.assign(S, { caissePleine:() => { const g = C.clone(), n = g.children.length; g.userData = { h:C.userData.h, paires:C.userData.paires.map(p => g.children[C.children.indexOf(p)]) }; return g; }, rouleau:() => R0.clone(), feuMort });
+  Object.assign(S, { caissePleine:() => { const g = C.clone(), n = g.children.length; g.userData = { h:C.userData.h, paires:C.userData.paires.map(p => g.children[C.children.indexOf(p)]) }; return g; }, feuMort });
 }
