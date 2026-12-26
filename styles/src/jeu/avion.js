@@ -11,8 +11,8 @@ const GUETTE = 4.5; // pendant ces secondes-là, il est assez près pour voir qu
 /** La forêt, avant lui. H.tu : depuis quand ; H.tait : plus un oiseau. Vrai au moment où l'on commence à l'entendre, lui. */
 export function avant(p, dt) {
   const H = p.G.h, a = H.tu || 0; if (!a) p.ev('chants', { d:CHANTS + .5 }); H.tu = a + dt;
-  if (a < CHANTS && H.tu >= CHANTS) { H.tait = 1; p.ev('tait', { d:SILENCE + AV.fin + 3 }); p.sale(); }
-  return H.tu >= CHANTS + SILENCE;
+  if (a < CHANTS && H.tu >= CHANTS) { H.tait = 1; p.ev('tait', { d:SILENCE + AV.fin + 5 }); p.sale(); }
+  const r = H.tu - CHANTS - SILENCE; return r >= 0 && (p.silence() > .2 || r > 4); // il laisse finir celui qui parle
 }
 /** On peut étouffer le feu dès que les oiseaux se taisent, avant même de l'entendre. */
 export const alerte = G => !!G.av || G.h?.av2 === 1 && !!G.h.tait;

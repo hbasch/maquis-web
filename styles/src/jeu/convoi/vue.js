@@ -35,6 +35,7 @@ export class Convoi {
     const i = j.perso === 'Weygand' ? 0 : 1; j.c.poser(...R.ARRIVEE[i], VERS); j.cy = j.c.ry; j.cp = .08; if (j.autre()) j.C[j.lui].poser(...R.ARRIVEE[1 - i], VERS);
     for (const [c, p] of [[j.C.Marcel, R.ARRIVEE[2]], [j.C.Robert, [-11.2, -9.6]]]) if (!c.h.joueur) { c.geste = null; c.poser(...p, VERS); } this.tient = false; this.pm = 0; this.pousse = false; this.cs = 1; this.monde.fanion.visible = true; if (this.monde.traineau) { this.tr = { x:R.REPLI[0], z:R.REPLI[1], a:D.R_TRAINEAU, v:0, i:0, on:0 }; this.pose_(); this.ba.debut(); } this.cx = R.DEPART; this.boum = null; this.feu = null; this.tb = 0; this.br = {}; this.fini = false; this.fx.forEach(f => f.fin?.()); this.fx = []; if (!this.camion) { this.camion = D.camion(S); this.camion.traverse(m => { if (!m.isMesh) return; m.onBeforeRender = (r, s, cam) => { if (this.perceEpave(cam.position)) m.geometry.setDrawRange(0, 0); }; m.onAfterRender = () => m.geometry.setDrawRange(0, Infinity); }); } S.sc.add(this.camion); this.camion.visible = false; this.char ||= D.charrette(S); S.sc.add(this.char); this.char.visible = false; this.px = null;
     this.charge ||= CHARGE.map(([x, y, z, gros, ry]) => { const v = this.jr.objet({ k:'c', gros }); v.position.set(x, y, z); v.rotation.y = ry; this.camion.add(v); return v; });
+    this.monde.fil(true, j.haut); this.monde.fil(false); S.chauffe?.([this.monde.g, this.camion, this.char]); // le trou, la caisse, le fil, le camion : cachés jusqu'à leur moment
     this.ui(true);
   }
   desinstalle() {
@@ -98,7 +99,7 @@ export class Convoi {
     if (r.includes('guetteur')) {
       if (!pres(R.ROCHER, 2.5)) return { t:'Va au rocher', s:'De là, tu vois venir le camion. Reste hors de la route.', l:[lieu(...R.ROCHER, 'Le rocher du guetteur', 1.4)] };
       if (lui != null && lui < 13 && V.sif === 0) return !V.faux ? { t:'Quelque chose vient', s:'Préviens les autres : T, deux coups courts.' } : { t:'Une charrette à bras', s:'Ce n’est pas le camion. Laisse-la passer : surtout pas la chouette.' };
-      return { t:V.sif === 0 ? 'Guette le camion' : V.sif === 1 ? 'Fais la chouette quand son nez touche le fanion' : 'C’est au poseur', s:V.sif === 0 ? 'Quand tu le vois au bout de la route : T, deux coups courts.' : V.sif === 1 ? 'T encore, dans tes mains : « maintenant ».' : 'Reste caché.' };
+      return { t:V.sif === 0 ? 'Guette le camion' : V.sif === 1 ? 'Fais la chouette quand son nez touche le fanion' : 'C’est au poseur', s:V.sif === 0 ? 'Quand tu le vois au bout de la route : T, deux coups courts.' : V.sif === 1 ? 'T encore, dans tes mains : « maintenant ».' : 'Reste caché.', l:V.sif === 0 ? [lieu(-44, R.ROUTE, 'Il viendra par là', 1.8)] : V.sif === 1 ? [lieu(R.CH.x, R.CH.z, 'Le fanion', 1.3)] : null }; // du rocher, la route s'en va des deux côtés : on montre lequel regarder
     }
     if (V.charge < 3) return { t:'Garde la route', s:`${V.solo ? 'Pose la charge' : 'Le poseur pose la charge'}. Personne sur la route quand le camion arrive.`, l:[lieu(...R.REPLI, 'Le repli', 1.2)] };
     return { t:'Hors de la route', s:lui != null && Math.abs(lui - c.x) < 22 ? 'Un homme passe avec sa charrette. Ne te montre pas.' : 'Après le coup, c’est toi qui siffles le décrochage, au repli.', l:pres(R.REPLI, 4) ? [] : [lieu(...R.REPLI, 'Le repli', 1.2)] };

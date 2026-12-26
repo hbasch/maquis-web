@@ -74,6 +74,9 @@ export const accueil = Arr.pas;
 export function travail(p) { p.G.h.mie = aPris(p.G, 'pain') ? 0 : 1; }
 
 // ---------- 2. l'arrivée au camp : l'avion à la place de l'averse, puis la leçon du Lebel
+// Ce qu'on se dit d'un billot à l'autre. Les bûcherons d'Ambel et les deux copains qui ont pris les noms de Donald et Mickey (à la grange de Vauneyre) sont vrais : Parc du Vercors, « Les chemins de la liberté », route 1.
+const CAUSE = [['Marcel', 'Les patates, c’est un vieux paysan. Il les laisse derrière son mur, et il ne dit rien. Nous non plus.'], ['Paulo', 'Si un garde te demande : on est bûcherons. À Ambel, ils le sont pour de vrai.'], ['Baptiste', 'Dans un autre camp, deux copains ont choisi leurs noms : Donald et Mickey. Ici, j’ai dit non.'],
+  ['Gaspard', 'La nuit, écoute la neige. Elle craque sous un homme. Sous un renard, non.'], ['Baptiste', 'Personne ne descend au village sans me le dire. Un feu, ça se cache. Une langue, non.']];
 /** Appelé par partie.pas pendant le jour 1. Rend true si la règle d'origine (l'averse) doit être sautée. */
 export function jour1(p, dt) {
   const G = p.G, H = G.h, D = G.o.filter(o => o.k === 'd');
@@ -82,6 +85,7 @@ export function jour1(p, dt) {
   if (!H.emile && p.joueurs().length === 1 && p.silence() > 1) { const a = p.positions(p.joueurs()[0].id), b = p.positions('Boby'); if (a && b && pres(a, b, 2.3)) { H.emile = 1; p.dit('Émile', 'Salut. Je m’appelle Émile. Je suis arrivé la semaine dernière.', .1); } } // sinon, il le dira au feu (veillee.js)
   if (H.mie === 0 && H.t > 16 && p.silence() > 2 && !G.av) { H.mie = 1; p.dit('Baptiste', 'Du pain de chez toi ? Garde-le pour ce soir. On le partagera.', 0); }
   H.t += dt; deux(p, dt); // la bille du sapin mort se porte à deux
+  if ((H.cause || 0) < CAUSE.length && H.t > 70 && (H.avion || !H.tu) && !G.av && !G.vl && !(H.lebel > 0 && H.lebel < 4) && p.silence() > 22 + 5 * (H.cause || 0)) { const c = CAUSE[H.cause || 0]; H.cause = (H.cause || 0) + 1; p.dit(...c, 0, { v:3 }); }
   if (H.lebel >= 4 && !H.etoile && (H.te = (H.te || 0) + dt) > 14 && p.silence() > 3) { H.etoile = 1; p.dit('Gaspard', 'L’avion prend des photos. Vus de là-haut, nos chemins font une étoile, et nous sommes au milieu.', 0, { v:6 }); } // demain, au retour du convoi, on effacera les siennes (convoi/balai.js)
   // l'avion : quand le bois est coupé, ou au plus tard 5 minutes après l'arrivée
   if (!H.avion && (H.tu || G.coupes >= L.COUPES && D.length >= 4 || H.t > 300) && Av.avant(p, dt)) { H.avion = 1; G.av = { t:0, vu:null }; for (const b of ['g', 'd']) if (G[b]) p.sort(G[b]); /* on lâche la scie */ G.feu = G.feu || 1; p.ev('sifflet', { n:2, x:L.FEU.x, z:L.FEU.z, qui:'Baptiste' }); p.dit('Baptiste', 'Deux coups courts : à couvert ! L’avion. Étouffez le feu, et collez-vous à un tronc. Plus un geste.', .2, { u:1 }); p.dit('Baptiste', 'Il passe tous les jours. Il cherche la fumée, et ce qui bouge.', 5); p.sale(); }
@@ -131,7 +135,8 @@ export function retour(p) {
 }
 function retourPas(p, dt) {
   const G = p.G, H = G.h; H.t += dt;
-  if (H.etape === 'souliers' && (G.c.tous || H.t > 45) || H.etape === 'bredouille' && H.t > 21) { H.etape = 'ellipse'; H.te = 0; H.t0 = Math.random(); p.sale(); }
+  if (H.etape === 'souliers') H.ts = G.c.tous ? (H.ts || 0) + dt : 0; // tout le monde est chaussé : on laisse finir ceux qui parlent, puis neuf mois passent
+  if (H.etape === 'souliers' && (G.c.tous ? H.ts > 2 && p.silence() > .9 || H.ts > 22 : H.t > 45) || H.etape === 'bredouille' && H.t > 21) { H.etape = 'ellipse'; H.te = 0; H.t0 = Math.random(); p.sale(); }
   if (H.etape === 'ellipse') { H.te = (H.te || 0) + dt; if (H.te > ELLIPSE) { H.etape = 'feux'; G.o = G.o.filter(o => o.k !== 'c'); /* neuf mois ont passé */ H.tas = 3; G.feu = 1; /* le quatrième fagot est déjà parti avec Léon */
     p.dit('Baptiste', 'Quatre feux dans la clairière, en L, comme sur le croquis. Le bois est au bord du camp. On ne les allume qu’au bruit du moteur.', 1);
     p.sale(); } }
@@ -225,13 +230,14 @@ function terminer(p, tous) {
 
 // ---------- porter à deux (bille, containers, Léon) : seul, un homme du camp prend l'autre bout ; à la fin Marcel tient le sentier, c'est donc Boby
 export const aide = (G, o) => o.k === 'B' && G.ph === 'fin7' ? 'Boby' : 'Marcel';
+const BOUT = ['Je prends l’autre bout.', 'À l’armée, c’est le mulet qui portait ça.', 'Le dernier. Plie les genoux, garde ton dos.']; // Marcel, d'un container à l'autre
 /** Un container à sa place sous la toile (le bruit et les mains : levee.js). */
 function cache(p, o) { const G = p.G, n = () => G.o.filter(q => q.k === 'C' && q.e === 'cache').length, [x, z, h] = RANG[n() % 3], fond = q => { const P = p.positions(q); return P ? L.dansAbri(P[0], P[1])[1] : 0; }; Object.assign(o, { e:'cache', f:fond(o.p) > fond(o.p2) ? 1 : 0 /* qui va au fond : les deux machines doivent dire pareil */, p:null, p2:null, x, z, h, r:L.RY_ABRI }); p.dit('Baptiste', ['Un container sous la toile. Il en reste deux.', 'Celui-là aussi, sous la toile. Il en reste un.', 'Trois. Tout est là.'][n() - 1] || '', 2.8); p.sale(); }
 function deux(p, dt) {
   const G = p.G, solo = p.joueurs().length === 1;
   for (const o of G.o) {
     if (o.e === 'attend' && (o.gros || o.k === 'T') && !pres(p.positions(o.p), [o.x, o.z], 2.9)) { o.e = 'sol'; o.p = null; p.sale(); } // on s'est éloigné : elle retombe
-    if (o.e === 'attend' && solo) { const q = aide(G, o); /* il va à l'autre bout, il se baisse, on lève ensemble */ if (L.tientAussi(o, p.positions(o.p), p.positions(q), dt)) { o.e = 'deux'; o.p2 = q; if (q === 'Marcel') p.dit('Marcel', 'Je prends l’autre bout.', 0); p.sale(); } }
+    if (o.e === 'attend' && solo) { const q = aide(G, o); /* il va à l'autre bout, il se baisse, on lève ensemble */ if (L.tientAussi(o, p.positions(o.p), p.positions(q), dt)) { o.e = 'deux'; o.p2 = q; if (q === 'Marcel') { const n = o.k === 'C' ? G.o.filter(c => c.k === 'C' && c.e === 'cache').length : 0; if (n) p.une('bout' + n, 'Marcel', BOUT[n] || BOUT[0], 0); else p.dit('Marcel', BOUT[0], 0); } p.sale(); } }
     if (o.k === 'B' && o.e !== 'deux' && o.lv) o.lv = 0;
     if (o.e === 'deux') { const a = p.positions(o.p), b = p.positions(o.p2); if (!a) { o.e = 'sol'; o.p = o.p2 = null; p.sale(); continue; }
       if (o.k === 'B' && b && o.lv !== 9) { const P = L.bouts(o), d = (q, r) => Math.hypot(q[0] - r[0], q[1] - r[1]); if (Math.min(Math.max(d(a, P[0]), d(b, P[1])), Math.max(d(a, P[1]), d(b, P[0]))) > .45 && (o.lv = (o.lv || 0) + dt) < 4) continue; o.lv = 9; } // tant que chacun n'est pas à son bout, le brancard ne bouge pas : son milieu suivrait celui qui arrive, et l'autre avec
@@ -270,9 +276,9 @@ export function act(p, m, id, main, P) {
   if (G.j === 1) return;
   if (m.a === 'saisir') { const q = o(m.id); if (!q || main.length) return;
     if (q.k === 'A' && q.e === 'sol' && pres(P, [q.x, q.z], 2.3)) { q.e = 'main'; q.p = id; p.ev('culasse', { x:q.x, z:q.z }); p.sale(); return; }
-    if (q.k === 'c' && q.e === 'sol' && pres(P, [q.x, q.z], 2.3)) { G.c.chausse[id] = 1; G.c.tous = p.joueurs().every(j => G.c.chausse[j.id]); p.ev('bois', { x:q.x, z:q.z }); p.dit('Marcel', 'Ça, c’est des souliers. Des clous dessous, du cuir épais.', .2); p.sale(); return; }
+    if (q.k === 'c' && q.e === 'sol' && pres(P, [q.x, q.z], 2.3)) { G.c.chausse[id] = 1; G.c.tous = p.joueurs().every(j => G.c.chausse[j.id]); p.ev('bois', { x:q.x, z:q.z }); p.une('godillots', 'Marcel', 'Ça, c’est des souliers. Des clous dessous, du cuir épais.', .2); if (G.c.tous) { p.une('pointure', 'Paulo', 'Du quarante-trois. Comme l’année.', .9); p.une('allemagne', 'Gaspard', 'Ces souliers devaient partir pour l’Allemagne. Comme nous.', 1.6); } p.sale(); return; }
     if (q.k === 'g' && q.e === 'sol' && pres(P, [q.x, q.z], 2.2)) { q.e = 'main'; q.p = id; p.sale(); return; }
-    if ((q.k === 'C' || q.k === 'B') && (q.e === 'sol' || q.e === 'attend') && pres(P, [q.x, q.z], 2.4)) { if (q.e === 'sol') { q.e = 'attend'; q.p = id; q.ta = q.tb = 0; if (q.k === 'B' && G.ph === 'fin7' && !H.em) { H.em = 1; p.dit('Léon', 'Laissez-moi. Vous irez plus vite.', 0, { u:1 }); if (p.joueurs().length === 1) p.dit('Émile', 'Je prends les pieds. À trois, on lève.', .1, { u:1 }); } if (p.joueurs().length > 1 && encore(H, 'Baptiste')) p.dit('Baptiste', 'Trop lourd seul : il faut quelqu’un à l’autre bout.', 0, { si:'calme' }); } else if (q.p !== id) { q.e = 'deux'; q.p2 = id; } p.sale(); return; }
+    if ((q.k === 'C' || q.k === 'B') && (q.e === 'sol' || q.e === 'attend') && pres(P, [q.x, q.z], 2.4)) { if (q.e === 'sol') { q.e = 'attend'; q.p = id; q.ta = q.tb = 0; if (q.k === 'B' && G.ph === 'fin7' && !H.em) { H.em = 1; p.dit('Léon', 'Laissez-moi. Vous irez plus vite.', 0, { u:1 }); if (p.joueurs().length === 1) p.dit('Émile', 'Je prends les pieds. À trois, on lève.', .1, { u:1 }); } if (p.joueurs().length > 1 && encore(H, 'Baptiste') && !(p.t - p.lourd < 150)) { p.lourd = p.t; p.dit('Baptiste', 'Trop lourd seul : il faut quelqu’un à l’autre bout.', 0, { si:'calme' }); } /* pas à chaque essai */ } else if (q.p !== id) { q.e = 'deux'; q.p2 = id; } p.sale(); return; }
     if (q.k === 'S' && q.e === 'sol' && pres(P, [q.x, q.z], 2.2)) { q.e = 'main'; q.p = id; q.h = 0; if (H.sten < 1) H.sten = 1; p.sale(); return; }
     if (q.k === 'P' && (q.e === 'table' || q.e === 'sol') && pres(P, [q.x, q.z], 2.2)) { q.e = 'main'; q.p = id; p.sale(); return; } }
   if (m.a === 'lache') { for (const q of main) { if (q.k === 'C' || q.k === 'B') continue; q.e = 'sol'; q.p = null; q.x = P[0]; q.z = P[1]; } for (const q of G.o) if ((q.e === 'attend' && q.p === id) || (q.e === 'deux' && (q.p === id || q.p2 === id))) { q.e = 'sol'; q.p = q.p2 = null; } p.sale(); }
@@ -282,7 +288,7 @@ export function act(p, m, id, main, P) {
   if (G.ph === 'para' && Le.act(p, m, P)) return;
   if (m.a === 'soie' && G.ph === 'para') { const s = H.soie[m.i]; if (s && !s.roule && pres(P, [s.x, s.z], 2)) { if (!H.cu[id]?.m.includes('couteau') && (s.n || 0) < NOEUDS) s.n = (s.n || 0) + 1; else s.roule = 1; p.sale(); } }
   if (m.a === 'signal' && G.ph === 'para' && H.etape === 'moteur' && H.lampe !== 1 && H.tr == null && (m.s === '-' || m.s === '.')) { H.code += m.s; p.ev('signal', { s:m.s, x:P?.[0], z:P?.[1], qui:id });
-    if (H.code.length >= LETTRE.m.length) { if (H.code === LETTRE.m) { H.lampe = 1; H.ta = 0; p.ev('ailes', { qui:id }); p.dit('Baptiste', `${LETTRE.l}. Il a vu : il bat des ailes.`, .4, { u:1 }); } else { if (!H.faux) { H.faux = 1; repere(p, 'Une mauvaise lettre à la lampe : l’avion a fait un tour de plus'); } p.dit('Marcel', `Ce n’est pas la lettre ! Il tourne… Recommence : ${LETTRE.dit}.`, .3); } H.code = ''; }
+    if (H.code.length >= LETTRE.m.length) { if (H.code === LETTRE.m) { H.lampe = 1; H.ta = 0; p.ev('ailes', { qui:id }); p.dit('Baptiste', `${LETTRE.l}. Il a vu : il bat des ailes.`, .4, { u:1, poli:1.8 }); } else { if (!H.faux) { H.faux = 1; repere(p, 'Une mauvaise lettre à la lampe : l’avion a fait un tour de plus'); } p.dit('Marcel', `Ce n’est pas la lettre ! Il tourne… Recommence : ${LETTRE.dit}.`, .3); } H.code = ''; }
     p.sale(); return; }
   if (m.a === 'remplit' && G.ph === 'para' && H.sten >= 3 && (H.remplis || 0) < 3 && pres(P, CACHE, 2.6)) { const g = H.garni ||= {}; g[id] = (g[id] || 0) + POIGNEE; if (g[id] === POIGNEE && !H.remplis && !H.gm && p.joueurs().length === 1) { H.gm = 1; p.dit('Marcel', 'J’en remplis un aussi. Trente-deux cartouches, une à une.', .2); }
     if (g[id] >= Sentier.PLEIN) { g[id] = 0; H.remplis = (H.remplis || 0) + 1; if (H.gm === 1) { H.gm = 2; H.remplis++; } p.ev('culasse', { x:P[0], z:P[1] }); } p.sale(); }
@@ -292,7 +298,7 @@ export function act(p, m, id, main, P) {
   if (G.ph === 'fin7') {
     Sentier.act(p, m, id, P);
     if (m.a === 'brule' && main.some(q => q.k === 'P') && pres(P, [L.FEU.x, L.FEU.z], 2.2)) { const q = main.find(q => q.k === 'P'), dx = P[0] - L.FEU.x, dz = P[1] - L.FEU.z, l = Math.hypot(dx, dz) || 1; Object.assign(q, { e:'brule', p:null, x:L.FEU.x + dx / l * .40 + dz / l * .34, z:L.FEU.z + dz / l * .40 - dx / l * .34 }); /* dans les braises, au bord de la marmite */ H.papiers = 1; p.ev('flamme', { x:q.x, z:q.z }); if (encore(H, 'Baptiste')) { p.dit('Baptiste', 'Les noms, les adresses : plus rien.', .1); if (G.o.some(o => o.k === 'A' && o.e === 'sol')) p.dit('Baptiste', 'Maintenant, les Sten. Un paquet à chacun, et qu’ils partent.', .3); } p.sale(); }
-    if (m.a === 'appelle' && CAMARADES.includes(m.n) && !H.partis.some(c => c.n === m.n)) { const A = main.find(q => q.k === 'A'); H.partis.push({ n:m.n, t:PART }); if (A) H.don = { id:A.id, de:id, n:m.n, t:.85 }; /* « Donne. », et le paquet passe d'un homme à l'autre */ p.dit(m.n, A ? PRENDS[m.n] : m.n === 'Baptiste' ? 'Je passe devant. Suivez le ruisseau.' : 'J’y vais. On se retrouve en haut.', .1); if (m.n === 'Paulo' && !H.film) { H.filmDit = 1; p.dit('Paulo', 'Ma pellicule ! Au fond de l’abri, dans la boîte. Il y a toutes nos têtes, là-dessus.', 2.6, { si:'film', v:9 }); } p.sale(); }
+    if (m.a === 'appelle' && CAMARADES.includes(m.n) && !H.partis.some(c => c.n === m.n)) { const A = main.find(q => q.k === 'A'); H.partis.push({ n:m.n, t:PART }); if (A) H.don = { id:A.id, de:id, n:m.n, t:.85 }; /* « Donne. », et le paquet passe d'un homme à l'autre */ p.dit(m.n, A ? PRENDS[m.n] : m.n === 'Baptiste' ? 'Je passe devant. Suivez le ruisseau.' : 'J’y vais. On se retrouve en haut.', .1); if (m.n === 'Paulo' && !H.film) { H.filmDit = 1; p.dit('Paulo', 'Ma pellicule ! Au fond de l’abri, dans la boîte. Il y a toutes nos têtes, là-dessus.', 2.6, { si:'film', v:9, re:2 }); } p.sale(); }
   }
 }
 

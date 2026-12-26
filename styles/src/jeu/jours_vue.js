@@ -161,6 +161,8 @@ export class Jours {
   /** Le rappel de Baptiste quand rien n'avance. */
   suite() { const b = this.but(); return b ? `${b.t}. ${b.s}` : null; }
   // ---------- les hommes du camp, jours 2 et 3
+  /** Dans la cuisine ou sur la route, le camp est rangé : ce que ses règles y rallument à chaque image (le linge, la couverture, les flammes) ne se dessine pas pour rien derrière le décor. */
+  cache() { for (const v of [this.h, this.cv]) if (v.on) for (const o of v.caches) o.visible = false; }
   vis() { const G = this.G, I = this.j.C.Inconnu; if (G.ph === 'convoi' || this.cv.on) { if (!this.cv.on) I.h.g.visible = false; /* le décor de la route n'est pas encore là : pas d'inconnu au feu du camp */ return this.cv.vis(); } const leon = G.j === 3 && G.leon === 1 || G.j === 3 && G.leon === 2 && G.ph === 'soir' && !G.choix, la = this.h.leon.la; I.h.g.visible = la || I.h.g.visible && leon; if (!leon) I.cache = true; this.h.vis(); }
   pnj(dt) {
     const j = this.j, G = this.G, C = j.C; if (G.ph === 'convoi' || this.cv.on) return this.cv.pnj(dt); if (this.h.pnj(dt)) return;

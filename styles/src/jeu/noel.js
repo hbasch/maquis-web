@@ -38,6 +38,7 @@ export class Noel {
     const h = this.h, j = this.j, i = this.i; j.chez = 'maison'; h.installe(); j.c.poser(0, 4, 0); const p = this.p = h.cu[i], pris = h.Hs.cu?.[h.moi]?.m || []; for (const [k, o] of Object.entries(p.obj)) o.visible = /photo|souliers/.test(k) && !pris.includes(k); p.tract.visible = false; if (p.cv) p.cv.visible = false; h.cu.forEach(q => { q.g.visible = q === p; });
     this.f = K.objet(j.S, 'lettre') || K.objet(j.S, 'papier'); p.g.add(this.f); this.f.visible = false; this.l = lettre(this.F, h.Hs.cu?.[h.moi], i, this.F.mus?.[h.moi], h.moi);
     const r = this.r_ = j.S.recolte?.ramee?.(); if (r) { r.userData.n?.(2); r.scale.setScalar(.62); r.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(0, -1, 0), V(0, 0, 1), V(-1, 0, 0))); r.position.set(K.PTS.derriere[0], 1.66, K.PTS.derriere[1] + .12); p.g.add(r); } // un rameau de sapin pendu à la porte du jardin : c'est tout le Noël de cette année-là
+    j.S.chauffe?.([p.g]); // la feuille est encore cachée
     const e = this.e = el('div', 'noms lettre'), q = el('div', 'papier'); e.id = 'appel'; q.append(this.u = el('div')); e.append(q); e.style.opacity = 0; document.getElementById('dit').before(e);
   }
   /** Où est sa tête, et la feuille qu'elle tient, dans la pièce. */

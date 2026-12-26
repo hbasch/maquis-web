@@ -84,7 +84,7 @@ export function tir(p, id, m = {}) {
   const H = p.G.h, a = arme(H, id), P = id === 'Marcel' ? MARCEL : POSTE, ev = l => p.ev('rafale', { x:P[0], z:P[1], id, v:m.v ? 1 : 0, i:m.i, c:Array.isArray(m.c) ? m.c.slice(0, 2).map(v => +(+v).toFixed(2)) : null, l }); if (a.ej || a.enr) return;
   if (a.l) { if (a.k || !(H.cart > 0)) return; H.cart--; a.k = 1; H.plaque = Math.min(GAGNE.max, (H.plaque || 0) + (m.v ? GAGNE.lebel : GAGNE.lebelVite)); H.tirs++; ev(1); p.sale(); return; }
   if (a.b <= 0) return;
-  if (id !== 'Marcel' && ++a.n % 5 === 4) { a.enr = 1; p.ev('culasse', { x:P[0], z:P[1] }); p.dit('Marcel', 'Enrayée ! Tape sous le chargeur, et réarme.', 0, { u:1, si:'enraye' }); p.sale(); return; }
+  if (id !== 'Marcel' && ++a.n % 5 === 4) { a.enr = 1; p.ev('culasse', { x:P[0], z:P[1] }); const dit = a.n < 5 ? 'Enrayée ! Tape sous le chargeur, et réarme.' : a.n < 10 ? 'Encore ! Un bon coup dessous, et réarme.' : ''; if (dit) p.dit('Marcel', dit, 0, { u:1, si:'enraye' }); /* la troisième fois, on sait : l'écran suffit */ p.sale(); return; }
   a.b = Math.max(0, a.b - RAFALE); H.tirs++; H.plaque = Math.min(GAGNE.max, (H.plaque || 0) + (m.v ? GAGNE.vise : GAGNE.vite)); ev(0);
   // la Sten est vide et il n'y a plus de chargeur : le Lebel, posé contre le rocher, avec ce qu'il reste de cartouches
   if (id !== 'Marcel' && munitions(a) <= 0 && H.cart > 0 && !Object.entries(H.arm).some(([q, b]) => q !== id && b.l)) { a.l = 1; p.dit('Marcel', 'Le Lebel est contre le rocher. Prends-le, il reste des cartouches.', .3, { u:1 }); }

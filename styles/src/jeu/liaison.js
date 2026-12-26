@@ -53,7 +53,7 @@ export class Liaison {
   async repart() {
     const j = this.j, r = lis(sessionStorage, REJOUE); ecris(sessionStorage, REJOUE, null); if (!r) return; if (!r.code) { $('seul').click(); return; }
     j.m.va('deux'); $('nom').value = r.nom; if (r.hote) { this.hote = 1; j.ouvre(r.code); return; }
-    $('code').value = r.code; document.querySelectorAll('#accueil button:not(.ret)').forEach(b => { b.disabled = true; }); $('err').textContent = `On retrouve ${r.avec || 'l’autre joueur'}…`; const moi = this.quete = {};
+    $('code').value = r.code; document.querySelectorAll('#accueil button:not(.ret)').forEach(b => { b.disabled = true; }); $('err').textContent = `On retrouve ${r.avec || 'l’autre joueur'}…`; const moi = this.quete = {}; await j.S.fond;
     for (let k = 0; k < 90 && this.quete === moi; k++) { try { await j.net.join(r.nom, r.code); if (this.quete !== moi) return; j.nom = r.nom; j.role('Boby'); this.rejoint(r.code, r.nom); $('err').textContent = 'Retrouvé. La partie va commencer.'; return; } catch { await new Promise(f => setTimeout(f, 2000)); } }
     if (this.quete === moi) this.libre('L’autre joueur n’a pas rouvert la partie. Demande-lui un nouveau code.');
   }
@@ -88,7 +88,7 @@ export class Liaison {
   /** Il se passe quelque chose pendant qu'on est dans un autre onglet : deux coups de sifflet, et le titre de la page le dit jusqu'au retour. */
   signale(t) { this.j.v2.h.s.sifflet(2); if (!document.hidden) return; document.title = '● ' + t; document.addEventListener('visibilitychange', () => { document.title = TITRE; }, { once:true }); }
   async reprends(s, e, b) {
-    const j = this.j, n = j.net; j.nom = n.self.name = s.nom || 'Maquisard'; j.son.pret(); if (s.autre) {
+    const j = this.j, n = j.net; if (j.S.fond) { b.disabled = true; e.textContent = 'On prépare le camp, encore quelques secondes'; await j.S.fond; b.disabled = false; } j.nom = n.self.name = s.nom || 'Maquisard'; j.son.pret(); if (s.autre) {
       b.disabled = true; e.textContent = 'On rouvre la partie…'; const c = await n.host(j.nom, s.code); b.disabled = false;
       if (!c) { e.textContent = `Le serveur de mise en relation ne répond pas. Clique encore pour continuer sans ${s.autre.name}.`; s.autre = null; s.seul = 1; return; }
       n.players.set(s.autre.id, { ...s.autre, pos:null, absent:true }); j.duo = true; this.attend = { ...s.autre };
@@ -96,7 +96,7 @@ export class Liaison {
     j.partie.reprend(s.r, Date.now() - s.t); if (s.seul) for (const id of j.partie.inconnus()) j.partie.parti(id); this.place = s.moi; j.lance(true); this.montre();
   }
   async reviens(i, e, b) {
-    const j = this.j, n = j.net; j.nom = i.nom; j.son.pret(); b.disabled = true; e.textContent = `On cherche la partie ${i.code}…`;
+    const j = this.j, n = j.net; j.nom = i.nom; j.son.pret(); b.disabled = true; e.textContent = `On cherche la partie ${i.code}…`; await j.S.fond;
     for (let k = 0; ; k++) { try { await n.join(i.nom, i.code); j.role('Boby'); e.textContent = 'Retrouvée.'; return; } catch (x) { if (k > 11) { b.disabled = false; e.textContent = x.message + ' Demande à l’autre joueur s’il a rouvert la partie.'; return; } await new Promise(r => setTimeout(r, 2000)); } }
   }
 
