@@ -174,9 +174,9 @@ const SOLCOULEUR = `vec2 p=vWp.xz, gx=dFdx(p), gy=dFdy(p); mat2 I=mat2(1.,0.,0.,
  bool bas=za>.04;
  // la terre d'abord : là où elle est toute nue, on ne lit aucune neige
  if(bas){ float sec=abrite(vWp); vec3 A=vec3(0.),B=A; float s3=mix(s1,smoothstep(.40,.60,s1),uM); if(s3<.996) A=TX(t3,I,.55,0.).rgb; if(s3>.004) B=TX(t3,Q,.48,.3).rgb; S=mix(A,B,s3); ns=dot(S,vec3(.33))*(1.-sec); nu=max(sec,smoothstep(.35+.06*uM,.62-.06*uM,za+.34*(br-.5)+mix(.35,.55,uM)*(mix(.32,.40,uM)-ns)));
-  if(nu>.004){ float us=smoothstep(.15,.6,vAux.y+.4*(b2.y-.5)), fe=mix(smoothstep(.45,.6,BR(p+34.,.9).y)*.7,mix(max(.55,smoothstep(.1,.5,vCo+.5*(b3.y-.5))),.12,us),uM); if(fe<.98) terre=TX(t4,I,.6,0.).rgb*(1.-fe); if(fe>.02) terre+=TX(t5,R,.5,0.).rgb*fe; vec3 te=vec3(.58,.53,.49);
-   if(uM>.01) te=mix(mix(vec3(1.02,.88,.62),mix(vec3(.80,.64,.47),vec3(.56,.62,.30),.75*smoothstep(.50,.62,BR(p+71.,.35).y)),smoothstep(.1,.6,vCo)),vec3(.60,.52,.43),us);   // dans la clairière, de l'herbe morte ; sous les sapins, des aiguilles rousses et de la mousse ; où l'on marche, la boue
-   terre=mix(vec3(dot(terre,vec3(.33))),terre,mix(.45,.72,uM))*te; terre=mix(terre,mix(vec3(.105,.084,.062),terre,.5)*(.80+.4*b4.y),sec); } }
+  if(nu>.004){ float us=smoothstep(.15,.6,vAux.y+.4*(b2.y-.5)), mo=uM*(1.-sec), fe=mix(smoothstep(.45,.6,BR(p+34.,.9).y)*.7,mix(max(.55,smoothstep(.1,.5,vCo+.5*(b3.y-.5))),.12,us),mo); if(fe<.98) terre=TX(t4,I,.6,0.).rgb*(1.-fe); if(fe>.02) terre+=TX(t5,R,.5,0.).rgb*fe; vec3 te=vec3(.58,.53,.49);
+   if(mo>.01) te=mix(te,mix(mix(vec3(1.02,.88,.62),mix(vec3(.80,.64,.47),vec3(.56,.62,.30),.75*smoothstep(.50,.62,BR(p+71.,.35).y)),smoothstep(.1,.6,vCo)),vec3(.60,.52,.43),us),mo);   // dans la clairière, de l'herbe morte ; sous les sapins, des aiguilles rousses et de la mousse ; où l'on marche, la boue ; sous le toit de l'abri, la même terre battue toute l'année
+   terre=mix(vec3(dot(terre,vec3(.33))),terre,mix(.45,.72,mo))*te; terre=mix(terre,mix(vec3(.105,.084,.062),terre,.5)*(.80+.4*b4.y),sec); } }
  bool blanche=nu<.996;
  if(blanche&&tas<.999){ vec3 F=deux(t2,I,.42,0.,R,.31,.4,s1,p,gx,gy); f=vec3(.82,.835,.855)*mix(1.,F.x/.40,.55); n2=F.yz; }
  if(blanche&&tas>.001){ vec3 T=deux(t1,R,.50,0.,Q,.44,.2,s2,p,gx,gy); tr=vec3(.72,.735,.755)*mix(vec3(1.),vec3(1.028,.994,.978)*T.x/.60,.9); n1=T.yz; }
