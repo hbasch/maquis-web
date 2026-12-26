@@ -28,10 +28,10 @@ export function attends(quand, vers = 1, bouton = 'Commencer') {
     quand.then(() => { if (choix !== c) return; if (!bouton || frais()) { fin(true); return; } c.pret = true; ecrit(); $('part').textContent = bouton; $('part').hidden = false; $('part').focus({ preventScroll:true }); });
   });
 }
-/** À deux, on reste sur sa page : le nom et le code peuvent s'écrire pendant ce temps. */
-function gele(o) { if (o) { poses = [...document.querySelectorAll('#m-deux button:not(.ret)')].filter(b => !b.disabled); choix = { vers:CUISINE, deux:1 }; } else choix = null; for (const b of poses) b.disabled = o; if (!o) $('err').textContent = ''; ecrit(); return choix; }
+/** À deux, on reste sur sa page : le nom et le code peuvent s'écrire pendant ce temps. L'ami qui rejoint attend tout le camp : l'hôte y est peut-être déjà. */
+function gele(o, vers = 1) { if (o) { poses = [...document.querySelectorAll('#m-deux button:not(.ret)')].filter(b => !b.disabled); choix = { vers, deux:1 }; } else choix = null; for (const b of poses) b.disabled = o; if (!o) $('err').textContent = ''; ecrit(); return choix; }
 async function choisit(b) {
-  if (b.closest('#m-deux')) { const c = gele(true); await jouable; if (choix !== c) return; gele(false); } else if (!await (b.id === 'seul' ? attends(jouable, CUISINE) : attends(complet, 1, { suite:'Reprendre', seulcamp:'Commencer' }[b.id] || ''))) return;
+  if (b.closest('#m-deux')) { const ami = b.id === 'joindre', c = gele(true, ami ? 1 : CUISINE); await (ami ? complet : jouable); if (choix !== c) return; gele(false); } else if (!await (b.id === 'seul' ? attends(jouable, CUISINE) : attends(complet, 1, { suite:'Reprendre', seulcamp:'Commencer' }[b.id] || ''))) return;
   b.click();
 }
 
@@ -39,7 +39,7 @@ async function choisit(b) {
 export function ouvreMenu() {
   const m = new Menu(), a = accueille(); globalThis.__avance = p => avance(p * FICHIERS); avance((globalThis.__lots ? globalThis.__lu || 0 : 1) * FICHIERS); ecrit();
   $('accueil').addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b || jouable.oui) return; if (b.classList.contains('ret') && choix?.deux) { gele(false); return; } if (!TOT.test(b.id)) return;
+    const b = e.target.closest('button'); if (!b) return; if (b.classList.contains('ret') && choix?.deux) { gele(false); return; } if (!TOT.test(b.id) || complet.oui || jouable.oui && b.id !== 'joindre') return;
     e.stopImmediatePropagation(); choisit(b); }, true);
   if (a) m.va('deux'); $('att')?.remove(); rejoue(m);
   const t = globalThis.__tot, q = globalThis.__veut; if (t) removeEventListener('click', t, true); if (q) { q.style.color = ''; q.click(); } // cliqué avant même que ce code soit là (outils/alleger.mjs)

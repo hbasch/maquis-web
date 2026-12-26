@@ -1,7 +1,7 @@
 // ce que voit le joueur pendant le chargement : une image toutes les N ms, et ce que dit le menu. PAGE_URL=… (ou PAGE_HTML=…) node charge_vue.mjs [N] [préfixe] [clic : le bouton à cliquer dès que possible]
 import { chromium } from 'playwright';
 const b = await chromium.launch({ args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'] }), errs = [];
-const p = await b.newPage({ viewport:{ width:960, height:540 } }); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 300)); }); await p.addInitScript({ path:new URL('./carte_page.js', import.meta.url).pathname });
+const p = await b.newPage({ viewport:{ width:+(process.env.ECRAN || '960x540').split('x')[0], height:+(process.env.ECRAN || '960x540').split('x')[1] } }); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 300)); }); await p.addInitScript({ path:new URL('./carte_page.js', import.meta.url).pathname });
 await p.addInitScript(() => { const l = window.__long = []; new PerformanceObserver(q => { for (const e of q.getEntries()) l.push([Math.round(e.startTime), Math.round(e.duration)]); }).observe({ entryTypes:['longtask'] }); });
 const N = +(process.argv[2] || 1000), PRE = process.argv[3] || 'charge', CLIC = process.argv[4], t0 = Date.now(), s = () => ((Date.now() - t0) / 1000).toFixed(1); p.goto((process.env.PAGE_URL || 'file://' + process.env.PAGE_HTML) + (process.env.PLUS || '')).catch(() => {}); let clique = !CLIC;
 for (let i = 1; i < (+process.env.MAX || 30); i++) {
