@@ -32,8 +32,8 @@ export const ABRITE = { Leon:abri(-1.35, 1.35), Susz:abri(-.45, .80), Inconnu:ab
  *  loge : l'ancien nid, tout en haut ; tape : où il s'accroche ; bois : ce qui est tombé au pied, bien sec. [x, z] */
 export const PIC = { p:[-12.4, -6.4], haut:6.1, face:1.1, cote:1.6, tape:3.42, rayon:y => .108 + .082 * Math.max(0, 1 - y / 6.1) ** 1.15, axe:y => [.055 * Math.sin(y * .62) + .016 * y, .045 * Math.sin(y * .75 + 1) - .038 - .020 * y], trous:[[.06, .66, .052, .135, .080], [-.42, 1.04, .046, .105, .070], [.34, 1.22, .050, .150, .085], [-.10, 1.66, .044, .090, .065], [.22, 2.06, .050, .170, .085], [-.34, 2.40, .040, .085, .060], [.02, 2.78, .046, .120, .075]], loge:[-.62, 4.62, .046, .062, .095], bois:[[-11.85, -5.35], [-13.15, -5.55], [-12.85, -7.40]] };
 const seg = (a, b, r) => ({ ax:a[0], az:a[1], bx:b[0], bz:b[1], r });
-/** Autour du four : la cuve, la virole basculée (elle arrête aussi la caméra), le couvercle debout, le sac renversé. */
-const four = () => { const { p:[x, z], r, vers:[a, b], vide:[p, q], rv } = CHARBON, at = (u, v) => [x + a * u - b * v, z + b * u + a * v]; return [seg([x, z], [x, z], r), { ...seg(at(1.72, -.72), at(1.72, .72), .46), haut:1 }, seg(at(-.50, -1.40), at(.50, -1.40), .20), seg([p, q], [p + Math.sin(rv) * .5, q + Math.cos(rv) * .5], .18)]; };
+/** Autour du four : la cuve, la virole posée par terre, le couvercle debout, le sac renversé. */
+const four = () => { const { p:[x, z], r, vers:[a, b], vide:[p, q], rv } = CHARBON, at = (u, v) => [x + a * u - b * v, z + b * u + a * v]; return [seg([x, z], [x, z], r), seg(at(CHARBON.virole, 0), at(CHARBON.virole, 0), 1.10), seg(at(-.50, -1.40), at(.50, -1.40), .20), seg([p, q], [p + Math.sin(rv) * .5, q + Math.cos(rv) * .5], .18)]; };
 export function obstacles(plan) {
   const l = [seg([0, -1.25], [0, 1.05], .62), seg([0, -1.35], [0, 1.25], .55), seg([-.88, -1.4], [-.88, 1.25], .20), seg([.88, -1.4], [.88, 1.25], .20),
     seg([FEU.x, FEU.z], [FEU.x, FEU.z], .74), seg([4.8, -1.4], [4.8, -1.4], .42), seg([5.35, -1.02], [5.35, -1.02], .18), seg([5.65, -.15], [5.95, -.15], .22), seg([BILLOT.x, BILLOT.z], [BILLOT.x, BILLOT.z], .34), seg([-2.15, 1.35], [-2.15, 1.35], .36), seg([-5, -1.5], [-5, -1.5], .34),
@@ -107,4 +107,4 @@ export const LITIERE = { p:abri(-.4, .75), x0:-2.55, x1:2.45, y0:1.35, y1:2.75 }
 export const TAS = [3.1, -2.12];
 export const EGLANTIERS = [[-11.5, -3.5], [9.5, -8.5], [9.5, 7.5], [-12, 2], [6.5, -11]]; // des buissons à baies rouges, loin du feu : on les trouve en s'éloignant
 // le four des charbonniers, derrière les petits sapins du côté du poêle : la cuve, le côté où s'appuie la virole haute, le sac renversé et vers où il a versé, le sac plein, et où on le pose, près du feu
-export const CHARBON = { p:[10, -3.9], r:1.12, vers:[.615, -.788], vide:[10.62, -2.32], rv:-.62, sac:[9.02, -2.62], pose:[5.05, -2.02] };
+export const CHARBON = { p:[10, -3.9], r:1.12, vers:[.615, -.788], virole:2.42, vide:[10.62, -2.32], rv:-.62, sac:[9.02, -2.62], pose:[5.05, -2.02] };
