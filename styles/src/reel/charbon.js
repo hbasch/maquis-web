@@ -1,10 +1,11 @@
-// Le four des charbonniers, laissé à l'automne au milieu du travail : la cuve de tôle rivetée encore pleine de charbon, la virole haute basculée contre elle,
-// le couvercle debout, une pelle, un sac entamé, et un sac plein qu'on peut rapporter au camp. Le charbon de bois chauffe sans fumée.
+// Le four des charbonniers, laissé à l'automne au milieu du travail : la cuve de tôle rivetée encore pleine de charbon, la virole haute
+// posée à côté, le couvercle debout, une pelle, un sac entamé, et un sac plein qu'on peut rapporter au camp. Le charbon de bois chauffe sans fumée.
 // D'après les fours Magnien des années 1940 : cuve de 2,20 m, virole en tronc de cône (2,20 m au pied, 1,70 m en tête), gouttière au joint, poignées sur chapes.
 import * as THREE from 'three';
 import { Tas } from './cuisine.js';
 import { dehors } from './armee.js';
 import { CHARBON } from '../jeu/lieux.js';
+const VIROLE = CHARBON.virole;
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), HAUT = V(0, 1, 0);
 const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lis = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const alea = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(90721);
@@ -13,9 +14,10 @@ const alea = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(90721);
 // l'angle autour de l'axe : sa couture tombe du côté caché, là où s'appuie la virole
 const TOUR = 'float a=atan(dot(vLp.xz,vec2(.788,.615)),dot(vLp.xz,vec2(-.615,.788))), R=length(vLp.xz); vec2 q=vec2(a*max(R,.5),vLp.y); ';
 // la tôle : rouille en nappes, calamine sombre, coulures de haut en bas ; piquée de près
-const tole = () => dehors('four', { color:'#ffffff', roughness:.86, metalness:.10, side:2 }, TOUR + 'float n1=fb(q*2.6+3.), n2=fb(q*11.+9.), gr=vn(q*150.), pi=vn(q*46.+4.), co=fb(vec2(q.x*24.,q.y*1.3)); hB=.0014*n2+.0005*gr-.0010*smoothstep(.62,.90,pi); vec3 ro=mix(vec3(.052,.025,.017),vec3(.172,.074,.035),smoothstep(.22,.78,n2)); ro=mix(ro,vec3(.262,.128,.060),smoothstep(.60,.96,gr*.45+n2*.65)*.50); ro=mix(ro,vec3(.028,.024,.023),smoothstep(.40,.64,n1)*.82); diffuseColor.rgb=ro*mix(.60,1.14,co)*(.78+.36*pi);', { neige:.85, force:.9 });
+// à plat (le couvercle) : prise autour de l'axe, elle s'y étirait en pétales, comme une grande fleur
+const tole = plat => dehors(plat ? 'fourPlat' : 'four', { color:'#ffffff', roughness:.86, metalness:.10, side:2 }, (plat ? 'vec2 q=vLp.xz; ' : TOUR) + 'float n1=fb(q*2.6+3.), n2=fb(q*11.+9.), gr=vn(q*150.), pi=vn(q*46.+4.), co=fb(vec2(q.x*24.,q.y*1.3)); hB=.0014*n2+.0005*gr-.0010*smoothstep(.62,.90,pi); vec3 ro=mix(vec3(.052,.025,.017),vec3(.172,.074,.035),smoothstep(.22,.78,n2)); ro=mix(ro,vec3(.262,.128,.060),smoothstep(.60,.96,gr*.45+n2*.65)*.50); ro=mix(ro,vec3(.028,.024,.023),smoothstep(.40,.64,n1)*.82); ro=mix(vec3(dot(ro,vec3(.33))),ro,.58); diffuseColor.rgb=ro*mix(.60,1.14,co)*(.78+.36*pi);', { neige:.85, force:.9 });
 // dedans : la suie et le goudron, avec un reste de reflet gras
-const suie = () => dehors('fourSuie', { color:'#ffffff', roughness:.62, side:2 }, TOUR + 'float n=fb(vec2(a*5.,vLp.y*7.+R*6.)), k=fb(vec2(a*21.,vLp.y*3.+R*2.)); hB=.0014*n; diffuseColor.rgb=mix(vec3(.011,.010,.010),vec3(.050,.038,.032),smoothstep(.42,.82,n)*.7+smoothstep(.55,.85,k)*.4);', { neige:.12, force:.7 });
+const suie = plat => dehors(plat ? 'fourSuiePlat' : 'fourSuie', { color:'#ffffff', roughness:.62, side:2 }, (plat ? 'vec2 s1=vLp.xz*5.5, s2=vLp.xz*vec2(13.,3.); ' : TOUR + 'vec2 s1=vec2(a*5.,vLp.y*7.+R*6.), s2=vec2(a*21.,vLp.y*3.+R*2.); ') + 'float n=fb(s1), k=fb(s2); hB=.0014*n; diffuseColor.rgb=mix(vec3(.011,.010,.010),vec3(.050,.038,.032),smoothstep(.42,.82,n)*.7+smoothstep(.55,.85,k)*.4);', { neige:.12, force:.7 });
 const braisette = () => dehors('charbon', { color:'#ffffff', roughness:.52 }, 'float v=vn(vU*vec2(6.,70.)+vAux.y*9.), g=fb(vLp.xz*13.+vLp.y*11.); hB=.0010*v; diffuseColor.rgb=mix(vec3(.008,.008,.009),vec3(.040,.039,.040),v)*(.55+.9*vAux.y); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.125,.120,.115),smoothstep(.66,.86,g)*.4);', { neige:.10, force:.9 });
 const lit = () => dehors('charbonLit', { color:'#ffffff', roughness:.92 }, 'float f=vn(vLp.xz*34.)*.55+vn(vLp.xz*83.+3.)*.45, g=fb(vLp.xz*6.+2.); hB=.012*f; diffuseColor.rgb=mix(vec3(.005),vec3(.036,.035,.035),f); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.110,.106,.100),smoothstep(.60,.88,g)*.35);', { neige:.14, force:1 });
 // la jute : la trame, la crasse noire au fond des plis et en bas, un voile de poussier partout
@@ -48,7 +50,7 @@ function cuve() {
 /** La virole haute : un tronc de cône ouvert des deux bouts. */
 function haute() { const t = new Tas(), T = tole(); virole(t, 1.10, .86, .78); t.tour([[1.028, .235], [1.040, .250], [1.024, .265]], T, 0, 0, 0, undefined, 72); rivets(t, T, [...couture(1.10, .86, .04, .74, .9, 10), ...couture(1.10, .86, .04, .74, .97, 10), ...couture(1.10, .86, .04, .74, 4.0, 10), ...couture(1.10, .86, .04, .74, 4.07, 10)]); for (const a of [.1, 2.2, 4.3]) poignee(t, T, .99, .40, a); return t.finir(); }
 /** Le couvercle bombé, percé au milieu pour la cheminée. */
-function couvercle() { const t = new Tas(), T = tole(); t.tour([[.150, .115], [.152, .185], [.168, .185], [.168, .112], [.34, .098], [.60, .066], [.84, .012], [.872, -.028]], T, 0, 0, 0, undefined, 60); t.tour([[.866, -.030], [.834, .004], [.60, .058], [.34, .090], [.150, .106]], suie(), 0, 0, 0, undefined, 60); rivets(t, T, Array.from({ length:12 }, (_, i) => { const a = i / 12 * 2 * PI; return [Math.cos(a) * .205, .112, Math.sin(a) * .205]; })); for (const s of [0, PI]) poignee(t, T, .60, .070, s); return t.finir(); }
+function couvercle() { const t = new Tas(), T = tole(1); t.tour([[.150, .115], [.152, .185], [.168, .185], [.168, .112], [.34, .098], [.60, .066], [.84, .012], [.872, -.028]], T, 0, 0, 0, undefined, 60); t.tour([[.866, -.030], [.834, .004], [.60, .058], [.34, .090], [.150, .106]], suie(1), 0, 0, 0, undefined, 60); rivets(t, T, Array.from({ length:12 }, (_, i) => { const a = i / 12 * 2 * PI; return [Math.cos(a) * .205, .112, Math.sin(a) * .205]; })); for (const s of [0, PI]) poignee(t, T, .60, .070, s); return t.finir(); }
 /** Un sac de jute plein de charbon, debout, le col ficelé. Le fond à l'origine. ouvert : renversé et à moitié vidé, le col béant. */
 function sac(ouvert) {
   const t = new Tas(), nu = 76, nv = 46, P = [], U = [], X = [], ix = [], prof = ouvert ? [[0, .10], [.03, .165], [.12, .195], [.26, .185], [.40, .135], [.52, .105], [.60, .110], [.635, .118]] : [[0, .10], [.025, .165], [.10, .200], [.24, .212], [.38, .200], [.48, .150], [.535, .078], [.560, .046], [.580, .050], [.620, .082], [.645, .094]];
@@ -71,7 +73,8 @@ export function charbon({ S, haut }) {
   const bord = (d, h, r = 1.165) => { const p = V(d.x, 0, d.z).multiplyScalar(r); p.y = h - (N.x * p.x + N.z * p.z) / N.y; return p.add(C); };
   /** Une pièce ronde (rayon R) appuyée sur le bord de la cuve, du côté d, le pied à la distance e. n : +1, son axe va vers le dehors. */
   const appuie = (o, d, R, e, enfonce, tour) => { const G = V(cx + d.x * e, 0, cz + d.z * e); G.y = haut(G.x, G.z) - enfonce; const B = bord(d, .556), a = Math.atan2(B.y - G.y, Math.hypot(G.x - B.x, G.z - B.z)), t = d.clone().multiplyScalar(-Math.cos(a)).setY(Math.sin(a)), n = d.clone().multiplyScalar(Math.sin(a)).setY(Math.cos(a)); const X = t.clone().applyAxisAngle(n, tour); return pose(o, G.clone().addScaledVector(t, R).addScaledVector(n, .012), X, n); };
-  appuie(haute(), u, 1.10, 1.42, .05, 2.4); const w = V(-u.z, 0, u.x).multiplyScalar(-1); appuie(couvercle(), w, .872, 1.36, .16, .7);
+  // la virole, posée par terre de l'autre côté de la cuve : appuyée contre elle, on la voyait du camp comme une grande coque brune que personne ne savait nommer
+  { const [x, z] = [cx + u.x * VIROLE, cz + u.z * VIROLE], h = haute(); h.quaternion.setFromUnitVectors(HAUT, V(haut(x - 1, z) - haut(x + 1, z), 2, haut(x, z - 1) - haut(x, z + 1)).normalize()); h.position.set(x, haut(x, z) - .06, z); g.add(h); } const w = V(-u.z, 0, u.x).multiplyScalar(-1); appuie(couvercle(), w, .872, 1.36, .16, .7);
   { const p = pelle(), b = V(cx - .42, y0 + .50, cz + .26); p.position.copy(b); p.rotation.set(.20, .7, .34, 'YXZ'); g.add(p); }
   // le sac entamé, renversé, et le charbon qui en a coulé
   { const [x, z] = CHARBON.vide, a = CHARBON.rv, y = haut(x, z), s = sac(true), d = V(Math.sin(a), 0, Math.cos(a)); s.quaternion.setFromUnitVectors(HAUT, d.clone().setY(-.10).normalize()); s.position.set(x, y + .085, z); g.add(s); const t = new Tas(); morceaux(t, 34, (i, r) => { const e = .60 + .42 * alea() ** 1.4, f = (alea() - .5) * .42 * (.5 + e), X = x + d.x * e + d.z * f, Z = z + d.z * e - d.x * f; return [X, haut(X, Z) + r * .4, Z]; }, 1.3); morceaux(t, 40, () => { const b = alea() * 6.283, e = 1.18 + .60 * alea() ** 1.6, X = cx + Math.cos(b) * e, Z = cz + Math.sin(b) * e; return [X, haut(X, Z) + .004, Z]; }); g.add(t.finir()); }
