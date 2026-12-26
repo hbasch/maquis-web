@@ -36,6 +36,14 @@ export function debut(p) {
   if (J.length === 1) { H.postes.Marcel = 'sentier'; arme(H, 'Marcel'); arme(H, J[0].id).c = R; } else J.forEach((j, i) => { arme(H, j.id).c = i ? R >> 1 : R - (R >> 1); });
 }
 
+/** Quelqu'un arrive pendant l'assaut : il a une Sten et un chargeur ; si Marcel tient le sentier, il continue. */
+export function arrive(p, id) { arme(p.G.h, id); p.sale(); }
+/** On continue sans lui : Marcel prend le sentier, et celui qui reste retourne au camp, comme s'il était venu seul. */
+export function part(p, id) {
+  const H = p.G.h, J = p.joueurs().filter(j => j.id !== id); delete H.arm?.[id]; delete H.postes?.[id]; if (!H.postes || J.length !== 1 || H.perdu || H.pret || H.postes.Marcel) { p.sale(); return; }
+  H.postes = { Marcel:'sentier' }; Object.assign(arme(H, 'Marcel'), { b:PLEIN, c:0 }); H.ech = null; H.mt = 0; p.dit('Marcel', 'Je tiens le sentier. Toi, fais partir les autres !', .4, { u:1 }); p.sale();
+}
+
 export function pas(p, dt) {
   const G = p.G, H = G.h, J = p.joueurs(), qui = tireurs(p), porte = G.o.some(o => o.k === 'B' && o.e === 'deux' && !o.va), avant = H.plaque;
   if (H.fuite) { H.pas = Math.min(.999, H.pas + dt * (1 - PERDU) / 15); return; } // on a décroché : plus personne ne les retient
@@ -46,7 +54,7 @@ export function pas(p, dt) {
   // qui s'éloigne du tronc ne tient plus le sentier
   for (const j of J) if (H.postes[j.id] === 'sentier' && !pres(p.positions(j.id), POSTE, PORTEE + 1)) { H.postes[j.id] = 'camp'; p.sale(); }
   if (H.pas > PERDU && !H.perdu) { H.perdu = 1; if (qui.length) p.dit('Marcel', 'Ils arrivent sur nous ! On décroche, vite !', 0, { u:1 }); for (const id in H.postes) H.postes[id] = 'camp'; H.ech = { e:'fait' }; p.sale(); }
-  if (H.perdu) return; if (J.length === 1) marcel(p, dt, J[0].id, porte); else relais(p, dt, qui[0], porte);
+  if (H.perdu) return; if (J.length === 1 || /sentier|remplit/.test(H.postes.Marcel)) marcel(p, dt, (J.find(j => qui.includes(j.id)) || J[0]).id, porte); else relais(p, dt, qui[0], porte);
   const nv = qui.find(id => id !== 'Marcel'); if (nv && !H.lecon) { H.lecon = 1; p.dit('Marcel', 'Vise, et tire court. Quand ils se couchent, attends.', .4, { u:1 }); }
 }
 /** Seul : Marcel tient, puis son chargeur est vide et il faut le remplacer le temps qu'il en remplisse un. */
@@ -67,7 +75,7 @@ function marcel(p, dt, id, porte) {
 /** À deux : au signal de Baptiste, on échange. */
 function relais(p, dt, A, porte) {
   const H = p.G.h, E = H.ech; if (A) H.tenu = (H.tenu || 0) + dt;
-  if (!E && A && !H.pret && !porte && (H.pas > RELEVE.pas || munitions(arme(H, A)) <= 0 || H.tenu > RELEVE.tenu)) { H.ech = { e:'appel', de:A, t:0 }; p.dit('Baptiste', 'Changez ! Que l’autre prenne le sentier.', 0, { u:1 }); p.sale(); }
+  if (!E && A && !H.pret && !porte && (H.pas > RELEVE.pas || munitions(arme(H, A)) <= 0 || H.tenu > RELEVE.tenu)) { H.ech = { e:'appel', de:A, t:0 }; if (H.partis.some(c => c.n === 'Baptiste')) p.dit('Marcel', 'Changez de place, vous deux !', 0, { u:1 }); else p.dit('Baptiste', 'Changez ! Que l’autre prenne le sentier.', 0, { u:1 }); p.sale(); }
   if (E?.e !== 'appel') return; E.t += dt; const B = Object.entries(H.postes).find(([id, r]) => id !== E.de && r === 'sentier' && pres(p.positions(id), POSTE, PORTEE));
   if (B) { H.postes[E.de] = 'camp'; H.ech = { e:'fait' }; p.sale(); } else if (E.t > 45) { H.ech = { e:'fait' }; p.sale(); }
 }

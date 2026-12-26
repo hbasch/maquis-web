@@ -20,10 +20,13 @@ const S = Buffer.concat(sons), nomS = S.length ? pose(`${cle(S)}.son`, S) : null
 // 3. le code, à part lui aussi
 const nomJ = pose(`${cle(Buffer.from(code))}.js`, code);
 // ce que fait la page : tout demander d'un coup, compter les octets, et ne lancer le jeu qu'une fois les modèles là
-const lance = `const L=${JSON.stringify(lots)},I=${JSON.stringify(images)},J='m/${nomJ}',att=document.getElementById('att'),mot=att?att.textContent:'',lot=globalThis.__lot=new Map(),tot=[...L,...I].reduce((a,l)=>a+l[l.length-1],0);let lu=0,vu=-1;
+// __version : le nom du code, pour que deux amis sachent si leurs pages sont les mêmes ; sur un téléphone, on ne charge rien (le jeu veut un clavier et une souris) et on le dit
+const lance = `globalThis.__version='${nomJ}';const L=${JSON.stringify(lots)},I=${JSON.stringify(images)},J='m/${nomJ}',att=document.getElementById('att'),mot=att?att.textContent:'',lot=globalThis.__lot=new Map(),tot=[...L,...I].reduce((a,l)=>a+l[l.length-1],0);let lu=0,vu=-1;
 const dit=n=>{lu+=n;const p=Math.min(99,Math.floor(lu/tot*100));if(att&&p!==vu){vu=p;att.textContent=mot+' '+p+' %'}};
 const lire=async(u,compte)=>{for(let i=1;;i++){let ici=0;try{const r=await fetch(u);if(!r.ok)throw Error(r.status+' '+u);const f=r.body.getReader(),b=[];for(;;){const{done,value}=await f.read();if(done)return new Blob(b);b.push(value);if(compte){ici+=value.length;dit(value.length)}}}catch(e){dit(-ici);if(i>2)throw e;await new Promise(r=>setTimeout(r,800*i))}}};
 const ouvre=async b=>{const t=new Uint8Array(await b.slice(0,2).arrayBuffer());return t[0]===31&&t[1]===139?new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():b.arrayBuffer()};
+const tel=navigator.userAgentData?.mobile??(!matchMedia('(any-pointer:fine)').matches&&navigator.maxTouchPoints>0);
+if(tel&&att){att.innerHTML='<div><b style="font-size:1.5em">Maquis se joue sur un ordinateur</b><br><br>Il faut un clavier et une souris.<br>Envoie-toi ce lien et ouvre-le là-bas.</div>'}else
 try{const attendre=[...L.map(async([k,u])=>lot.set(k,await ouvre(await lire(u,1)))),...I.map(([u])=>lire(u,1)),fetch(J).then(r=>r.blob())];
 ${nomS ? `globalThis.__sons=lire('m/${nomS}').then(b=>b.arrayBuffer());globalThis.__sons.catch(()=>0);` : ''}
 await Promise.all(attendre);if(att)att.textContent=mot+' encore quelques secondes';await import('./'+J)}catch(e){console.error(e);if(att)att.textContent='Le chargement s’est arrêté. Recharge la page.'}`;

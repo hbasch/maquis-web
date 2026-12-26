@@ -14,6 +14,9 @@ export { forme };
 const $ = i => document.getElementById(i), q0 = new THREE.Quaternion(), DEMI = new THREE.Quaternion(0, 1, 0, 0), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lis = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const FERME = ['Une heure de marche par le bois, jusqu’à la ferme d’Henry.', 'Sa femme, sur le pas de la porte : « Henry n’est pas là. Il est descendu au village ce matin. »', '« Les gendarmes sont passés hier. Ils demandaient où sont les garçons qui ne sont pas partis en Allemagne. »', '« Le pain, je vous le donne. La paille, non : ils ont compté les bottes dans la grange. »', 'Une heure pour remonter, le pain sous le bras.'];
 
+// ce que lit celui qui entre dans une partie en cours : ce qu'il n'a pas vu, puis où et quand il arrive
+const AVANT = 'Février 1943. L’Allemagne réclame des travailleurs. Tu as refusé de partir.';
+const ENTREE = { cuisine:'Février 1943, dans la cuisine.', matin:'Février 1943. Au camp, avant la nuit.', travail:'Février 1943. Au camp, avant la nuit.', soir:'Février 1943. Le soir, autour du feu.', convoi:'Février 1943. Au bord de la route, on attend un camion.', retour:'Février 1943. De retour au camp.', para:'Novembre 1943. La nuit du parachutage.', fin7:'Novembre 1943. Avant l’aube.' };
 const groupe = (...l) => { const g = new THREE.Group(); g.add(...l); return g; };
 
 export class Jours {
@@ -182,7 +185,15 @@ export class Jours {
     return false;
   }
   /** Un noir avec des cartons ; f() se fait quand l'image est noire. */
-  noir(l, f, vue) { const a = this.seq; if (a && !a.fait) { a.fait = true; a.f?.(); } /* un noir en chasse un autre : ce qu'il devait changer derrière lui se fait quand même */ this.seq = { t:0, l, f, vue, fait:false, d:vue ? vue.d : .9 + l.length * 3.4 }; } // vue : autre chose que des cartons sur ce noir (jeu/pages.js)
+  noir(l, f, vue) { const a = this.seq; if (a?.entre) { Object.assign(a, { f, fait:false, l0:l }); return; } /* on entre à peine : l'image est déjà noire */ if (a && !a.fait) { a.fait = true; a.f?.(); } /* un noir en chasse un autre : ce qu'il devait changer derrière lui se fait quand même */ this.seq = { t:0, l, f, vue, fait:false, d:vue ? vue.d : .9 + l.length * 3.4 }; } // vue : autre chose que des cartons sur ce noir (jeu/pages.js)
+  /** On quitte le menu : noir tout de suite, jusqu'à ce qu'on sache où l'on en est. qui : « debut », la partie commence ; « neuf », on arrive dans celle d'un ami ; « retour », on y revient. */
+  entre(qui) { this.seq = { t:.8, l:qui === 'neuf' ? [AVANT] : [], f:null, fait:true, entre:qui, d:1e3 }; $('noir').style.opacity = 1; }
+  /** On le sait : en cours de partie, un carton dit où et quand ; et l'image s'ouvre quand chacun est à sa place. */
+  entree(p) {
+    const E = this.seq, qui = E?.entre; if (!qui) return; E.entre = null; const c = p === 'retour' && this.G.h?.etape === 'feux' ? 'Novembre 1943. On attend un avion.' : ENTREE[p];
+    if (qui === 'debut' || p === 'matin' && E.l0) E.l = E.l0 || []; else if (p === 'cuisine') E.l = [c]; else if (c) E.l.push(E.l.length ? c.replace('Février 1943. ', '') : c); else E.l = [];
+    E.d = Math.max(.9 + E.l.length * 3.4, E.t + (E.l.length ? 2.8 : 1.3));
+  }
   /** Le moment, pour le décor : jour (1, 2, 3…), heure (décimale, 6.5 = 6 h 30), lieu (« refuge » ou « convoi »), phase.
    *  Lu par window.maquisMoment(), et annoncé par l'évènement « maquis-moment » sur window quand il change. */
   moment() {

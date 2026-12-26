@@ -138,5 +138,7 @@ export function arrive(p, id) {
   const G = p.G, la = new Set(p.joueurs().map(j => j.id)), V = G.cv;
   if (V) for (const k of Object.keys(V.roles)) if (k !== 'Marcel' && k !== id && !la.has(k)) { V.roles[id] = V.roles[k]; delete V.roles[k]; break; }
   if (G.c?.chef && !la.has(G.c.chef)) G.c.chef = id;
-  p.sale();
+  if (V) Convoi.arrive(p, id); Hi.arrive(p, id); p.sale();
 }
+/** On continue sans lui : ce qui se fait à deux se refait comme seul. */
+export function part(p, id) { if (p.G.cv) Convoi.part(p, id); Hi.part(p, id); }
