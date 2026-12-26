@@ -2,7 +2,7 @@
 // L'hôte ne connaît que trois états (au sol ; « attend », un homme tient un bout ; « deux »). Ici, chaque machine en fait un seul mouvement : du sol à la hanche, de la hanche à l'épaule, puis de l'épaule au chevalet.
 import * as THREE from 'three';
 import * as L from './lieux.js';
-import { REPLI } from './convoi/regles.js'; import { CLAIRIERE } from './histoire.js';
+import { REPLI } from './convoi/regles.js'; import { CLAIRIERE } from './histoire.js'; import { passage, gene, ENTREE } from './passage.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), HAUT = V(0, 1, 0), M = new THREE.Matrix4(), Q = new THREE.Quaternion();
 const lis = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, tour = a => Math.atan2(Math.sin(a), Math.cos(a)), mi = (a, b, k) => a + (b - a) * k;
@@ -46,7 +46,7 @@ export class Levee {
   }
   /** Chaque machine choisit les places d'après ce qu'elle voit : si elles ne s'accordent pas, les deux joueurs vont au même bout. L'invité cède, il prend la place que l'hôte laisse. */
   accorde(f) {
-    const j = this.j, lui = j.autre() && j.C[j.lui]; if (!lui || f.d || !this.hv.ordre()) return; const a = f.qui.find(w => w.c === j.c), b = f.qui.find(w => w.c === lui); if (!a || !b) return;
+    const j = this.j, lui = j.autre() && j.C[j.lui]; if (!lui || f.d || f.va || !this.hv.ordre()) return; const a = f.qui.find(w => w.c === j.c), b = f.qui.find(w => w.c === lui); if (!a || !b) return;
     const loin = w => { const [x, z] = w.p || [w.x, L.SCIE.z + f.s * .27]; return Math.hypot(lui.x - x, lui.z - z); }; if (loin(a) + .35 < loin(b)) { a.c = lui; b.c = j.c; }
   }
   /** Le blessé sur son brancard. Le premier s'accroupit entre les bras, les mains aux poignées, et attend ; quand l'autre y est aussi, ils se lèvent ensemble. h : de 0, à terre, à 1, porté. */
@@ -137,15 +137,15 @@ export class Levee {
     const homme = (c, i) => { const e = but.clone().addScaledVector(X, i ? .54 : -.54); return { c, p:P[i], bord:i, face:Math.atan2(e.x - P[i][0], e.z - P[i][1]) }; };
     this.fin = { k:'c', id:o.id, u, t:0, d:0, pres:0, pose:POSE, fin:RETIRE, haute:R[1] > .9, but, x:X.multiplyScalar(a ? 1 : -1), qui:[homme(A, a), homme(B, 1 - a)] }; return true;
   }
-  /** Sous la toile : le premier entré va au fond et se met le long du container ; l'autre le pose par le bout, du côté de l'entrée. */
+  /** Sous la toile : le premier entré va au fond et se met le long du container ; l'autre le pose par le bout, du côté de l'entrée. Le chemin des deux est tracé d'avance (passage.js). */
   cache(u, o) {
-    const { A, B } = u, [x, y] = L.dansAbri(o.x, o.z), fond = c => L.dansAbri(c.x, c.z)[1], a = o.f ?? (fond(A) > fond(B) ? 1 : 0), X = V(Math.cos(o.r), 0, -Math.sin(o.r)), P = [L.abri(x - u.S.g - .30, y), L.abri(x + .40, y + (o.h ? .62 : .48))], F = [Math.atan2(X.x, X.z), L.RY_ABRI], homme = (c, i) => ({ c, p:P[i], bord:i, face:F[i], ch:L.chemin(this.j.obs, P[i]) });
-    this.fin = { k:'C', id:o.id, u, t:0, d:0, pres:0, pose:DEPOSE, fin:DEBOUT, haute:!!o.h, cap:F[0], but:V(o.x, this.j.haut(o.x, o.z) + .05 + u.S.e + (o.h || 0), o.z), x:X, qui:[homme(A, a), homme(B, 1 - a)] }; return true;
+    const { A, B } = u, j = this.j, ou = q => L.dansAbri(q.x, q.z), loin = c => { const p = ou(c); return Math.hypot(p[0] - ENTREE[0], p[1] - ENTREE[1]); }, [x, y] = ou(o), a = o.f ?? (loin(A) < loin(B) ? 1 : 0), dy = .62 /* accroupi derrière lui, il lui faut la place de ses genoux */, X = V(Math.cos(o.r), 0, -Math.sin(o.r)), P = [L.abri(x - u.S.g - .30, y), L.abri(x + .40, y + dy)], F = [Math.atan2(X.x, X.z), L.RY_ABRI], homme = (c, i) => ({ c, p:P[i], bord:i, face:F[i] });
+    const va = passage(gene(j.obs, j.G.o.filter(q => q.k === 'C' && q.e === 'cache' && q !== o).map(ou), j.G.toile), ou(a ? A : B), ou(a ? B : A), [x, y], dy);
+    this.fin = { k:'C', id:o.id, u, t:0, d:0, pres:0, pose:DEPOSE, fin:DEBOUT, haute:!!o.h, va, q:va.a(0), but:V(o.x, this.j.haut(o.x, o.z) + .05 + u.S.e + (o.h || 0), o.z), x:X, qui:[homme(A, a), homme(B, 1 - a)] }; return true;
   }
-  /** Le container pendant qu'on le range : son milieu et son axe, de l'entrée vers le fond. Celui du bout le mène, l'autre glisse le long. */
+  /** Le container pendant qu'on le range : son milieu et son axe, de l'homme de l'entrée vers celui du fond. */
   axe(f) {
-    const [N, F] = f.qui[0].bord ? [f.qui[1].c, f.qui[0].c] : [f.qui[0].c, f.qui[1].c], H = this.j.haut, n = V(F.x - N.x, 0, F.z - N.z).normalize().lerp(f.x, f.pres).normalize(), m = V(N.x, 0, N.z).addScaledVector(n, .30 + f.u.S.g); m.y = H(m.x, m.z) + f.u.S.deux;
-    const g = lis(0, DEPOSE, f.d); return { m:m.lerp(f.but, g), n:n.lerp(f.x, g).normalize() };
+    const a = L.RY_ABRI + f.q.a, n = V(Math.cos(a), 0, -Math.sin(a)), [x, z] = L.abri(...f.q.m), m = V(x, this.j.haut(x, z) + f.u.S.deux, z), g = lis(0, DEPOSE, f.d); return { m:m.lerp(f.but, g), n:n.lerp(f.x, g).normalize() };
   }
   /** Les deux bouts de la charge, des mains des deux hommes à sa place. */
   bouts(f) {
@@ -153,16 +153,22 @@ export class Levee {
     const [a, b] = f.qui.map(w => w.c), H = this.j.haut, m = V((a.x + b.x) / 2, (H(a.x, a.z) + H(b.x, b.z)) / 2 + .60 + .10 * f.pres, (a.z + b.z) / 2), n = V(a.x - b.x, 0, a.z - b.z).normalize();
     const y = mi(m.y, f.but.y + .13, lis(0, .52, f.d)) - .13 * lis(.80, POSE, f.d), g = lis(.20, .92, f.d); m.lerp(f.but, g); m.y = y; n.lerp(f.x, g).normalize(); return [m.clone().addScaledVector(n, .475), m.addScaledVector(n, -.475)];
   }
+  /** Les deux hommes suivent le chemin tracé, l'autre joueur aussi : sans quoi le container suivrait l'un et quitterait les mains de l'autre. Chacun marche devant soi, celui qui suit le visage vers la charge, celui qui mène lui tournant le dos ; au fond, il se tourne et la laisse glisser le long de lui. */
+  passe(f, dt) {
+    const { n } = this.axe(f); f.pres = f.q.k; for (const { c, bord, face } of f.qui) {
+      const [x, z] = L.abri(...(bord ? f.q.F : f.q.P)), X = x - c.x, Z = z - c.z, v = dt > 0 ? Math.hypot(X, Z) / dt : 0, s = bord ? 1 : -1, dehors = Math.atan2(n.x * s, n.z * s), vers = bord ? dehors : dehors + Math.PI, ecart = Math.atan2(X, Z) - vers; c.mene = true; c.geste = null; c.x = x; c.z = z; c.v += (Math.min(v, 1.6) - c.v) * (1 - Math.exp(-dt * 10));
+      if (bord && f.q.k > .30) c.tourne(face, dt, 7); else { c.axe = dehors; c.face = !bord; c.tourne(vers + (v > .25 ? Math.max(-1.3, Math.min(1.3, Math.atan2(Math.sin(ecart), Math.cos(ecart)))) : 0), dt, 8); } } // ses pas partent de côté ou en arrière plutôt que de lui faire tourner le dos à la charge
+    if (f.t >= f.va.T) f.d = .001;
+  }
   hisse(dt) {
-    const j = this.j, f = this.fin, cv = this.hv.jr.cv; f.t += dt; if (f.k === 'c' ? !cv.on || cv.tr.on : j.G.ph !== 'para') { this.fin = null; return; } if (f.cap != null && f.qui.some(w => w.c === j.c)) this.regarde(f.cap, dt * .8);
+    const j = this.j, f = this.fin, cv = this.hv.jr.cv; f.t += dt; if (f.k === 'c' ? !cv.on || cv.tr.on : j.G.ph !== 'para') { this.fin = null; return; }
+    if (f.va) { if (!f.d) f.q = f.va.a(f.t); if (f.qui.some(w => w.c === j.c)) { const { n } = this.axe(f); this.regarde(Math.atan2(n.x, n.z), dt * .8); } if (!f.d) { this.passe(f, dt); return; } } // le regard suit le container
     if (!f.d) {
-      const avant = f.qui.map(({ c }) => [c.x, c.z]); let reste = 0; for (const { c, p, face, ch } of f.qui) {
-        const D = Math.hypot(p[0] - c.x, p[1] - c.z), q = ch && D > .6 ? ch(c.x, c.z) : p, X = q[0] - c.x, Z = q[1] - c.z, E = Math.hypot(X, Z); reste = Math.max(reste, D); if (c !== j.c && c.h.joueur) continue; c.mene = true; c.geste = null;
-        c.v += ((D > .04 ? Math.min(1.35, D * 3 + .15) : 0) - c.v) * (1 - Math.exp(-dt * 8)); const m = Math.min(D, c.v * dt); if (E > .001) [c.x, c.z] = L.pousse(j.obs, c.x + X / E * m, c.z + Z / E * m, ch ? .20 : .25); c.tourne(D > .5 ? Math.atan2(X, Z) : face, dt, 8); }
-      if (f.k === 'C') { const [N, F] = f.qui[0].bord ? [f.qui[1].c, f.qui[0].c] : [f.qui[0].c, f.qui[1].c]; if (N === j.c || !N.h.joueur) [N.x, N.z] = this.contourne(f.id, F, N.x, N.z);
-        const k = Math.min(1, 1.9 * dt / Math.max(...f.qui.map(({ c }, i) => Math.hypot(c.x - avant[i][0], c.z - avant[i][1])), 1e-4)); if (k < 1) f.qui.forEach(({ c }, i) => { if (c === j.c || !c.h.joueur) { c.x = mi(avant[i][0], c.x, k); c.z = mi(avant[i][1], c.z, k); } }); } // cent kilos ne tournent pas d'un coup : celui qui mène attend l'autre
-      f.pres = Math.max(f.pres, lis(1.5, .4, reste)); if (reste < .12 || f.t > (f.k === 'c' ? 3.2 : 6)) f.d = .001; return; }
-    f.d += dt; for (const { c, p, face } of f.qui) { if (c === j.c || !c.h.joueur) this.mene(c, [...p, face], dt); if (f.k === 'C') c.bas = (f.haute ? .55 : 1) * lis(0, DEPOSE * .92, f.d) * (1 - lis(DEPOSE + .14, DEBOUT + .15, f.d)); }
+      let reste = 0; for (const { c, p, face } of f.qui) {
+        const X = p[0] - c.x, Z = p[1] - c.z, D = Math.hypot(X, Z); reste = Math.max(reste, D); if (c !== j.c && c.h.joueur) continue; c.mene = true; c.geste = null;
+        c.v += ((D > .04 ? Math.min(1.35, D * 3 + .15) : 0) - c.v) * (1 - Math.exp(-dt * 8)); const m = Math.min(D, c.v * dt); if (D > .001) [c.x, c.z] = L.pousse(j.obs, c.x + X / D * m, c.z + Z / D * m, .25); c.tourne(D > .5 ? Math.atan2(X, Z) : face, dt, 8); }
+      f.pres = Math.max(f.pres, lis(1.5, .4, reste)); if (reste < .12 || f.t > 3.2) f.d = .001; return; }
+    f.d += dt; for (const { c, p, face } of f.qui) { if (c === j.c || !c.h.joueur || f.va) this.mene(c, [...p, face], dt); if (f.k === 'C') c.bas = (f.haute ? .55 : 1) * lis(0, DEPOSE * .92, f.d) * (1 - lis(DEPOSE + .14, DEBOUT + .15, f.d)); }
     if (f.d > f.pose - .05 && !f.son) { f.son = 1; j.son.bois([f.but.x, f.but.y, f.but.z], 3); } if (f.d > f.fin) this.fin = null;
   }
   dessineRange(v, dt) {

@@ -11,6 +11,7 @@ import * as Arr from './arrivee.js';
 import * as Ve from './veillee.js';
 import * as Le from './leon.js';
 import * as Av from './avion.js';
+import { ENTREE } from './passage.js';
 
 export const MUSETTE = { pain:'Le pain', couteau:'Le couteau', photo:'La photo', chandail:'Le chandail', souliers:'Les souliers de rechange' };
 export const CUI = { frappe:120, fuite:22, fin:170 }; // on frappe à 2 min ; après, on a 22 s pour sortir sans être vu
@@ -232,7 +233,7 @@ function terminer(p, tous) {
 export const aide = (G, o) => o.k === 'B' && G.ph === 'fin7' ? 'Boby' : 'Marcel';
 const BOUT = ['Je prends l’autre bout.', 'À l’armée, c’est le mulet qui portait ça.', 'Le dernier. Plie les genoux, garde ton dos.']; // Marcel, d'un container à l'autre
 /** Un container à sa place sous la toile (le bruit et les mains : levee.js). */
-function cache(p, o) { const G = p.G, n = () => G.o.filter(q => q.k === 'C' && q.e === 'cache').length, [x, z, h] = RANG[n() % 3], fond = q => { const P = p.positions(q); return P ? L.dansAbri(P[0], P[1])[1] : 0; }; Object.assign(o, { e:'cache', f:fond(o.p) > fond(o.p2) ? 1 : 0 /* qui va au fond : les deux machines doivent dire pareil */, p:null, p2:null, x, z, h, r:L.RY_ABRI }); p.dit('Baptiste', ['Un container sous la toile. Il en reste deux.', 'Celui-là aussi, sous la toile. Il en reste un.', 'Trois. Tout est là.'][n() - 1] || '', 2.8); p.sale(); }
+function cache(p, o) { const G = p.G, n = () => G.o.filter(q => q.k === 'C' && q.e === 'cache').length, [x, z, h] = RANG[n() % 3], loin = q => { const P = p.positions(q); if (!P) return 9; const [a, b] = L.dansAbri(P[0], P[1]); return Math.hypot(a - ENTREE[0], b - ENTREE[1]); }; Object.assign(o, { e:'cache', f:loin(o.p) < loin(o.p2) ? 1 : 0 /* qui entre le premier et va au fond : les deux machines doivent dire pareil */, p:null, p2:null, x, z, h, r:L.RY_ABRI }); p.dit('Baptiste', ['Un container sous la toile. Il en reste deux.', 'Celui-là aussi, sous la toile. Il en reste un.', 'Trois. Tout est là.'][n() - 1] || '', 4.0); p.sale(); }
 function deux(p, dt) {
   const G = p.G, solo = p.joueurs().length === 1;
   for (const o of G.o) {
