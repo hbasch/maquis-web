@@ -8,6 +8,9 @@ convoi|retour|180|branche;Pousser|
 retour|para|180|chausser|
 retour|para|180|pour un feu|
 retour|para|180|Étouffer|
+para|fin|180|la lampe|
+para|fin|180|la bonne lettre|
+para|fin|180|Allumer|
 para|fin|180|Soulever le container|
 para|fin|180|Léon|
 para|fin|180|Prendre la Sten|

@@ -3,6 +3,7 @@
 // Un tableau par moment ; [regex] : obligatoire ; { solo } ou { duo } : seulement seul, ou à deux (on regarde alors les deux écrans ensemble).
 const ORDRE = ['cuisine', 'matin', 'travail', 'soir', 'convoi', 'retour', 'para', 'fin7', 'noms'];
 export const MOMENTS = {
+  cuisine:[/^Prépare ta musette/],
   matin:[/mot de passe/, /nom de maquis/],
   travail:[/^Pose ta musette/, /sapin mort/, /tronc au chevalet/, /^Scie le tronc/, /^Fends les rondins/, /^Porte les bûches/, /toile/, /branches/, /^Un avion/, /^Le Lebel/, /^Épaule/, /^La culasse/],
   soir:[/^Partage ton pain/, /^Autour du feu/, /^Assieds-toi/, /^Nettoie le Lebel/, /^Ouvre la culasse|^Le nettoyage/, /^Compte les cartouches/, /^Réponds à Marcel/, /^Décide pour la nuit/, /^Mets la bûche|^Vide le seau|^Vous êtes d’accord|^Mettez-vous d’accord/],
@@ -14,7 +15,7 @@ export const MOMENTS = {
 /** jr : [consigne, secondes, moment] vus à l'écran, tous joueurs réunis ; seul : un seul joueur ; saut : par où la partie a commencé ; jamais : le geste refusé. */
 export function manques(jr, seul, saut, jamais) {
   const T = {}, vus = {}; for (const [n, s, e] of jr) { T[e] = (T[e] || 0) + s; (vus[e] ||= []).push(n); }
-  const pas = ORDRE.filter(e => T[e] > 12), der = pas.at(-1), l = []; const debut = { camp:'matin', soir:'soir', convoi:'convoi', retour:'retour', para:'para', fin:'fin7' }[saut];
+  const pas = ORDRE.filter(e => T[e] > 12), der = pas.at(-1), l = []; const debut = { cuisine:'cuisine', camp:'matin', soir:'soir', convoi:'convoi', retour:'retour', para:'para', fin:'fin7' }[saut];
   for (const e of pas) { if (e === der || !MOMENTS[e] || (e === pas[0] && saut && debut !== e)) continue; // le dernier moment n'est pas fini ; un moment pris en route a commencé avant
     for (const r of MOMENTS[e]) { const x = r.solo || r.duo || r; if (r.solo && !seul || r.duo && seul || jamais?.test(x.source.replace(/[\^$]/g, ''))) continue; if (!vus[e].some(n => x.test(n))) l.push(`${e} : ${x.source}`); } }
   return l;
