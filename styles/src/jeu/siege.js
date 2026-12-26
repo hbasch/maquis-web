@@ -5,8 +5,8 @@ import * as THREE from 'three';
 import * as L from './lieux.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lis = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); }, tour = a => Math.atan2(Math.sin(a), Math.cos(a));
 const DEVANT = .42, DESCEND = .75, REMONTE = .55, DEBOUT = new THREE.Quaternion(); // où sont les pieds, depuis le milieu du siège ; le temps de s'asseoir, de se relever
-/** De quel côté du joueur passe la caméra (1 : à droite), pour que Marcel ne soit pas devant l'objectif ; et la gamelle qui attend au pied du siège : de côté, devant. */
-const COTE = [-1, 1], BOL = [[.26, .34], [-.28, .32]];
+/** De quel côté du joueur passe la caméra (1 : à droite, -1 : à gauche). À gauche pour les deux : l'hôte n'a pas Marcel devant l'objectif, et l'invité n'a pas le poêle et son tuyau au milieu du cercle. Puis la gamelle qui attend au pied du siège : de côté, devant. */
+const COTE = [-1, -1], BOL = [[.26, .34], [-.28, .32]];
 /** Le siège i : où, tourné vers le feu, et où l'on est debout devant. */
 const siege = i => { const [x, z] = L.SIEGES[i], ry = Math.atan2(L.FEU.x - x, L.FEU.z - z); return { x, z, ry, dx:x + Math.sin(ry) * DEVANT, dz:z + Math.cos(ry) * DEVANT }; };
 export class Siege {

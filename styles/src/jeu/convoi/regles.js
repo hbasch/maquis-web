@@ -13,7 +13,7 @@ export const EN_HAUT = [-8.8, -12.6], ASSEZ = 7; // où l'on se retrouve avec le
 export const LA = 5.5; // à cette distance du traîneau, on est au repli : le chef peut siffler le départ
 export const COUVRE = [-6.4, 7.5]; // d'où Marcel tient la route pendant qu'on vide le camion
 export const ROLES = { chef:'Le chef', poseur:'Le poseur', guetteur:'Le guetteur' };
-export const EXPLIQUE = { chef:'guide le groupe, et siffle le décrochage après le coup.', poseur:'pose la charge au fanion rouge, puis abaisse la manette au signal, sans voir la route.', guetteur:'au rocher, prévient dès que quelqu’un vient (deux coups de sifflet courts), puis fait la chouette pour dire « maintenant ».' };
+export const EXPLIQUE = { chef:'guide le groupe, et siffle le décrochage après le coup.', poseur:'pose la charge au fanion rouge, se cache, puis abaisse la manette au signal.', guetteur:'au rocher, prévient dès que quelqu’un vient (deux coups de sifflet courts), puis fait la chouette pour dire « maintenant ».' };
 /** Les mêmes signaux qu'au camp : deux coups courts, à couvert ; un long, on décroche. Le cri de la chouette (celui des chouans) n'alerte pas un chauffeur. */
 const CODE = 'Deux coups courts : quelqu’un vient, personne ne se montre. Le cri de la chouette : on abaisse la manette.';
 export const VCAM = 4.1, LONG_CAM = 6.4, DEPART = -58; // ~15 km/h, dans la neige : lent et lisible
@@ -68,12 +68,12 @@ export function act(p, m, id, main, P) {
   if (m.a === 'siffle' && est(G, id, 'guetteur')) siffle(p);
   if (m.a === 'saisir' && V.ph === 'pillage') { const q = G.o.find(o => o.id === m.id); if (!q || !dans(P, [q.x, q.z], 2.4) || main.length) return;
     if ((q.e === 'camion' || q.e === 'sol') && !q.gros) { q.e = 'main'; q.p = id; p.sale(); }
-    else if ((q.e === 'camion' || q.e === 'sol') && q.gros) { if (V.solo) { q.e = 'attend'; q.p = id; q.ta = 0; p.dit('Marcel', 'J’arrive, je prends l’autre bout.', 0, { v:2.5 }); } else { q.e = 'attend'; q.p = id; if (!(p.t - p.lourd < 150)) { p.lourd = p.t; p.dit('Baptiste', 'Trop lourd seul : il faut un camarade à l’autre bout.', 0, { v:3 }); } } p.sale(); }
+    else if ((q.e === 'camion' || q.e === 'sol') && q.gros) { if (V.solo) { q.e = 'attend'; q.p = id; q.ta = 0; p.dit('Marcel', 'J’arrive, je prends l’autre bout.', 0, { v:2.5 }); } else { q.e = 'attend'; q.p = id; if (!(p.t - p.lourd < 150)) { p.lourd = p.t; p.dit('Baptiste', 'Trop lourd seul : il faut un camarade à l’autre bout.', 1.6, { v:3, si:'lourd' }); } } p.sale(); }
     else if (q.e === 'attend' && q.p !== id) { q.e = 'deux'; q.p2 = id; p.sale(); } }
   if (m.a === 'depose' && V.ph === 'pillage' && dans(P, REPLI, 2.8)) { const q = main.find(o => o.k === 'c' && o.e === 'main'); if (q) auRepli(p, q); }
   // le départ : l'un pousse le traîneau, l'autre efface les traces à la branche de sapin (balai.js). Seul, Marcel fait ce que le joueur ne fait pas
   if (V.ph === 'bilan' && V.ramene) {
-    if (m.a === 'pousse') V.pq = id;
+    if (m.a === 'pousse') { V.pq = id; p.sale(); }
     if (m.a === 'pousse' && V.solo && !V.br) { V.br = 'Marcel'; p.dit('Marcel', 'Pousse. Moi, je m’occupe des traces.', .2, { u:1 }); p.sale(); }
     if (m.a === 'branche' && !V.br) { V.br = id; if (V.solo) p.dit('Marcel', 'Toi, la branche. Je pousse.', .2, { v:7 }); p.sale(); }
     if (m.a === 'balaie' && (V.br === id || V.br === 'Marcel') && m.n > (V.bal || 0)) { V.bal = m.n; p.sale(); }

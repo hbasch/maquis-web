@@ -56,6 +56,10 @@ export function creerSon() {
     sec(p) { joue('bois1', { p, v:.55, r:alea(2.3, 2.7), pres:2.2 }); joue('bois4', { p, v:.34, r:alea(2.8, 3.2), dt:.03, pres:2 }); joue('bois2', { p, v:.20, r:3.1, dt:.11, pres:2 }); }, // une branche morte casse net
     craque(p) { joue('scie1', { p, v:.5, r:.36, coupe:900, pres:5 }); [.25, .8, 1.25, 1.6, 1.85, 2.05, 2.2].forEach((dt, i) => joue('bois' + [1, 2, 4][i % 3], { p, v:.24 + i * .05, r:alea(.62, .85) + i * .05, dt, pres:5 })); joue('toile', { p, v:.7, r:.62, dt:1.6, pres:5 }); },
     chute(p) { joue('hache2', { p, v:1, r:.36, coupe:520, pres:6 }); joue('bois1', { p, v:.9, r:.45, coupe:900, dt:.03, pres:6 }); joue('toile', { p, v:.8, r:.55, dt:.02, pres:6 }); [.12, .26, .5].forEach((dt, i) => joue('bois' + [2, 4, 1][i], { p, v:.4 - i * .1, r:1.3 + i * .2, dt, pres:5 })); },
+    /** La porte du foyer : le loquet, puis le battant de fonte ; ferme : elle claque. */
+    fonte(p, ferme) { joue('clou2', { p, v:.17, r:ferme ? .50 : .64, coupe:2600, pres:1.8 }); joue(ferme ? 'clou4' : 'clou5', { p, v:ferme ? .15 : .09, r:ferme ? .38 : .74, coupe:1500, dt:.06, pres:1.8 }); },
+    /** Du papier qui prend d'un coup, dans les braises. */
+    flambe(p) { joue('toile', { p, v:.12, r:2.1, pres:1.8 }); const s = joue('feu', { p, v:.01, r:1.3, pres:1.8, coupe:5200, saut:1 }); if (s) { s.g.setTargetAtTime(.95, ac.currentTime, .10); s.g.setTargetAtTime(0, ac.currentTime + .8, .30); s.stop(ac.currentTime + 2.4); } },
     toile(p) { joue('toile', { p, v:.8, pres:3 }); }, vapeur(p) { joue('seau', { p, v:.8, pres:3 }); },
     /** Ce que dit la forêt (foret_vue.js) : le geai, une salve du pic noir, le chevreuil qu'on a dérangé. */
     hulotte(p) { joue(un('hulotte', 2), { p, v:.8, r:alea(.97, 1.03), b:'fond', pres:7, perte:.8, coupe:5200 }); },

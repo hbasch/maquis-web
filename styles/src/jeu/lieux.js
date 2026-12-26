@@ -13,7 +13,7 @@ export const POSTE = [BILLOT.x + .74, BILLOT.z + .10]; // où l'on se tient pour
 // le tas de bûches : contre le mur de côté, sous l'avancée du toit, face au feu et à la table ; trois puis deux, entre deux piquets, sur deux perches qui les gardent de la terre
 export const AIDE = { p:[1.36, 2.00], loin:[1.02, 2.62] }; // où Paulo pose les rondins sur le billot, et où il attend que la hache ait fini
 export const SKIS = { u:3.05, v:.10 }; // en novembre, deux paires debout contre le mur, au coin de l'abri, entre le poteau et le bois de l'hiver (reel/skis.js)
-export const PILE = { p:abri(3.24, 1.25), porte:abri(4.06, 1.20), r:A, x:3.24, y:1.25, pas:.235 };
+export const PILE = { p:abri(3.24, 1.25), porte:abri(4.06, 1.20), attend:abri(4.85, .30), r:A, x:3.24, y:1.25, pas:.235 };
 export const casePile = n => { let l = 0, k = 3; while (n >= k) { n -= k; k = ++l % 2 ? 2 : 3; } const [x, z] = abri(PILE.x + ((n * 7 + l * 3) % 5 - 2) * .012, PILE.y + (n - (k - 1) / 2) * PILE.pas); return { x, z, y:.10 + l * .15 }; };
 export const ROULEAU = abri(1.95, -.72), DEROULE = [abri(1.95, -1.14), abri(1.95, -.70)], TOILE = { x0:1.0, x1:2.9, haut:2.12, bas:.42, y:-.10 };
 // quatre clous : deux par poteau ; on se tient à côté du poteau, pas dans les pierres
@@ -35,8 +35,10 @@ export const PIC = { p:[-12.4, -6.4], haut:6.1, face:1.1, cote:1.6, tape:3.42, r
 const seg = (a, b, r) => ({ ax:a[0], az:a[1], bx:b[0], bz:b[1], r });
 /** Autour du four : la cuve, la virole posée par terre, le couvercle debout, le sac renversé. */
 const four = () => { const { p:[x, z], r, vers:[a, b], vide:[p, q], rv } = CHARBON, at = (u, v) => [x + a * u - b * v, z + b * u + a * v]; return [{ ...seg([x, z], [x, z], r), y:1 }, seg(at(CHARBON.virole, 0), at(CHARBON.virole, 0), 1.10), seg(at(-.50, -1.40), at(.50, -1.40), .20), seg([p, q], [p + Math.sin(rv) * .5, q + Math.cos(rv) * .5], .18)]; };
+/** La lessive sur sa corde : on en fait le tour, on ne passe pas à travers une couverture. En novembre elle est rentrée (histoire_vue.js). */
+export const LINGE = seg([-1.95, -4.67], [1.44, -5.20], .10), pose = (l, o, on) => { const i = l.indexOf(o); if (on && i < 0) l.push(o); else if (!on && i >= 0) l.splice(i, 1); };
 export function obstacles(plan) {
-  const l = [seg([0, -1.25], [0, 1.05], .62), seg([0, -1.35], [0, 1.25], .55), seg([-.88, -1.4], [-.88, 1.25], .20), seg([.88, -1.4], [.88, 1.25], .20),
+  const l = [LINGE, seg([0, -1.25], [0, 1.05], .62), seg([0, -1.35], [0, 1.25], .55), seg([-.88, -1.4], [-.88, 1.25], .20), seg([.88, -1.4], [.88, 1.25], .20),
     seg([FEU.x, FEU.z], [FEU.x, FEU.z], .74), seg([4.8, -1.4], [4.8, -1.4], .42), seg([5.35, -1.02], [5.35, -1.02], .18), seg([5.65, -.15], [5.95, -.15], .22), seg([BILLOT.x, BILLOT.z], [BILLOT.x, BILLOT.z], .34), seg([-2.15, 1.35], [-2.15, 1.35], .36), seg([-5, -1.5], [-5, -1.5], .34),
     seg([-3.75, -1.6], [-3.4, -1.55], .30), seg([-3.0, -2.0], [-3.0, -2.0], .36), seg([-5.72, -.35], [-5.72, -1.75], .36), seg([SCIE.x - .8, SCIE.z], [SCIE.x + .8, SCIE.z], .34),
     ...[seg(abri(-2.9, 3), abri(2.9, 3), .15), seg(abri(-2.9, .1), abri(-2.9, 3), .15), seg(abri(2.9, .1), abri(2.9, 3), .15), seg(abri(-2.8, -.12), abri(-1.15, -.12), .34)].map(o => ({ ...o, haut:1, abri:1 })), seg(abri(-.95, 0), abri(-.95, 0), .12), seg(abri(1.0, 0), abri(1.0, 0), .12), seg(abri(1.45, -.25), abri(2.6, -.25), .24), seg(abri(PILE.x, PILE.y - .32), abri(PILE.x, PILE.y + .32), .22),

@@ -14,7 +14,7 @@ import * as Av from './avion.js';
 import { ENTREE } from './passage.js';
 
 export const MUSETTE = { pain:'Le pain', couteau:'Le couteau', photo:'La photo', chandail:'Le chandail', souliers:'Les souliers de rechange' };
-export const CUI = { frappe:120, fuite:22, fin:170 }; // on frappe à 2 min ; après, on a 22 s pour sortir sans être vu
+export const CUI = { frappe:135, fuite:22, fin:185 }; // on frappe à 2 min 15 ; après, on a 22 s pour sortir sans être vu
 export const CLAIRIERE = { feux:[[3.4, 7.6], [3.4, 10.1], [3.4, 12.6], [6.2, 12.6]], tas:[1.2, 5.2], centre:[5, 10] };
 export const CACHE = L.abri(-.6, 1.0), STEN = L.abri(-.4, 1.58), AU_LIT = L.abri(-.36, .92); // sous la toile de l'abri : là où l'on cache les containers ; la première Sten est posée sur le lit du milieu, sous la lanterne ; on la prend du pied du lit
 /** Une fois sous la toile, chacun a sa place ; à l'aube on en sort les armes, un paquet par container, contre le muret. */
@@ -61,7 +61,7 @@ export function debut(p) {
 function cuisine(p, dt) {
   const G = p.G, H = G.h; H.t += dt;
   for (const j of p.joueurs()) H.cu[j.id] ||= { m:[], parti:0, lu:0, mere:0 };
-  const pret = p.joueurs().some(j => { const c = H.cu[j.id]; if (c.mere && c.m.length >= 3 && !c.parti) c.fa = (c.fa || 0) + dt; return c.fa > 9; }); // la musette est faite, il vient d'embrasser sa mère : il n'attend pas
+  const pret = p.joueurs().some(j => { const c = H.cu[j.id]; if (c.m.length >= 3 && !c.parti) c.fa = (c.fa || 0) + dt; return c.fa > 5; }); // la musette est faite, sa mère a dit que c'était assez : le papier arrive
   if ((H.t > 40 || pret) && !H.glisse) { H.glisse = 1; p.sale(); } // un papier passe sous la porte d'entrée : le mot de passe
   if (H.t >= CUI.frappe && !H.frappe) { H.frappe = 1; p.ev('frappe'); p.sale(); }
   const reste = p.joueurs().filter(j => !H.cu[j.id].parti);
@@ -295,7 +295,7 @@ export function act(p, m, id, main, P) {
     if (q.k === 'A' && q.e === 'sol' && pres(P, [q.x, q.z], 2.3)) { q.e = 'main'; q.p = id; p.ev('culasse', { x:q.x, z:q.z }); p.sale(); return; }
     if (q.k === 'c' && q.e === 'sol' && pres(P, [q.x, q.z], 2.3)) { G.c.chausse[id] = 1; G.c.tous = p.joueurs().every(j => G.c.chausse[j.id]); p.ev('bois', { x:q.x, z:q.z }); p.une('godillots', 'Marcel', 'Ça, c’est des souliers. Des clous dessous, du cuir épais.', .2); if (G.c.tous) { p.une('pointure', 'Paulo', 'Du quarante-trois. Comme l’année.', .9); p.une('allemagne', 'Gaspard', 'Ces souliers devaient partir pour l’Allemagne. Comme nous.', 1.6); } p.sale(); return; }
     if (q.k === 'g' && q.e === 'sol' && pres(P, [q.x, q.z], 2.2)) { q.e = 'main'; q.p = id; p.sale(); return; }
-    if ((q.k === 'C' || q.k === 'B') && (q.e === 'sol' || q.e === 'attend') && pres(P, [q.x, q.z], 2.4)) { if (q.e === 'sol') { q.e = 'attend'; q.p = id; q.ta = q.tb = 0; if (q.k === 'B' && G.ph === 'fin7' && !H.em) { H.em = 1; p.dit('Léon', 'Laissez-moi. Vous irez plus vite.', 0, { u:1, poli:2.5 }); if (p.joueurs().length === 1) p.dit('Émile', 'Je prends les pieds. À trois, on lève.', .1, { u:1 }); } if (p.joueurs().length > 1 && encore(H, 'Baptiste') && !(p.t - p.lourd < 150)) { p.lourd = p.t; p.dit('Baptiste', 'Trop lourd seul : il faut quelqu’un à l’autre bout.', 0, { si:'calme' }); } /* pas à chaque essai */ } else if (q.p !== id) { q.e = 'deux'; q.p2 = id; } p.sale(); return; }
+    if ((q.k === 'C' || q.k === 'B') && (q.e === 'sol' || q.e === 'attend') && pres(P, [q.x, q.z], 2.4)) { if (q.e === 'sol') { q.e = 'attend'; q.p = id; q.ta = q.tb = 0; if (q.k === 'B' && G.ph === 'fin7' && !H.em) { H.em = 1; p.dit('Léon', 'Laissez-moi. Vous irez plus vite.', 0, { u:1, poli:2.5 }); if (p.joueurs().length === 1) p.dit('Émile', 'Je prends les pieds. À trois, on lève.', .1, { u:1 }); } if (p.joueurs().length > 1 && encore(H, 'Baptiste') && !(p.t - p.lourd < 150)) { p.lourd = p.t; p.dit('Baptiste', 'Trop lourd seul : il faut quelqu’un à l’autre bout.', 1.6, { si:'lourd' }); /* si l'ami arrive aussitôt, on ne le dit pas */ } /* pas à chaque essai */ } else if (q.p !== id) { q.e = 'deux'; q.p2 = id; } p.sale(); return; }
     if (q.k === 'S' && q.e === 'sol' && pres(P, [q.x, q.z], 2.2)) { q.e = 'main'; q.p = id; q.h = 0; if (H.sten < 1) H.sten = 1; p.sale(); return; }
     if (q.k === 'P' && (q.e === 'table' || q.e === 'sol') && pres(P, [q.x, q.z], 2.2)) { q.e = 'main'; q.p = id; p.sale(); return; } }
   if (m.a === 'lache') { for (const q of main) { if (q.k === 'C' || q.k === 'B') continue; q.e = 'sol'; q.p = null; q.x = P[0]; q.z = P[1]; } for (const q of G.o) if ((q.e === 'attend' && q.p === id) || (q.e === 'deux' && (q.p === id || q.p2 === id))) { q.e = 'sol'; q.p = q.p2 = null; } p.sale(); }

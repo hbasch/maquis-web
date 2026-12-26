@@ -1,0 +1,13 @@
+JOUER SANS ÉCRAN
+Un tour : /tmp/t/joue.sh pn1 "<ligne>"  (3 à 8 secondes). La commande rend le chemin d'une photo de l'écran, prise à la fin du tour, puis ce qui est écrit à l'écran. Lire la photo à chaque tour : c'est l'écran du joueur.
+Le temps du jeu n'avance que pendant les tours.
+Dans une ligne, plusieurs gestes séparés par des points-virgules :
+  clic 220 465        clic de souris à ces pixels de la photo (1280 x 720). SEULEMENT dans les menus. Seul sur sa ligne.
+  tape Jean           écrit au clavier. Seul sur sa ligne.      touche Enter   une touche. Seul sur sa ligne.
+  w 2                 touche tenue 2 secondes : w avancer, s reculer, a gauche, d droite ; w+maj 2 = en courant
+  o 40 0 .5           tourner la tête de 40 degrés à DROITE en une demi-seconde (o -40 0 .5 : à gauche ; o 0 10 .4 : vers le bas)
+  e   r   t   f   g   c   tab   esp   1   2   3   echap     une pression sur cette touche
+  cg 1.2              clic gauche tenu 1,2 s puis relâché ; cd 1.2 : clic droit ; +cg appuie et garde, -cg relâche (pareil avec cd)
+  . 3                 attendre 3 secondes
+Exemple : /tmp/t/joue.sh pn1 "o 35 0 .4; w 1.5; . .3"
+Champ de vision : environ 85 degrés de large. Un objet au bord droit de la photo est à peu près à 42 degrés à droite, un objet au milieu entre le centre et le bord, à 25 degrés.
