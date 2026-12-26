@@ -48,4 +48,7 @@ Avec `UE_DIR=<dossier>`, la page contient aussi Janko, personnage exporté d'Unr
 - Cuisines de l'ouverture : `src/reel/cuisine.js` remplace `jeu/cuisine/decor.js` (voir `vite.config.js`), une pièce et deux décors, sans image. Heure `cuisine` dans `heures.js`.
 - Tissus et bois calculés dans Blender (chaque script dit ses commandes en tête) : `soies.py` (parachutes couchés), `pendus.py` (manteau, veste et musettes de l'abri), `brancard.py` (toile et couverture de Léon), `buches.py` et `bois_fendu.py` (bois de chauffage), `feu3d.cpp` puis `feu_planche.py` (flammes).
 - Les deux mères : `blender/reel/meres.py`, `python3 hommes_reel.py meres ../../assets/reel` puis `node hommes.mjs <assets/reel> meres`. Coiffures, jupes, tabliers et cols dessinés par le script ; `chev_lisse.webp` est une texture de mèches dessinée pour le projet.
+- La page en ligne : `node styles/outils/alleger.mjs <jour.html> <dossier>` sort de la page unique son code, ses modèles, ses images et ses sons, un fichier chacun. Elle lit le code d'abord, ouvre le menu (`src/jeu/menu/depart.js`), puis lit et construit le reste derrière lui. Pour l'essayer : `python3 -m http.server` dans ce dossier.
+- Les mailles allégées (`src/mailles.js`) sont calculées d'avance dans `assets/reel/mailles.bin` : `node styles/outils/mailles.mjs <jour.html>`, à refaire quand un modèle ou un décor change. Ce qui n'y est pas se calcule au chargement.
+- Les robots qui jouent pour vérifier : `styles/outils/joueur/`, chaque fichier dit ses options en tête.
 - Le chemin d'Henry n'a pas encore ce rendu.

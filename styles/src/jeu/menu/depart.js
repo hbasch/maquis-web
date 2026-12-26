@@ -31,7 +31,7 @@ export function attends(quand, vers = 1, bouton = 'Commencer') {
 /** À deux, on reste sur sa page : le nom et le code peuvent s'écrire pendant ce temps. */
 function gele(o) { if (o) { poses = [...document.querySelectorAll('#m-deux button:not(.ret)')].filter(b => !b.disabled); choix = { vers:CUISINE, deux:1 }; } else choix = null; for (const b of poses) b.disabled = o; if (!o) $('err').textContent = ''; ecrit(); return choix; }
 async function choisit(b) {
-  if (b.closest('#m-deux')) { const c = gele(true); await jouable; if (choix !== c) return; gele(false); } else if (!await (b.id === 'seul' ? attends(jouable, CUISINE) : attends(complet, 1, { suite:'Reprendre', seulcamp:'Commencer' }[b.id]))) return;
+  if (b.closest('#m-deux')) { const c = gele(true); await jouable; if (choix !== c) return; gele(false); } else if (!await (b.id === 'seul' ? attends(jouable, CUISINE) : attends(complet, 1, { suite:'Reprendre', seulcamp:'Commencer' }[b.id] || ''))) return;
   b.click();
 }
 
