@@ -1,5 +1,5 @@
 // La route du convoi, sous la neige : le sol creusé par les roues et la même forêt que le camp. Le relief et les obstacles restent ceux du jeu (jeu/convoi).
-import * as THREE from 'three'; import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'; import { matSol } from './matieres.js'; import { carreler } from './sol.js'; import * as R from '../jeu/convoi/regles.js';
+import * as THREE from 'three'; import { matSol } from './matieres.js'; import { carreler } from './sol.js'; import { roc } from './roc.js'; import * as R from '../jeu/convoi/regles.js';
 const h2 = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }, ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = ss(0, 1, x - i), v = ss(0, 1, y - j); return (h2(i, j) * (1 - u) + h2(i + 1, j) * u) * (1 - v) + (h2(i, j + 1) * (1 - u) + h2(i + 1, j + 1) * u) * v; };
 /** Rend { hauteur de neige au-dessus du relief, tassement, terre à nu } */
@@ -31,12 +31,11 @@ function cratere(on, cx = null) {
     for (let j = j0 + 1; j < j1; j++) for (let i = 1; i < nx - 1; i++) { const k = j * nx + i, x = P.array[k * 3]; if (Math.abs(x - R.CH.x) > 9) continue; const y = q => P.array[q * 3 + 1], gx = (y(k + 1) - y(k - 1)) / (P.array[k * 3 + 3] - P.array[k * 3 - 3]), gz = (y(k + nx) - y(k - nx)) / (P.array[(k + nx) * 3 + 2] - P.array[(k - nx) * 3 + 2]), l = Math.hypot(gx, gz, 1); N.array[k * 3] = -gx / l; N.array[k * 3 + 1] = 1 / l; N.array[k * 3 + 2] = -gz / l; } }
   for (const a of [P, A, N]) { a.clearUpdateRanges(); a.addUpdateRange(d, f - d); a.needsUpdate = true; }
 }
-/** Un bloc de calcaire : grandes cassures, petites aspérités, arêtes usées. */
-function rocher(S, haut, p, [a, b0, c], fin = 22) { const b = b0 * .84;
-  const g = mergeVertices(new THREE.IcosahedronGeometry(1, fin).deleteAttribute('uv').deleteAttribute('normal')), q = g.attributes.position, n = q.count, A = new Float32Array(n * 3), U = new Float32Array(n * 2), v = new THREE.Vector3(), PL = Array.from({ length:11 }, (_, i) => { const t = h2(i + p[0], 3) * 6.28, y = h2(i, p[1] + 5) * 1.5 - .5; return [new THREE.Vector3(Math.cos(t), y, Math.sin(t)).normalize(), .68 + .22 * h2(i, 9 + p[0])]; });
-  for (let i = 0; i < n; i++) { v.fromBufferAttribute(q, i); let r = 1.02; for (const [d, h] of PL) { const k = v.dot(d); if (k > .1) { const e = h / k; r = Math.min(r, e) - .035 * Math.exp(-(((r - e) / .05) ** 2)); } } r += .05 * (vn(v.x * 3 + v.y * 2 + 9, v.z * 3 - v.y) - .5) + .025 * (vn(v.x * 9 + v.y * 5, v.z * 9 + v.y * 6) - .5); { const e = v.y * r * b / .62 + p[0] + 1.3 * vn(v.x * 1.5 + 5, v.z * 1.5) + .45 * v.x - .3 * v.z, f = e - Math.floor(e), l = h2(Math.floor(e), p[1]), s = Math.pow(Math.abs(Math.cos(Math.asin(Math.max(-1, Math.min(1, v.y))))), .6); r += s * ((l - .5) * .15 * ss(0, .16, f) * ss(0, .10, 1 - f) - .035 * vn(v.x * 4 + 3, v.z * 4) * Math.exp(-((f / .07) ** 2))) + .13 * s * (Math.floor(vn(v.x * 3.4 + l * 9, v.z * 3.4 + l * 5) * 4) / 4 - .4); } q.setXYZ(i, v.x * r * a, v.y * r * b, v.z * r * c); A.set([.62 + .38 * ss(-.5, .3, v.y), .5, 0], i * 3); U.set([v.x * a + v.y * .4, v.z * c + v.y * b], i * 2); }
-  g.setAttribute('aux', new THREE.BufferAttribute(A, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.computeVertexNormals(); const m = new THREE.Mesh(g, S.get('pierre')); m.castShadow = m.receiveShadow = true; m.position.set(p[0], haut(p[0], p[1]) + b * .30, p[1]); m.rotation.y = p[0]; return m;
-}
+/** Le ciel n'éclaire plus la neige au pied d'un rocher : elle s'assombrit autour de lui. */
+function auPied(m) {
+  if (!GR) return m; const { g, nx, nz } = GR, P = g.attributes.position.array, A = g.attributes.aux, r = m.userData.pied, K = r.length, L = Math.max(...r) + .8, si = Math.sin(m.rotation.y), co = Math.cos(m.rotation.y);
+  for (let k = 0; k < nx * nz; k++) { const u = P[k * 3] - m.position.x, v = P[k * 3 + 2] - m.position.z; if (Math.abs(u) > L || Math.abs(v) > L) continue; const x = co * u - si * v, z = si * u + co * v, a = (Math.atan2(z, x) / 2 / Math.PI + 1) * K - .5, i = Math.floor(a), f = a - i, d = Math.max(0, Math.hypot(x, z) - r[(i + K) % K] * (1 - f) - r[(i + 1) % K] * f); A.array[k * 3] *= 1 - .45 * Math.exp(-d / .16); }
+  A.needsUpdate = true; return m; }
 /** Par où l'on est venu avant le jour : les deux sillons du traîneau, tourné à la main au repli, Baptiste devant à la corde, les autres à côté. duo : un pas de plus dans la neige. */
 export function venus(S, duo) {
   const suit = (l, pas, f) => { const c = new THREE.CatmullRomCurve3(l.map(([x, z]) => new THREE.Vector3(x, 0, z))), n = Math.round(c.getLength() / pas); for (let i = 0; i <= n; i++) { const p = c.getPointAt(i / n), t = c.getTangentAt(i / n); f(p.x, p.z, Math.atan2(t.x, t.z), i); } };
@@ -60,5 +59,5 @@ export function convoi({ S, FORETS, loin, pose }) {
       const faire = q => { if (!q) return null; const im = new THREE.InstancedMesh(q.geometry, q.material, l.length); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; if (q.customDepthMaterial) im.customDepthMaterial = q.customDepthMaterial; g.add(im); return im; }, ms = F.ms.map(faire), mi = F.mi?.map(faire), lo = loin.ajoute(k, F.loin.morceaux, l.length, F.loin); g.add(lo.im); FORETS.push({ k:'route_' + k, l, ms, mi, loin:lo, g }); }
   };
   S.solRoute = (x, z) => GR ? GR.haut(x, z) + neige(x, z)[0] : 0; S.cratere = cratere;
-  S.convoi = { neige:(x, z) => neige(x, z)[0], sol, arbres, rocher:(haut, p, t, fin) => rocher(S, haut, p, t, fin) };
+  S.convoi = { neige:(x, z) => neige(x, z)[0], sol, arbres, rocher:(haut, p, [a, b, c], bas = 0) => auPied(roc(haut, p, [a, b * .92 - bas, c])) };
 }

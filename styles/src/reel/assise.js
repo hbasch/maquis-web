@@ -26,7 +26,7 @@ export function assise(sc, { sol, epais, reste, semis, lot, decor, surface, bloc
     if (tenir(o) || o.isLight || o.isPoints || o.isSprite) return;
     if (o.isInstancedMesh) { if (!lot(o)) return; const a = o.instanceMatrix.array, y0 = []; for (let i = 0; i < o.count; i++) { y0.push(a[i * 16 + 13]); o.getMatrixAt(i, M); V.setFromMatrixPosition(M).applyMatrix4(o.matrixWorld); if (surNeige(V.x, V.y, V.z)) a[i * 16 + 13] -= perte(V.x, V.z); } o.instanceMatrix.needsUpdate = true; faits.push({ o, y0 }); return; }
     if (decor(o)) return o.children.slice().forEach(voir); if (surface(o)) return;
-    if (range(o) || vivant(o) || o.userData.sur || !o.isMesh && !o.children.length) return;
+    if (range(o) && !bloc(o) || vivant(o) || o.userData.sur || !o.isMesh && !o.children.length) return;
     if (o.userData.nov) { const { p, q } = o.userData.nov; faits.push({ o, p:o.position.clone(), q:o.quaternion.clone() }); o.position.copy(p); o.quaternion.copy(q); return; }
     const c = milieu(o); if (B.isEmpty() || B.min.y < -30 || c.z < -100) return;   // en réserve sous la carte, ou sur la route
     descend(o, bloc(o) ? perte(c.x, c.z) : chute(o)); }

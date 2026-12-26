@@ -38,8 +38,12 @@ export function couvrir(troncs) { if (!GRILLE) return; const { ax, n, uv } = GRI
 /** La part de l'épaisseur de février que donne la première neige de novembre : quatre centimètres dans les trouées. */
 export const MINCE = .17;
 let SOL = null;
+/** Novembre : neuf mois de passages, du feu jusqu'au sentier qui descend (jeu/sentier.js). Un seul chemin, sans trou, où la première neige ne tient pas. Au bout, la forêt le reprend. */
+const CHEMIN = [[.4, 2], [.72, 4.4], [.30, 6.4], [-.85, 7.9], [-1.95, 8.9], [-2.65, 12.4], [-3.35, 16.2], [-4.2, 20.8]];
+function chemin(x, z) { if (x < -6 || x > 2.6 || z < 1 || z > 22) return 0; let d = 9; for (let i = 1; i < CHEMIN.length; i++) d = Math.min(d, ecart(x, z, CHEMIN[i - 1], CHEMIN[i])); return (1 - ss(.26, 1.05, d + (fb(x * 1.3 + 3, z * 1.3) - .5) * .8)) * (.78 - .30 * ss(9, 19, z)); }
 /** Remonte la maille du sol pour une saison : hauteurs, pentes, creux. Tous les carrés partagent les mêmes points. */
 export function epaissir(nov) { const { ax, n, P, N, A, R, E, H, at } = SOL, m = n * n;
+  const B = SOL.battu ||= Float32Array.from({ length:m }, (_, k) => A[k * 3 + 1]), C = nov ? SOL.use ||= B.map((t, k) => Math.max(t, chemin(P[k * 3], P[k * 3 + 2]))) : B; for (let k = 0; k < m; k++) A[k * 3 + 1] = C[k];
   for (let k = 0; k < m; k++) P[k * 3 + 1] = H[k] = R[k] + (nov && E[k] > 0 ? E[k] * MINCE : E[k]);
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1), c = Math.max(0, j - 1), d = Math.min(n - 1, j + 1), k = j * n + i, gx = (H[j * n + b] - H[j * n + a]) / (ax[b] - ax[a]), gz = (H[d * n + i] - H[c * n + i]) / (ax[d] - ax[c]), l = Math.hypot(gx, gz, 1); N[k * 3] = -gx / l; N[k * 3 + 1] = 1 / l; N[k * 3 + 2] = -gz / l; }
   // creux et pieds d'obstacles un peu plus sombres : laplacien de la hauteur
