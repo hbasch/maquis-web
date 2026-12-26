@@ -1,5 +1,5 @@
 // La route du convoi, sous la neige : le sol creusé par les roues et la même forêt que le camp. Le relief et les obstacles restent ceux du jeu (jeu/convoi).
-import * as THREE from 'three'; import { matSol } from './matieres.js'; import { carreler } from './sol.js'; import { roc } from './roc.js'; import { cratere as formeCratere } from './charge.js'; import * as R from '../jeu/convoi/regles.js';
+import * as THREE from 'three'; import { matSol } from './matieres.js'; import { autour, carreler } from './sol.js'; import { roc } from './roc.js'; import { cratere as formeCratere } from './charge.js'; import * as R from '../jeu/convoi/regles.js';
 const h2 = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }, ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = ss(0, 1, x - i), v = ss(0, 1, y - j); return (h2(i, j) * (1 - u) + h2(i + 1, j) * u) * (1 - v) + (h2(i, j + 1) * (1 - u) + h2(i + 1, j + 1) * u) * v; };
 /** Rend { hauteur de neige au-dessus du relief, tassement, terre à nu } */
@@ -65,8 +65,8 @@ export function convoi({ S, FORETS, loin, pose }) {
     const pres = [-38, 30, -20, 24];
     planter('grand', 74, pres, .85, 1.2, 1.25, .27); planter('lisiere', 16, pres, .9, 1.35, 1.7, .25); planter('moyen', 26, pres, .55, 1.0, .9, .12); planter('jeune', 40, pres, .7, 1.4, .55, .08);
     for (const z of [[-62, 60, -60, -18], [-62, 60, 23, 62], [-64, -36, -20, 26], [30, 64, -20, 26]]) { planter('grand', 62, z, .9, 1.35, 1.3); planter('lisiere', 26, z, 1.1, 1.9, 1.6); }
-    for (const [k, l] of Object.entries(L)) { const F = FORETS.find(f => f.k === k); if (!F || !l.length) continue; for (const t of l) t.m = pose(new THREE.Vector3(t.x, t.y, t.z), [t.p[0], t.a, t.p[1]], t.s);
-      const faire = q => { if (!q) return null; const im = new THREE.InstancedMesh(q.geometry, q.material, l.length); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; if (q.customDepthMaterial) im.customDepthMaterial = q.customDepthMaterial; g.add(im); return im; }, ms = F.ms.map(faire), mi = F.mi?.map(faire), lo = loin.ajoute(k, F.loin.morceaux, l.length, F.loin); g.add(lo.im); FORETS.push({ k:'route_' + k, l, ms, mi, loin:lo, g }); }
+    for (const [k, l] of Object.entries(L)) { const F = FORETS.find(f => f.k === k); if (!F || !l.length) continue; for (const t of l) { t.m = pose(new THREE.Vector3(t.x, t.y, t.z), [t.p[0], t.a, t.p[1]], t.s); t.pied = autour((u, v) => haut(u, v) + neige(u, v)[0] + enfonce(u, v), t.x, t.z); }
+      const faire = q => { if (!q) return null; const im = new THREE.InstancedMesh(q.geometry, q.material, l.length); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; if (q.customDepthMaterial) im.customDepthMaterial = q.customDepthMaterial; if (q.instanceColor) im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(l.length * 3), 3); g.add(im); return im; }, ms = F.ms.map(faire), mi = F.mi?.map(faire), lo = loin.ajoute(k, F.loin.morceaux, l.length, F.loin); g.add(lo.im); FORETS.push({ k:'route_' + k, l, ms, mi, loin:lo, g }); }
   };
   S.solRoute = (x, z) => GR ? GR.haut(x, z) + neige(x, z)[0] + enfonce(x, z) : 0; S.cratere = cratere; S.retombe = k => GR?.trou.userData.regle(k); S.fosse = fosse;
   S.convoi = { neige:(x, z) => neige(x, z)[0] + enfonce(x, z), sol, arbres, rocher:(haut, p, [a, b, c], bas = 0) => auPied(roc(haut, p, [a, b * .92 - bas, c])) };

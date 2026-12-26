@@ -129,6 +129,7 @@ export class Hommes {
     for (const h of Object.values(this.h)) h.avance(dt);
     this.s.sc.updateMatrixWorld(); if (this.apres) this.apres(dt, t); else this.porteur(dt); for (const h of Object.values(this.h)) if (h.nom !== 'Weygand' && !h.joueur) h.regarde(oeil, dt); for (const h of Object.values(this.h)) h.mimique(dt, t); for (const h of Object.values(this.h)) h.g.updateMatrixWorld(true); if (this.mains) this.mains(dt, t); else for (const h of Object.values(this.h)) h.plante(dt);
     const R = this.h.Robert, m = R.os[I.fingR].getWorldPosition(V()); if (HABITS.baton) m.lerp(R.os[I.handR].getWorldPosition(V()), .22).addScaledVector(R.prise.R.n.clone().applyQuaternion(R.os[I.handR].getWorldQuaternion(new THREE.Quaternion())), HABITS.paume ?? .022); const f = this.plan.feu, c = V(f[0], f[1] + .33, f[2]); c.x += (m.x - f[0]) * -.18 + Math.cos(t * 2.7) * .05; c.z += Math.sin(t * 2.7) * .05; const d = m.clone().sub(c).normalize(); const lb = m.distanceTo(c) + .16; this.baton.visible = lb < 1.6;   // il a lâché la marmite : pas de bâton tendu jusqu'à sa main
+     this.s.bouillon?.tourne(dt, this.baton.visible);
      this.baton.scale.z = lb; this.baton.position.copy(c).addScaledVector(d, lb / 2 - .04); this.baton.lookAt(m.clone().addScaledVector(d, 2));
     // hors du champ : l'homme garde son ombre mais n'est plus dessiné
     Homme.image++; if (cam) Homme.trie(cam);
