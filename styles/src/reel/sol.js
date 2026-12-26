@@ -10,7 +10,7 @@ let F, T = new Map(), AB, ca, sa;
 export const PAS = [];
 const case_ = (x, z) => (Math.floor(x) + 512) * 1024 + Math.floor(z) + 512, range = (M, i, j, v) => { const q = (i + 512) * 1024 + j + 512; (M.get(q) || M.set(q, []).get(q)).push(v); };
 // chemins battus (x, z) puis pistes d'un seul passage, dans la neige fraîche
-const BATTU = [[[.3,.2],[3.1,-.2],1.5],[[1.6,1.3],[.4,1.6],1.2],[[-1,-.4],[-5.6,-3.2],.75],[[.4,2],[.8,7],.55],[[3.1,-.4],[4.6,-.6],.9],[[4.6,-.5],[5.85,-.15],.55]], PISTES = [[[-1.4,3.2],[-7.5,8.5],[-13,10]],[[3.8,2.2],[7.5,4.5],[13,4.8]],[[-7.5,-1.6],[-9.5,2.4],[-12,3]],[[1.6,6],[4.6,9],[6,14]],[[-.8,-2.4],[-1.6,-6.2],[-3.4,-10]],[[-3.2,2.6],[-2.2,5.4],[.6,6.6]]];
+const BATTU = [[[.3,.2],[3.1,-.2],1.5],[[1.6,1.3],[.4,1.6],1.2],[[-1,-.4],[-5.6,-3.2],.75],[[-.45,2.2],[-1.28,3.9],.55],[[-1.28,3.9],[-1.45,7],.5],[[-.7,4.5],[1.15,4.5],.5],[[1.5,-1.3],[-.1,-2.15],.5],[[-.1,-2.15],[-2.5,-3.05],.5],[[3.1,-.4],[4.6,-.6],.9],[[4.6,-.5],[5.85,-.15],.55]], PISTES = [[[-1.4,3.2],[-7.5,8.5],[-13,10]],[[3.8,2.2],[7.5,4.5],[13,4.8]],[[-7.5,-1.6],[-9.5,2.4],[-12,3]],[[1.6,6],[4.6,9],[6,14]],[[-.8,-2.4],[-1.6,-6.2],[-3.4,-10]],[[-3.2,2.6],[-2.2,5.4],[.6,6.6]]];
 export function tassement(x, z) { if (x < -8 || x > 8 || z < -5.5 || z > 9) return 0; /* au-delà, personne n'a battu la neige */ let m = 0; const g = (fb(x * 1.1, z * 1.1) - .5) * 1.1; for (const [a, b, r] of BATTU) m = Math.max(m, 1 - ss(r * .75, r * 1.65, ecart(x, z, a, b) + g)); const d = Math.hypot(x - F[0], z - F[2]); return Math.max(m, 1 - ss(1.2, 2.5, d + (fb(x * 1.4, z * 1.4) - .5))); }
 const abri = (x, z) => { const dx = x - AB[0], dy = -(z - AB[1]), u = ca * dx + sa * dy, v = -sa * dx + ca * dy; return ss(3.8, 3.0, Math.abs(u)) * ss(-1.2, -.3, v) * ss(4.1, 3.3, v); };
 export function nu(x, z) { const d = Math.hypot(x - F[0], z - F[2]); if (d > 2.3 && Math.hypot(x - AB[0], z - AB[1]) > 5.7 && Math.hypot(x - 1.75, z - 1.35) > 1.8) return 0; return Math.max(1 - ss(.75, 1.75, d + (fb(x * 2, z * 2) - .5) * .9), abri(x, z), .62 * (1 - ss(.3, 1.25, Math.hypot(x - 1.75, z - 1.35) + (fb(x * 2.2, z * 2.2) - .5) * .9))); }
@@ -26,8 +26,10 @@ hauteurNeige.prepare = (relief, plan, troncs, ABRI, A) => { F = plan.feu; T = ne
   for (const l of PISTES) for (let i = 1; i < l.length; i++) { const a = l[i - 1], b = l[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]), c = (b[0] - a[0]) / L, s = (b[1] - a[1]) / L; for (let d = 0; d < L; d += .62) { const g = k++ % 2 ? 1 : -1, w = .11 * g + .12 * (h2(k, 3) - .5), o = .25 * Math.sin(d * .5 + k * .1), x = a[0] + c * d - s * (w + o * .3), z = a[1] + s * d + c * (w + o * .3), an = Math.atan2(s, c) + g * .14 + (h2(k, 9) - .5) * .3; PAS.push([x, z, Math.PI / 2 - an, .78 + .22 * h2(k, 5)]); } }
   sente(k); };
 /** L'hiver, on monte et on descend toujours par le même sentier : des semaines de pas dans les pas l'ont creusé, les derniers se lisent encore, un homme derrière l'autre. */
-const SENTE = [[.4, 2], [.72, 4.4], [.30, 6.4], [-.85, 7.9], [-1.95, 8.9], [-2.65, 12.4], [-3.35, 16.2], [-4.2, 20.8], [-5.3, 26.5]]; let VOIE;
+const SENTE = [[-.45, 2.2], [-1.12, 3.3], [-1.34, 4.6], [-1.38, 5.9], [-1.52, 7.3], [-1.95, 8.9], [-2.65, 12.4], [-3.35, 16.2], [-4.2, 20.8], [-5.3, 26.5]]; let VOIE;
 const voie = () => VOIE ||= (c => { const n = 72, l = c.getSpacedPoints(n).map(p => [p.x, p.z]); return { l, L:c.getLength(), n }; })(new THREE.CatmullRomCurve3(SENTE.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal'));
+/** À combien de mètres du sentier est ce point : un sapin planté tout près garde ses branches chez lui. */
+export const duSentier = (x, z) => { const { l } = voie(); let d = 99; for (let i = 1; i < l.length; i++) d = Math.min(d, ecart(x, z, l[i - 1], l[i])); return d; };
 const creuseSente = (x, z) => { if (x < -7.5 || x > 2.4 || z < 2 || z > 27) return 0; const { l } = voie(); let d = 9; for (let i = 1; i < l.length; i++) if (Math.abs(l[i][1] - z) < 1.6) d = Math.min(d, ecart(x, z, l[i - 1], l[i])); return d > .9 ? 0 : 1 - ss(.17, .62, d + (fb(x * 1.9 + 5, z * 1.9) - .5) * .42); };
 function sente(k) { const { l, L, n } = voie(); for (const [o, sens, dep] of [[-.13, 1, .1], [.15, -1, .4], [.03, 1, .3], [-.06, -1, .55]]) for (let d = dep; d < L; d += .62 + .10 * h2(k, 7)) {
   const g = k++ % 2 ? 1 : -1, q = d / L * n, i = Math.min(n - 1, q | 0), a = l[i], b = l[i + 1], u = q - i, D = Math.hypot(b[0] - a[0], b[1] - a[1]), c = (b[0] - a[0]) / D, s = (b[1] - a[1]) / D, w = o + .09 * g * sens + .07 * (h2(k, 3) - .5) + .07 * Math.sin(d * .55 + o * 40), an = Math.atan2(s * sens, c * sens) + g * .13 + (h2(k, 9) - .5) * .25;
@@ -48,7 +50,7 @@ export function couvrir(troncs) { if (!GRILLE) return; const { ax, n, uv } = GRI
 export const MINCE = .17;
 let SOL = null;
 /** Novembre : neuf mois de passages, du feu jusqu'au sentier qui descend (jeu/sentier.js). Un seul chemin, sans trou, où la première neige ne tient pas. Au bout, la forêt le reprend. */
-const CHEMIN = [[.4, 2], [.72, 4.4], [.30, 6.4], [-.85, 7.9], [-1.95, 8.9], [-2.65, 12.4], [-3.35, 16.2], [-4.2, 20.8]];
+const CHEMIN = [[-.45, 2.2], [-1.12, 3.3], [-1.34, 4.6], [-1.38, 5.9], [-1.52, 7.3], [-1.95, 8.9], [-2.65, 12.4], [-3.35, 16.2], [-4.2, 20.8]];
 function chemin(x, z) { if (x < -6 || x > 2.6 || z < 1 || z > 22) return 0; let d = 9; for (let i = 1; i < CHEMIN.length; i++) d = Math.min(d, ecart(x, z, CHEMIN[i - 1], CHEMIN[i])); return (1 - ss(.26, 1.05, d + (fb(x * 1.3 + 3, z * 1.3) - .5) * .8)) * (.78 - .30 * ss(9, 19, z)); }
 /** Remonte la maille du sol pour une saison : hauteurs, pentes, creux. Tous les carrés partagent les mêmes points. */
 export function epaissir(nov) { const { ax, n, P, N, A, R, E, H, at } = SOL, m = n * n;

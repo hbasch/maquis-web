@@ -50,7 +50,7 @@ export function comtoise(t, x0, z0) {
   const rond = (r, y, n = 18) => Array.from({ length:n }, (_, i) => [r * Math.cos(i / n * 2 * PI), y + r * Math.sin(i / n * 2 * PI)]), fleche = (l, e, r) => { const q = []; for (const [k, p] of [[1, [[e, -.012], [e * .8, l * .56], [e * .7, l * .60]]], [0, []]]) if (k) q.push(...p); const pique = [[r * .55, l * .74], [r * .95, l * .79], [r * .62, l * .86], [e * .35, l * .94], [0, l]]; const d = [...q, ...pique]; return [...d, ...d.slice(0, -1).map(([x, y]) => [-x, y]).reverse()]; };
   const aig = (l, e, r, z) => pose(q => { q.add(new THREE.ExtrudeGeometry(new THREE.Shape(v2(fleche(l, e, r))), { depth:.0011, bevelEnabled:false }), acier); const an = new THREE.Shape(v2(rond(r * .82, l * .66))); an.holes.push(new THREE.Path(v2(rond(r * .46, l * .66)))); q.add(new THREE.ExtrudeGeometry(an, { depth:.0012, bevelEnabled:false }), acier); q.tour([[.001, .003], [.0062, .002], [.0068, 0]], acier, 0, 0, .0004, [PI / 2, 0, 0], 16); }, YC, z, .85);
   const he = aig(.062, .0030, .0105, D - .0345), mi = aig(.094, .0024, .0085, D - .0315); o.position.set(x0, 0, z0);
-  // il est sept heures moins dix ; elle marche tant qu'on la voit
-  let t0; bal.children[0].onBeforeRender = () => { const s = performance.now() / 1000; t0 ??= s; const mn = 410 + (s - t0) / 60; bal.rotation.z = .046 * Math.sin(PI * s); mi.rotation.z = -mn / 60 * 2 * PI; he.rotation.z = -mn / 720 * 2 * PI; o.updateMatrixWorld(true); };
+  // il est sept heures douze, le petit jour de février ; elle marche tant qu'on la voit
+  let t0; bal.children[0].onBeforeRender = () => { const s = performance.now() / 1000; t0 ??= s; const mn = 432 + (s - t0) / 60; bal.rotation.z = .046 * Math.sin(PI * s); mi.rotation.z = -mn / 60 * 2 * PI; he.rotation.z = -mn / 720 * 2 * PI; o.updateMatrixWorld(true); };
   return o;
 }
