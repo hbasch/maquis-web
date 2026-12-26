@@ -3,7 +3,7 @@
 import * as THREE from 'three'; import { mat } from './matieres.js'; import { BILLOT, SCIE } from '../jeu/lieux.js';
 const hasard = g => () => (g = g * 48271 % 2147483647) / 2147483647;
 /** Un éclat, le fil du bois selon x : un bout tranché net et de biais par la hache, l'autre arraché, qui finit en pointe. L, l, e : ses mesures en mètres. */
-function eclat(L, l, e, g) {
+export function eclat(L, l, e, g) {
   const al = hasard(g), N = 6, S = [], P = [], U = [], biais = (al() - .5) * 1.1, cintre = (al() - .5) * .9, pointe = (al() - .5) * .8, v0 = .12 + .6 * al(), u0 = al();
   for (let i = 0; i <= N; i++) { const t = i / N, k = 1 - Math.max(0, (t - .52) / .48) ** 1.4 * .94, w = l / 2 * k * (.82 + .30 * al()), h = e / 2 * (.35 + .65 * k) * (.75 + .5 * al()), y = (t > .5 ? (t - .5) * 2 * pointe * l / 2 : 0), z = cintre * L * (t - .5) ** 2; S.push([[-w, -h], [w, -h * .8], [w, h * .7], [-w, h]].map(([a, b]) => [(t - .5) * L + (i ? 0 : a * biais), z + b, y + a])); }
   const tri = (...q) => { for (const [p, u] of q) { P.push(...p); U.push(u0 + p[0] / .36, v0 + u * l / .30); } };

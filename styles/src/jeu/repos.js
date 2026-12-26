@@ -19,6 +19,8 @@ export const REPOS = {
   dos(h, M, S, w, k) { const z = -bord(h, 'dos', 'z', -1, { x:0, y:.985 * k }, .05, ['haut', 'bas']) - .035; M(h, 'L', pt(h, 0, .010, .955 * k, z), vers(h, 0, .75, -.1, -.65), vers(h, 0, -.45, .89, 0), w, vers(h, 0, -.80, -.42, -.10)); S(h, 'L', .55, .6, .4, w); M(h, 'R', pt(h, 0, .055, .985 * k, z - .035), vers(h, 0, -.75, -.1, -.65), vers(h, 0, .30, .95, 0), w, vers(h, 0, .90, -.28, .08)); S(h, 'R', .95, 1.0, .8, w); },
   /** Une main sur la bretelle, à hauteur de poitrine. */
   bretelle(h, M, S, w, k, t, cotes = COTES) { for (const [q, s] of cotes) { const y = 1.215 * k, z = bord(h, 'bretelle' + q, 'z', 1, { x:.085 * s, y }, .03, ['haut']) + .018; M(h, q, pt(h, 2, .088 * s, y, z), vers(h, 2, .70 * s, -.70, -.05), vers(h, 2, .15 * s, .97, 0), w, vers(h, 2, -.80 * s, .18, -.30)); S(h, q, .95, 1.05, .5, w); } },
+  /** Une bille sur l'épaule droite : le bras gauche s'écarte un peu pour l'équilibre, le poing à demi fermé. */
+  libre(h, M, S, w, k) { M(h, 'L', pt(h, 0, .258, .765 * k, .070), vers(h, 0, .42, -.10, -.90), vers(h, 0, -.15, .10, .98), w, vers(h, 0, .10, -.97, .20)); S(h, 'L', .55, .66, .4, w); },
   /** Une main à la ceinture, près de la boucle, l'autre dans la poche. */
   ceinture(h, M, S, w, k) { const y = .985 * k, z = bord(h, 'ceinture', 'z', 1, { x:-.10, y }, .03) + .018; REPOS.poches(h, M, S, w, k, 0, [COTES[0]]); M(h, 'R', pt(h, 0, -.105, y - .012, z), vers(h, 0, -.85, -.05, -.50), vers(h, 0, .50, .86, .05), w, vers(h, 0, .70, -.66, .10)); S(h, 'R', .85, .95, .2, w); }
 };
