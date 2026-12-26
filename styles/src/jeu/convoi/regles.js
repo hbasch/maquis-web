@@ -73,7 +73,7 @@ export function act(p, m, id, main, P) {
   if (V.ph === 'bilan' && V.ramene) {
     if (m.a === 'pousse') V.pq = id;
     if (m.a === 'pousse' && V.solo && !V.br) { V.br = 'Marcel'; p.dit('Marcel', 'Pousse. Moi, je m’occupe des traces.', .2, { u:1 }); p.sale(); }
-    if (m.a === 'branche' && !V.br) { V.br = id; if (V.solo) p.dit('Marcel', 'Toi, la branche. Je pousse.', .2, { u:1 }); p.sale(); }
+    if (m.a === 'branche' && !V.br) { V.br = id; if (V.solo) p.dit('Marcel', 'Toi, la branche. Je pousse.', .2, { v:7 }); p.sale(); }
     if (m.a === 'balaie' && (V.br === id || V.br === 'Marcel') && m.n > (V.bal || 0)) { V.bal = m.n; p.sale(); }
   }
   if (m.a === 'decroche' && V.ph === 'pillage' && est(G, id, 'chef') && dans(P, REPLI, LA + .4) && !main.length) { p.ev('sifflet', { n:1, qui:id, x:P[0], z:P[1] }); fin(p, 'On laisse le reste. On décroche.'); }

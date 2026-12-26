@@ -2164,5 +2164,35 @@
   "Marcel",
   "Changez de place, vous deux !",
   0.5
+ ],
+ [
+  "p42_robert_encore",
+  "Baptiste",
+  "Encore un qui monte ! Pose ton sac, il reste à faire avant la nuit.",
+  0.5
+ ],
+ [
+  "p42_robert_juste",
+  "Baptiste",
+  "Tu arrives juste. Approche-toi du feu.",
+  0.5
+ ],
+ [
+  "p42_robert_sten",
+  "Baptiste",
+  "Toi, prends cette Sten ! On vide le camp.",
+  0.5
+ ],
+ [
+  "p43_susz_place",
+  "Paulo",
+  "Un de plus autour du feu. Faites-lui une place.",
+  0.5
+ ],
+ [
+  "p43_leon_bras",
+  "Gaspard",
+  "Ah, te voilà. Cette nuit, il faut des bras.",
+  0.5
  ]
 ]

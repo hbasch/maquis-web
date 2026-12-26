@@ -15,8 +15,8 @@ export class VeilleeVue {
   /** Les deux mains autour de l'instrument, aux lèvres. */
   bout(q) { if (!this.t || q !== this.j.C.Susz) return null; const P = q.levres(); P.vent = this.tient ||= l => this.instrument(l); P.penche = .10; return P; }
   /** Ce qu'un joueur a répondu : chacun le lit. */
-  reponse(m) { if (!m.tu) this.h.replique(m.id, Ve.REPONSES[this.role(m.id)][m.v]); if (m.id === this.h.moi) this.ch?.fin(); }
-  role(id) { return id === this.h.moi ? this.h.ordre() : 1 - this.h.ordre(); }
+  reponse(m) { if (!m.tu) this.h.replique(m.id, Ve.REPONSES[this.maison(m.id)][m.v]); if (m.id === this.h.moi) this.ch?.fin(); }
+  maison(id) { const m = this.h.maison(); return id === this.h.moi ? m : 1 - m; }
   touche(code) { return !!this.ch && this.ch.touche(code); }
   but() {
     const H = this.h.Hs; if (this.j.G.choix || H.vo) return undefined; if (this.ch && !this.ch.clos) return { t:'Réponds à Marcel', s:'Si tu veux. On peut aussi se taire.' };
@@ -58,7 +58,7 @@ export class VeilleeVue {
   debout() { const H = this.h.Hs, L = this.j.G.o.find(o => o.k === 'L'); return H?.vo && !this.j.G.choix || H?.nl && H.net < 3 && !H.netPasse && L?.e !== 'main' && !this.h.compteDeja() ? [0, 'Te lever', () => this.j.quitte()] : null; }
   pas(dt) {
     this.si.pas(dt); const j = this.j, H = this.h.Hs, on = j.G.ph === 'soir'; if (this.t && ((this.t += dt) > Ve.AIR || !on)) { this.t = 0; try { this.s?.stop(); } catch { /* déjà fini */ } }
-    if (on && H.qu === 1 && !this.ch && H.v.r[this.h.moi] == null) this.ch = new Choix(Ve.REPONSES[this.h.ordre()], Ve.TEMPS, v => j.envoie({ a:'laisse', v }), 'Marcel', 'Et toi, qui est-ce que tu as laissé, en bas ?'); if (this.ch && (!on || H.qu === 2)) { this.ch.fin(); this.ch = null; } this.ch?.pas(dt); if (!this.t && this.o) this.o.visible = false;
+    if (on && H.qu === 1 && !this.ch && H.v.r[this.h.moi] == null) this.ch = new Choix(Ve.REPONSES[this.h.maison()], Ve.TEMPS, v => j.envoie({ a:'laisse', v }), 'Marcel', 'Et toi, qui est-ce que tu as laissé, en bas ?'); if (this.ch && (!on || H.qu === 2)) { this.ch.fin(); this.ch = null; } this.ch?.pas(dt); if (!this.t && this.o) this.o.visible = false;
     const M = j.C.Marcel; this.regarde('tm', on && !!this.ch && !this.ch.clos, M.x, M.z, dt); // il pose sa question : on se tourne vers lui
     this.regarde('ts', on && !!H.as && !H.nl && !this.si.e, FEU.x, FEU.z, dt); // la soupe est servie : ils sont là, autour du feu
     { const B = j.C.Robert; if (on && H.vo && !B.h.joueur) j.marche(B, RECUL, dt, Math.atan2(FEU.x - RECUL[0], FEU.z - RECUL[1])); }

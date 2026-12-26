@@ -45,7 +45,7 @@ export function repere(p, cause) { const G = p.G; G.c.rep++; G.h.causes.push(cau
 
 // ---------- 1. la cuisine
 export function debut(p) {
-  const G = p.G; G.j = 9; G.ph = 'cuisine'; G.h = neuf(); G.h.debut = Date.now(); marque(p, 'cuisine'); G.o = [];
+  const G = p.G; G.j = 9; G.ph = 'cuisine'; G.h = neuf(); G.h.debut = Date.now(); G.h.maison = p.maison || 0; marque(p, 'cuisine'); G.o = [];
   for (const j of p.joueurs()) G.h.cu[j.id] = { m:[], parti:0, lu:0, mere:0 };
   p.sale();
 }
@@ -296,8 +296,15 @@ export function act(p, m, id, main, P) {
   }
 }
 
+// ce qu'on dit au camp à celui qui arrive en route ; au convoi, c'est Marcel (convoi/regles.js)
+const ACCUEIL = { travail:['Baptiste', 'Encore un qui monte ! Pose ton sac, il reste à faire avant la nuit.'], soir:['Paulo', 'Un de plus autour du feu. Faites-lui une place.'], retour:['Baptiste', 'Tu arrives juste. Approche-toi du feu.'], para:['Gaspard', 'Ah, te voilà. Cette nuit, il faut des bras.'], fin7:['Baptiste', 'Toi, prends cette Sten ! On vide le camp.'] };
 /** Un ami arrive en route, ou revient : la partie avait commencé sans lui, il n'est pas passé par la cuisine. */
-export function arrive(p, id) { const G = p.G, H = G.h; if (!H) return; if (G.ph !== 'cuisine') H.cu[id] ||= { m:[], parti:1, lu:0, mere:1 }; if (G.ph === 'fin7') Sentier.arrive(p, id); }
+export function arrive(p, id) {
+  const G = p.G, H = G.h; if (!H) return; if (G.ph !== 'cuisine' && !H.cu[id]) {
+    H.cu[id] = { m:[], parti:1, lu:0, mere:1 }; const l = H.etape === 'ellipse' && G.ph === 'retour' ? null : ACCUEIL[G.ph === 'retour' && H.etape === 'feux' ? 'para' : G.ph]; if (l && encore(H, l[0])) p.dit(l[0], l[1], 8.2, { v:8 }); // il l'entend quand son noir se lève
+  }
+  if (G.ph === 'fin7') Sentier.arrive(p, id);
+}
 export function part(p, id) { const G = p.G, H = G.h; if (!H) return; if (G.ph === 'fin7') Sentier.part(p, id); if (H.etape === 'souliers' && G.ph === 'retour') G.c.tous = p.joueurs().every(j => j.id === id || G.c.chausse[j.id]); }
 
 /** Le pas de l'hôte pendant ces moments (G.j vaut 9). */

@@ -31,11 +31,11 @@ const AIR = /harmonica/;
 export class Noel {
   /** cartes : ce qu'on lit sur le noir qui la referme (jeu/photo.js). */
   constructor(h, F, suite, cartes = []) {
-    Object.assign(this, { h, j:h.j, F, suite, cartes, t:-1, n:0 }); this.i = h.ordre(); h.jr.noir(['Noël 1943.'], () => this.entre());
+    Object.assign(this, { h, j:h.j, F, suite, cartes, t:-1, n:0 }); this.i = h.maison(); h.jr.noir(['Noël 1943.'], () => this.entre());
   }
   /** Derrière le noir : la maison, dix mois plus tard. Ce qu'on a emporté n'y est plus. */
   entre() {
-    const h = this.h, j = this.j, i = this.i; h.installe(); j.c.poser(0, 4, 0); const p = this.p = h.cu[i], pris = h.Hs.cu?.[h.moi]?.m || []; for (const [k, o] of Object.entries(p.obj)) o.visible = /photo|souliers/.test(k) && !pris.includes(k); p.tract.visible = false; if (p.cv) p.cv.visible = false; h.cu.forEach(q => { q.g.visible = q === p; });
+    const h = this.h, j = this.j, i = this.i; j.chez = 'maison'; h.installe(); j.c.poser(0, 4, 0); const p = this.p = h.cu[i], pris = h.Hs.cu?.[h.moi]?.m || []; for (const [k, o] of Object.entries(p.obj)) o.visible = /photo|souliers/.test(k) && !pris.includes(k); p.tract.visible = false; if (p.cv) p.cv.visible = false; h.cu.forEach(q => { q.g.visible = q === p; });
     this.f = K.objet(j.S, 'lettre') || K.objet(j.S, 'papier'); p.g.add(this.f); this.f.visible = false; this.l = lettre(this.F, h.Hs.cu?.[h.moi], i, this.F.mus?.[h.moi], h.moi);
     const r = this.r_ = j.S.recolte?.ramee?.(); if (r) { r.userData.n?.(2); r.scale.setScalar(.62); r.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(0, -1, 0), V(0, 0, 1), V(-1, 0, 0))); r.position.set(K.PTS.derriere[0], 1.66, K.PTS.derriere[1] + .12); p.g.add(r); } // un rameau de sapin pendu à la porte du jardin : c'est tout le Noël de cette année-là
     const e = this.e = el('div', 'noms lettre'), q = el('div', 'papier'); e.id = 'appel'; q.append(this.u = el('div')); e.append(q); e.style.opacity = 0; document.getElementById('dit').before(e);
@@ -48,7 +48,7 @@ export class Noel {
     const f = this.f; f.visible = true; f.position.copy(C).sub(p.g.position); f.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z)); h.g.updateMatrixWorld(true);
   }
   passe() { if (this.t < 0) return; if (this.t < LIT) this.t = LIT; else if (!this.lu) this.vite = 1; else this.fin(); }
-  fin() { if (this.fini) return; this.fini = .001; this.h.jr.noir(this.cartes, () => { const m = this.p?.mere.userData.h; if (m) m.lit = 0; this.air?.stop?.(); this.e.remove(); this.f.removeFromParent(); this.r_?.removeFromParent(); this.j.film = null; this.h.desinstalle(); this.j.regler('aube'); this.suite(); }); }
+  fin() { if (this.fini) return; this.fini = .001; this.h.jr.noir(this.cartes, () => { const m = this.p?.mere.userData.h; if (m) m.lit = 0; this.air?.stop?.(); this.e.remove(); this.f.removeFromParent(); this.r_?.removeFromParent(); this.j.film = null; this.j.chez = 'labo'; this.h.desinstalle(); this.j.regler('aube'); this.suite(); }); }
   pas(dt) {
     const j = this.j, h = this.h, S = h.jr.seq, p = this.p; if (!p) return; const O = p.g.position, m = p.mere, u = m.userData, [ex, ez] = K.PTS.entree, W = (x, y, z) => V(O.x + x, y, O.z + z);
     if (this.t < 0) { if (S && S.t < S.d - 1) { u.maj?.(dt, j.t, W(ex, 1.45, ez), false, null); j.rd.shadowMap.needsUpdate = true; return; } this.t = 0; j.filme(999, () => this.plan()); }

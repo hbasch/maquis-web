@@ -1,8 +1,7 @@
 // Les sons du convoi, fabriqués dans le navigateur : le sifflet à bille du guetteur, le moteur du camion, la charge.
 // Pas de fichier : ils partent du même contexte audio que le reste du jeu, et du même réglage de volume.
-import { lire } from '../menu.js';
 export function sons(son) {
-  let ac, sortie, mot = null, cha = null, BR = null; const prep = () => { ac ||= son.pret(); if (!ac) return null; if (!sortie) { sortie = ac.createGain(); sortie.connect(ac.destination); } sortie.gain.value = lire().v; return ac; };
+  let ac, sortie, mot = null, cha = null, BR = null; const prep = () => { ac ||= son.pret(); if (!ac) return null; if (!sortie) { sortie = ac.createGain(); sortie.gain.value = .8; sortie.connect(son.entree()); } return ac; };
   const lieu = (n, p, ref = 3) => { if (!p) return n; const a = ac.createPanner(); a.panningModel = 'equalpower'; a.distanceModel = 'inverse'; a.refDistance = ref; a.rolloffFactor = .8; a.positionX.value = p[0]; a.positionY.value = p[1]; a.positionZ.value = p[2]; n.connect(a); return a; };
   const bruit = s => { const b = ac.createBuffer(1, ac.sampleRate * s, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; };
   return {
@@ -18,7 +17,7 @@ export function sons(son) {
       note(t0, .52, 640, 560, .46); note(t0 + .98, .13, 575, 560, .24); note(t0 + 1.16, 1.25, 655, 545, .50, true); },
     /** La charge : un coup sourd, puis le grondement qui roule dans la forêt. */
     boum(p, dist) { if (!prep()) return; const t = ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = bruit(4); f.type = 'lowpass'; f.frequency.setValueAtTime(2600, t); f.frequency.exponentialRampToValueAtTime(180, t + 2.5); g.gain.setValueAtTime(1.4, t); g.gain.exponentialRampToValueAtTime(.001, t + 3.8); s.connect(f); f.connect(g);
-      const o = ac.createOscillator(), og = ac.createGain(); o.frequency.setValueAtTime(70, t); o.frequency.exponentialRampToValueAtTime(28, t + .9); og.gain.setValueAtTime(1.6, t); og.gain.exponentialRampToValueAtTime(.001, t + 1.2); o.connect(og); const m = ac.createGain(); m.gain.value = Math.min(1, 14 / Math.max(4, dist)); g.connect(m); og.connect(m); m.connect(sortie); s.start(t); o.start(t); o.stop(t + 1.3); },
+      const o = ac.createOscillator(), og = ac.createGain(); o.frequency.setValueAtTime(70, t); o.frequency.exponentialRampToValueAtTime(28, t + .9); og.gain.setValueAtTime(1.6, t); og.gain.exponentialRampToValueAtTime(.001, t + 1.2); o.connect(og); const m = ac.createGain(); m.gain.value = .72 * Math.min(1, 14 / Math.max(4, dist)); g.connect(m); og.connect(m); m.connect(sortie); s.start(t); o.start(t); o.stop(t + 1.3); },
     /** Un coup de feu : 'sten' (9 mm, sec et court), 'lebel' (plein, qui roule longtemps), 'loin' (les fusils d'en face). */
     tir(p, genre) { if (!prep()) return; const [hp, d, fo, dg, v, q, r] = { sten:[900, .045, 120, .06, .62, .34, 5], lebel:[500, .075, 72, .17, 1.05, 1.9, 7], loin:[420, .060, 84, .11, .60, 1.5, 11] }[genre], t = ac.currentTime + .005, m = ac.createGain(); m.gain.value = v; lieu(m, p, r).connect(sortie); BR ||= bruit(2.2);
       const br = (type, f0, f1, g0, dur) => { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = BR; f.type = type; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(g0, t); g.gain.exponentialRampToValueAtTime(.0008, t + dur); s.connect(f); f.connect(g); g.connect(m); s.start(t, Math.random() * .2); s.stop(t + dur + .02); };

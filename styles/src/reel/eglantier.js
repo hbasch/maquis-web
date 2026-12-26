@@ -8,13 +8,13 @@ const AU_TRAVERS = 'if(length(vViewPosition)<mix(.8,1.6,fract(52.98*fract(dot(gl
 
 /** Une tige qui s'affine le long de points donnés. */
 function tige(pts, r0, r1, n, m) {
-  const c = new THREE.CatmullRomCurve3(pts), p = [], N = [], uv = [], ix = [], t = V(), u = V(), w = V(), q = V();
+  const c = new THREE.CatmullRomCurve3(pts), p = [], N = [], uv = [], ix = [], t = V(), u = V(), w = V(), q = V(), ax = [];
   for (let i = 0; i <= n; i++) {
     const k = i / n; c.getPoint(k, q); c.getTangent(k, t); u.crossVectors(t, Math.abs(t.y) > .95 ? V(1, 0, 0) : HAUT).normalize(); w.crossVectors(u, t); const r = r0 + (r1 - r0) * k;
-    for (let j = 0; j <= m; j++) { const a = j / m * 2 * Math.PI, x = Math.cos(a), y = Math.sin(a); N.push(u.x * x + w.x * y, u.y * x + w.y * y, u.z * x + w.z * y); p.push(q.x + (u.x * x + w.x * y) * r, q.y + (u.y * x + w.y * y) * r, q.z + (u.z * x + w.z * y) * r); uv.push(j / m, k); }
+    for (let j = 0; j <= m; j++) { const a = j / m * 2 * Math.PI, x = Math.cos(a), y = Math.sin(a); N.push(u.x * x + w.x * y, u.y * x + w.y * y, u.z * x + w.z * y); p.push(q.x + (u.x * x + w.x * y) * r, q.y + (u.y * x + w.y * y) * r, q.z + (u.z * x + w.z * y) * r); uv.push(j / m, k); ax.push(1, .5, 0); }
   }
   for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = i * (m + 1) + j, b = a + m + 1; ix.push(a, b, a + 1, b, b + 1, a + 1); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.userData.courbe = c; return g;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('aux', new THREE.Float32BufferAttribute(ax, 3)); /* sans elle, l'écorce est noire */ g.setIndex(ix); g.userData.courbe = c; return g;
 }
 
 export function eglantiers({ S, haut }) {

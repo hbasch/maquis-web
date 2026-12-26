@@ -10,7 +10,7 @@ export function creerSon() {
   const pret = () => {
     if (!ac) {
       ac = new AudioContext(); sortie = gain(vol, ac.destination); const c = ac.createDynamicsCompressor(); c.threshold.value = -16; c.ratio.value = 3; c.connect(sortie);
-      for (const k of ['fond', 'geste', 'voix', 'avion']) bus[k] = gain(1, c); for (const k in sons) charge(k, sons[k]);
+      for (const k of ['fond', 'geste', 'voix', 'avion', 'tirs']) bus[k] = gain(1, c); for (const k in sons) charge(k, sons[k]);
     }
     if (ac.state === 'suspended' && !fige) ac.resume(); return ac;
   };
@@ -28,12 +28,12 @@ export function creerSon() {
   // qui chante, selon l'heure
   const GORGE = ['rouge_gorge', 2, 'gorge'], CHANT = { matin:[['grive', 2], GORGE, ['pinson', 3]], jour:[['pinson', 3], GORGE, ['corbeau', 1]], route:[['pic', 2], GORGE, ['corbeau', 1]], brune:[GORGE, ['corbeau', 1], GORGE], soir:[['chouette', 2, 'hulotte']], aube:[GORGE, ['corbeau', 1]] }; // le geai et le pic noir n'y sont pas : eux ne crient et ne frappent que pour dire quelque chose (foret_vue.js)
   return {
-    pret, volume(v) { vol = v; if (ac) va(sortie.gain, v, .05); }, etat:() => ({ ac:ac?.state, prets:Object.values(tampon).filter(t => t.b).length, lit:Object.keys(lit) }),
+    pret, /** Par où entrent les sons fabriqués (convoi/sons.js) : ils baissent sous une voix, et le compresseur les retient, comme les autres. */ entree(b = 'tirs') { return bus[b]; }, volume(v) { vol = v; if (ac) va(sortie.gain, v, .05); }, etat:() => ({ ac:ac?.state, prets:Object.values(tampon).filter(t => t.b).length, lit:Object.keys(lit) }),
     /** Le jeu en pause se tait. */
     pause(o) { if (fige === o) return; fige = o; if (ac) o ? ac.suspend() : ac.resume(); },
     ecoute(p, d) { if (!ac || !Number.isFinite(p.x + p.y + p.z + d.x + d.z)) return; const l = ac.listener; if (l.positionX) { l.positionX.value = p.x; l.positionY.value = p.y; l.positionZ.value = p.z; l.forwardX.value = d.x; l.forwardY.value = 0; l.forwardZ.value = d.z; } else { l.setPosition(p.x, p.y, p.z); l.setOrientation(d.x, 0, d.z, 0, 1, 0); } },
     /** Une réplique : rend sa durée en secondes et sa bouche (niveau de 0 à 1 selon le temps), ou null si le texte n'a pas de voix. */
-    dit(texte, p) { const q = voix[texte]; if (!q) return null; const [duree, niv, s] = q, moi = parle = { duree, niveau:t => +(niv[t * 25 | 0] || 0) / 9, bouge(x) { this.s?.lieu && place(this.s.lieu, ...x); }, coupe() { if (parle === this) parle = null; try { this.s?.stop(); } catch {} } }; if (ac) charge('v:' + texte, s).then(b => { if (b && parle === moi) moi.s = joue(null, { tampon:b, p, b:'voix', v:1.7, pres:3.5, perte:.5 }); }); return moi; },
+    dit(texte, p) { const q = voix[texte]; if (!q) return null; const [duree, niv, s] = q, moi = parle = { duree, niveau:t => +(niv[t * 25 | 0] || 0) / 9, bouge(x) { this.s?.lieu && place(this.s.lieu, ...x); }, coupe() { if (parle === this) parle = null; try { this.s?.stop(); } catch {} } }; if (ac) charge('v:' + texte, s).then(b => { if (b && parle === moi) moi.s = joue(null, { tampon:b, p, b:'voix', v:1.7, pres:3.5, perte:.3 }); }); return moi; },
     chut() { if (parle?.s && !parle.s.fini) { va(parle.s.g, 0, .05); parle.s.stop(ac.currentTime + .3); } parle = null; },
     page() { joue('toile', { v:.10, r:1.9 }); },
     /** L'air de Paulo, au coin du feu : ce qu'on entend de musique a toujours quelqu'un qui la joue. */
@@ -58,15 +58,17 @@ export function creerSon() {
     geai(p) { joue(['geai1', 'geai3', 'geai4'][un('g', 3).slice(1) - 1], { p, v:.95, r:alea(.97, 1.04), b:'fond', pres:7, perte:.8 }); },
     pic(p) { joue(un('noir', 2), { p, v:1.1, r:alea(.98, 1.02), b:'fond', pres:6.5, perte:.75 }); },
     aboie(p) { [0, 1.25, 2.7, 7.4].forEach((dt, i) => joue(un('aboie', 3), { p, v:i > 2 ? .55 : 1.15, r:alea(.96, 1.02), b:'fond', pres:9, perte:.7, dt, coupe:i > 2 ? 2600 : 9000 })); }, // le dernier, il est déjà loin
+    /** Le vent (vent.js) : une rafale dans les cimes, au-dessus de nous ; la neige qu'une branche lâche, sourde et molle. */
+    rafale(p, v, coupe) { joue(un('rafale', 4), { p, v, r:alea(.92, 1.05), b:'fond', pres:12, perte:.5, coupe }); }, tombe(p) { joue(un('tombe', 6), { p, v:.8, r:alea(.92, 1.06), b:'fond', pres:6, perte:.8 }); },
     /** L'avion : le sommet du passage tombe quinze secondes après l'appel. */
     avion(p, saut = 0, r = 1) { const a = lit.avion; if (a?.g && !a.fini) { va(a.g, 0, .3); a.stop(ac.currentTime + 1.5); } lit.avion = joue('avion', { p, r, b:'avion', v:saut ? 0 : 1, pres:40, perte:.6, saut }); if (saut && lit.avion) va(lit.avion.g, 1, .4); }, // s'il passait déjà, l'un fond dans l'autre ; r : plus bas, quatre gros moteurs
     /** À chaque image. lame = vitesse signée, feu et pluie de 0 à 1, abrite = sous le toit, avion = force du passage, heure = qui chante. */
-    fond(dt, { lame = 0, scie, feu = 0, pfeu, pluie = 0, abrite = 0, toile, avion = 0, pavion, heure, mur, moi, vifs, tait }) {
-      if (!ac || fige) return; const V = parle?.s && !parle.s.fini ? 1 : 0, A = Math.min(1, avion * 1.3); va(bus.fond.gain, (1 - .35 * V) * (1 - .65 * A), .25); va(bus.geste.gain, (1 - .25 * V) * (1 - .4 * A), .2); va(bus.avion.gain, 1 - .35 * V, .2);
+    fond(dt, { lame = 0, scie, feu = 0, pfeu, pluie = 0, abrite = 0, toile, avion = 0, pavion, heure, mur, moi, vifs, tait, vent = 0, voile = 9000 }) {
+      if (!ac || fige) return; const V = parle?.s && !parle.s.fini ? 1 : 0, A = Math.min(1, avion * 1.3); va(bus.fond.gain, (1 - .5 * V) * (1 - .65 * A), .25); va(bus.geste.gain, (1 - .35 * V) * (1 - .4 * A), .2); va(bus.avion.gain, 1 - .5 * V, .2); va(bus.tirs.gain, 1 - .6 * V, V ? .05 : .3); /* un ordre crié sous le feu doit passer */
       // la scie : un trait par tirée, qui s'arrête avec la lame
       const a = Math.abs(lame), s = a > .5 ? Math.sign(lame) : 0; if (s && s !== sens) { if (trait) va(trait.g, 0, .03); trait = joue(un('scie', 6), { p:scie, v:0, r:alea(.94, 1.04) * (s > 0 ? 1 : .94), pres:3 }); sens = s; } if (!s) sens = a < .2 ? 0 : sens; if (trait) va(trait.g, Math.min(.5, a * .18), .03);
       // les boucles naissent avec leur cause
-      for (const [k, v, p, coupe] of [['feu', feu * .8, pfeu], ['pluie', pluie * (abrite ? .19 : .33), null, abrite ? 1500 : 9000]]) { if (!lit[k] && v > .01 && tampon[k]?.b) lit[k] = joue(k, { p, v:0, b:'fond', tour:boucles[k], pres:1.6, perte:1.5, coupe:coupe || 12000 }); if (lit[k]) { va(lit[k].g, v, .4); if (coupe) va(lit[k].coupe, coupe, .15); } }
+      for (const [k, v, p, coupe] of [['feu', feu * .8, pfeu], ['pluie', pluie * (abrite ? .19 : .33), null, abrite ? 1500 : 9000], ['vent', vent, null, voile]]) { if (!lit[k] && v > .01 && tampon[k]?.b) lit[k] = joue(k, { p, v:0, b:'fond', tour:boucles[k], pres:1.6, perte:1.5, coupe:coupe || 12000 }); if (lit[k]) { va(lit[k].g, v, .4); if (coupe) va(lit[k].coupe, coupe, .15); } }
       if (pluie > .02 && !lit.debut) { lit.debut = true; joue('pluie0', { v:.6, b:'fond' }); } if (abrite && toile && pluie > .3 && (goutte -= dt) < 0) { goutte = alea(.25, .9); joue('goutte' + [1, 3, 4][Math.random() * 3 | 0], { p:toile, v:alea(.10, .22), r:alea(.85, 1.15), b:'fond' }); }
       if (lit.avion?.lieu && pavion) place(lit.avion.lieu, ...pavion);
       // un oiseau de temps en temps, quelque part dans les arbres ; tous se taisent sous la pluie et sous l'avion
