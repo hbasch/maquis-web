@@ -50,7 +50,7 @@ export function pas(p, dt) {
   if (H.t < OUVRE) return; // on les voit monter ; l'avance ne court qu'une fois la main rendue
   // couchés, ils n'avancent pas ; personne au sentier, ils montent plus vite
   if (H.plaque > 0) H.plaque = Math.max(0, H.plaque - dt); else H.pas += dt / H.av; if (!qui.length) H.pas += dt / H.av * .6;
-  if (avant > 0 && !H.plaque && H.tenait && qui.some(id => id !== 'Marcel') && H.releves < 2) { H.releves++; p.dit('Marcel', 'Attention, ils se relèvent !', 0, { u:1 }); } H.tenait = H.plaque > 2 || H.plaque > 0 && H.tenait;
+  if (avant > 0 && !H.plaque && H.tenait && qui.some(id => id !== 'Marcel') && H.releves < 2) { H.releves++; p.dit('Marcel', 'Attention, ils se relèvent !', 0, { u:1, v:2.5 }); } H.tenait = H.plaque > 2 || H.plaque > 0 && H.tenait;
   // qui s'éloigne du tronc ne tient plus le sentier
   for (const j of J) if (H.postes[j.id] === 'sentier' && !pres(p.positions(j.id), POSTE, PORTEE + 1)) { H.postes[j.id] = 'camp'; p.sale(); }
   if (H.pas > PERDU && !H.perdu) { H.perdu = 1; if (qui.length) p.dit('Marcel', 'Ils arrivent sur nous ! On décroche, vite !', 0, { u:1 }); for (const id in H.postes) H.postes[id] = 'camp'; H.ech = { e:'fait' }; p.sale(); }
@@ -84,7 +84,7 @@ export function tir(p, id, m = {}) {
   const H = p.G.h, a = arme(H, id), P = id === 'Marcel' ? MARCEL : POSTE, ev = l => p.ev('rafale', { x:P[0], z:P[1], id, v:m.v ? 1 : 0, i:m.i, c:Array.isArray(m.c) ? m.c.slice(0, 2).map(v => +(+v).toFixed(2)) : null, l }); if (a.ej || a.enr) return;
   if (a.l) { if (a.k || !(H.cart > 0)) return; H.cart--; a.k = 1; H.plaque = Math.min(GAGNE.max, (H.plaque || 0) + (m.v ? GAGNE.lebel : GAGNE.lebelVite)); H.tirs++; ev(1); p.sale(); return; }
   if (a.b <= 0) return;
-  if (id !== 'Marcel' && ++a.n % 5 === 4) { a.enr = 1; p.ev('culasse', { x:P[0], z:P[1] }); p.dit('Marcel', 'Enrayée ! Tape sous le chargeur, et réarme.', 0); p.sale(); return; }
+  if (id !== 'Marcel' && ++a.n % 5 === 4) { a.enr = 1; p.ev('culasse', { x:P[0], z:P[1] }); p.dit('Marcel', 'Enrayée ! Tape sous le chargeur, et réarme.', 0, { u:1, si:'enraye' }); p.sale(); return; }
   a.b = Math.max(0, a.b - RAFALE); H.tirs++; H.plaque = Math.min(GAGNE.max, (H.plaque || 0) + (m.v ? GAGNE.vise : GAGNE.vite)); ev(0);
   // la Sten est vide et il n'y a plus de chargeur : le Lebel, posé contre le rocher, avec ce qu'il reste de cartouches
   if (id !== 'Marcel' && munitions(a) <= 0 && H.cart > 0 && !Object.entries(H.arm).some(([q, b]) => q !== id && b.l)) { a.l = 1; p.dit('Marcel', 'Le Lebel est contre le rocher. Prends-le, il reste des cartouches.', .3, { u:1 }); }

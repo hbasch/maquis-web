@@ -24,7 +24,7 @@ export class Arrivee {
   get halte() { return !this.finie && !this.bas || !!this.pg && !this.ecrit; }
   get fusil() { return !this.j.G.o.some(o => o.k === 'L'); } // Baptiste l'a encore en main
   pas(dt) {
-    const j = this.j, H = this.h.Hs, S = this.h.jr.seq; this.t += dt; if (this.finie) { this.page(dt); return; } if (S && !this.vx && S.t > S.d - 4.6) { this.vx = 1; j.dits.push({ q:'Paulo', s:'Marchez dans mes pas. Vu d’en haut, un seul homme est passé.', dt:0, at:j.t || 0 }); } /* dans le noir, juste avant qu'on les voie */ if (S && S.t < S.d - 1) return;
+    const j = this.j, H = this.h.Hs, S = this.h.jr.seq; this.t += dt; if (this.finie) { this.page(dt); return; } if (S && !this.vx && S.t > S.d - 4.6) { this.vx = 1; j.dits.push({ q:'Paulo', s:'Marchez dans mes pas. Vu d’en haut, un seul homme est passé.', dt:0, at:j.t || 0, noir:1 }); } /* dans le noir, juste avant qu'on les voie */ if (S && S.t < S.d - 1) return;
     if (this.e === 'noir') { this.e = 'marche'; this.tm = 0; this.h.fo.geai('arrivee', .7); const a = lieu(-3.1, -.55), b = lieu(-2.9, -.70), r = lieu(9, .1), s = lieu(4.2, .15), y = j.haut(...lieu(4, 0)) + 1.15; j.filme(FILM, u => [[a[0], 1.72, a[1], r[0], y - .10, r[1]], [b[0], 1.66, b[1], s[0], y, s[1]], u, 44]); }
     if (this.e === 'marche') { // on les voit venir par-dessus l'épaule de Baptiste
       this.tm += dt; const T = LOIN / PAS, u = this.tm / T, d = Math.max(0, LOIN - PAS * Math.min(this.tm, T - .45) - (u > 1 - .45 / T ? PAS * .5 * (1 - (1 - Math.min(1, (this.tm - T + .45) / .9)) ** 2) * .9 : 0)); const v = Math.max(0, (this.d ?? LOIN) - d) / Math.max(dt, .001); this.d = d; this.monte(d);
