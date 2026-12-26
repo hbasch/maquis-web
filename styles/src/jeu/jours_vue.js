@@ -10,6 +10,7 @@ import { Histoire } from './histoire_vue.js';
 import { BORD } from './histoire.js';
 import { suit } from './corps.js';
 import { bandouliere } from './bandouliere.js';
+import { montage } from './menu/depart.js';
 export { forme };
 const $ = i => document.getElementById(i), q0 = new THREE.Quaternion(), DEMI = new THREE.Quaternion(0, 1, 0, 0), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lis = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const FERME = ['Une heure de marche par le bois, jusqu’à la ferme d’Henry.', 'Sa femme, sur le pas de la porte : « Henry n’est pas là. Il est descendu au village ce matin. »', '« Les gendarmes sont passés hier. Ils demandaient où sont les garçons qui ne sont pas partis en Allemagne. »', '« Le pain, je vous le donne. La paille, non : ils ont compté les bottes dans la grange. »', 'Une heure pour remonter, le pain sous le bras.'];
@@ -210,7 +211,7 @@ export class Jours {
   pas(dt) {
     if (this.j.lancee) this.annonce();
     const j = this.j, G = this.G, S = this.seq, id = j.net.self.id; let txt = '', n = 0;
-    if (S) { S.t += dt; n = lis(0, .8, S.t) * (1 - lis(S.d - .8, S.d, S.t)); if (S.t > .85 && !S.fait) { S.fait = true; S.f?.(); } txt = S.t > .9 && S.t < S.d - .7 ? S.l[Math.min(S.l.length - 1, (S.t - .9) / 3.4 | 0)] || '' : ''; S.vue?.pas(S.t); if (S.t > S.d) { S.vue?.fin(); this.seq = null; } }
+    if (S) { S.t += dt; const tard = S.f && !S.fait && j.S.fond; /* le camp n'est pas encore prêt (première visite, connexion lente) : on ne le montre pas à moitié, on marche encore un peu dans le noir */ if (tard) { S.tard = (S.tard || 0) + dt; S.t = Math.min(S.t, Math.max(S.t - dt, S.d - 1.6)); } n = lis(0, .8, S.t) * (1 - lis(S.d - .8, S.d, S.t)); if (S.t > .85 && !S.fait && !tard) { S.fait = true; S.f?.(); } txt = S.t > .9 && S.t < S.d - .7 ? S.l[Math.min(S.l.length - 1, (S.t - .9) / 3.4 | 0)] || '' : ''; if (tard && S.tard > S.d + 1.5) txt = `Encore un bout de chemin… ${montage()} %`; S.vue?.pas(S.t); if (S.t > S.d) { S.vue?.fin(); this.seq = null; } }
     // à la ferme : celui qui y est descendu entend la femme d'Henry
     const F = G.d2?.ferme; if (F === id) { this.tf = (this.tf || 0) + dt; n = Math.max(n, lis(0, .9, this.tf)); txt = FERME[Math.min(FERME.length - 1, this.tf / 4.8 | 0)]; } else if (this.tf) { this.tf = 0; const [x, z] = L.SENTIER; j.c.poser(x, z - 1, Math.PI); j.cy = j.c.ry; }
     for (const [pid, c] of [[id, j.c], [j.autre()?.id, j.C[j.lui]]]) if (pid && c) c.h.g.visible = c.h.g.visible && F !== pid;

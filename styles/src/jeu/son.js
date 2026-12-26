@@ -1,8 +1,8 @@
 // Le son du camp : de vrais enregistrements et les voix, placés dans l'espace. Rien ne sonne sans cause visible.
 import banque from '../../assets/son.json'; import { octets } from '../octets.js';
 const { voix, sons, boucles } = banque;
-// une prise : écrite dans la page, ou un morceau du fichier des sons (outils/alleger.mjs)
-const prise = async s => { if (!s.startsWith('son:')) return octets(s); const [, o, n] = s.split(':').map(Number); return (await globalThis.__sons).slice(o, o + n); };
+// une prise : écrite dans la page, ou un morceau d'un des deux fichiers des sons (outils/alleger.mjs)
+const prise = async s => { if (!s.startsWith('son:')) return octets(s); const [, f, o, n] = s.split(':').map(Number); return (await globalThis.__sons[f]).slice(o, o + n); };
 export function creerSon() {
   let ac, sortie, vol = .75, fige = false, der = {}; const bus = {}, tampon = {}, lit = {};
   const charge = (cle, s) => tampon[cle] ||= prise(s).then(b => ac.decodeAudioData(b)).then(b => (tampon[cle].b = b), () => null);
@@ -45,6 +45,7 @@ export function creerSon() {
     clou(p, droit) { joue(un('clou', 6), { p, v:droit ? .8 : .5, r:droit ? alea(.97, 1.03) : alea(.78, .84), coupe:droit ? 12000 : 1800, pres:2.5 }); },
     coince(p) { joue('scie1', { p, v:.55, r:.55, coupe:1800 }); joue('clou2', { p, v:.12, r:.55, dt:.12 }); },
     /** On frappe à une porte de bois : le poing d'abord, puis le plat de la main, puis le loquet qu'on secoue. */
+    tictac(p, i) { joue(i ? 'tictac2' : 'tictac1', { p, v:alea(.20, .24), r:alea(.985, 1.015), pres:1.1, perte:1.5, coupe:5200 }); }, // l'horloge de la ferme : on ne l'entend que si l'on se tait
     toque(p, i = 0) { const l = [[0, .24, .47], [0, .19, .37, .56, .78], [0, .16, .33, .5, .66], [0, .15, .3, .46, .6, .78]][Math.min(3, i)]; for (const dt of l) { joue('bois2', { p, v:.95 + i * .12, r:alea(.50, .56), coupe:900, dt, pres:3 }); joue('hache2', { p, v:.42 + i * .08, r:alea(.42, .46), coupe:420, dt, pres:3 }); } if (i > 1) for (const dt of [1.05, 1.17, 1.30, 1.44]) joue('clou3', { p, v:.30, r:alea(.62, .74), coupe:3200, dt, pres:2.5 }); },
     bois(p, n = 1) { for (let i = 0; i < n; i++) joue('bois' + [1, 2, 4][Math.random() * 3 | 0], { p, v:alea(.30, .42), r:alea(.92, 1.12), dt:i * alea(.11, .17) }); },
     /** La récolte : une branche ramassée dans la neige, un rameau qui casse, l'arbre qui craque puis tombe. */

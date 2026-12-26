@@ -19,6 +19,7 @@ export class Foyer {
   constructor(j, piece, i, O, K, { frappe, fuite }) {
     Object.assign(this, { j, piece, m:MOTS[i] || MOTS[0], frappe, fuite }); this.d = new Set(); this.t = 0; this.tf = -1; this.coups = 0;
     const [ex, ez] = K.PTS.entree; this.porte = [O.x + ex, 1.35, O.z + ez - .1]; this.seuil = [O.x + K.PTS.derriere[0], O.z + K.PTS.derriere[1]];
+    if (i === 0) this.horloge = [O.x + .70, 1.55, O.z - 2.45]; // la comtoise, dans la cuisine de la ferme (reel/comtoise.js)
     const tete = () => { const e = piece.mere?.userData.h?.os[4].matrixWorld.elements; return e ? [e[12], e[13], e[14]] : [O.x + K.PTS.mere[0], 1.45, O.z + K.PTS.mere[1]]; };
     this.gens = { [MERE]:{ get h() { return piece.mere?.userData.h || VIDE; }, ou:tete }, [PORTE]:{ h:{}, ou:() => this.porte } };
   }
@@ -29,7 +30,7 @@ export class Foyer {
   sort() { if (this.fini) return; this.fini = 1; const j = this.j; j.dits = j.dits.filter(d => !d.foyer); if (j.dit_?.foyer) { j.dit_.v?.coupe?.(); j.dit_.r = 0; } }
   /** Chaque image : c = ce que ce joueur a fait, tract = le papier est là, frappe = on a frappé. */
   pas(dt, c, tract, frappe) {
-    if (!c || c.parti) { this.sort(); return; } const j = this.j, m = this.m, t = this.t += dt;
+    if (!c || c.parti) { this.sort(); return; } const j = this.j, m = this.m, t = this.t += dt; if (this.horloge) { const n = Math.floor(performance.now() / 1000); if (n !== this.battu) { this.battu = n; j.son.tictac?.(this.horloge, n & 1); } } // au passage du balancier, à la seconde ronde
     if (frappe && this.tf < 0) { this.tf = 0; j.dits = j.dits.filter(d => !d.foyer); this.dit(PORTE, SOMMATION[0], .9, { u:1 }); this.dit(MERE, m.frappe, 2.7, { u:1 }); this.dit(PORTE, SOMMATION[1], 7.4, { u:1 }); this.dit(MERE, m.sors, 12, { v:4 }); this.dit(PORTE, SOMMATION[2], this.fuite - 5, { u:1 }); }
     if (this.tf >= 0) { const T = this.tf += dt; [.05, 6.3, 11, 15.6].forEach((a, i) => { if (T > a && this.coups === i) { this.coups++; j.son.toque?.(this.porte, i); if (this.piece.gens) this.piece.gens.userData.secoue = i > 1 ? 1.6 : .5; } }); }
     else {

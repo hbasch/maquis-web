@@ -84,18 +84,6 @@
   0.5
  ],
  [
-  "p_encore",
-  "Paulo",
-  "Encore une coupe, et on a nos cinq billets.",
-  0.5
- ],
- [
-  "p_cinq",
-  "Paulo",
-  "On a nos cinq billets. Va les fendre, la hache est près de la table.",
-  0.5
- ],
- [
   "b_pluie",
   "Baptiste",
   "La pluie ! Rentrez le bois, vite !",
@@ -300,12 +288,6 @@
   0.5
  ],
  [
-  "v3_08",
-  "Baptiste",
-  "À l’aube, un camion de chaussures passe sur la route forestière. On y sera avant lui.",
-  0.5
- ],
- [
   "v3_09",
   "Baptiste",
   "Pas une paire. On fera avec nos semelles de carton.",
@@ -330,12 +312,6 @@
   0.5
  ],
  [
-  "v3_13",
-  "Baptiste",
-  "Un moteur… Ce n’est pas le leur. Allumez les feux !",
-  0.5
- ],
- [
   "v3_14",
   "Marcel",
   "Je m’occupe des feux. Toi, la lampe !",
@@ -348,12 +324,6 @@
   0.5
  ],
  [
-  "v3_16",
-  "Baptiste",
-  "Les voilà ! Trois containers. À deux par container : ils pèsent le poids d’un homme et demi.",
-  0.5
- ],
- [
   "v3_17",
   "Baptiste",
   "Des moteurs dans la vallée. Ils ont vu les feux. Ils montent.",
@@ -363,24 +333,6 @@
   "v3_18",
   "Baptiste",
   "Ta photo aussi, avec les papiers. Il y a l’adresse au dos.",
-  0.5
- ],
- [
-  "v3_19",
-  "Baptiste",
-  "L’un tient le sentier avec la Sten. L’autre brûle les papiers et fait partir les camarades. Le blessé partira le dernier, à deux.",
-  0.5
- ],
- [
-  "v3_20",
-  "Baptiste",
-  "Marcel tient le sentier. Toi : les papiers au feu, et fais partir les camarades. Le blessé, on le portera à deux. Puis un long coup de sifflet, et Marcel décroche.",
-  0.5
- ],
- [
-  "v3_21",
-  "Baptiste",
-  "Tout le monde est en route. Un long coup de sifflet, et ceux du sentier décrochent.",
   0.5
  ],
  [
@@ -420,12 +372,6 @@
   0.5
  ],
  [
-  "v3_28",
-  "Baptiste",
-  "Un. Sous la toile.",
-  0.5
- ],
- [
   "v3_29",
   "Baptiste",
   "Trois. Tout est là.",
@@ -435,12 +381,6 @@
   "v3_30",
   "Baptiste",
   "La crosse au creux de l’épaule. La joue contre le bois.",
-  0.5
- ],
- [
-  "v3_31",
-  "Baptiste",
-  "Lève, tire, pousse, rabats. Voilà. Maintenant tu sais le charger. Repose-le.",
   0.5
  ],
  [
@@ -477,12 +417,6 @@
   "v3_37",
   "Marcel",
   "J’en remplis un aussi. Trente-deux cartouches, une à une.",
-  0.5
- ],
- [
-  "v3_38",
-  "Baptiste",
-  "Elle est armée. Le cran de sûreté : la culasse dans l’encoche. Ça tire par rafales, garde le doigt court.",
   0.5
  ],
  [
@@ -606,12 +540,6 @@
   0.5
  ],
  [
-  "v4_00",
-  "Baptiste",
-  "Avant de voter, le Lebel. Il a pris l’humidité : on le nettoie, et on compte les cartouches.",
-  0.5
- ],
- [
   "v4_01",
   "Baptiste",
   "Tant pis pour le fusil. On vote.",
@@ -639,12 +567,6 @@
   "v4_05",
   "Marcel",
   "Pas encore ! Viens me couvrir au sentier, d’abord.",
-  0.5
- ],
- [
-  "v4_06",
-  "Baptiste",
-  "Tout le monde est en route. Va couvrir Marcel au sentier, et siffle : il décroche derrière toi.",
   0.5
  ],
  [
@@ -693,12 +615,6 @@
   "rc_07",
   "Paulo",
   "Trop lourde seul. Il faut quelqu’un à l’autre bout.",
-  0.5
- ],
- [
-  "rc_08",
-  "Paulo",
-  "Posée. Prends l’autre bout de la lame, on la débite.",
   0.5
  ],
  [
@@ -825,12 +741,6 @@
   "fi_11",
   "Gaspard",
   "Gaspard, je suis là.",
-  0.5
- ],
- [
-  "fi_13",
-  "Marcel",
-  "Le blessé est avec nous. Il respire.",
   0.5
  ],
  [
@@ -1224,12 +1134,6 @@
   0.5
  ],
  [
-  "je_tract",
-  "Jeanne",
-  "Regarde, on a glissé un papier sous la porte.",
-  0.5
- ],
- [
   "je_frappe",
   "Jeanne",
   "Les gendarmes ! Vite, par-derrière !",
@@ -1422,21 +1326,9 @@
   0.5
  ],
  [
-  "fa_02",
-  "Paulo",
-  "Je garnis ce que je peux. Donne-moi un paquet, et j’y vais.",
-  0.5
- ],
- [
   "fa_03",
   "Baptiste",
   "Les papiers d’abord ! Il y a des noms, là-dedans.",
-  0.5
- ],
- [
-  "cv_03",
-  "Marcel",
-  "Seul, tu es le chef et le poseur. Moi, je surveille la route, du rocher.",
   0.5
  ],
  [
@@ -1704,12 +1596,6 @@
   0.5
  ],
  [
-  "ln_01",
-  "Paulo",
-  "Celui-là ne s’ouvre pas ! Écarte-toi, Léon !",
-  0.5
- ],
- [
   "ln_10",
   "Baptiste",
   "Aux containers, maintenant. Vite.",
@@ -1806,12 +1692,6 @@
   0.5
  ],
  [
-  "pa_m",
-  "Baptiste",
-  "Demain, un camion de godillots passe par la route forestière. Il n’ira pas plus loin.",
-  0.5
- ],
- [
   "pa_n",
   "Baptiste",
   "Debout. On a trois heures de marche, et il faut y être avant le camion.",
@@ -1821,12 +1701,6 @@
   "pa_i",
   "Paulo",
   "Son parachute ne s’ouvre pas ! Écarte-toi, Léon !",
-  0.5
- ],
- [
-  "pa_j",
-  "Paulo",
-  "Posée. Prends l’autre poignée de la scie, on débite la bille.",
   0.5
  ],
  [
@@ -1899,18 +1773,6 @@
   "p32ba6",
   "Baptiste",
   "À vous de décider. La bûche, ou le seau.",
-  0.5
- ],
- [
-  "p32ma1",
-  "Marcel",
-  "Ils sont en haut ! Viens me couvrir, et siffle : je décroche derrière toi.",
-  0.5
- ],
- [
-  "p32ma2",
-  "Marcel",
-  "Ils sont tous en haut ! Un long coup de sifflet, et on décroche.",
   0.5
  ],
  [
@@ -2265,6 +2127,18 @@
   "mar_lettre2",
   "Marcel",
   "Non, pas ça. Long, court, long.",
+  0.5
+ ],
+ [
+  "p48ma1c",
+  "Marcel",
+  "Les autres sont en haut ! Viens me couvrir, et siffle : je décroche derrière toi.",
+  0.5
+ ],
+ [
+  "p48ma3a",
+  "Marcel",
+  "Les autres sont en haut ! Donnez un long coup de sifflet, et on décroche.",
   0.5
  ]
 ]
