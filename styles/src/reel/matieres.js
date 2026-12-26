@@ -192,9 +192,9 @@ float debris(vec2 u){ float o=0.; vec2 p=u*1.6;
  return o; }
 // Ce qu'on sème en portant et en fendant du bois, sur un carré de 2 m : des éclats d'écorce anguleux, d'un à cinq centimètres, chacun dans son sens. La valeur dit aussi leur teinte.
 float eclats(vec2 u){ float o=0.; vec2 p=u*2.;
- for(int k=0;k<3;k++){ float n=k<1?46.:k<2?27.:12., t=2./n; vec2 c=floor(p/t); for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec2 q=c+vec2(float(i),float(j)), m=mod(q,n); vec4 a=h4(m+float(k)*53.,3.), b=h4(m+float(k)*29.,4.); if(b.w>.46) continue;
-   vec2 d=p-(q+a.xy)*t; float e=a.z*6.2832, L=(k<1?.0022:k<2?.0045:.0095)*(1.+1.5*a.w*a.w), l=L*(.20+.42*b.x); d=mat2(cos(e),-sin(e),sin(e),cos(e))*d; d.y+=(b.z-.5)*18.*(d.x*d.x-L*L*.4); // un copeau est un peu courbe, ses bouts sont coupés de biais
-   float s=max(abs(d.x+d.y*(b.y-.5)*2.4)-L,abs(d.y+d.x*(a.x-.5)*.5)-l); o=max(o,smoothstep(.0010,-.0006,s)*(.40+.60*b.z)); } }
+ for(int k=0;k<3;k++){ float n=k<1?46.:k<2?27.:12., t=2./n; vec2 c=floor(p/t); for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec2 q=c+vec2(float(i),float(j)), m=mod(q,n); vec4 a=h4(m+float(k)*53.,3.), b=h4(m+float(k)*29.,4.); if(b.w>.38) continue;
+   vec2 d=p-(q+a.xy)*t; float e=a.z*6.2832, L=(k<1?.0022:k<2?.0045:.0095)*(1.+1.5*a.w*a.w), l=L*(.20+.42*b.x); d=mat2(cos(e),-sin(e),sin(e),cos(e))*d; d.y+=(b.z-.5)*18.*(d.x*d.x-L*L*.4); // un copeau est un peu courbe, un bout tranché de biais, l’autre arraché en pointe
+   float s=max(abs(d.x+d.y*(b.y-.5)*2.4)-L,abs(d.y+d.x*(a.x-.5)*.5)-l*mix(1.30,.10,smoothstep(-.35,1.,d.x/L))); o=max(o,smoothstep(.0010,-.0006,s)*(.40+.60*b.z)); } }
  return o; }
 `;
 export function emballer(rd) {
