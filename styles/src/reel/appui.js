@@ -3,7 +3,7 @@
 // - autour des feux et de la lanterne, l'ombre portée des hommes et de ce qu'ils portent, nette au pied, floue au loin parce qu'une flamme est large.
 //   Elle est prise de la flamme, tout autour : en travers l'angle, en hauteur la pente, en profondeur la distance. Une bande par lampe, deux par deux, rangées sous la carte du soleil (hommes.js).
 import * as THREE from 'three';
-import { OH } from '../shaders.js';
+import { OH } from '../shaders.js'; import { jumelle } from '../mailles.js';
 const BANDE = 512, NB = 6; export const BANDES = BANDE * NB / 2;   // hauteur d'une bande, leur nombre (le foyer, la lanterne et les quatre lampes prêtées), la place qu'elles prennent
 const COTE = 18, FIN = 1024, TACHES = 320, PORTEE = 13, PAR = 10;   // le sol suivi devant la caméra (mètres, points), les taches, la portée d'une flamme, ce qui fait de l'ombre devant elle
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), borne = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -66,7 +66,7 @@ export function appui(S, haut) {
   const flammes = vise => lampes().map((l, i) => { if (!l || !(l.intensity > .04) || !l.visible || l.userData.somme) return null; l.getWorldPosition(p); return Math.hypot(p.x - vise.x, p.z - vise.z) > 17 ? null : { i, l, p:p.clone() }; }).filter(Boolean);
   const PTS = [0, 2, 4, 8, 14, 19, 20, 23, 24];
   function devant(k, L, hommes, objets) { const l = [], m = []; for (const h of hommes) { os(h, 0); const dx = p.x - L.x, dz = p.z - L.z, d = Math.hypot(dx, dz); if (d < .45 || d > PORTEE) continue; const x = dx / d, z = dz / d; let lo = 1e9, la = 0; for (const i of PTS) { os(h, i); const X = p.x - L.x, Z = p.z - L.z; lo = Math.min(lo, X * x + Z * z); la = Math.max(la, Math.abs(X * z - Z * x)); } l.push([x, z, Math.max(.2, lo - .14), la + .13]); m.push(h.mO); }
-    for (const o of objets) { const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); q.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld); const r = g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis(), dx = q.x - L.x, dz = q.z - L.z, d = Math.hypot(dx, dz); if (r < .07 || d < r + .25 || d > PORTEE || r > 4) continue; l.push([dx / d, dz / d, d - r, r]); m.push(o); }
+    for (const o of objets) { const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); q.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld); const r = g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis(), dx = q.x - L.x, dz = q.z - L.z, d = Math.hypot(dx, dz); if (r < .07 || d < r + .25 || d > PORTEE || r > 4) continue; l.push([dx / d, dz / d, d - r, r]); m.push(jumelle(o, false)); }
     l.sort((x, y) => x[2] - y[2]); for (let i = 0; i < PAR; i++) FLAMMES.oG.value[k * PAR + i].set(...(l[i] || [0, 0, 0, 0])); return m; }
   /** maille : [homme, sa maille simple] ; objets : ce qui bouge ; carte, cote : la carte des ombres et le côté de sa partie « soleil » ; t : l'heure, pour la flamme qui danse. */
   return (rd, scene, carte, cote, hommes, objets, vise, t) => {
