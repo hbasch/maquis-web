@@ -1,5 +1,5 @@
 // Le corps d'un maquisard dans la journée jouable : marche, port, et mains posées sur l'outil par deux os (épaule, coude).
-import * as THREE from 'three';
+import * as THREE from 'three'; import { creuse } from './lieux.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion();
 const B = { L:[6, 7, 8, 9], R:[12, 13, 14, 15] }, X = V(1, 0, 0), DROIT = Q();
 const a_ = V(), b_ = V(), c_ = V(), t_ = V(), e_ = V(), h_ = V(), u_ = V(), v_ = V(), q1 = Q(), q2 = Q(), q3 = Q();
@@ -38,7 +38,7 @@ const mix = (k, t) => { let i = 0; while (i < k.length - 2 && t > k[i + 1][0]) i
 // hache : prise basse (x, y, z), angle du manche (0 = droit devant, 90° = debout, 180° = derrière), dévers, écart des mains
 const HACHE = [[0, .10, .84, .24, 62, .45, .40], [.12, .06, .95, .34, 58, .25, .42], [.28, .02, 1.25, .38, 80, .08, .40], [.42, 0, 1.62, .22, 138, 0, .30], [.5, 0, 1.70, .08, 168, 0, .20], [.55, 0, 1.70, .26, 120, 0, .16], [.60, 0, 1.40, .48, 52, 0, .14], [.64, 0, .985, .50, -3, 0, .13], [.74, 0, .985, .50, -3, 0, .13], [.90, .06, .89, .34, 36, .27, .14], [1, .10, .84, .24, 62, .45, .40]];
 // abattre : prise basse (x, y, z), manche vers la droite (0 = devant, 90 = à droite, 150 = derrière l'épaule), hauteur du manche, écart des mains, torsion du buste (vers la droite)
-const ABAT = [[0, .20, .90, .30, 38, 24, .36, 8], [.14, .10, .98, .31, 62, 30, .38, 18], [.32, -.16, 1.18, .27, 112, 40, .36, 36], [.5, -.30, 1.34, .15, 152, 46, .34, 48], [.55, -.18, 1.26, .27, 124, 32, .31, 37], [.60, .16, 1.02, .42, 78, 8, .24, 10], [.64, .40, .82, .46, 41, -7, .16, -14], [.74, .40, .82, .46, 41, -7, .16, -14], [.88, .28, .86, .36, 40, 10, .26, -2], [1, .20, .90, .30, 38, 24, .36, 8]];
+const ABAT = [[0, .20, .90, .26, 58, -8, .28, 2, 12], [.14, .10, .98, .28, 84, 4, .40, 18, 4], [.32, -.06, 1.10, .25, 118, 18, .42, 38, 0], [.5, -.20, 1.25, .18, 152, 22, .36, 48, -4], [.55, -.10, 1.20, .30, 124, 26, .30, 34, 2], [.60, .08, 1.06, .33, 82, 8, .20, 10, 8], [.64, .25, .92, .46, 42, -24, .15, -12, 0], [.74, .25, .92, .46, 42, -24, .15, -12, 0], [.88, .23, .92, .34, 50, -14, .24, -4, 10], [1, .20, .90, .26, 58, -8, .28, 2, 12]]; const PLAT_ = globalThis.__PLAT = [.25, .72, .65]; globalThis.__ABAT = ABAT;
 // un genou en terre derrière les rondins : le bassin et les jambes d'un tireur (le mouvement « genou » des soldats), le haut du corps reste à l'arme
 const GENOU = { y:.51, q:{ 0:[0, -.247, 0, .969], 1:[.044, 0, -.024, .999], 2:[.032, .05, -.025, .998], 17:[-.6, .13, .33, .717], 18:[.756, .116, -.252, .593], 19:[-.161, .091, .103, .977], 20:[0, 0, 0, 1], 21:[.026, .235, -.097, .967], 22:[.607, .017, .035, .794], 23:[-.223, .054, .002, .973], 24:[-.319, 0, 0, .948] } }; for (const k in GENOU.q) GENOU.q[k] = new THREE.Quaternion(...GENOU.q[k]).normalize();
 // assis dans la neige, la jambe gauche prise : le buste en arrière sur une main, la jambe allongée, l'autre pliée, le pied à plat (degrés, chaque os par rapport au précédent)
@@ -134,7 +134,7 @@ export class Corps {
     { const w = this.fe = (this.fe || 0) + ((this.auCoin() ? 1 : 0) - (this.fe || 0)) * (1 - Math.exp(-dt * 3)), k = [.62, 1, 1, .86, .50][this.rg || 0] * w; if (w > .01) { this.incline(1, 1, 0, 0, .26 * k); this.incline(2, 1, 0, 0, .20 * k); this.incline(4, 1, 0, 0, -.23 * k); } } // au coin du feu, on se penche vers lui ; un joueur (rang 4), moins : on voit ce qu'il a devant lui
     if (g === 'pelle') { const u = f * 2 % 1, t = (lis(.50, .76, u) * (1 - lis(.84, 1, u)) * .62 - .10) * (this.ps || 1) * (this.pc ? -.6 : 1); this.incline(1, 0, 1, 0, t * .5); this.incline(2, 0, 1, 0, t * .5); }
     { const w = this.bl = (this.bl || 0) + ((g === 'balaie' ? 1 : 0) - (this.bl || 0)) * (1 - Math.exp(-dt * 7)); if (w > .01) { const a = g === 'balaie' ? balayage(f).a : 0, p = this.bs || 0; this.incline(1, 1, 0, 0, (.22 + .22 * p) * w); this.incline(2, 1, 0, 0, (.18 + .18 * p) * w); this.incline(4, 1, 0, 0, -.24 * p * w); this.incline(1, 0, 1, 0, .28 * a * w); this.incline(2, 0, 1, 0, .24 * a * w); } } // penché sur la neige, davantage quand la pente descend devant lui (bs) ; les épaules vont avec la branche
-    if (g === 'abat') { const t = mix(ABAT, f)[6] * R; this.incline(1, 0, 1, 0, -t * .55); this.incline(2, 0, 1, 0, -t * .45); }
+    if (g === 'abat') { const m = mix(ABAT, f), t = m[6] * R, l = m[7] * R; this.incline(1, 1, 0, 0, l * .6); this.incline(2, 1, 0, 0, l * .4); this.incline(1, 0, 1, 0, -t * .55); this.incline(2, 0, 1, 0, -t * .45); }
     if (this.port > .05 && !g) { this.incline(1, 0, 0, 1, -.08 * this.port); this.incline(1, 1, 0, 0, (this.v > .3 ? .09 : .03) * this.port); this.incline(4, 0, 0, 1, -.10 * this.port); }
     if (this.brasse > .05 && this.v > .3) this.incline(1, 1, 0, 0, -.07 * this.brasse);
     this.h.effort = this.pf && !g ? this.pf * this.bw : 0; if (this.pe && this.bw > .02 && !g) { const p = this.pe * this.bw; this.incline(1, 1, 0, 0, p * .62); this.incline(2, 1, 0, 0, p * .38); this.incline(4, 1, 0, 0, -p * .62 - this.h.effort * .7); } // tout le poids en avant, pour tirer ou pousser : le corps d'abord (effort, voir pas.js), puis le dos
@@ -156,8 +156,8 @@ export class Corps {
     // la cognée à plat : elle part derrière l'épaule droite et arrive de côté, le tranchant vers le tronc
     if (g === 'abat' && o.hache) {
       const [x, y, z, az, el, ec] = mix(ABAT, f), k = h.j[4][1] / 1.55, p = this.loc(x, y * (.55 + .45 * k), z), d = this.dir(-Math.sin(az * R) * Math.cos(el * R), Math.sin(el * R), Math.cos(az * R) * Math.cos(el * R)).normalize();
-      const plat = this.dir(.30, .95, 0).normalize(), w = o.bois ? lis(.54, .63, f) * (1 - lis(.76, .90, f)) : 0; // au contact, le tranchant va au fond de l'entaille et s'y arrête : ni dessous, ni au travers du tronc
-      if (w) p.lerp(o.bois.clone().addScaledVector(this.dir(0, 0, 1), .012 - .125 * (1 - .94 * (o.bois.n || 0))).addScaledVector(plat.clone().cross(d).normalize(), -.17).addScaledVector(d, -.61), w);
+      const plat = this.dir(...PLAT_).normalize(), w = o.bois ? lis(.585, .638, f) * (1 - lis(.76, .90, f)) : 0; // au contact, le tranchant va au fond de l'entaille et s'y arrête : ni dessous, ni au travers du tronc
+      if (w) p.lerp(o.bois.clone().addScaledVector(this.dir(0, 0, 1), .012 - .125 * (1 - .94 * creuse(o.bois.n || 0))).addScaledVector(plat.clone().cross(d).normalize(), -.17).addScaledVector(d, -.61), w);
       this.hp = Math.min(1, (this.hp || 0) + dt / .35); this.tenir(o.hache, p.clone().addScaledVector(d, -.07), d, this.hp, plat); main(h, 'L', p, this.dir(.9, -.75, .1), d, W); main(h, 'R', p.clone().addScaledVector(d, ec), this.dir(-.9, -.75, .1), d, W); poing(1.22); if (o.bois) this.vise(o.bois, .8 * W); }
     // la pelle : une main sur la béquille, l'autre au milieu du manche ; en recouvrant, on prend au tas et on jette dans le trou
     if (g === 'pelle' && o.pelle) {
