@@ -192,7 +192,7 @@ export class Jours {
   entre(qui) { this.seq = { t:.8, l:qui === 'neuf' ? [AVANT] : [], f:null, fait:true, entre:qui, d:1e3 }; $('noir').style.opacity = 1; }
   /** On le sait : en cours de partie, un carton dit où et quand ; et l'image s'ouvre quand chacun est à sa place. */
   entree(p) {
-    const E = this.seq, qui = E?.entre; if (!qui) return; E.entre = null; const c = p === 'retour' && this.G.h?.etape === 'feux' ? 'Novembre 1943. On attend un avion.' : ENTREE[p];
+    const E = this.seq, qui = E?.entre; if (!qui) return; E.entre = null; const c = p === 'retour' && this.G.h?.etape === 'feux' ? 'Novembre 1943. On attend un avion.' : p === 'convoi' && this.G.cv?.boum ? 'Février 1943. Le camion est au fossé.' : ENTREE[p];
     if (qui === 'debut' || p === 'matin' && E.l0) E.l = E.l0 || []; else if (p === 'cuisine') E.l = [c]; else if (c) E.l.push(E.l.length ? c.replace('Février 1943. ', '') : c); else E.l = [];
     E.d = Math.max(.9 + E.l.length * 3.4, E.t + (E.l.length ? 2.8 : 1.3));
   }

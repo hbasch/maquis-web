@@ -1,6 +1,6 @@
 // Ce qui se voit autour du joueur, objet par objet : sert à comparer une partie qui continue et la même partie rouverte (reprise.mjs).
 window.__inventaire = (R = 24) => {
-  const J = __b.jeu, V = J.cam?.position.clone() || __b.cam.position.clone(), out = {}, c = J.c, sc = J.S.sc; sc.updateMatrixWorld(true);
+  const J = __b.jeu, V = J.cam?.position.clone() || __b.cam.position.clone(), out = {}, c = J.c, sc = J.S.sc; J.v2.cache(); /* ce que le dessin cacherait */ sc.updateMatrixWorld(true);
   const nom = o => { const l = []; for (let q = o; q && l.length < 3; q = q.parent) if (q.name) l.push(q.name); return l.join(' < ') || o.type; };
   const range = (k, p) => { if (Math.hypot(p.x - c.x, p.z - c.z) < R) (out[k] ||= []).push([+p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2)]); };
   // un homme : une seule ligne, son nom, ses habits, ce qu'il a sur lui ; les morceaux qu'on ne dessine pas de loin ne comptent pas

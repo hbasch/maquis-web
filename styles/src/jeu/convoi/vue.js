@@ -28,7 +28,7 @@ export class Convoi {
     const j = this.j, S = j.S, plan = j.plan; if (this.on) return; this.on = true;
     if (!this.monde) this.monde = D.monde(S, plan, j.haut);
     this.garde = { h:plan.h, hg:plan.hg }; plan.h = this.monde.h; plan.hg = this.monde.hg;
-    const garder = new Set([S.sun, S.sun.target, S.hemi, S.feu, S.lampe, S.ciel, ...Object.values(j.hommes.h).map(h => h.g), j.avion, this.monde.g]);
+    const garder = new Set([S.sun, S.sun.target, S.hemi, S.feu, S.lampe, S.ciel, ...Object.values(j.hommes.h).map(h => h.g), j.avion, this.monde.g, ...this.G.o.map(o => this.jr.v[o.id + (o.gros ? 'g' : '')]) /* une partie rouverte a déjà dessiné ses caisses : elles ne sont pas du camp */]);
     this.caches = S.sc.children.filter(o => !garder.has(o) && o.visible && !o.userData.garde); for (const o of this.caches) o.visible = false; if (!this.monde.g.parent) S.sc.add(this.monde.g); this.monde.g.visible = true;
     this.obs0 = [j.obs, j.murs]; j.obs = this.monde.obs; j.murs = this.monde.murs; S.feuK = 0; j.feuK = 0; j.AMP.value = 0; j.TUY.value = 0;
     j.regler('matin'); j.jk = 0; j.G_wet = 0;
