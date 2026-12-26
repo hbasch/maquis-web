@@ -5,7 +5,8 @@ export const dansAbri = (x, z) => { const u = x + 6.6, v = -z - 4.2; return [ca 
 export const RY_ABRI = A; // un objet posé avec cette rotation suit la façade
 export const N_BILLETS = 5, COUPES = N_BILLETS - 1, LONG = .42;
 export const SCIE = { x:.2, z:3.5, haut:.72, r:.112, recul:1.05 };
-export const coupeX = n => SCIE.x + (n + 1 - N_BILLETS / 2) * LONG; // où passe la lame pour la coupe n
+export const avance = n => -n * LONG / 2; // après chaque coupe on pousse la bille d'un demi-rondin : ce qu'il en reste est toujours au milieu du chevalet
+export const coupeX = n => SCIE.x + (n + 1 - N_BILLETS / 2) * LONG + avance(n); // où passe la lame pour la coupe n
 export const BILLOT = { x:1.75, z:1.35, haut:.46, px:2.93, pz:1.55 };
 export const HACHE = [BILLOT.x + .40, BILLOT.z + .16]; // la hache attend debout contre le billot
 export const POSTE = [BILLOT.x + .74, BILLOT.z + .10]; // où l'on se tient pour poser un rondin dessus
@@ -65,7 +66,7 @@ export function tour(o, x, z, [X, Z], cote = 1) {
   if (o.k === 'T' || a > D - .35) return [[X, Z]]; return [...Math.abs(b) < .6 ? [P(Math.max(Math.round(a * 2) / 2, -D), s)] : [], P(D * .95, s), [X, Z]];
 }
 /** Les lourdes charges posées à terre, qu'on n'enjambe pas (brancard, container, grosse caisse) : demi-longueur, demi-largeur. Rangées sous la toile, il faut pouvoir en ressortir : elles n'arrêtent personne. */
-const MASSE = { B:[.95, .26], C:[.875, .17], c:[.475, .20] }, A_TERRE = { sol:1, attend:1, camion:1 };
+const MASSE = { B:[.95, .26], C:[.875, .17], c:[.475, .20], S:[.64, .05] /* la scie laissée dans le bois */ }, A_TERRE = { sol:1, attend:1, camion:1 };
 export const masses = lo => lo.filter(o => MASSE[o.k] && (o.gros || o.k !== 'c') && A_TERRE[o.e]);
 /** Un point dans le repère d'une charge : le long d'elle, et de côté. */
 export const dans = (o, x, z) => { const u = Math.cos(o.r || 0), w = -Math.sin(o.r || 0), X = x - o.x, Z = z - o.z; return [X * u + Z * w, X * w - Z * u]; };
@@ -132,8 +133,12 @@ function champ(l, but) {
   return D;
 }
 export function chemin(l, but) {
-  const D = champ(l, but);
-  return (x, z) => { const X = ic(x), Z = ic(z); let m = 1e9, r = [x, z]; for (let dx = -2; dx < 3; dx++) for (let dz = -2; dz < 3; dz++) { const a = X + dx, c = Z + dz; if (a < 0 || c < 0 || a >= M || c >= M) continue; const v = D[c * M + a]; if (v < m) { m = v; r = [O + a * PAS, O + c * PAS]; } } return m ? r : but; }; // arrivé à sa case, droit au but : il peut être hors de la carte des pas, comme le bout du dernier container
+  const D = champ(l, but), droit = (x, z, u, v) => { for (let k = 1; k < 4; k++) if (!libre(l, x + (u - x) * k / 3, z + (v - z) * k / 3, .2)) return false; return true; };
+  return (x, z) => {
+    const X = ic(x), Z = ic(z), C = []; for (let dx = -2; dx < 3; dx++) for (let dz = -2; dz < 3; dz++) { const a = X + dx, c = Z + dz; if (a >= 0 && c >= 0 && a < M && c < M) C.push([D[c * M + a], O + a * PAS, O + c * PAS]); }
+    if (!C.length) return [x, z]; C.sort((a, b) => a[0] - b[0]); if (!C[0][0]) return but; // arrivé à sa case, droit au but : il peut être hors de la carte des pas, comme le bout du dernier container
+    const q = C.find(([, u, v]) => droit(x, z, u, v)) || C[0]; return [q[1], q[2]]; // jamais la case d'en face, de l'autre côté d'un rondin ou d'une rangée de pierres : on resterait contre
+  };
 }
 /** La distance à pied depuis un point, obstacles contournés, en mètres ; ce qui est hors d'atteinte paraît très loin. */
 export function apied(l, de) {
