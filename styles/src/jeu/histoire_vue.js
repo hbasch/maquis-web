@@ -408,8 +408,8 @@ export class Histoire {
     if (G.j === 1 && Hs.lebel >= 4 && !(this.tSif > 11)) { this.tSif = (this.tSif || 0) + dt; if (this.tSif > 11) j.info('T : un long coup de sifflet. Maj et T : deux courts.'); } // la touche, une fois la leçon dite
     // la Sten et le Lebel s'épaulent au clic droit
     const main = G.o.filter(o => o.p === this.moi);
-    if (j.droit && !this.droitVu) { this.droitVu = 1; if (G.j === 1 && main.some(o => o.k === 'L') && Hs.lebel === 2) j.envoie({ a:'epaule' }); if (G.ph === 'soir' && main.some(o => o.k === 'L') && Hs.net < 2) j.envoie({ a:Hs.net ? 'ecouvillon' : 'ouvre' }); if (main.some(o => o.k === 'S') && Hs.sten === 1) j.envoie({ a:'chargeur' }); this.se.droit(); }
-    if (!j.droit) this.droitVu = 0;
+    if (j.droit && !this.droitVu) { this.droitVu = 1; if (G.j === 1 && main.some(o => o.k === 'L') && Hs.lebel === 2) j.envoie({ a:'epaule' }); const outil = G.ph === 'soir' && main.some(o => o.k === 'L') && Hs.net < 2 ? Hs.net ? 'ecouvillon' : 'ouvre' : main.some(o => o.k === 'S') && Hs.sten === 1 ? 'chargeur' : ''; if (outil) { this.droitPris = 1; /* ce clic droit travaille sur l'arme : il ne la porte pas à l'épaule, il faudra le relever d'abord */ j.envoie({ a:outil }); } this.se.droit(); }
+    if (!j.droit) this.droitVu = this.droitPris = 0;
     { const nov = G.ph === 'para' || G.ph === 'fin7' || G.ph === 'noms' || G.ph === 'retour' && Hs.etape === 'feux'; j.nov = nov; if (!(G.ph === 'retour' && Hs.etape === 'ellipse')) { const a = j.S.lessive?.(!nov), b = j.bucher(nov); if ((a || b) && j.rd) j.rd.shadowMap.needsUpdate = true; } } // neuf mois ont passé : plus de linge dehors, et le bois de l'hiver est rentré
     if (this.arr) { this.arr.pas(dt); if (this.arr.vide) this.arr = null; } { const a = j.autre(), n = a && Hs.noms?.[a.id]; if (n) a.name = n; }
     this.ve.pas(dt); this.feux(dt); this.parachutes(dt); this.soldats(); this.se.pas(dt); this.ap?.pas(dt); if (this.ap?.fini > 1) this.ap = null; this.noel?.pas(dt); this.convoyeur(dt);
