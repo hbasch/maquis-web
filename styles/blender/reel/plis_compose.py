@@ -1,6 +1,7 @@
 # compose.py <habit> <dossier> : relief et ombre du jeu, coutures d'origine et plis simulés
-import sys, numpy as np; from PIL import Image
-hab, d = sys.argv[1:3]; A = '/home/user/maquis-web/styles/assets/reel'; O = '/tmp/drap/origine'; import os, shutil; os.makedirs(O, exist_ok=True)
+# CREUX = 1 : le fond des plis est assombri, leur crête éclaircie ; NOIR = l'ombre la plus forte permise (le bras bouge, le dessous d'une manche n'est pas noir pour toujours) ; VERS = un autre dossier de sortie.
+import sys, os, numpy as np; from PIL import Image
+hab, d = sys.argv[1:3]; A = os.environ.get('VERS', '/home/user/maquis-web/styles/assets/reel'); O = '/tmp/drap/origine'; import os, shutil; os.makedirs(O, exist_ok=True)
 for k in 'dn':
     f = f'{O}/hab_{hab}_{k}.webp'
     if not os.path.exists(f) and os.system(f"cd /home/user/maquis-web && git show 78b0868:styles/assets/reel/hab_{hab}_{k}.webp > {f} 2>/dev/null"): os.remove(f)
@@ -13,5 +14,5 @@ from scipy.ndimage import gaussian_filter; f_ = np.stack([gaussian_filter(s[...,
 n = np.concatenate([s, np.ones_like(s[..., :1])], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True)
 Image.fromarray(np.clip(n * 127.5 + 127.5 + .5, 0, 255).astype('u1')).save(f'{A}/hab_{hab}_n.webp', quality=int(os.environ.get('Q', 84)), method=6)
 # un trait noir au bord d'un col ou d'une poche n'est pas un creux : on referme les traits de moins d'un centimètre
-D = np.asarray(Image.open(f'{O}/hab_{hab}_d.webp').convert('L'), 'f4'); from scipy.ndimage import grey_closing; o = grey_closing(np.asarray(r['ombre'], 'f4'), size=13); o = np.asarray(Image.fromarray(o).resize(D.shape[::-1], Image.BOX)); D = D * (1 - .62 * (1 - o)); Image.fromarray(np.clip(D + .5, 0, 255).astype('u1')).convert('RGB').save(f'{A}/hab_{hab}_d.webp', quality=82, method=6)
+D = np.asarray(Image.open(f'{O}/hab_{hab}_d.webp').convert('L'), 'f4'); from scipy.ndimage import grey_closing; K = float(os.environ.get('CREUX', 0)); cx = np.asarray(r['creux'], 'f4') if K else None; o = np.asarray(r['ombre'], 'f4'); o = np.where(cx != 0, gaussian_filter(o, 3), o) if K else o; o = grey_closing(o, size=13); o = np.where(cx != 0, np.maximum(o, float(os.environ.get('NOIR', 0))), o) if K else o; o = np.asarray(Image.fromarray(o).resize(D.shape[::-1], Image.BOX)); D = D * (1 - .62 * (1 - o)); C = np.asarray(Image.fromarray(gaussian_filter(cx, 5)).resize(D.shape[::-1], Image.BOX)) if K else 0 * D; D = D * (1 - K * (.34 * np.maximum(C, 0) + .26 * np.minimum(C, 0))); Image.fromarray(np.clip(D + .5, 0, 255).astype('u1')).convert('RGB').save(f'{A}/hab_{hab}_d.webp', quality=82, method=6)
 print(hab, [os.path.getsize(f'{A}/hab_{hab}_{k}.webp') for k in 'nd'])
