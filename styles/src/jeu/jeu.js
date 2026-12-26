@@ -253,13 +253,13 @@ export class Jeu {
       if (o.e === 'sol' && v.position.y > but.y + .02) { v.vy = (v.vy ?? 0) - 9.8 * dt; v.position.y = Math.max(but.y, v.position.y + v.vy * dt); const y = v.position.y; v.position.lerp(but, 1 - Math.exp(-dt * 5)); v.position.y = y; } else { v.position.lerp(but, k); v.vy = 0; } v.quaternion.slerp(q, k); }
     for (const c in this.objets) if (!vus.has(c)) { this.S.sc.remove(this.objets[c]); delete this.objets[c]; }
     this.v2.objets(dt, joueurs); this.rec.objets(dt, joueurs); this.v2.h.mu.pas(dt); this.v2.h.pel.pas();
-    this.clous.forEach((o, i) => { o.visible = !!G.toile && G.ph !== 'convoi' && !this.sansToile && !this.coque.efface && (i % 2 > 0 || !this.coque.seuls[1]); const P = L.CLOUS[i], w = L.abri(P.lx, -.118 + .042 * G.clous[i]); o.position.set(w[0], this.sol(P) + P.y, w[1]); });
+    this.clous.forEach((o, i) => { o.visible = !!G.toile && G.ph !== 'convoi'; const P = L.CLOUS[i], w = L.abri(P.lx, -.118 + .066 * G.clous[i]); o.position.set(w[0], this.sol(P) + P.y, w[1]); });
   }
   /** Ce point est-il à l'image ? */
   voit(p) { const q = p.clone().project(this.cam); return q.z < 1 && Math.abs(q.x) < 1.05 && Math.abs(q.y) < 1.05; }
   /** Le bas de la toile entre les mains : le rouleau par terre, levé jusqu'à la sablière, puis tiré vers le bas. */
   bord(c) { const f = c.f, [x, z] = L.ROULEAU, sol = this.haut(x, z), u = lis(.28, .56, f), v = this.G.toile ? this.tv : 0, a = V(x, sol + .12, z), h = L.abri(1.95, -.24), b = V(h[0], this.ysol + 1.95 - 1.0 * lis(0, .62, v), h[1]), p = a.lerp(b, u); if (!this.G.toile) { this.rouleau.position.set(p.x, p.y - .10, p.z); this.rouleau.leve = true; } return p; }
-  tete(i) { const P = L.CLOUS[i], w = L.abri(P.lx, -.118 + .042 * this.G.clous[i] - .055); return V(w[0], this.sol(P) + P.y, w[1]); }
+  tete(i) { const P = L.CLOUS[i], w = L.abri(P.lx, -.118 + .066 * this.G.clous[i] - .060); return V(w[0], this.sol(P) + P.y, w[1]); }
   // ---------- lumière, pluie, fumée, avion
   ambiance(dt, t) {
     const G = this.G, p = G.ph, plu = p === 'pluie' ? 1 : 0; const a = this.pluieK ||= 0; if (plu && (this.jk ??= 0) < 1) { this.jk = Math.min(1, this.jk + dt * .35); this.regler('matin', 'dore', this.jk); } else this.pluieK += cl(plu - a, -dt * .5, dt * .13);
@@ -316,7 +316,7 @@ export class Jeu {
     for (const q of Object.values(this.C)) { const d = loin(q), p = q !== c && q !== aide && q.h.os && d > -.9 && d < coupe + 1.1 && Math.abs((q.x - X) * o - (q.z - Z) * s) < Math.max(0, d) + 1 ? pres(q) : 9, trop = p < coupe + (q.trop ? .35 : .12); q.trop = trop && (!!this.perce || p < .5); if (trop && !q.trop) coupe = Math.max(.1, Math.min(coupe, p - .12)); }
     if (Math.abs(cam.near - coupe) > .004) { cam.near = coupe; cam.updateProjectionMatrix(); }
     // un poteau de l'entrée ou la lanterne, seuls : devant le joueur, ou si près de l'objectif que le plan de coupe le trancherait
-    if (camp) (this.pots ||= SEULS.map(q => { const [x, z] = L.abri(...q); return [{ ax:x, az:z, bx:x, bz:z, r:.10 }]; })).forEach((l, i) => { const a = l[0].ax - X, b = l[0].az - Z, d = a * s + b * o; if (derriere(l, .06) || i < 2 && d > -.1 && d < coupe + .22 && Math.abs(a * o - b * s) < d * 1.1 + .4) l.t = this.t + .25; this.coque.seuls[i] = this.t < (l.t || 0); });
+    if (camp) (this.pots ||= SEULS.map(q => { const [x, z] = L.abri(...q); return [{ ax:x, az:z, bx:x, bz:z, r:.10 }]; })).forEach((l, i) => { const a = l[0].ax - X, b = l[0].az - Z, d = a * s + b * o; if (derriere(l, .06) || i < 2 && d > -.1 && d < coupe + .22 && Math.abs(a * o - b * s) < d * 1.1 + .4) l.t = this.t + .25; this.coque.seuls[i] = this.t < (l.t || 0); }); if (this.coque.seuls[1]) this.clous[0].visible = this.clous[2].visible = false; // et les deux qui sont plantés dans ce poteau
     // personne devant l'objectif, ni entre lui et le joueur
     for (const q of Object.values(this.C)) if (q !== c) q.h.g.visible = q === aide ? !colle : !q.trop && (q.h.joueur ? !tranche(q, coupe + .38) : Math.hypot(q.x - X, q.z - Z) > 1.7) && !devant(q);
     if (!this.piece) { const d = Math.hypot(X - c.x, Z - c.z), g = c.h.g; g.visible = d > (g.visible ? .36 : .42); } // la caméra collée au joueur ne le montre pas par le dedans
