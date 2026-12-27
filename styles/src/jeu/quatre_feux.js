@@ -57,6 +57,7 @@ export function eteint(p) {
     if (!H.nu && F.every(f => !f)) { H.nu = 1; p.dit('Baptiste', 'Voilà. On n’y voit plus rien, et eux non plus.', .8); p.dit('Baptiste', 'Aux containers, maintenant. Vite.', 1, { si:'caisses' }); p.sale(); }
     if (H.tl > 80) F.forEach((f, i) => { if (f) met(p, i, 0); });
     // en passant près du brancard
+    if (H.tl > 14 && p.silence() > 1.2 && p.joueurs().some(j => pres(p.positions(j.id), [L.BRANCARD.x, L.BRANCARD.z], 2.8))) p.une('sauver', 'Léon', 'Je ne vais pas me sauver, va.', 0, { v:4, a:'joueur' });
     if (seul(p) && H.tl > 24 && p.silence() > 1.2 && pres(p.positions(hote(p)), [L.BRANCARD.x, L.BRANCARD.z], 3)) p.une('froid', 'Émile', 'Il a froid. Je lui ai donné ma couverture.', 0, { v:4, a:'joueur' });
   }
   for (const n in X) { const i = X[n]; if (i >= 0 && F[i] && fait(p, n, 'range', .5, CLAIRIERE.feux[i])) met(p, i, 0); }

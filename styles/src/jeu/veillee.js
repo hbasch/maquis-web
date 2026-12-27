@@ -44,6 +44,7 @@ const SUITE = [
   dit('Marcel', 'Regardez mes semelles : du carton. Sans souliers, dans la neige, on ne tiendra pas l’hiver.', 1.8),
   (p, v) => { const H = p.G.h; if (H.offre == null) { H.offre = p.joueurs().some(j => H.cu[j.id]?.m.includes('souliers')) ? 0 : 2; p.sale(); } return H.offre !== 0 || v.t > 8; }, // celui qui en a pris de rechange, à la maison, peut les lui donner
   dit('Baptiste', 'Demain, un camion passe par la route forestière. Des godillots de Romans, pour les Allemands. Il n’ira pas plus loin.', .9), // pourquoi on y va, puis comment on le sait, et avec quoi
+  dit('Gaspard', 'Des Allemands, à Romans ? Je n’y ai vu que des Italiens.', .8), dit('Baptiste', 'Les Italiens gardent la ville. Les Allemands, eux, viennent se servir.', .5), // la zone italienne, jusqu'en septembre (pages.js)
   dit('Paulo', 'Il monte tous les mardis. Un chauffeur, un garde à l’arrière, et pas d’escorte. Je l’ai compté trois fois.', .7), dit('Baptiste', 'On a six bâtons de dynamite, pris sur un chantier. De quoi faire une charge, pas deux.', .8),
   (p, v) => libre(p, v, 1) && (p.G.h.nl = 1, p.dit('Baptiste', 'Le Lebel a pris l’humidité. On le nettoie ce soir, et on compte les cartouches.'), true),
   dit('Baptiste', 'Ce fusil, mon père l’a porté à Verdun. En quarante, il l’a enterré sous les pommes de terre.', 1.4),
