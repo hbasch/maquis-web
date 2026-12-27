@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Tas, m, miche, cafetiere } from './cuisine.js';
 import { dehors, cyl } from './armee.js';
 import { bol } from './soupe.js';
-const PI = Math.PI, SEMELLE = .0388, BIS = '#573827'; // du milieu de la miche à la planche ; la croûte d'une farine blutée à 98 %
+const PI = Math.PI, SEMELLE = .0388, BIS = '#7a5a3b'; // du milieu de la miche à la planche ; la croûte d'une farine blutée à 98 %
 // ---------- matières (vLp : la place sur la table, en mètres, vLp.y depuis le bois)
 // l'aluminium des quarts : terni, cabossé, rayé en rond par le sable qui sert à laver ; le noir du feu en bas
 const alu = () => dehors('quart', { color:'#8a8983', roughness:.46, metalness:.42, side:2 }, 'float us=fb(vLp.xz*40.+vLp.y*46.), ra=vn(vec2(vLp.y*900.,us*5.)); hB=.0011*fb(vLp.xz*21.+vLp.y*24.)+.00004*ra; diffuseColor.rgb*=.60+.62*us+.10*ra; float su=smoothstep(.052,.004,vLp.y+.030*(fb(vLp.xz*60.+vLp.y*20.)-.5)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.055,.048,.042),su*.72); gMat=mix(.40,.85,max(su,smoothstep(.55,.75,us)*.6));', { mat:true });
