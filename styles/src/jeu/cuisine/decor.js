@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { forme } from '../forme.js';
 
-export const W = 6.4, P = 5.2, HT = 2.55; // largeur (x), profondeur (z), hauteur sous plafond
+export const W = 6.4, P = 5.2, HT = 2.55, HEURE = null; // largeur (x), profondeur (z), hauteur sous plafond ; pas de lumière à elle : celle de l'aube
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const STYLES = {
   ferme:{ sol:'planche', mur:'planche', table:'rondin', buffet:'brun', nappe:'linge' },

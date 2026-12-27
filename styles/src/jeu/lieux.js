@@ -64,8 +64,8 @@ export const postes = o => { if (o.k === 'T') { const A = aCote(o); return A.p.m
 export const enFace = (o, q) => postes(o).sort((a, b) => Math.hypot(b[0] - q[0], b[1] - q[1]) - Math.hypot(a[0] - q[0], a[1] - q[1]))[0];
 /** De (x, z) jusqu'au bout [X, Z] d'une lourde charge à terre (brancard, container, grosse caisse) en passant à côté d'elle, jamais par-dessus : les points à prendre, le dernier étant ce bout. cote : le bord où passer quand on est dans son axe. Un tronc se prend de côté, on y va tout droit. */
 export function tour(o, x, z, [X, Z], cote = 1) {
-  const D = Math.hypot(X - o.x, Z - o.z) || 1, u = [(X - o.x) / D, (Z - o.z) / D], a = (x - o.x) * u[0] + (z - o.z) * u[1], b = (x - o.x) * u[1] - (z - o.z) * u[0], s = .75 * (Math.abs(b) < .2 ? cote : Math.sign(b)), P = (a, b) => [o.x + u[0] * a + u[1] * b, o.z + u[1] * a - u[0] * b];
-  if (o.k === 'T' || a > D - .35) return [[X, Z]]; return [...Math.abs(b) < .6 ? [P(Math.max(Math.round(a * 2) / 2, -D), s)] : [], P(D * .95, s), [X, Z]];
+  const D = Math.hypot(X - o.x, Z - o.z) || 1, u = [(X - o.x) / D, (Z - o.z) / D], a = (x - o.x) * u[0] + (z - o.z) * u[1], b = (x - o.x) * u[1] - (z - o.z) * u[0], s = .88 * (Math.abs(b) < .2 ? cote : Math.sign(b)) /* assez loin pour ne pas buter sur celui qui tient déjà l'autre bout */, P = (a, b) => [o.x + u[0] * a + u[1] * b, o.z + u[1] * a - u[0] * b];
+  if (o.k === 'T' || a > D - .35) return [[X, Z]]; return [...Math.abs(b) < .74 ? [P(Math.max(Math.round(a * 2) / 2, -D), s)] : [], P(D * .95, s), [X, Z]];
 }
 /** Les lourdes charges posées à terre, qu'on n'enjambe pas (brancard, container, grosse caisse) : demi-longueur, demi-largeur. Rangées sous la toile, il faut pouvoir en ressortir : elles n'arrêtent personne. */
 const MASSE = { B:[.95, .26], C:[.875, .17], c:[.475, .20], S:[.64, .05] /* la scie laissée dans le bois */ }, A_TERRE = { sol:1, attend:1, camion:1 };

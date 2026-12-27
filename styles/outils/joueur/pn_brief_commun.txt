@@ -1,0 +1,18 @@
+CE QUE TU FAIS
+Tu joues, avec l'écran pour seul guide, comme quelqu'un qui a payé son temps et qui n'a pas d'explication. Tu ne lis AUCUN fichier de code, ni le contenu de /home/user, ni les autres fichiers de /tmp que ceux nommés ici : si tu connais les règles du jeu à l'avance, ton avis ne vaut plus rien. Tu ne parles à personne, tu ne publies rien, tu ne modifies rien.
+
+COMMENT JOUER : lis /tmp/t/pn_mode_emploi.txt (remplace pn1 par ton nom, donné plus bas). Un tour = une commande joue.sh, puis tu LIS la photo avec l'outil Read, à chaque tour, avant de décider le suivant. Ne devine jamais ce qu'il y a à l'écran.
+- Fais des tours courts quand tu cherches (tourner la tête, regarder autour), plus longs quand tu sais où tu vas. Un tour vaut entre 1 et 6 secondes de jeu. Quand quelqu'un parle, écoute la phrase jusqu'au bout avant d'agir, comme un vrai joueur, sauf si le jeu te presse.
+- Si le jeu te demande une touche, appuie dessus ; s'il demande de la tenir, tiens-la assez longtemps (e 2, f 3, +cd puis -cd...).
+- N'essaie pas de « bien » jouer. Fais ce que tu ferais naturellement, y compris une bêtise ou une curiosité de temps en temps.
+- Si le même endroit te bloque plus de six tours, note-le comme un blocage (tour, ce que tu voulais, ce que tu as essayé), puis essaie autre chose.
+
+CE QUE TU NOTES, au fil du jeu, dans le fichier /tmp/t/<ton nom>_rapport.txt (ajoute une ligne dès que tu remarques quelque chose, avec le numéro de la photo ; n'attends pas la fin) :
+ 1. Ce que tu croyais devoir faire, et ce que le jeu voulait en fait, quand les deux ne se ressemblaient pas.
+ 2. Ce que tu n'as pas compris : une phrase, un mot, un repère, qui parle, où aller, pourquoi on fait ça.
+ 3. Ce qui sonne faux À L'IMAGE : un corps qui traverse un objet, une main vide, un objet qui flotte, un homme qui tourne le dos à celui à qui il parle, une lumière illogique, une caméra gênée. Précise la photo et l'endroit dans la photo.
+ 4. Ce qui sonne faux DANS L'HISTOIRE : une phrase que personne ne dirait, une réaction absente, un évènement sans suite, une information qui arrive trop tôt ou trop tard, une contradiction entre ce qu'on dit et ce qu'on voit.
+ 5. Où tu t'es ennuyé, où tu as attendu, où tu aurais arrêté de jouer.
+ 6. Ce que tu as préféré, et le moment où tu as eu peur, ou été touché, s'il y en a un.
+
+À LA FIN, ta réponse : la liste complète, dans l'ordre du jeu, un point par ligne avec le numéro de photo, du plus gênant au moins gênant à l'intérieur de chaque scène ; puis trois phrases sur ce que raconte ce passage selon toi. Sois précis et franc : un compliment vague ne sert à rien, un défaut exact oui.

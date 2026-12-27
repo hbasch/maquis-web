@@ -39,7 +39,7 @@ const MOT = ['Jeudi, à la nuit noire, va à la scierie du Pont. Un homme t’at
 const POIGNEE = 1.22; // du milieu du brancard aux mains
 const MANOEUVRE = { 'l3>l4':'culasse', 'n0>n1':'ouvre', 'n1>n2':'ecouvillon', 's1>s2':'chargeur', 's2>s3':'arme', 'e1j0>e2j0':'tape', 'e2j0>e0j0':'arme', 'e0j0>e0j1':'ote', 'e0j1>e0j0':'chargeur', 'k1>k0':'culasse' };
 const v1 = V(), v2 = V(), v3 = V(), q1 = new THREE.Quaternion(), COUCHEE = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(Math.cos(.42), Math.sin(.42), 0), V(0, 0, -1), V(-Math.sin(.42), Math.cos(.42), 0))); // une tranche en travers de la gamelle, un bout dans la soupe
-const MONTRE = L.abri(.75, .60), ECART = L.abri(-2.2, -1.5), ATTEND_NUIT = [6.9, 8.6], LISIERE = [8.7, 5.8]; // la nuit du parachutage, Marcel attend au bord de la clairière, hors des pas du joueur ; tout rentré, il va guetter à la lisière : la soie qu'on roule est à ses pieds
+const MONTRE = L.abri(.75, .60), ECART = L.abri(-2.2, -1.5), ATTEND_NUIT = [5.9, 6.1], LISIERE = [8.7, 5.8]; // la nuit du parachutage, Marcel attend au bord de la clairière, hors des pas du joueur ; tout rentré, il va guetter à la lisière : la soie qu'on roule est à ses pieds
 // l'avion du premier jour : au bout de combien de secondes chacun court se mettre à couvert (Baptiste étouffe d'abord le feu) ; puis où l'on se tient autour du fusil, au bout de la table
 const COURT = { Leon:.5, Marcel:.7, Susz:.9, Boby:1.2, Robert:8.6 }, COURT2 = { Leon:.5, Inconnu:.7, Susz:.8, Marcel:1.0, Boby:1.2, Robert:2.6 }, LECON = { Robert:[-1.34, .62], Boby:[1.06, 1.86] }; // Baptiste de l'autre côté de la table : on le voit parler, il ne se cache pas derrière celui qui tient le fusil
 // la dernière nuit, ce que font ceux qui ne sont pas encore partis : Baptiste va du feu à l'entrée du camp, Paulo garnit des chargeurs, Gaspard guette le sentier
@@ -110,7 +110,7 @@ export class Histoire {
   essuie() { const S = this.j.S, l = this.mie(), c = this.j.c; for (const o of l) { o.scale.setScalar(.001); o.position.set(c.x, this.j.haut(c.x, c.z) + 1, c.z); S.sc.add(o); } setTimeout(() => { for (const o of l) { o.scale.setScalar(1); o.removeFromParent(); } }, 900); }
   placeNuit() {
     const j = this.j, [x, z] = L.pousse(j.obs, ...PLACES_NUIT[j.perso === 'Weygand' ? 0 : 1]); j.c.poser(x, z, Math.atan2(3.4 - x, 10.1 - z)); j.cy = j.c.ry;
-    this.place({ Marcel:[...ATTEND_NUIT, -.9], Robert:[2.4, 8.6, 0], ...this.leon.nuitees }); this.tor.prete(); this.hal.prete();
+    this.place({ Marcel:[...ATTEND_NUIT, -.56], Robert:[2.4, 8.6, 0], ...this.leon.nuitees }); this.tor.prete(); this.hal.prete();
   }
   /** Mettre des hommes du camp à leur place, derrière le noir. */
   place(l) { for (const n in l) { const c = this.j.C[n]; if (c.h.joueur) continue; c.geste = null; c.f = 0; c.genou = c.garnit = false; c.v = 0; c.sorti = 0; c.poser(...l[n]); } }
@@ -464,10 +464,15 @@ export class Histoire {
     { const g = j.c.geste === 'compte'; if (g && !this.vCpt) this.regardeBalles(); this.vCpt = g; }
     { const nov = G.ph === 'para' || G.ph === 'fin7' || G.ph === 'noms' || G.ph === 'retour' && Hs.etape === 'feux'; j.nov = nov; if (!(G.ph === 'retour' && Hs.etape === 'ellipse')) { const a = j.S.lessive?.(!nov), b = j.bucher(nov); if (a) L.pose(j.obs, L.LINGE, !nov); if (a || b) { j.obs.dur = null; /* la carte des chemins se refait */ if (j.rd) j.rd.shadowMap.needsUpdate = true; } } } // neuf mois ont passé : plus de linge dehors, et le bois de l'hiver est rentré
     if (this.arr) { this.arr.pas(dt); if (this.arr.vide) this.arr = null; } { const a = j.autre(), n = a && Hs.noms?.[a.id]; if (n) a.name = n; }
-    this.ve.pas(dt); this.re.pas(); this.feux(dt); this.parachutes(dt); this.soldats(); this.se.pas(dt); this.ap?.pas(dt); if (this.ap?.fini > 1) this.ap = null; this.noel?.pas(dt); this.convoyeur(dt);
+    this.brasiers(); this.ve.pas(dt); this.re.pas(); this.feux(dt); this.parachutes(dt); this.soldats(); this.se.pas(dt); this.ap?.pas(dt); if (this.ap?.fini > 1) this.ap = null; this.noel?.pas(dt); this.convoyeur(dt);
     for (const f of this.fx) f.pas?.(dt, j.t); this.fx = this.fx.filter(f => !f.mort);
   }
   // ---------- la clairière : le tas de bois, les quatre feux
+  /** Un feu monté, on en fait le tour, lui comme eux : personne ne marche dedans. */
+  brasiers() {
+    const j = this.j, G = this.G, l = this.tours ||= H.CLAIRIERE.feux.map(([x, z]) => ({ ax:x, az:z, bx:x, bz:z, r:.34 })), on = i => (G.ph === 'retour' || G.ph === 'para') && G.o.some(o => o.k === 'g' && o.e === 'monte' && o.i === i);
+    l.forEach((o, i) => { if (on(i) === j.obs.includes(o)) return; L.pose(j.obs, o, on(i)); j.obs.dur = null; });
+  }
   feux(dt) {
     const j = this.j, S = j.S, G = this.G, Hs = G.h, vis = G.ph === 'retour' && Hs.etape === 'feux' || G.ph === 'para' || G.ph === 'fin7';
     if (!this.clair) { this.clair = new THREE.Group(); this.clair.name = 'clairiere'; S.sc.add(this.clair); const t = this.tasB = S.tasBois?.() || tas(S); t.position.set(H.CLAIRIERE.tas[0], j.haut(...H.CLAIRIERE.tas), H.CLAIRIERE.tas[1]); this.clair.add(t); this.morts = []; this.ronds = H.CLAIRIERE.feux.map(([x, z], i) => { const r = S.rond?.(i) || rond(S); r.position.set(x, j.haut(x, z), z); this.clair.add(r); return r; }); this.flammes = this.ronds.map(() => null); }
