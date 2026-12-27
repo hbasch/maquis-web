@@ -30,12 +30,26 @@ function demi(T, S, E, cote, bord) {
 /** Les os d'un point de la bretelle : ceux des habits les plus proches ; au bout, le sac. */
 function porteurs(T, p, bout, sac) { const pr = []; for (const q of T) { const d = (q.x - p.x) ** 2 + (q.y - p.y) ** 2 + (q.z - p.z) ** 2; if (pr.length < 6) { pr.push([d, q]); pr.sort((a, b) => a[0] - b[0]); } else if (d < pr[5][0]) { pr[5] = [d, q]; pr.sort((a, b) => a[0] - b[0]); } } const o = new Map(); for (const [d, q] of pr) for (const [k, w] of q.o) o.set(k, (o.get(k) || 0) + w / (d + 1e-4)); const s = [...o.values()].reduce((a, b) => a + b, 0) || 1; for (const [k, w] of o) o.set(k, w / s * (1 - bout)); if (bout) o.set(sac, (o.get(sac) || 0) + bout); return o; }
 
+/** Le col et le revers sont épais : là où la veste dépasse la sangle, elle se soulève d'autant, sans à-coup. g, d : ses deux bords, au repos. */
+function degage(T, S, [g, d]) {
+  const n = g.length, a = V(), x = V(), z = V(), t = V(), dehors = [], leve = [];
+  for (let i = 0; i < n; i++) {
+    a.copy(g[i]).add(d[i]).multiplyScalar(.5); x.copy(d[i]).sub(g[i]); z.copy(g[Math.min(n - 1, i + 1)]).sub(g[Math.max(0, i - 1)]); const l = x.length() / 2 + .003, q = z.length() / 4 + .003; x.normalize(); z.normalize();
+    const e = V().crossVectors(x, z).normalize(); if (e.dot(t.set(a.x, a.y - S.y + .25, a.z)) < 0) e.negate(); let m = -1;
+    for (const p of T) if (p.dessus) { t.set(p.x, p.y, p.z).sub(a); if (Math.abs(t.dot(x)) < l && Math.abs(t.dot(z)) < q) { const v = t.dot(e); if (v < .03) m = Math.max(m, v); } }
+    dehors.push(e); leve.push(i && i < n - 1 ? Math.max(0, m + PRES * 1.5) : 0);
+  }
+  let r = leve; for (let k = 0; k < 3; k++) r = r.map((v, i) => i && i < n - 1 ? Math.max(leve[i], (r[i - 1] + 2 * v + r[i + 1]) / 4) : v);
+  for (const b of [g, d]) b.forEach((p, i) => p.addScaledVector(dehors[i], r[i]));
+}
 /** La bretelle d'un homme, et l'os de plus qui mène le sac. T : ses habits ; S, F, R : l'épaule, le coin de devant, le coin de derrière. */
 function bretelle(h, T, S, F, R, mat) {
   const n = N * 2, sac = h.os.length, pos = [], os = [];
   for (const b of [-LARGE / 2, LARGE / 2]) { let l = [...egaux(demi(T, S, F, 1, b), N).reverse(), ...egaux(demi(T, S, R, -1, b), N)]; for (let k = 0; k < 2; k++) l = l.map((p, i) => i && i < n - 1 ? p.clone().multiplyScalar(2).add(l[i - 1]).add(l[i + 1]).multiplyScalar(.25) : p); // rien ne casse sur l'épaule
-    let w = l.map((p, i) => porteurs(T, p, lisse(1.3 - Math.min(i, n - 1 - i) / 5), sac)); for (let k = 0; k < 2; k++) w = w.map((m, i) => { const r = new Map(); for (const [q, f] of [[i - 1, .25], [i, .5], [i + 1, .25]]) for (const [o, v] of w[Math.max(0, Math.min(n - 1, q))]) r.set(o, (r.get(o) || 0) + v * f); return r; });
-    pos.push(l); os.push(w); }
+    pos.push(l); }
+  degage(T, S, pos);
+  for (const l of pos) { let w = l.map((p, i) => porteurs(T, p, lisse(1.3 - Math.min(i, n - 1 - i) / 5), sac)); for (let k = 0; k < 2; k++) w = w.map((m, i) => { const r = new Map(); for (const [q, f] of [[i - 1, .25], [i, .5], [i + 1, .25]]) for (const [o, v] of w[Math.max(0, Math.min(n - 1, q))]) r.set(o, (r.get(o) || 0) + v * f); return r; });
+    os.push(w); }
   const g = new THREE.BufferGeometry(), A = new Float32Array(n * 6), J = new Uint16Array(n * 8), W = new Float32Array(n * 8), I = [];
   for (let b = 0; b < 2; b++) for (let i = 0; i < n; i++) { const k = i * 2 + b; pos[b][i].toArray(A, k * 3); const m = [...os[b][i]].sort((a, c) => c[1] - a[1]).slice(0, 4), s = m.reduce((a, q) => a + q[1], 0) || 1; m.forEach(([o, v], q) => { J[k * 4 + q] = o; W[k * 4 + q] = v / s; }); if (b && i < n - 1) I.push(k - 1, k, k + 1, k, k + 2, k + 1); }
   g.setAttribute('position', new THREE.BufferAttribute(A, 3)); g.setAttribute('skinIndex', new THREE.BufferAttribute(J, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4)); const U = new Float32Array(n * 4); for (let b = 0; b < 2; b++) for (let i = 0, d = 0; i < n; i++) { if (i) d += pos[b][i].distanceTo(pos[b][i - 1]); U.set([(b - .5) * LARGE, d], (i * 2 + b) * 2); } g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); /* en travers et en long, en mètres : les côtes de la sangle (pendus.js) */ g.setAttribute('aux', new THREE.BufferAttribute(Float32Array.from({ length:n * 6 }, (_, i) => [.9, .2, .5][i % 3]), 3)); g.setIndex(I); g.computeVertexNormals();
