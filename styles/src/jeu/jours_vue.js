@@ -18,7 +18,7 @@ const FERME = ['Une heure de marche par le bois, jusqu’à la ferme d’Henry.'
 
 // ce que lit celui qui entre dans une partie en cours : ce qu'il n'a pas vu, puis où et quand il arrive
 const AVANT = 'Février 1943. L’Allemagne réclame des travailleurs. Tu as refusé de partir.', OUVRE = ['Février 1943. La France est occupée. L’Allemagne réclame des travailleurs.', 'Tu as vingt et un ans. Tu es sur la liste.']; // la loi du 16 février requiert les jeunes gens nés de 1920 à 1922
-const ENTREE = { cuisine:'Février 1943, dans la cuisine.', matin:'Février 1943. Au camp, avant la nuit.', travail:'Février 1943. Au camp, avant la nuit.', soir:'Février 1943. Le soir, autour du feu.', convoi:'Février 1943. Au bord de la route, on attend un camion.', retour:'Février 1943. De retour au camp.', para:'Novembre 1943. La nuit du parachutage.', fin7:'Novembre 1943. Avant l’aube.' };
+const ENTREE = { cuisine:'Février 1943, dans la cuisine.', matin:'Février 1943. Au camp, avant la nuit.', travail:'Février 1943. Au camp, avant la nuit.', soir:'Février 1943. Le soir, autour du feu.', aube:'Février 1943. Au camp, à l’aube.', convoi:'Février 1943. Au bord de la route, on attend un camion.', retour:'Février 1943. De retour au camp.', para:'Novembre 1943. La nuit du parachutage.', fin7:'Novembre 1943. Avant l’aube.' };
 /** Le temps laissé à un carton : de quoi le lire (dix-sept signes par seconde), le fondu en plus. Un court garde ses 3,4 s. */
 const lu = s => Math.max(3.4, .9 + s.length / 17), lus = l => l.reduce((a, s) => a + lu(s), 0), aLire = (l, t) => l.find(s => (t -= lu(s)) < 0) ?? l[l.length - 1];
 const groupe = (...l) => { const g = new THREE.Group(); g.add(...l); return g; };
@@ -88,7 +88,7 @@ export class Jours {
   }
   /** Le Lebel et la Sten : pris à deux mains là où ils reposent, tenus, manœuvrés, reposés. Faux quand personne n'y touche : le dessin habituel les pose. */
   arme(o, v, joueurs, dt) {
-    const j = this.j, S = j.S, Hs = this.G.h, u = v.userData, main = o.e === 'main', c = main ? joueurs.find(q => q[0] === o.p)?.[1] : u.par, moi = c === j.c, tenue = droit => { v.visible = true; S.tenir(v, c, droit, dt, moi && droit ? j.cp - .12 : 0, n => this.h.metal(v, n)); c.tenus?.push(v); };
+    const j = this.j, S = j.S, Hs = this.G.h, u = v.userData, main = o.e === 'main', c = main ? joueurs.find(q => q[0] === o.p)?.[1] : u.par, moi = c === j.c, tenue = droit => { v.visible = true; c.arme = v; S.tenir(v, c, droit, dt, moi && droit ? j.cp - .12 : 0, n => this.h.metal(v, n)); c.tenus?.push(v); };
     this.h.manoeuvre(u, c, o.k === 'S' ? 's' + Hs?.sten : Hs?.net == null ? 'l' + Hs?.lebel : 'n' + Hs.net); if (o.k === 'S') { u.vide = Hs?.sten === 1; if (!main && u.chargeur) u.chargeur.visible = !u.vide; }
     if (main) { if (!c) return false; u.par = c; u.rend = 0; tenue(moi && !!j.droit && !this.h.droitPris); if (c.geste === 'saisit' || c.geste === 'prend') S.empoigne(v, c, lis(.45, .95, c.f), 1); return true; }
     if (c) { // il vient de la lâcher : il finit sa manœuvre, puis la repose lui-même
@@ -209,7 +209,7 @@ export class Jours {
    *  Lu par window.maquisMoment(), et annoncé par l'évènement « maquis-moment » sur window quand il change. */
   moment() {
     const j = this.j, G = this.G, p = G.ph, V = G.cv;
-    const heure = p === 'cuisine' ? 7 : p === 'retour' ? 18.5 : p === 'para' ? 23 : p === 'fin7' ? 6 : p === 'noms' ? 7 : p === 'convoi' ? (V ? V.heure / 60 + V.t / 3600 * 12 : 7.7) : p === 'matin' ? 7.5 : p === 'travail' ? 8 + 9 * (j.jk || 0) : p === 'pluie' ? 16 : p === 'soir' ? 19 : p === 'aube' ? 6.5 : 19.5;
+    const heure = p === 'cuisine' ? 7 : p === 'retour' ? 18.5 : p === 'para' ? 23 : p === 'fin7' ? 6 : p === 'noms' ? 7 : p === 'convoi' ? (V ? V.heure / 60 + V.t / 3600 * 12 : 10.2) : p === 'matin' ? 7.5 : p === 'travail' ? 8 + 9 * (j.jk || 0) : p === 'pluie' ? 16 : p === 'soir' ? 19 : p === 'aube' ? 6.5 : 19.5;
     return { jour:G.j, heure:Math.round(heure * 100) / 100, lieu:p === 'convoi' ? 'convoi' : p === 'cuisine' ? 'cuisine' : 'refuge', phase:p, date:G.h && ['retour', 'para', 'fin7', 'noms'].includes(p) && !['souliers', 'bredouille'].includes(G.h.etape) ? '1943-11-13' : '1943-02' };
   }
   annonce() {

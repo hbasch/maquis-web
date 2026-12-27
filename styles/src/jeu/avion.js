@@ -15,14 +15,14 @@ export function avant(p, dt) {
   const r = H.tu - CHANTS - SILENCE; return r >= 0 && (p.silence() > .2 || r > 4); // il laisse finir celui qui parle
 }
 /** On peut étouffer le feu dès que les oiseaux se taisent, avant même de l'entendre. */
-export const alerte = G => !!G.av || G.h?.av2 === 1 && !!G.h.tait;
+export const alerte = G => !!G.av || G.h?.av2 === 1 && !!G.h.tait || G.ph === 'aube'; // au réveil, qui voit la fumée n'a pas à attendre le moteur
 
 /** Le passage de novembre, pendant qu'on monte les quatre feux. H.av2 : 1, la forêt ; 2, il arrive ; 3, il est passé. montes : combien de feux sont montés. Vrai tant qu'il occupe tout le monde. */
 export function second(p, dt, montes, repere) {
   const G = p.G, H = G.h; if (H.av2 === 3) return false;
   if (!H.av2) { if (!(montes >= 2 && H.tf > 28 || montes >= 4 || H.tf > 60)) return false; H.av2 = 1; H.tu = 0; H.tait = 0; }
   if (H.av2 === 1) {
-    if (avant(p, dt)) { H.av2 = 2; H.tait = 0; G.av = { t:0, vu:null }; p.avT = { bouge:{} }; if (G.feu === 1) p.dit('Baptiste', 'L’avion ! Cette fois, c’est à vous : le feu, vite, et plus un geste.', .5, { u:1 }); p.sale(); }
+    if (avant(p, dt)) { H.av2 = 2; H.tait = 0; G.av = { t:0, vu:null }; p.avT = { bouge:{} }; if (G.feu === 1) p.dit('Baptiste', 'Un avion ! Ce n’est pas le nôtre. Étouffez le feu du camp, vite, et plus un geste.', .5, { u:1 }); /* « le feu, vite » : on montait quatre feux, on croyait qu'il fallait les allumer */ p.sale(); }
     return false; } // jusque-là, chacun continue ce qu'il fait
   const A = G.av, T = p.avT ||= { bouge:{} }; A.t += dt;
   if (A.t > AV.dessus - GUETTE && A.t < AV.dessus) for (const j of p.joueurs()) { const q = p.positions(j.id), a = T.der?.[j.id]; if (!q) continue; const d = a ? Math.hypot(q[0] - a[0], q[1] - a[1]) : 0; if (d > .004 && G.feu !== 1 && !sousToit(q[0], q[1])) T.bouge[j.id] = (T.bouge[j.id] || 0) + Math.min(1, d); (T.der ||= {})[j.id] = [q[0], q[1]]; } // en mètres, pas en secondes : la place de l'autre n'arrive que dix fois par seconde

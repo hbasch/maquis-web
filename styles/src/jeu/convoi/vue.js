@@ -16,6 +16,10 @@ const CHARGE = [[-2.42, 1.235, -.52, 1, .04], [-1.36, 1.235, -.50, 1, -.06], [-2
 const FOYERS = [[2.5, .40, .85, 3], [3.1, .10, .90, 1.2], [1.25, 1.30, 1.60, 3], [1.7, .80, 1.20, 1.6], [1.4, -.45, .0, .8], [.1, 1.50, 1.95, 1]] /* le camion est sur le flanc, le dessous vers la route : le moteur, la calandre, la cabine, l'essence qui coule dessous, le bord de la bâche */, CAISSE = [[-.25, -.15, 0, 1], [.25, -.15, .03, 1], [0, -.10, -.05, 1.2], [.12, -.28, -.33, .5], [-.30, -.28, .31, .5]];
 
 // le départ avec le traîneau : par où Baptiste le tire, et où l'on se tient pour pousser (dans le repère du traîneau, l'avant vers les x croissants)
+// où Marcel se tient au rocher : debout du côté d'où l'on voit venir ; si quelqu'un arrive, à genou derrière, de l'autre côté. x : où en est celui qui arrive
+const auGuet = x => x == null ? R.ROCHER : x < -19 ? [-16.7, 4.2] : [-19.7, 4.3];
+const DIT = [-9.75, -7.75]; // seul : d'où il explique le plan, devant nous, avant d'aller à son rocher
+const PENCHE = { 3:[.05, .34, .045], 4:[.36, -.06, .05] }; // les petites caisses ne retombent pas droites
 const CHEMIN = [[-8.4, -6.3], [-8.5, -8.6], [-9.0, -14.6], [-8.5, -18.4]], POUSSE = [[-1.90, -.30], [-1.90, .30], [-.55, .74]], CORDE = 1.95;
 
 export class Convoi {
@@ -33,7 +37,7 @@ export class Convoi {
     this.obs0 = [j.obs, j.murs]; j.obs = this.monde.obs; j.murs = this.monde.murs; S.feuK = 0; j.feuK = 0; j.AMP.value = 0; j.TUY.value = 0;
     j.regler('matin'); j.jk = 0; j.G_wet = 0;
     const i = j.perso === 'Weygand' ? 0 : 1; j.c.poser(...R.ARRIVEE[i], VERS); j.cy = j.c.ry; j.cp = .08; if (j.autre()) j.C[j.lui].poser(...R.ARRIVEE[1 - i], VERS);
-    for (const [c, p] of [[j.C.Marcel, R.ARRIVEE[2]], [j.C.Robert, [-11.2, -9.6]]]) if (!c.h.joueur) { c.geste = null; c.poser(...p, VERS); } this.tient = false; this.pm = 0; this.pousse = false; this.cs = 1; this.monde.fanion.visible = true; if (this.monde.traineau) { this.tr = { x:R.REPLI[0], z:R.REPLI[1], a:D.R_TRAINEAU, v:0, i:0, on:0 }; this.pose_(); this.ba.debut(); } this.cx = this.V?.cam.e === 'roule' ? this.V.cam.x /* partie rouverte : il est déjà en route */ : R.DEPART; this.boum = null; this.feu = null; this.tb = 0; this.br = {}; this.fini = false; this.fx.forEach(f => f.fin?.()); this.fx = []; if (!this.camion) { this.camion = D.camion(S); this.camion.traverse(m => { if (!m.isMesh) return; m.onBeforeRender = (r, s, cam) => { if (this.perceEpave(cam.position)) m.geometry.setDrawRange(0, 0); }; m.onAfterRender = () => m.geometry.setDrawRange(0, Infinity); }); } S.sc.add(this.camion); this.camion.visible = false; this.char ||= D.charrette(S); S.sc.add(this.char); this.char.visible = false; this.px = null;
+    for (const [c, p] of [[j.C.Marcel, R.ARRIVEE[2]], [j.C.Robert, [-11.2, -9.6]]]) if (!c.h.joueur) { c.geste = null; c.poser(...p, VERS); } if (!j.C.Marcel.h.joueur && !j.autre() && this.V?.ph === 'place' && !this.V.charge) j.C.Marcel.poser(...DIT, Math.atan2(j.c.x - DIT[0], j.c.z - DIT[1])); this.vuPlan = 0; this.fg = null; this.kf = 0; this.tient = false; this.pm = 0; this.pousse = false; this.cs = 1; this.monde.fanion.visible = true; if (this.monde.traineau) { this.tr = { x:R.REPLI[0], z:R.REPLI[1], a:D.R_TRAINEAU, v:0, i:0, on:0 }; this.pose_(); this.ba.debut(); } this.cx = this.V?.cam.e === 'roule' ? this.V.cam.x /* partie rouverte : il est déjà en route */ : R.DEPART; this.boum = null; this.feu = null; this.tb = 0; this.br = {}; this.fini = false; this.fx.forEach(f => f.fin?.()); this.fx = []; if (!this.camion) { this.camion = D.camion(S); this.camion.traverse(m => { if (!m.isMesh) return; m.onBeforeRender = (r, s, cam) => { if (this.perceEpave(cam.position)) m.geometry.setDrawRange(0, 0); }; m.onAfterRender = () => m.geometry.setDrawRange(0, Infinity); }); } S.sc.add(this.camion); this.camion.visible = false; this.char ||= D.charrette(S); S.sc.add(this.char); this.char.visible = false; this.px = null;
     this.charge ||= CHARGE.map(([x, y, z, gros, ry]) => { const v = this.jr.objet({ k:'c', gros }); v.position.set(x, y, z); v.rotation.y = ry; this.camion.add(v); return v; });
     this.monde.fil(true, j.haut); this.monde.fil(false); S.chauffe?.([this.monde.g, this.camion, this.char]); // le trou, la caisse, le fil, le camion : cachés jusqu'à leur moment
     this.ui(true);
@@ -52,7 +56,7 @@ export class Convoi {
     const V = this.V; if (!this.on || !V || this.G.ph !== 'convoi') return false;
     if (V.ph === 'plan' && /Digit[123]|Numpad[123]/.test(code)) { this.j.envoie({ a:'role', r:['chef', 'poseur', 'guetteur'][+code.slice(-1) - 1] }); return true; }
     if (code === 'KeyT' && V.ph === 'pillage' && this.role().includes('chef')) { // le chef siffle le départ, du repli et les mains vides : un long coup, le même qu'à la fin
-      const j = this.j, id = j.net.self.id; if (this.G.o.some(o => o.p === id || o.p2 === id)) j.info('Pose d’abord ta caisse.'); else if (Math.hypot(j.c.x - R.REPLI[0], j.c.z - R.REPLI[1]) > R.LA) j.info('Au repli d’abord : c’est de là qu’on part, tous ensemble.'); else j.envoie({ a:'decroche' }); return true; }
+      const j = this.j, id = j.net.self.id; if (this.G.o.some(o => o.p === id || o.p2 === id)) j.info('Pose d’abord ta caisse.'); else if (Math.hypot(j.c.x - R.REPLI[0], j.c.z - R.REPLI[1]) > R.LA) j.info('Au traîneau d’abord : c’est de là qu’on part, tous ensemble.'); else j.envoie({ a:'decroche' }); return true; }
     if (code === 'KeyT' && (V.roles[this.j.net.self.id] || '').includes('guetteur')) { this.j.envoie({ a:'siffle' }); return true; }
     return false;
   }
@@ -67,7 +71,7 @@ export class Convoi {
   cibles(add, main) {
     const j = this.j, V = this.V, r = this.role(); if (!V) return;
     if (r.includes('poseur') && V.charge < 3 && V.ph !== 'pillage' && V.ph !== 'bilan') add([R.CH.x, R.CH.z - 1.1], 2.2, ['Creuser le trou', 'Poser la charge', 'Recouvrir de terre'][V.charge], () => j.fais(V.charge !== 1 && j.S.pelle ? 'pelle' : 'prend', [R.CH.x, R.CH.z], V.charge !== 1 && j.S.pelle ? .82 : .9, { a:'charge' }));
-    if (r.includes('poseur') && V.fil && (V.ph === 'place' || V.ph === 'passage')) add(R.MANETTE, 1.6, Math.max(V.sif, V.faux || 0) >= 2 ? 'Abaisser la manette' : 'Abaisser la manette (seulement au cri de la chouette)', () => j.envoie({ a:'manette' }));
+    if (r.includes('poseur') && V.fil && (V.ph === 'place' || V.ph === 'passage') && (this.tient || Math.max(V.sif, V.faux || 0) >= 2) /* à genoux derrière elle, ou la chouette a crié : proposée dès l'arrivée, on l'abaissait aussitôt */) add(R.MANETTE, 1.6, 'Abaisser la manette', () => j.envoie({ a:'manette' }), 0, .55);
     if (V.ph === 'pillage') { if (!main.length) for (const o of this.G.o) if (['camion', 'sol', 'attend'].includes(o.e) && !(o.e === 'attend' && o.p === j.net.self.id)) add([o.x, o.z], 2.2, o.e === 'attend' ? 'Prendre l’autre bout' : o.gros ? 'Prendre la grosse caisse' : 'Prendre la caisse', () => { // on se baisse à la caisse ; une grosse se prend par un bout
         if (o.gros) this.jr.h.prends(o); else this.prends(o); });
       const mien = main.find(o => o.k === 'c' && o.e === 'main'); if (mien) add(R.REPLI, 2.5, 'Poser la caisse sur le traîneau', () => { const n = this.G.o.filter(o => o.e === 'repli' && !o.gros).length, C = j.S.rangs?.petit[n], v = V3(); if (C) { this.surTraineau(C, v); this.jr.vers = [v.x, v.z, v.y - j.haut(v.x, v.z)]; } else this.jr.vers = [...R.REPLI, .5]; j.fais('range', j.autour(R.REPLI, 1.02) || [j.c.x, j.c.z], 0, { a:'depose' }, null, R.REPLI); });
@@ -79,7 +83,7 @@ export class Convoi {
   // ---------- le but du moment, selon son rôle
   but(main) {
     const j = this.j, V = this.V, r = this.role(), c = j.c, lieu = (x, z, n, h = 1.1, e = '') => ({ x, z, n, h, e }), pres = (p, d) => Math.hypot(c.x - p[0], c.z - p[1]) < d; if (!V || this.jr.seq) return null;
-    if (V.conv?.e === 'revient' && r.includes('guetteur') && this.G.h?.cart > 0) return { t:'Le chauffeur revient', s:`Clic gauche : un coup de Lebel pour le faire courir (${this.G.h.cart} cartouches).`, urgent:1, l:[lieu(V.conv.x, R.ROUTE + .9, 'Le chauffeur', 1.8)] };
+    if (V.conv?.e === 'revient' && this.G.h?.cart > 0) { const l = [lieu(V.conv.x, V.conv.z, 'Le garde', 1.75)]; return r.includes('guetteur') ? { t:'Un garde se relève', s:`Clic gauche : un coup de Lebel pour le faire courir (${this.G.h.cart} cartouches).`, urgent:1, l } : { t:'Un garde se relève', s:V.roles.Marcel === 'guetteur' ? 'Marcel le tient au bout du Lebel.' : `C’est à ${j.autre()?.name || 'l’autre'}, qui a le Lebel, de le faire courir.`, urgent:1, l }; }
     if (V.ph === 'plan') return { t:'Choisis ton rôle', s:'Touches 1, 2 ou 3. Un rôle par personne.' };
     if (this.emporte) { const T = lieu(...this.auTraineau(...this.place()), 'Le traîneau', .9), B = lieu(...PRISE, 'La branche', .5), loin = q => Math.hypot(q.x - c.x, q.z - c.z);
       if (V.br === j.net.self.id) { const p = [Math.min(R.ASSEZ, V.bal || 0), R.ASSEZ], fait = p[0] >= R.ASSEZ; return c.geste === 'balaie' ? { t:'Efface les traces', s:fait ? 'Plus rien ne monte vers le camp.' : 'Clic gauche : un coup de branche, à reculons.', p, l:[] } : { t:'Efface les traces', s:fait ? 'Plus rien ne monte vers le camp.' : this.ba.pret ? 'Derrière le traîneau, tourné vers la route.' : 'Laisse-les monter un peu, puis passe derrière.', p, l:fait ? [] : [lieu(...this.ba.ou(), 'Les sillons', .3)] }; }
@@ -92,46 +96,48 @@ export class Convoi {
       if (this.souffle) return null; // le temps de voir
       const att = this.G.o.find(o => o.e === 'attend' && o.p !== j.net.self.id), mien = this.G.o.find(o => o.e === 'attend' && o.p === j.net.self.id);
       if (mien) return { t:V.solo ? 'Marcel arrive' : `Attends ${j.autre()?.name || 'un camarade'}`, s:'Trop lourd seul : il faut quelqu’un à l’autre bout.' + (V.solo ? '' : ' G : la reposer.') };
-      if (main.length || this.G.o.some(o => o.e === 'deux' && (o.p === j.net.self.id || o.p2 === j.net.self.id))) return { t:'Porte la caisse au repli', s:'Derrière les arbres, à l’écart de la route.', p:[V.ramene, V.total - V.brule], l:[lieu(...R.REPLI, 'Le repli', 1.2)] };
+      if (main.length || this.G.o.some(o => o.e === 'deux' && (o.p === j.net.self.id || o.p2 === j.net.self.id))) return { t:'Porte la caisse au traîneau', s:'En haut de la pente, derrière les rochers.', p:[V.ramene, V.total - V.brule], l:[lieu(...R.REPLI, 'Le traîneau', 1.2)] };
       if (att) return { t:`Aide ${j.autre()?.name || 'ton camarade'}`, s:'Prends l’autre bout de la grosse caisse.', l:[lieu(att.x, att.z, 'L’autre bout', .8)], urgent:1 };
       const pris = !V.solo && this.G.o.some(o => o.e === 'main' && o.p && o.p !== j.net.self.id), loin = o => Math.hypot(o.x - c.x, o.z - c.z) + (o.gros && pris ? 6 : 0); /* l'ami a déjà les bras chargés : une petite caisse d'abord */
       const q = this.G.o.filter(o => o.e === 'camion' || o.e === 'sol').sort((a, b) => loin(a) - loin(b))[0];
-      return q ? { t:'Prends les caisses au camion', s:r.includes('chef') ? 'Le feu gagne. Pour laisser le reste et partir : au repli, un long coup de sifflet (T).' : 'Le feu gagne : une caisse brûle toutes les vingt secondes.', p:[V.ramene, V.total - V.brule], l:[lieu(q.x, q.z, q.gros ? 'Grosse caisse (à deux)' : 'Caisse', .7)] } : { t:'On décroche', s:'Tout le monde au repli.', l:[lieu(...R.REPLI, 'Le repli', 1.2)] };
+      return q ? { t:'Prends les caisses au camion', s:r.includes('chef') && V.ramene ? 'Pour laisser le reste et partir : au traîneau, un long coup de sifflet (T).' : 'Le feu gagne : une caisse brûle toutes les vingt secondes.', p:[V.ramene, V.total - V.brule], l:[lieu(q.x, q.z, q.gros ? 'Grosse caisse (à deux)' : 'Caisse', .7)] } : { t:'On décroche', s:'Tout le monde au traîneau.', l:[lieu(...R.REPLI, 'Le traîneau', 1.2)] };
     }
     if (r.includes('poseur')) {
       const dessus = Math.abs(c.z - R.ROUTE) < R.LARGE + .5; // encore sur la route quand quelqu'un arrive
       if (dessus && V.sif && V.cam.e === 'roule') return { t:'Quitte la route !', s:'Le camion arrive. Dans ses phares, il te verrait.', urgent:1, l:V.charge < 3 ? null : [lieu(...R.MANETTE, 'La manette', .8)] };
-      if (dessus && V.charge < 3 && lui != null && lui > c.x - 13 && lui < c.x + 3) return { t:'Quelqu’un vient', s:'Quitte la route un instant : qu’il ne te voie pas creuser.' };
+      if (dessus && V.charge < 3 && lui != null && lui > c.x - 13 && lui < c.x + 3) return { t:'Quelqu’un vient', s:'Quitte la route un instant : qu’il ne te voie pas creuser.', urgent:1 };
+      if (V.charge < 3 && V.faux && lui != null && lui <= c.x - 13) return { t:'Quelqu’un vient, au loin', s:`Il est à ${Math.round((c.x - lui) / 5) * 5} mètres. Finis vite, ou va te cacher.`, p:[V.charge, 3], l:[lieu(R.CH.x, R.CH.z, 'La charge', 1.1)] };
       if (V.charge < 3) return { t:'Pose la charge au fanion rouge', s:'E trois fois : creuser, poser, recouvrir. Laisse la terre se tasser entre deux.', p:[V.charge, 3], l:[lieu(R.CH.x, R.CH.z, 'Le fanion', 1.1)] };
-      if (!pres(R.MANETTE, 1.8)) return { t:'Va à la manette', s:'Derrière le gros rocher. Le fil s’est déroulé jusque-là.', l:[lieu(...R.MANETTE, 'La manette', .8)] };
+      const P = this.monde?.poste, la = P ? Math.hypot(c.x - P.p[0], c.z - P.p[1]) < (this.tient ? 1.4 : 1.1) : pres(R.MANETTE, 1.3); // jusqu'au bout : à deux pas, « Ne bouge plus » s'affichait et E ne faisait rien
+      if (!la) return n >= 2 ? { t:'Cours à la manette !', s:'La chouette a crié.', urgent:1, l:[lieu(...R.MANETTE, 'La manette', .8)] } : { t:'Va à la manette', s:n ? 'Quelque chose vient. Baisse-toi derrière le gros rocher.' : 'Derrière le gros rocher. Déroule le fil jusque-là.', l:[lieu(...R.MANETTE, 'La manette', .8)] };
       if (n >= 2) return { t:'Maintenant ! E', s:'La chouette : abaisse la manette.', urgent:1 };
-      return n ? { t:'Quelque chose vient', s:'Ne bouge plus, et attends la chouette : de là-haut, le guetteur juge mieux que toi.' } : { t:'Attends le signal', s:'Deux coups de sifflet courts : quelque chose vient. Le cri de la chouette : maintenant.' };
+      return n ? { t:'Quelque chose vient', s:'Ne bouge plus, et attends la chouette : de là-haut, le guetteur juge mieux que toi.' } : { t:'Attends le signal', s:'Deux coups de sifflet : quelqu’un vient. Le cri de la chouette : maintenant.' };
     }
     if (r.includes('guetteur')) {
       if (!pres(R.ROCHER, 2.5)) return { t:'Va au rocher', s:'De là, tu vois venir le camion. Reste hors de la route.', l:[lieu(...R.ROCHER, 'Le rocher du guetteur', 1.4)] };
       if (lui != null && lui < 13 && V.sif === 0) return !V.faux ? { t:'Quelque chose vient', s:'Préviens les autres : T, deux coups courts.' } : { t:'Une charrette à bras', s:'Ce n’est pas le camion. Laisse-la passer : surtout pas la chouette.' };
-      return { t:V.sif === 0 ? 'Guette le camion' : V.sif === 1 ? 'Fais la chouette quand son nez touche le fanion' : 'C’est au poseur', s:V.sif === 0 ? 'Quand tu le vois au bout de la route : T, deux coups courts.' : V.sif === 1 ? 'T encore, dans tes mains : « maintenant ».' : 'Reste caché.', l:V.sif === 0 ? [lieu(-44, R.ROUTE, 'Il viendra par là', 1.8)] : V.sif === 1 ? [lieu(R.CH.x, R.CH.z, 'Le fanion', 1.3)] : null }; // du rocher, la route s'en va des deux côtés : on montre lequel regarder
+      return { t:V.sif === 0 ? 'Guette le camion' : V.sif === 1 ? 'Fais la chouette quand son nez arrive sur la charge' : 'C’est au poseur', s:V.sif === 0 ? 'Quand tu le vois au bout de la route : T, deux coups courts.' : V.sif === 1 ? 'T encore, dans tes mains : « maintenant ».' : 'Reste caché.', l:V.sif === 0 ? [lieu(-44, R.ROUTE, 'Il viendra par là', 1.8)] : V.sif === 1 ? [lieu(R.CH.x, R.CH.z, 'La charge', 1.3)] : null }; // du rocher, la route s'en va des deux côtés : on montre lequel regarder
     }
-    if (V.charge < 3) return { t:'Garde la route', s:`${V.solo ? 'Pose la charge' : 'Le poseur pose la charge'}. Personne sur la route quand le camion arrive.`, l:[lieu(...R.REPLI, 'Le repli', 1.2)] };
-    return { t:'Hors de la route', s:lui != null && Math.abs(lui - c.x) < 22 ? 'Un homme passe avec sa charrette. Ne te montre pas.' : 'Après le coup, c’est toi qui siffles le décrochage, au repli.', l:pres(R.REPLI, 4) ? [] : [lieu(...R.REPLI, 'Le repli', 1.2)] };
+    if (V.charge < 3) return { t:'Garde la route', s:`${V.solo ? 'Pose la charge' : 'Le poseur pose la charge'}. Personne sur la route quand le camion arrive.`, l:[lieu(...R.REPLI, 'Le traîneau', 1.2)] };
+    return { t:'Hors de la route', s:lui != null && Math.abs(lui - c.x) < 22 ? 'Un homme passe avec sa charrette. Ne te montre pas.' : 'Après le coup, c’est toi qui siffles le départ, au traîneau.', l:pres(R.REPLI, 4) ? [] : [lieu(...R.REPLI, 'Le traîneau', 1.2)] };
   }
-  lignes() { const V = this.V; if (!V) return []; return [[`Ton rôle : ${this.role() ? nom(this.role()) : 'à choisir (1 à 3)'}`, !!this.role()], [`La charge : ${V.charge} sur 3`, V.charge >= 3], ['Le camion : ' + (V.res || (V.ph === 'pillage' ? 'au fossé' : V.cam.e === 'roule' ? 'il arrive' : 'pas encore')), !!V.res && !V.res.startsWith('Raté')], ...(V.ph === 'pillage' || V.ph === 'bilan' ? [[`Caisses au repli : ${V.ramene} sur ${V.total - V.brule}`, false]] : []), ...(this.emporte ? [['Effacer les traces du traîneau', V.bal >= R.ASSEZ]] : [])]; }
+  lignes() { const V = this.V; if (!V) return []; return [[`Ton rôle : ${this.role() ? nom(this.role()) : 'à choisir (1 à 3)'}`, !!this.role()], [`La charge : ${V.charge} sur 3`, V.charge >= 3], ['Le camion : ' + (V.res || (V.ph === 'pillage' ? 'au fossé' : V.cam.e === 'roule' ? 'il arrive' : 'pas encore')), !!V.res && !V.res.startsWith('Raté')], ...(V.ph === 'pillage' || V.ph === 'bilan' ? [[`Caisses au traîneau : ${V.ramene} sur ${V.total - V.brule}`, false]] : []), ...(this.emporte ? [['Effacer les traces du traîneau', V.bal >= R.ASSEZ]] : [])]; }
   // ---------- les hommes : Marcel guette ou aide, Baptiste garde le traîneau, les autres sont restés au camp
   vis() { if (!this.on) return; for (const [n, c] of Object.entries(this.j.C)) if (!c.h.joueur && n !== 'Marcel' && n !== 'Robert' && !(n === 'Inconnu' && this.lui)) c.h.g.visible = false; }
   /** La barre de la charrette, pour les mains de celui qui la pousse. */
   barre(q) { if (!this.on) return null; const P = this.prise(q); if (P) return P; if (!this.lui || q !== this.j.C.Inconnu || this.V?.fa?.e !== 'passe') return null; const K = this.char, a = K.rotation.z, [x, y] = D.BARRE; return V(K.position.x + x * Math.cos(a) - y * Math.sin(a), K.position.y + x * Math.sin(a) + y * Math.cos(a), K.position.z); }
   pnj(dt) {
     const j = this.j, G = this.G, V = this.V, M = j.C.Marcel, B = j.C.Robert, K = V?.conv, fini = V?.ph === 'bilan', vide = V?.ph === 'pillage'; if (!V || !this.on) return;
-    const vient = !fini && !vide && (V.fa?.e === 'passe' || V.ph === 'passage'), attend = vient || !fini && !vide && V.fil, bas = (c, p) => Math.hypot(p[0] - c.x, p[1] - c.z) < (c === M ? .9 : .5); // quelqu'un est sur la route : plus personne debout
+    const passe = V.fa?.e === 'passe' && V.fa.x < 22, vient = !fini && !vide && (passe || V.ph === 'passage'), menace = !vient ? null : V.ph === 'passage' && V.cam.e === 'roule' ? this.cx : V.fa.x + R.PASSANT.devant, attend = !fini && !vide /* Baptiste ne se montre pas : il attend derrière le tronc, du début à la fin */, bas = (c, p) => Math.hypot(p[0] - c.x, p[1] - c.z) < (c === M ? .9 : .5); // quelqu'un est sur la route : plus personne debout
     if (!B.h.joueur && !this.emporte) { // Baptiste : près du traîneau ; il se met à genou derrière le tronc quand on attend quelque chose, et il y court si quelqu'un vient
       const p = fini ? [-9.0, -11.6] : attend ? D.TRONC : [-12.1, -5.0], q = vide && !j.c.geste && Math.hypot(j.c.x - B.x, j.c.z - B.z) < 5 ? j.c : null;
-      this.va(B, p, dt, fini ? 2.9 : q ? Math.atan2(q.x - B.x, q.z - B.z) : .85, vide || fini ? 2.2 : vient ? 2.7 : 1.4); B.genou = attend && bas(B, p); }
-    if (M.h.joueur) return; M.genou = false; if (vide && this.jr.h.vient(M, dt, (c, p, t, a) => this.va(c, p, t, a, 3.1)) || M.mene) return; // il se redresse pendant qu'on lève ; puis, les mains prises, il suit celui qui mène
+      this.va(B, p, dt, fini ? 2.9 : q ? Math.atan2(q.x - B.x, q.z - B.z) : .85, vide || fini ? 2.2 : vient ? 2.7 : 1.4); B.genou = (attend || vide && V.ramene > 0) && bas(B, p); /* au traîneau, il arrime ce qu'on lui apporte */ }
+    if (M.h.joueur) return; M.genou = false; if (this.explique) { M.v = 0; M.tourne(Math.atan2(j.c.x - M.x, j.c.z - M.z), dt, 4); return; } const tient = K?.e === 'revient' && V.roles.Marcel === 'guetteur'; if (vide && !tient && this.jr.h.vient(M, dt, (c, p, t, a) => this.va(c, p, t, a, 3.1)) || M.mene) return; // il se redresse pendant qu'on lève ; puis, les mains prises, il suit celui qui mène
     if (this.emporte) { // il pousse avec moi : il arrive par son côté, et passe derrière moi si je suis entre lui et sa place
       if (V.br === 'Marcel') { this.ba.marcel(M, dt); return; }
       const T = this.tr, dx = M.x - T.x, dz = M.z - T.z, lx = dx * Math.cos(T.a) - dz * Math.sin(T.a), lz = dx * Math.sin(T.a) + dz * Math.cos(T.a); if (!this.pousse && !j.autre() && Math.abs(lz) > .5) this.cs = Math.sign(lz);
       const P = this.place(M), tour = this.pousse && P[0] < -1 && lx > -2.75 - 1 && lz * P[1] < .02, p = this.auTraineau(...(tour ? lx > -2.6 ? [-2.95, Math.sign(lz) * Math.max(.9, Math.abs(lz))] : [-2.95, P[1] * 1.3] : P)), a = Math.PI / 2 + T.a, pris = this.joueurs().some(q => !this.aide(q) && Math.hypot(q.x - p[0], q.z - p[1]) < .5); /* un joueur se tient à sa place sans pousser : il attend à côté */ if (T.on && !pris && this.aide(M)) { const k = 1 - Math.exp(-dt * 9); M.x += (p[0] - M.x) * k; M.z += (p[1] - M.z) * k; M.v = T.v; M.tourne(a, dt, 7); } else this.va(M, p, dt, a, 3.1, T.v > .05 && !pris ? T.v : null); return; }
-    const guet = V.roles.Marcel === 'guetteur', but = fini ? R.ARRIVEE[2] : guet ? vide ? R.COUVRE : R.ROCHER : attend ? D.TRONC2 : R.GARDE, ry = fini ? 2.9 : guet ? K?.e === 'revient' ? Math.atan2(K.x - M.x, R.ROUTE + .9 - M.z) : -1.45 : attend ? .85 : .7;
+    const guet = V.roles.Marcel === 'guetteur', but = fini ? R.ARRIVEE[2] : guet ? vide ? R.COUVRE : auGuet(menace) : attend ? D.TRONC2 : R.GARDE, ry = fini ? 2.9 : guet ? K?.e === 'revient' ? Math.atan2(K.x - M.x, K.z - M.z) : menace != null ? Math.atan2(menace - M.x, R.ROUTE - M.z) : vide ? -1.1 : -1.45 : attend ? .85 : .7;
     this.va(M, but, dt, ry, vide ? 3.1 : vient ? 2.7 : 2.2); M.genou = (guet ? vient : attend) && bas(M, but);
   }
   /** Ceux qui sont tenus par quelqu'un : moi, et l'ami s'il est là. */
@@ -169,7 +175,7 @@ export class Convoi {
     if (V.ph === 'plan') { const pris = V.roles, ids = Object.fromEntries(Object.entries(pris).map(([k, r]) => [r, k])), moi = j.net.self.id, a = j.autre();
       const k = JSON.stringify(pris); if (k !== this.kr) { this.kr = k; this.e.innerHTML = '<b style="font-size:1.25em">Le plan</b><br>On pose la charge sur la route, on s’abrite, on fait sauter le camion, on pille et on rentre.<br><br>' + ['chef', 'poseur', 'guetteur'].map((r, i) => `<div style="margin:.35em 0;opacity:${ids[r] && ids[r] !== moi ? .45 : 1}"><kbd>${i + 1}</kbd> <b>${R.ROLES[r]}</b> ${R.EXPLIQUE[r]}${ids[r] ? ` <i>(${ids[r] === moi ? 'toi' : a?.name || 'pris'})</i>` : ''}</div>`).join('') + `<br><small>${ids.guetteur ? 'Le rôle laissé libre revient à l’un de vous deux.' : 'Si personne ne guette, Marcel s’en charge.'}</small>`; } this.e.hidden = false; } else this.e.hidden = true;
     // la charge et le fil
-    { const on = !!this.pel && j.t - this.pq < .12; if (this.pel && !on) this.pel.visible = false; m.pelle(on); } { const f = [j.c, j.autre() && j.C[j.lui]].find(c => c && c.geste === 'pelle')?.f; m.charge(V.boum && j.S.boum ? -1 : V.charge, h, f == null ? 1 : V.charge % 2 ? .55 + .45 * lis(.66, .82, f) : Math.max(.001, V.charge ? .55 * lis(.34, .42, f) : .55 * lis(.14, .32, f))); } m.fil(!!V.fil, h); this.poseur(dt); m.manette(this.pm);
+    { const on = !!this.pel && j.t - this.pq < .12; if (this.pel && !on) this.pel.visible = false; m.pelle(on); } { const f = [j.c, j.autre() && j.C[j.lui]].find(c => c && c.geste === 'pelle')?.f; m.charge(V.boum && j.S.boum ? -1 : V.charge, h, f == null ? 1 : V.charge % 2 ? .55 + .45 * lis(.66, .82, f) : Math.max(.001, V.charge ? .55 * lis(.34, .42, f) : .55 * lis(.14, .32, f))); } this.deroule(dt); m.fanion.visible = V.charge < 3 && !V.boum; if (m.sacoche) { const q = [j.c, j.autre() && j.C[j.lui]].find(c => c && c.geste === 'prend'); m.sacoche.visible = V.charge < 1 || V.charge === 1 && !(q && q.f > .34 && Math.hypot(q.x - R.CH.x, q.z - R.CH.z) < 1.6); } this.poseur(dt); this.plan_(); m.manette(this.pm);
     // une partie rouverte après le coup : on n'a rien entendu sauter, la terre est retombée, le camion et les caisses sont déjà à terre
     if (V.boum && !this.boum && (V.tp > 1.5 || V.ph === 'bilan')) { this.boum = 1; this.tb = 9; CHARGE.forEach((_, i) => { this.br[i] = { t:this.G.o.some(o => o.id === 600 + i && o.e === 'feu') ? 20 : 0, sol:1 }; }); const e = j.S.boum?.reste?.([R.CH.x, h(R.CH.x, R.CH.z), R.CH.z], V.cam.e === 'couche' ? V.cam.x : null); if (e) this.fx.push(e); }
     // le camion : on avance à la vitesse reçue, on se recale doucement sur l'hôte
@@ -178,16 +184,36 @@ export class Convoi {
     if (C.e === 'couche' && !this.epave) { this.epave = { ax:C.x - 2.7, az:R.ROUTE + 3.1, bx:C.x + 2.7, bz:R.ROUTE + 3.1, r:1.2, haut:1 }; for (const l of new Set([m.obs, m.murs])) { l.push(this.epave); delete l.dur; } }
     for (const v of this.charge) v.visible = C.e !== 'couche'; if (C.e === 'couche') this.bascule(T, dt, V.demi);
     else { const y = h(this.cx, R.ROUTE), a = Math.atan2(h(this.cx + 2, R.ROUTE) - h(this.cx - 2, R.ROUTE), 4); T.position.set(this.cx, y, R.ROUTE - .3); T.rotation.set(0, 0, a); T.userData.roues?.forEach(r => { r.rotation.z -= C.v * dt / .45; }); }
-    if (V.boum) m.fanion.visible = false; this.traine(dt);
+    this.traine(dt); if (V.conv?.e === 'revient' && !this.fg) this.enJoue(V.conv);
     this.s.moteur(T.visible && C.e !== 'couche' ? [T.position.x, T.position.y + 1, T.position.z] : null, C.v, j);
     this.passant(dt, V.fa, h);
+    if (this.fg && j.film === this.fg && V.conv?.e === 'revient') this.fg.d = Math.max(this.fg.d, Math.min(9, this.fg.t + 1.1)); // le fusil encrassé : on reste jusqu'au coup
     // les caisses qui brûlent, les feux
     if (C.e === 'couche' && !this.feu) { this.feu = D.feu(j.S, [this.cx, h(this.cx, R.ROUTE + 2) + .6, R.ROUTE + 2], 1, FOYERS); this.fx.push(this.feu); }
     for (const f of this.fx) f.pas?.(dt, j.t); this.fx = this.fx.filter(f => !f.mort);
     if (V.ph === 'bilan' && V.tb > 15 && !this.fini) { this.fini = true; }
   }
+  /** Le fil suit celui qui a posé la charge, jusqu'à la manette. */
+  deroule(dt) {
+    const j = this.j, V = this.V, m = this.monde; if (!V.fil) { this.kf = 0; m.fil(false); return; } if (this.kf >= 1) { m.fil(true, j.haut, 1); return; }
+    const id = Object.keys(V.roles).find(k => V.roles[k].includes('poseur')), c = !j.autre() || id === j.net.self.id ? j.c : j.C[j.lui]; m.fil(true, j.haut, this.kf); const [k, d] = m.long(c.x, c.z), fin = V.ph !== 'place' || Math.hypot(c.x - R.MANETTE[0], c.z - R.MANETTE[1]) < 1.3;
+    const but = fin ? 1 : d < 2.2 ? Math.max(this.kf, k) : this.kf; this.kf = Math.min(1, this.kf + Math.min((but - this.kf) * (1 - Math.exp(-dt * 7)) + (fin ? dt * .5 : 0), dt * 1.6)); if (this.kf > .995) this.kf = 1; m.fil(true, j.haut, this.kf);
+  }
+  /** Le plan, dit à voix haute : l'écran montre chaque endroit pendant qu'on le nomme. Seul, c'est Marcel ; à deux, Baptiste, une fois les rôles choisis. Les heures sont celles de leur voix. */
+  plan_() {
+    const j = this.j, V = this.V, d = j.dit_, s = d?.s, dits = q => s === q || j.dits.some(o => o.s === q); this.explique = !j.autre() && V.ph === 'place' && !V.charge && V.t < 45 && (dits(R.PLAN[0]) || dits(R.CODE)); if (this.vuPlan || V.ph !== 'place' || V.charge || this.jr.seq) return; const n = R.PLAN.indexOf(s); if (n < 0 || d.t > 1.5) return; this.vuPlan = 1;
+    const y = (x, z, h) => j.haut(x, z) + h, C = R.CH, M = R.MANETTE, G = R.ROCHER, vues = { charge:[[-6.4, 1.95, 8.1, C.x + .3, y(C.x, C.z, .35), C.z - .8], [-4.5, 1.75, 8.2, C.x + .2, y(C.x, C.z, .30), C.z - .9], 36], manette:[[M[0] - 2.3, 1.55, M[1] - 2.2, M[0] + .9, y(...M, .45), M[1] + 1.0], [M[0] - 1.9, 1.40, M[1] - 1.8, M[0] + .8, y(...M, .40), M[1] + .9], 44], guet:[[G[0] + 8.2, 1.9, 7.3, G[0] + .4, y(G[0], G[1], .9), G[1] + .9], [G[0] + 7.2, 1.8, 7.2, G[0] - .4, y(G[0], G[1], .9), G[1] + 1.1], 42] };
+    const l = n ? [[4.45, 'charge'], [6.0, 'guet'], [8.4, 'manette']] : [[2.75, 'charge'], [4.85, 'manette'], [7.1, 'guet']], T = l.at(-1)[0]; let t0 = 0; for (const q of l) { q.push(t0); t0 = q[0]; }
+    j.filme(T, () => { const t = j.film.t, q = l.find(q => t < q[0]) || l.at(-1), [a, b, f] = vues[q[1]]; return [a, b, (t - q[2]) / (q[0] - q[2]), f]; }); j.C.Marcel.h.g.visible = j.C.Robert.h.g.visible = true;
+  }
+  /** Le garde se relève : par-dessus l'épaule de Marcel, qui le tient au bout du Lebel. Seul seulement : à deux, c'est l'ami qui a le fusil, et lui doit viser. */
+  enJoue(K) {
+    const j = this.j, M = j.C.Marcel; this.fg = 1; if (!this.V.solo || M.h.joueur || this.V.roles.Marcel !== 'guetteur' || j.film) return; const vue = () => { const dx = K.x - M.x, dz = K.z - M.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d; return [M.x - ux * 1.25 + uz * .52, 1.72, M.z - uz * 1.25 - ux * .52, K.x, j.haut(K.x, K.z) + .85, K.z]; };
+    j.filme(4.6, () => { const a = vue(); return [a, a, 0, 30]; }, true); this.fg = j.film; M.h.g.visible = true;
+  }
   /** Le coup, vu de la route : celui qui tient la manette ne voit rien de sa place. La caméra quitte les rochers le temps de l'explosion et de la chute. */
-  coup() { const y = this.j.haut(R.CH.x, R.CH.z), a = [8.6, 1.5, 5.0, .6, y + 1.5, 10.2], b = [7.7, 1.25, 4.6, .2, y + 1.2, 11.2]; this.j.filme(4.4, u => [a, b, u, 50]); }
+  coup() { const y = this.j.haut(R.CH.x, R.CH.z), a = [8.6, 1.5, 5.0, .6, y + 1.5, 10.2], b = [7.7, 1.25, 4.6, .2, y + 1.2, 11.2]; const j = this.j, T1 = 4.0, T2 = 6.6, film = j.G.h ? T2 : 4.4; // puis, pendant que Baptiste le dit, le chauffeur qui file vers les bois
+    j.filme(film, () => { const t = j.film.t; if (t < T1 || !j.G.h) return [a, b, Math.min(1, t / (j.G.h ? T1 : 4.4)), 50]; const c = j.v2.h.conv?.position, k = (t - T1) / (T2 - T1), p = [5.0 + .5 * k, 1.55, 9.3 + .3 * k, c?.x ?? 14, (c?.y ?? j.haut(14, 13)) + .95, c?.z ?? 13]; return [p, p, 0, 36]; }); }
   /** L'homme et sa charrette. On avance à la vitesse reçue, recalé doucement sur l'hôte ; si la charge saute trop tôt, il lâche tout et court. */
   passant(dt, F, h) {
     const j = this.j, K = this.char, I = j.C.Inconnu, z = R.PASSANT.z, la = !!F && (F.e === 'passe' || F.e === 'fuit'); K.visible = la; this.lui = la && !(F.e === 'fuit' && F.t > 9); if (!la) { this.px = null; I.v = 0; I.guette = null; this.s.grince(null); return; }
@@ -259,7 +285,7 @@ export class Convoi {
     const j = this.j, S = j.S, b = this.br[i] ||= { t:0 }, d = .98 + .11 * (i * 2 % 5), t = this.tb - .05 * i, u = cl(t / d), s = Math.sin(Math.PI * cl((t - d) / .34)); v.visible = true;
     if (t < d + .34) { const c = CHARGE[i]; v.position.set(this.cx + c[0], j.haut(this.cx, R.ROUTE) + c[1], R.ROUTE - .3 + c[2]).lerp(but, u); v.position.y += (5.2 + 1.3 * (i * 3 % 4)) * u * (1 - u) + .12 * s; v.quaternion.copy(q).multiply(new THREE.Quaternion().setFromAxisAngle(V(Math.sin(i * 2.4), .35, Math.cos(i * 2.4)).normalize(), 2 * Math.PI * (1 - u) + .14 * s)); }
     if (t > d && !b.sol) { b.sol = 1; j.son.bois(j.lieu(o.x, o.z, .3), 1); S.boum?.pouf(o.x, o.z, o.gros ? 1 : .7); }
-    if (t < d + .34) return true; if (!feu) return false;
+    if (t < d + .34) return true; if (!feu) { const P = PENCHE[i]; if (!P) return false; v.position.copy(but); v.position.y += P[2]; v.quaternion.copy(q).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(P[0], 0, P[1]))); return true; }
     b.t += dt; if (!b.feu) { b.feu = 1; this.fx.push(D.feu(S, [o.x, j.haut(o.x, o.z) + .3, o.z], .5, CAISSE)); b.mur = { ax:o.x, az:o.z, bx:o.x, bz:o.z, r:o.gros ? .62 : .48 }; const l = this.monde.obs; l.push(b.mur); delete l.dur; /* on n'entre pas dans le feu */ } if (!S.caisse) { v.visible = false; return true; }
     // en x, un rien d'échelle dit à la matière jusqu'où le bois a noirci (reel/caisses.js) ; les cordes et le pochoir brûlent d'abord
     v.scale.x = 1 - .01 * lis(.5, 16, b.t); if (b.t > 4) v.userData.brule?.(v); const k = v.scale.y = 1 - .40 * lis(9, 48, b.t); v.position.set(but.x, but.y - (1 - k) * (v.userData.h || .3) / 2, but.z); v.quaternion.copy(q); return true;
@@ -280,7 +306,8 @@ export class Convoi {
     if (m.e === 'sifflet' && this.G.ph === 'convoi') { j.info(m.n > 1 ? '[ Deux coups de sifflet courts ]' : '[ Un long coup de sifflet ]'); s.sifflet(m.n, m.qui ? m.qui === j.net.self.id ? null : j.lieu(m.x, m.z, 1.5) : this.auRocher()); }
     if (m.e === 'chouette') { j.info('[ Le cri de la chouette ]'); s.chouette(this.auRocher()); }
     if (m.e === 'moteur') this.cx = R.DEPART;
-    if (m.e === 'toux') { const moi = m.id === j.net.self.id; s.toux(moi ? null : j.lieu(m.x, m.z, 1.5)); j.info(`[ ${moi ? 'Tu tousses' : `${j.autre()?.name || 'L’autre'} tousse`} : rien de chaud à boire, hier soir ]`); }
+    if (m.e === 'toux') { const moi = m.id === j.net.self.id; s.toux(moi ? null : j.lieu(m.x, m.z, 1.5)); j.info(`[ ${moi ? 'Tu tousses' : `${j.autre()?.name || 'L’autre'} tousse`} : la nuit a été glaciale ]`); }
+    if (m.e === 'flamme') j.info('[ Une caisse prend feu ]');
     if (m.e === 'boum') { this.boum = 1; j.oublie(); this.coup(); s.boum(p, Math.hypot(j.c.x - R.CH.x, j.c.z - R.CH.z)); this.fx.push(D.explosion(j.S, p)); j.secoue = .08; }
   }
 }

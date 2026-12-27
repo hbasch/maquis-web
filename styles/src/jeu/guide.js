@@ -71,14 +71,27 @@ export class Guide {
     if (sil && Math.abs(X - sil[0]) < this.vl + sil[2] * .4 && Y > sil[1] - sil[3] * .97 && Y - 40 < sil[1] - sil[3] * .72) X = sil[0] + (X < sil[0] ? -1 : 1) * (this.vl + sil[2] * .6 + 6); // jamais en travers de la tête du joueur
     this.vx = isFinite(this.vx) ? this.vx + (X - this.vx) * k : X; this.vy = isFinite(this.vx) && this.vy != null && Math.abs(Y - this.vy) < H * .3 ? this.vy + (Y - this.vy) * k : Y; e.style.transform = `translate(${this.vx.toFixed(1)}px,${this.vy.toFixed(1)}px) translate(-50%,-100%)`;
   }
-  /** Qui parle : tant qu'on ne le connaît pas (ses cinq premières répliques), son nom s'écrit au-dessus de sa tête ; hors de l'image, une pointe à côté du texte dit de quel côté se tourner. */
+  /** Où est la tête de chacun à l'image : [l'homme, x, y, rayon, distance, y de ses pieds]. */
+  tetes(cam, W, H) {
+    const j = this.j, f = H / 2 / Math.tan(cam.fov * Math.PI / 360), l = [];
+    for (const q of Object.values(j.C)) { if (!q.h.g.visible || q.cache || q.trop || q.ou || !q.h.os) continue; const p = j.bouche(q); P.set(p[0], p[1] + .08, p[2]).applyMatrix4(cam.matrixWorldInverse); const d = -P.z; if (d < .3) continue; const x = W / 2 + P.x / d * f, y = H / 2 - P.y / d * f; P.set(q.x, j.haut(q.x, q.z), q.z).applyMatrix4(cam.matrixWorldInverse); l.push([q, x, y, .16 * f / d, d, H / 2 + -P.y / Math.max(.3, -P.z) * f]); }
+    return l;
+  }
+  /** La place d'un nom, large de 2 w et haut de h : au-dessus de la tête s, sinon à sa droite, sinon à sa gauche, là où il ne touche la tête de personne d'autre. Rien si on ne voit pas cette tête : un nom posé sur un voisin est pire que pas de nom. */
+  nomme(T, s, w, h, W) {
+    const [, x, y, r, d] = s; if (T.some(t => t !== s && t[4] < d - .12 && (Math.hypot(t[1] - x, t[2] - y) < t[3] * 1.05 || Math.abs(t[1] - x) < t[3] * 1.5 && y > t[2] && y < t[5]))) return null;
+    const libre = (X, Y) => X - w > 6 && X + w < W - 6 && Y - h > 4 && !T.some(t => { if (t === s) return false; const a = Math.max(X - w, Math.min(X + w, t[1])), b = Math.max(Y - h, Math.min(Y, t[2])); return Math.hypot(a - t[1], b - t[2]) < t[3] || t[4] < d + .3 && Math.abs(t[1] - X) < t[3] * 1.3 + w && Y > t[2] && Y - h < t[5]; });
+    const l = [[x, y - r * 1.35 - 4], [x + r * 1.25 + 8 + w, y + h / 2], [x - r * 1.25 - 8 - w, y + h / 2]]; if (this.pc && libre(...l[this.pc])) return l[this.pc]; const i = l.findIndex(q => libre(...q)); this.pc = Math.max(0, i); return l[i] || null;
+  }
+  /** Qui parle : tant qu'on ne le connaît pas (ses cinq premières répliques), son nom s'écrit près de sa tête ; hors de l'image, une pointe à côté du texte dit de quel côté se tourner. */
   parleur(dt, cam, W, H, actif, places) {
     const j = this.j, D = j.dit_, C = D && actif && !j.v2.seq && !D.noir ? j.qui(D.q) : null, qui = C && !C.ou && !C.h.joueur && C.h.g.visible ? C : null, b = $('dit').firstElementChild; let e = this.pa;
     if (D !== this.pd) { this.pd = D; if (qui) { const n = this.connus ||= {}; n[D.q] = (n[D.q] || 0) + 1; } } const vu = qui && this.connus?.[D.q] <= 5; let cote = '';
     if (vu) { const p = j.bouche(qui); P.set(p[0], p[1] + .27, p[2]).project(cam); const dos = P.z > 1; if (dos || Math.abs(P.x) > .97) cote = (dos ? P.x < 0 : P.x > 0) ? 'dr' : 'ga'; }
     if (b && b.className !== cote) b.className = cote; if (!vu || cote) { if (e) e.hidden = true; this.ph = 0; return; }
     if (!e) { e = this.pa = document.createElement('div'); e.className = 'vu nomme'; $('reps').append(e); } e.hidden = false; if (e.textContent !== D.q) { e.textContent = D.q; this.pl = 0; } this.pl ||= e.offsetWidth / 2;
-    const X = (P.x + 1) / 2 * W, Y = Math.max(30, (1 - P.y) / 2 * H), m = this.place(places, X, Y, this.pl, 24, 0) - Y; this.ph += (m - (this.ph ||= 0)) * Math.min(1, dt * 14); // au-dessus d'un repère qui tombe au même endroit
+    const T = this.tetes(cam, W, H), s = T.find(t => t[0] === qui), q = s && this.nomme(T, s, this.pl, 24, W); e.style.opacity = q ? 1 : 0; if (!q) { this.ph = 0; return; }
+    const X = q[0], Y = Math.max(30, q[1]), m = this.pc ? 0 : this.place(places, X, Y, this.pl, 24, 0) - Y; this.ph += (m - (this.ph ||= 0)) * Math.min(1, dt * 14); // au-dessus d'un repère qui tombe au même endroit
     e.style.transform = `translate(${X.toFixed(1)}px,${(Y + this.ph).toFixed(1)}px) translate(-50%,-100%)`;
   }
   /** La place du joueur à l'écran : un repère ne se pose pas sur lui, il passe au-dessus de sa tête. */
@@ -98,16 +111,19 @@ export class Guide {
   }
   /** Jauge du geste : ce que le doigt doit faire, maintenant. */
   geste(actif) {
-    const j = this.j, c = j.c, g = c.geste, G = j.G, e = $('geste'), o = $('ordre'); let t = '', s = '', top = false, bas = false; const plein = g === 'fend' || g === 'cloue' || g === 'abat', aBillot = G.o.some(o => o.e === 'billot');
-    const vu = actif && (g === 'scie' && G.coupes < L.COUPES || g === 'cloue' || g === 'abat' || g === 'fend' && (aBillot || j.frappe || j.arme)); e.hidden = !vu; if (!vu) return; e.classList.toggle('cote', g === 'abat' || g === 'fend' || g === 'scie'); e.classList.toggle('large', g === 'scie'); // à droite de ce qu'on frappe, jamais dessus
-    $('an').style.display = plein && this.on ? '' : 'none'; $('sc').style.display = !plein && this.on ? '' : 'none';
-    if (g === 'scie') { const sens = j.bout === 'g' ? -1 : 1, m = cl((j.us * sens + 1) / 2), lui = [G.g, G.d].find(q => q && q !== j.net.self.id), n = lui === 'Paulo' ? 'Paulo' : j.autre()?.name || 'L’autre'; bas = !!j.tire; if (Math.abs(j.us - (this.lame ?? 9)) > .004) { this.lame = j.us; this.tlame = j.t; } const arret = j.t - this.tlame > .7 && m < (j.bout === 'g' ? .56 : .48); // la lame dort au milieu, personne ne tire : c'est à celui qui en est le plus loin
+    const j = this.j, c = j.c, g = c.geste, G = j.G, e = $('geste'), o = $('ordre'), S = actif && this.on && j.v2.h?.tor.signe || null; let t = '', s = '', top = false, bas = false; const plein = g === 'fend' || g === 'cloue' || g === 'abat', aBillot = G.o.some(o => o.e === 'billot');
+    const vu = actif && (S || g === 'scie' && G.coupes < L.COUPES || g === 'cloue' || g === 'abat' || g === 'fend' && (aBillot || j.frappe || j.arme)); e.hidden = !vu; if (!vu) return; e.classList.toggle('cote', !!S || g === 'abat' || g === 'fend' || g === 'scie'); e.classList.toggle('large', !!S || g === 'scie'); // à droite de ce qu'on frappe, jamais dessus
+    $('an').style.display = plein && this.on && !S ? '' : 'none'; $('sc').style.display = !plein && this.on && !S ? '' : 'none'; $('mo').style.display = S ? '' : 'none';
+    if (S) { // la lettre à la lampe : le signe s'allonge tant qu'on tient, il est doré une fois passé
+      const trait = S.m[S.n] === '-', R = $('mor').children, or = '#ffc65c', rouge = '#e0583c'; for (let i = 0; i < R.length; i++) { const long = S.m[i] === '-', ici = i === S.n && S.tenu, u = Math.min(long ? 1 : 1.35, S.u), l = i < S.n ? long ? 60 : 16 : ici ? 16 + 44 * u : 0; R[i].setAttribute('width', l.toFixed(1)); R[i].setAttribute('fill', !ici || long && u === 1 ? or : u < 1 ? '#fff1d2' : rouge); $('mob').children[i].setAttribute('stroke', S.faute ? rouge : i === S.n ? or : '#fff1d266'); }
+      if (S.faute) { t = S.faute; s = 'On reprend la lettre au début.'; } else if (S.tenu) { t = trait ? S.u < 1 ? 'Tiens…' : 'Relâche !' : S.u < 1 ? 'Relâche !' : 'Trop long'; s = trait ? 'Un trait.' : 'Un point.'; top = t === 'Relâche !'; } else { t = trait ? 'Garde le clic enfoncé' : 'Un clic bref'; s = trait ? S.n ? 'Encore un trait.' : 'Un trait.' : 'Un point.'; top = true; } bas = S.tenu; }
+    else if (g === 'scie') { const sens = j.bout === 'g' ? -1 : 1, m = cl((j.us * sens + 1) / 2), lui = [G.g, G.d].find(q => q && q !== j.net.self.id), n = lui === 'Paulo' ? 'Paulo' : j.autre()?.name || 'L’autre'; bas = !!j.tire; if (Math.abs(j.us - (this.lame ?? 9)) > .004) { this.lame = j.us; this.tlame = j.t; } const arret = j.t - this.tlame > .7 && m < (j.bout === 'g' ? .56 : .48); // la lame dort au milieu, personne ne tire : c'est à celui qui en est le plus loin
       if (G.coince) { t = 'Relâche le clic'; s = 'Vous tirez tous les deux, ça coince.'; top = true; } else if (j.tire && (m > .9 || G.fs === j.bout)) { t = 'Relâche le clic'; s = `${n} ramène la lame.`; top = true; } else if (j.tire) { t = 'Tire…'; s = 'Garde le clic enfoncé.'; } else if (m < .16 || arret) { t = 'Garde le clic enfoncé'; s = 'À toi de tirer la lame.'; top = true; } else { t = `${n} tire`; s = 'Attends que la lame revienne au bout.'; }
       if (G.coupes === 0 && !this.tirees && !j.tire && m >= .16 && (lui === 'Paulo' ? m < .84 : m < (j.bout === 'g' ? .56 : .48)) /* à deux, un seul commence */) { t = 'Garde le clic enfoncé'; s = 'Tu tires la lame vers toi.'; top = true; } if (j.tire) this.tirees = 1; $('scp').setAttribute('cx', 16 + m * 198); $('scc').setAttribute('width', (G.cp * 218).toFixed(1)); }
     else { const F = g !== 'cloue', v = cl(c.f / .5), z = F ? .84 : .70; bas = j.arme; $('anz').setAttribute('d', arc(30, z, 1)); $('anv').setAttribute('d', arc(30, 0, j.arme ? v : 0)); $('anv').setAttribute('stroke', v > z ? '#ffc65c' : '#fff1d2');
       if (j.frappe) { t = this.mot || ''; s = g === 'abat' && G.r ? `${Math.floor(G.r.a.n * 5 + .02)} sur 5` : ''; } else if (!j.arme) { t = 'Garde le clic enfoncé'; s = g === 'abat' ? 'La hache part en arrière.' : F ? 'La hache monte.' : 'Le marteau monte.'; } else if (F && j.leveT > 2.4) { t = 'Relâche, tu fatigues'; top = true; } else if (v > z) { t = 'Relâche !'; s = 'C’est le moment de frapper.'; top = true; } else { t = 'Attends…'; s = 'Relâche quand la jauge est dorée.'; } }
     // le geste est su : la jauge suffit, les mots ne reviennent que si ça coince
-    this.dirait = t; const su = this.su ||= {}, F = !!j.frappe; if (F && !this.fr && this.mot === 'Bien frappé') su[g] = (su[g] || 0) + 1; this.fr = F; if (g === 'scie' ? G.coupes >= 1 && !G.coince && !(j.t - this.tlame > 2) : (su[g] || 0) >= 3 && !(j.arme && j.leveT > 2.4) && !(F && this.mot !== 'Bien frappé')) t = s = '';
+    this.dirait = t; const su = this.su ||= {}, F = !!j.frappe; if (F && !this.fr && this.mot === 'Bien frappé') su[g] = (su[g] || 0) + 1; this.fr = F; if (!S && (g === 'scie' ? G.coupes >= 1 && !G.coince && !(j.t - this.tlame > 2) : (su[g] || 0) >= 3 && !(j.arme && j.leveT > 2.4) && !(F && this.mot !== 'Bien frappé'))) t = s = '';
     const k = t + '|' + s; if (k !== this.og) { this.og = k; e.classList.toggle('su', !t && !s); o.textContent = t; const m = document.createElement('small'); m.textContent = s || '\u00a0'; o.append(m); } o.classList.toggle('top', top); $('clg').setAttribute('fill', bas ? '#ffc65c' : 'none');
   }
 }

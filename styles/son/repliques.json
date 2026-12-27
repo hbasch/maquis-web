@@ -2260,5 +2260,191 @@
   "Paulo",
   "Trop lourd, tout seul. Il faut quelqu’un à l’autre bout.",
   0.5
+ ],
+ [
+  "q_soupe",
+  "Baptiste",
+  "Allez, à la soupe ! Il reste de la place, près de Marcel.",
+  0.5
+ ],
+ [
+  "q_remue",
+  "Marcel",
+  "Remue, Baptiste, remue, ça attache.",
+  0.5
+ ],
+ [
+  "q_avant1",
+  "Paulo",
+  "Et toi, tu faisais quoi, avant ?",
+  0.5
+ ],
+ [
+  "q_avant2",
+  "Paulo",
+  "Et vous deux, vous faisiez quoi, avant ?",
+  0.5
+ ],
+ [
+  "q_vache",
+  "Marcel",
+  "Un paysan ! Trouve-moi une vache, et je te fais une vraie soupe.",
+  0.5
+ ],
+ [
+  "q_romans",
+  "Marcel",
+  "À Romans ? Attends de voir mes semelles. Tu vas pleurer.",
+  0.5
+ ],
+ [
+  "q_attend",
+  "Baptiste",
+  "On attendait tous. Mais ça ne passe pas tout seul.",
+  0.5
+ ],
+ [
+  "q_tait",
+  "Gaspard",
+  "Tu as raison. Ce qu’on ne sait pas, on ne peut pas le dire.",
+  0.5
+ ],
+ [
+  "q_emile",
+  "Émile",
+  "On n’a pas eu le temps de se parler. Moi, c’est Émile.",
+  0.5
+ ],
+ [
+  "q_mardi",
+  "Paulo",
+  "Il monte tous les mardis. Un chauffeur, un garde à l’arrière, et pas d’escorte. Je l’ai compté trois fois.",
+  0.5
+ ],
+ [
+  "q_dyn",
+  "Baptiste",
+  "On a six bâtons de dynamite, pris sur un chantier. De quoi faire une charge, pas deux.",
+  0.5
+ ],
+ [
+  "q_harmo",
+  "Baptiste",
+  "Sors ton harmonica, Paulo. Joue doucement.",
+  0.5
+ ],
+ [
+  "q_dimanche",
+  "Marcel",
+  "Ça fait du bien. On se croirait un dimanche.",
+  0.5
+ ],
+ [
+  "q_dernier1",
+  "Baptiste",
+  "Ici, c’est le dernier arrivé qui parle le premier. Alors, la bûche, ou le seau ?",
+  0.5
+ ],
+ [
+  "q_dernier2",
+  "Baptiste",
+  "Ici, les derniers arrivés parlent les premiers. Alors, la bûche, ou le seau ?",
+  0.5
+ ],
+ [
+  "q_dit",
+  "Marcel",
+  "C’est dit. On n’en parle plus.",
+  0.5
+ ],
+ [
+  "q_ecoute",
+  "Marcel",
+  "Tu m’as écouté. Ça ne m’arrive pas tous les jours.",
+  0.5
+ ],
+ [
+  "q_souliers",
+  "Marcel",
+  "Pour moi ? Tu es fou. Merci. Demain, je marcherai au sec.",
+  0.5
+ ],
+ [
+  "q_rend",
+  "Marcel",
+  "Tiens, tes souliers. Ils m’ont porté jusqu’ici.",
+  0.5
+ ],
+ [
+  "q_tenu",
+  "Paulo",
+  "Le feu a tenu. Pour une fois, j’ai dormi.",
+  0.5
+ ],
+ [
+  "q_fumee",
+  "Gaspard",
+  "Regardez cette fumée. Le bois était trempé.",
+  0.5
+ ],
+ [
+  "q_neige",
+  "Baptiste",
+  "Bien, la neige sur le feu. Il s’en est fallu de peu.",
+  0.5
+ ],
+ [
+  "q_route",
+  "Baptiste",
+  "En route. On a trois heures de marche, et il faut y être avant le camion.",
+  0.5
+ ],
+ [
+  "q_sait",
+  "Baptiste",
+  "Il sait où nous chercher, maintenant. Raison de plus pour ne pas traîner.",
+  0.5
+ ],
+ [
+  "q_code",
+  "Marcel",
+  "Deux coups de sifflet : quelqu’un vient, personne ne se montre. Le cri de la chouette : on abaisse la manette.",
+  0.5
+ ],
+ [
+  "q_tousse",
+  "Marcel",
+  "Tousse dans ta manche, la prochaine fois. On t’entend de la route.",
+  0.5
+ ],
+ [
+  "q_traineau",
+  "Marcel",
+  "Tout au traîneau, en haut de la pente. Petite caisse seul, grosse caisse à deux.",
+  0.5
+ ],
+ [
+  "q_garde1",
+  "Marcel",
+  "Il en reste un, derrière le camion ! Je le tiens au Lebel, continue.",
+  0.5
+ ],
+ [
+  "q_garde2",
+  "Marcel",
+  "Il en reste un, derrière le camion ! Guetteur, le Lebel !",
+  0.5
+ ],
+ [
+  "q_feu",
+  "Baptiste",
+  "Le feu, d’abord ! De la neige dessus, vite !",
+  0.5
+ ],
+ [
+  "q_encore",
+  "Baptiste",
+  "L’avion, encore ! Le feu, vite, et plus un geste.",
+  0.5
  ]
 ]

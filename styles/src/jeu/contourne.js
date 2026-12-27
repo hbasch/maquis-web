@@ -1,8 +1,8 @@
 // On va droit devant soi, vers un repère ou vers ce que l'on a vu, et un rocher, un arbre ou un mur est sur le chemin : resté collé contre lui un instant,
 // l'homme en fait le tour tout seul, tant que l'on garde la touche. Le regard reste doucement sur le repère ; dès que l'on tourne la tête, on reprend la main.
 import * as L from './lieux.js';
-const PRES = 1.6, CARTE = 10.7 /* la carte des pas s'arrête là */, ANGLE = .6, BORD = .8 /* un repère au bord de l'image */, COLLE = .2, TETE = .35, LOIN = 5, DETOUR = 1.7, VITE = 1.05 /* rad/s : le tour de tête le plus vif */;
-const tour = a => Math.atan2(Math.sin(a), Math.cos(a)), ecart = (a, b) => Math.abs(tour(a - b)), borne = v => Math.max(-CARTE, Math.min(CARTE, v)), dehors = (x, z) => Math.abs(x) > CARTE + 1 || Math.abs(z) > CARTE + 1;
+const PRES = 1.6, ANGLE = .6, BORD = .8 /* un repère au bord de l'image */, COLLE = .2, TETE = .35, LOIN = 5, DETOUR = 1.7, VITE = 1.05 /* rad/s : le tour de tête le plus vif */;
+const tour = a => Math.atan2(Math.sin(a), Math.cos(a)), ecart = (a, b) => Math.abs(tour(a - b)), borne = v => Math.max(L.CARTE[0] + .3, Math.min(L.CARTE[1] - .3, v)), dehors = (x, z) => !L.surCarte(x, z, 1); // la carte des pas s'arrête là
 export class Contourne {
   constructor() { this.fin(); }
   fin() { this.k = 0; this.d = null; }

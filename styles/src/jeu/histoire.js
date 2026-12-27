@@ -8,7 +8,7 @@ import * as Convoi from './convoi/regles.js';
 import * as Rec from './recolte.js';
 import * as Sentier from './sentier.js';
 import * as Arr from './arrivee.js';
-import * as Ve from './veillee.js';
+import * as Ve from './veillee.js'; import * as Rv from './reveil.js';
 import * as Le from './leon.js';
 import * as Av from './avion.js';
 import { ENTREE } from './passage.js';
@@ -31,7 +31,7 @@ const PRENDS = { Baptiste:'Je prends les armes et je passe devant. Suivez le rui
 export const POIGNEE = 8; // cartouches poussées à chaque geste, quand on garnit un chargeur de Sten
 export const NOEUDS = 2; // sans couteau, les suspentes de chaque parachute se défont à la main, en deux fois, avant de rouler la soie
 export const LETTRE = { l:'K', m:'-.-', dit:'trait, point, trait' }; // la lettre de code de la nuit, à la lampe
-const AILES = 5.6, DEMI_TOUR = 4.2; // l'avion : le temps de passer en battant des ailes ; puis, les feux allumés, de revenir au-dessus
+const AILES = 5.6, DEMI_TOUR = 4.2, TOUR = 6.6; // l'avion : le temps de passer en battant des ailes ; puis, les feux allumés, de revenir au-dessus ; le tour de plus de celui qui n'a rien vu
 export const { LEBEL, BORD } = Arr, PAIN = [0, .41], BALLES = [.35, 1.45]; // le fusil posé en travers du bout de la table, et d'où on l'atteint ; la miche, plus loin ; la boîte de cartouches, au coin, du côté de la main droite
 export const { AV } = Av; // l'avion du jour
 /** Le carnet, de février à novembre (jeu/pages.js) : les secondes laissées à chaque page, le temps de la lire (seize signes par seconde) et de regarder le croquis. Une page que tout le monde a lue se tourne avant (Espace). */
@@ -121,7 +121,7 @@ export function soir(p, dt) {
 export const voteOuvert = G => !G.h || !!G.h.vo, soirFini = voteOuvert;
 
 export function soirFait(p) {
-  const G = p.G; if (G.choix === 'feu') { G.h.feuGarde = 1; if (!G.r) repere(p, 'Le feu gardé la nuit : la fumée au petit matin'); else if (Rec.fume(G)) repere(p, 'Du bois trempé dans le feu : la fumée au petit matin'); }
+  const G = p.G; if (G.choix === 'feu') { G.h.feuGarde = 1; if (!G.r) repere(p, 'Le feu gardé la nuit : la fumée au petit matin'); }
   // ce qu'on a rapporté décide de la nuit : assez de bois sec, ou de vrais lits sous une toile fermée, ou un chandail
   G.h.chaud = G.choix === 'feu' && Rec.assez(G) || Rec.lits(G) || aPris(G, 'chandail'); if (G.r) G.h.nuit = Rec.compte(G); // la tisane, elle, ne sert qu'à ne pas tousser au bord de la route
 }
@@ -129,8 +129,6 @@ export function versConvoi(p) {
   const G = p.G; G.j = 2; G.h.mo = 'convoi'; Convoi.debut(p); marque(p, 'convoi');
   // la nuit d'avant revient : sans feu ni chandail, on a les mains gourdes et on marche moins vite
   G.h.chaud ??= aPris(G, 'chandail'); G.c.mult = (G.h.chaud ? 1 : .85) * (G.h.nuit?.li ? 1.06 : 1); // le ventre plein, on marche mieux
-  if (!G.h.chaud) p.dit('Marcel', 'Je ne sens plus mes doigts. Personne n’a pris de chandail ?', 9); else if (aPris(G, 'chandail')) p.dit('Marcel', G.h.feuGarde ? 'Ton chandail est passé d’un tour de garde à l’autre, toute la nuit.' : 'Sans feu, heureusement qu’il y avait ton chandail. On se l’est passé toute la nuit.', 9);
-  p.dit('Baptiste', 'Debout. On a trois heures de marche, et il faut y être avant le camion.', 2); // le camion, on en a parlé à la veillée
 }
 
 // ---------- 5. le retour : les godillots, puis l'ellipse et les quatre feux
@@ -164,7 +162,7 @@ function marcelPorte(p, dt) {
 
 // ---------- 6. le parachutage
 function para(p) {
-  const G = p.G, H = G.h; G.ph = 'para'; H.mo = 'para'; H.t = 0; H.etape = 'attente'; H.feux = [0, 0, 0, 0]; H.remplis = 0; H.code = ''; H.lampe = 0; H.faux = 0; H.brules = []; H.ta = H.tr = null; H.tq = 0; /* l’avion n’est ni passé ni revenu : c’est lui qu’on attend */ G.o = G.o.filter(o => o.k === 'g' && o.e === 'monte'); marque(p, 'para'); p.sale();
+  const G = p.G, H = G.h; G.ph = 'para'; H.mo = 'para'; H.t = 0; H.etape = 'attente'; H.feux = [0, 0, 0, 0]; H.remplis = 0; H.code = ''; H.lampe = 0; H.faux = H.nf = H.tard = 0; H.brules = []; H.ta = H.tr = null; H.tq = 0; /* l’avion n’est ni passé ni revenu : c’est lui qu’on attend */ G.o = G.o.filter(o => o.k === 'g' && o.e === 'monte'); marque(p, 'para'); p.sale();
 }
 function paraPas(p, dt) {
   const G = p.G, H = G.h; H.t += dt; H.feux.forEach((f, i) => { if (f) (H.brules ||= [])[i] = 1; }); // ceux qui ont brûlé : éteints, on voit encore leurs braises, même dans une partie rouverte
@@ -174,7 +172,8 @@ function paraPas(p, dt) {
     if (p.joueurs().length === 1) { H.mf = (H.mf || 0) + dt; if (H.mf > 6) { H.mf = 0; const i = H.feux.findIndex(f => !f); if (i >= 0) { H.feux[i] = 1; p.ev('allume', { x:CLAIRIERE.feux[i][0], z:CLAIRIERE.feux[i][1], i }); p.sale(); } } }
     // il a vu la lettre : il passe en battant des ailes (jeu/halifax.js), il fait demi-tour, il revient larguer dans l'axe des feux
     if (H.ta != null) H.ta += dt; const pret = H.feux.every(Boolean) && H.lampe === 1, passe = H.ta != null && H.ta < AILES;
-    if (H.tr == null && !passe && (pret || H.tm > 45)) { H.tr = 0; p.ev('revient'); if (!pret) { repere(p, H.lampe !== 1 ? 'Pas de lettre à la lampe : l’avion a dû repasser' : 'Les feux allumés trop tard : l’avion a dû repasser'); p.dit('Marcel', 'Trop tard, il n’a pas eu le signal. Il fait un tour de plus… on l’entend jusqu’à la vallée.', .2); } p.sale(); }
+    if (H.tr == null && !passe && !pret && !H.tard && H.tm > 45) { H.tard = dt; if (H.lampe === 1 || !H.faux /* ses fautes lui ont déjà coûté ce tour-là */) repere(p, H.lampe !== 1 ? 'Pas de lettre à la lampe : l’avion a dû repasser' : 'Les feux allumés trop tard : l’avion a dû repasser'); p.dit('Marcel', 'Trop tard, il n’a pas eu le signal. Il fait un tour de plus… on l’entend jusqu’à la vallée.', .2); p.sale(); }
+    if (H.tard) H.tard += dt; if (H.tr == null && !passe && (H.tard ? H.tard > TOUR : pret)) { H.tr = 0; p.ev('revient'); p.sale(); }
     if (H.tr != null && (H.tr += dt) > DEMI_TOUR) { H.etape = 'largage'; H.tl = 0; H.lt = 0; H.le ??= 0; p.ev('largage'); p.dit('Baptiste', 'Les voilà ! Trois containers. À deux pour chacun : ça pèse le poids de deux hommes.', 2);
       [[4.6, 9.2], [6.6, 11.0]].forEach(([x, z], i) => { G.o.push({ id:900 + i, k:'C', gros:1, e:'tombe', p:null, x, z, r:.3 + i, tt:5.2 + i }); H.soie.push({ x:x + (i ? .9 : 1.4), z:z - (i ? .4 : 1.25), roule:0 }); /* la première part vers la lisière : pas sur ceux qui attendent */ });
       p.sale(); } }
@@ -240,7 +239,7 @@ function terminer(p) {
   const G = p.G, H = G.h; if (H.fin) return; const J = p.joueurs(), a = k => G.o.filter(o => o.k === k && o.p && o.e === 'main').length;
   const partis = H.partis.map(c => c.n), pris = CAMARADES.filter(n => !partis.includes(n)), papiers = H.papiers ? 1 : a('P') ? 2 : 0 /* 2 : on court avec */, tous = !pris.length && !!H.blesse; H.sauve = (H.sauve || 0) + a('A'); // les paquets de ceux qui courent avec
   const M = (H.marques || []).map(([mo, t], i, a) => [mo, Math.round(((a[i + 1]?.[1] ?? Date.now()) - t) / 1000)]);
-  H.fin = { net:H.net ?? 3, rate:!!H.rate, pain:H.pain, duree:Math.round((Date.now() - (H.debut || Date.now())) / 1000), moments:M, musette:[...new Set(Object.values(H.cu).flatMap(c => c.m))], photo:aPris(G, 'photo'), mus:{ ...H.mus }, chaud:!!H.chaud, nuit:H.nuit || null, remplis:H.remplis || 0, sif:!!H.decroche, tous, partis, pris, blesse:!!H.blesse, papiers, film:!!H.film, joueurs:J.map(j => j.name), avance:H.av, causes:H.causes.slice(), recup:H.recup || 0, sauve:H.sauve || 0, rechange:H.rechange || 0, butin:G.c.butin, cart:H.cart, balai:G.c.cv?.traces === 1 ? G.c.cv.br : null };
+  H.fin = { net:H.net ?? 3, rate:!!H.rate, pain:H.pain, duree:Math.round((Date.now() - (H.debut || Date.now())) / 1000), moments:M, musette:[...new Set(Object.values(H.cu).flatMap(c => c.m))], photo:aPris(G, 'photo'), mus:{ ...H.mus }, chaud:!!H.chaud, nuit:H.nuit || null, remplis:H.remplis || 0, sif:!!H.decroche, tous, partis, pris, blesse:!!H.blesse, papiers, film:!!H.film, joueurs:J.map(j => j.name), avance:H.av, causes:H.causes.slice(), recup:H.recup || 0, sauve:H.sauve || 0, rechange:H.rechange || 0, offre:H.offre, butin:G.c.butin, cart:H.cart, balai:G.c.cv?.traces === 1 ? G.c.cv.br : null };
   G.ph = 'noms'; H.mo = 'noms'; if (pris.includes('Baptiste')) p.dit('Marcel', 'Ils sont dans le camp. Baptiste les a retenus. On ne s’arrête pas.', .2); else p.dit('Baptiste', tous ? 'Tout le monde est parti. On ne se retourne pas.' : 'Ils sont dans le camp. Ceux qui restent, on ne peut plus rien pour eux.', .2); p.sale();
 }
 
@@ -293,7 +292,7 @@ export function act(p, m, id, main, P) {
   if (G.j === 1) return;
   if (m.a === 'saisir') { const q = o(m.id); if (!q || main.length) return;
     if (q.k === 'A' && q.e === 'sol' && pres(P, [q.x, q.z], 2.3)) { q.e = 'main'; q.p = id; p.ev('culasse', { x:q.x, z:q.z }); p.sale(); return; }
-    if (q.k === 'c' && q.e === 'sol' && pres(P, [q.x, q.z], 2.3)) { G.c.chausse[id] = 1; G.c.tous = p.joueurs().every(j => G.c.chausse[j.id]); p.ev('bois', { x:q.x, z:q.z }); p.une('godillots', 'Marcel', 'Ça, c’est des souliers. Des clous dessous, du cuir épais.', .2); if (G.c.tous) { p.une('pointure', 'Paulo', 'Du quarante-trois. Comme l’année.', .9); p.une('allemagne', 'Gaspard', 'Ces souliers devaient partir pour l’Allemagne. Comme nous.', 1.6); } p.sale(); return; }
+    if (q.k === 'c' && q.e === 'sol' && pres(P, [q.x, q.z], 2.3)) { G.c.chausse[id] = 1; G.c.tous = p.joueurs().every(j => G.c.chausse[j.id]); p.ev('bois', { x:q.x, z:q.z }); p.une('godillots', 'Marcel', 'Ça, c’est des souliers. Des clous dessous, du cuir épais.', .2); if (G.c.tous) { p.une('pointure', 'Paulo', 'Du quarante-trois. Comme l’année.', .9); p.une('allemagne', 'Gaspard', 'Ces souliers devaient partir pour l’Allemagne. Comme nous.', 1.6); if (H.offre && H.offre !== 2) p.une('rendus', 'Marcel', 'Tiens, tes souliers. Ils m’ont porté jusqu’ici.', 2.2); } p.sale(); return; }
     if (q.k === 'g' && q.e === 'sol' && pres(P, [q.x, q.z], 2.2)) { q.e = 'main'; q.p = id; p.sale(); return; }
     if ((q.k === 'C' || q.k === 'B') && (q.e === 'sol' || q.e === 'attend') && pres(P, [q.x, q.z], 2.4)) { if (q.e === 'sol') { q.e = 'attend'; q.p = id; q.ta = q.tb = 0; if (q.k === 'B' && G.ph === 'fin7' && !H.em) { H.em = 1; p.dit('Léon', 'Laissez-moi. Vous irez plus vite.', 0, { u:1, poli:2.5 }); if (p.joueurs().length === 1) p.dit('Émile', 'Je prends les pieds. À trois, on lève.', .1, { u:1 }); } if (p.joueurs().length > 1 && encore(H, 'Baptiste') && !(p.t - p.lourd < 150)) { p.lourd = p.t; p.dit('Baptiste', 'Trop lourd seul : il faut quelqu’un à l’autre bout.', 1.6, { si:'lourd' }); /* si l'ami arrive aussitôt, on ne le dit pas */ } /* pas à chaque essai */ } else if (q.p !== id) { q.e = 'deux'; q.p2 = id; } p.sale(); return; }
     if (q.k === 'S' && q.e === 'sol' && pres(P, [q.x, q.z], 2.2)) { q.e = 'main'; q.p = id; q.h = 0; if (H.sten < 1) H.sten = 1; p.sale(); return; }
@@ -304,8 +303,11 @@ export function act(p, m, id, main, P) {
   if (m.a === 'allume' && G.ph === 'para' && H.etape !== 'attente' && pres(P, CLAIRIERE.feux[m.i], 2)) { H.feux[m.i] = H.etape === 'largage' ? 0 : 1; p.ev(H.feux[m.i] ? 'allume' : 'vapeur', { x:CLAIRIERE.feux[m.i][0], z:CLAIRIERE.feux[m.i][1], i:m.i }); p.sale(); }
   if (G.ph === 'para' && Le.act(p, m, P)) return;
   if (m.a === 'soie' && G.ph === 'para') { const s = H.soie[m.i]; if (s && !s.roule && pres(P, [s.x, s.z], 2)) { if (!H.cu[id]?.m.includes('couteau') && (s.n || 0) < NOEUDS) s.n = (s.n || 0) + 1; else s.roule = 1; p.sale(); } }
-  if (m.a === 'signal' && G.ph === 'para' && H.etape === 'moteur' && H.lampe !== 1 && H.tr == null && (m.s === '-' || m.s === '.')) { H.code += m.s; p.ev('signal', { s:m.s, x:P?.[0], z:P?.[1], qui:id });
-    if (H.code.length >= LETTRE.m.length) { if (H.code === LETTRE.m) { H.lampe = 1; H.ta = 0; p.ev('ailes', { qui:id }); p.dit('Baptiste', `${LETTRE.l}. Il a vu : il bat des ailes.`, .4, { u:1, poli:1.8 }); } else { if (!H.faux) { H.faux = 1; repere(p, 'Une mauvaise lettre à la lampe : l’avion a fait un tour de plus'); } H.nf = (H.nf || 0) + 1; /* la première fois en entier, la deuxième en court ; après, l'écran suffit */ if (H.nf < 3) p.dit('Marcel', H.nf < 2 ? `Ce n’est pas la lettre ! Il tourne… Recommence : ${LETTRE.dit}.` : 'Non, pas ça. Long, court, long.', .3, { si:'signal' }); } H.code = ''; }
+  if (m.a === 'signal' && G.ph === 'para' && H.etape === 'moteur' && H.lampe !== 1 && H.tr == null && !H.tard && (m.s === '-' || m.s === '.') && !(p.t - (p.tFaux ?? -9) < 1 /* il finit sa lettre, il ne sait pas encore qu'elle est fausse */)) {
+    // chaque signe est jugé aussitôt ; faux, on reprend la lettre au début. À la troisième faute, l'avion refait un tour, et on l'entend
+    const bon = m.s === LETTRE.m[H.code.length]; p.ev('signal', { s:m.s, x:P?.[0], z:P?.[1], qui:id, non:bon ? 0 : 1 }); H.code = bon ? H.code + m.s : '';
+    if (H.code === LETTRE.m) { H.lampe = 1; H.ta = 0; p.ev('ailes', { qui:id }); p.dit('Baptiste', `${LETTRE.l}. Il a vu : il bat des ailes.`, .4, { u:1, poli:1.8 }); }
+    if (!bon) { p.tFaux = p.t; H.nf = (H.nf || 0) + 1; if (H.nf === 3) { H.faux = 1; repere(p, 'Une mauvaise lettre à la lampe : l’avion a fait un tour de plus'); } /* la première fois en entier, la deuxième en court ; après, l'écran suffit */ if (H.nf < 3) p.dit('Marcel', H.nf < 2 ? `Ce n’est pas la lettre ! Il tourne… Recommence : ${LETTRE.dit}.` : 'Non, pas ça. Long, court, long.', .3, { si:'signal' }); }
     p.sale(); return; }
   if (m.a === 'remplit' && G.ph === 'para' && H.sten >= 3 && (H.remplis || 0) < 3 && pres(P, CACHE, 2.6)) { const g = H.garni ||= {}; g[id] = (g[id] || 0) + POIGNEE; if (g[id] === POIGNEE && !H.remplis && !H.gm && p.joueurs().length === 1) { H.gm = 1; p.dit('Marcel', 'J’en remplis un aussi. Trente-deux cartouches, une à une.', .2); }
     if (g[id] >= Sentier.PLEIN) { g[id] = 0; H.remplis = (H.remplis || 0) + 1; if (H.gm === 1) { H.gm = 2; H.remplis++; } p.ev('culasse', { x:P[0], z:P[1] }); } p.sale(); }
@@ -338,7 +340,7 @@ export function pas(p, dt) {
   else if (G.ph === 'para') paraPas(p, dt);
   else if (G.ph === 'fin7') finPas(p, dt);
 }
-/** Essais : ?saut=cuisine|camp|bois|soir|convoi|retour|para|fin (bois : au camp, une fois les noms écrits). */
+/** Essais : ?saut=cuisine|camp|bois|soir|aube|gel|fumee|convoi|retour|para|fin (bois : au camp, une fois les noms écrits ; aube, gel, fumee : le réveil, selon ce qu'on a voté). */
 export function saut(p, x) { const dit = p.dit; let fin = false; p.dit = () => {}; try { fin = saute(p, x, () => { p.dit = dit; }); } finally { p.dit = dit; } return fin; }
 function saute(p, x, parle) {
   const G = p.G; if (x === 'cuisine') parle(); debut(p); if (x === 'cuisine') return;
@@ -346,6 +348,7 @@ function saute(p, x, parle) {
   if (x === 'camp' || x === 'bois') { parle(); camp(p); if (x === 'bois') Arr.saute(p); return; }
   G.toile = 1; G.clous = [1, 1, 1, 1]; G.coupes = L.COUPES; G.h.lebel = 4; G.h.avion = 1; G.avFait = 1; G.r = Rec.faite(p.joueurs().length);
   if (x === 'soir') { parle(); camp(p); Arr.saute(p); G.r = Rec.faite(p.joueurs().length); for (let i = 0; i < L.N_BILLETS * 2; i++) G.o.push({ id:10 + i, k:'d', e:'pile', p:null, m:0, n:i, ...L.casePile(i) }); return; }
+  if (x === 'aube' || x === 'gel' || x === 'fumee') { camp(p); Arr.saute(p); G.r = Rec.faite(p.joueurs().length); for (let i = 0; i < L.N_BILLETS * 2; i++) G.o.push({ id:10 + i, k:'d', e:'pile', p:null, m:0, n:i, ...L.casePile(i) }); if (x === 'gel') { G.r.l = 0; for (const c of Object.values(G.h.cu)) c.m = ['pain', 'couteau', 'photo']; } if (x === 'fumee') G.r.b[1] = 6; G.h.as = G.h.nl = G.h.vo = 1; G.h.net = 3; G.h.pain = 1; G.choix = x === 'gel' ? 'eau' : 'feu'; soirFait(p); parle(); return Rv.debut(p); }
   if (x === 'convoi') { parle(); return versConvoi(p); }
   G.c.butin = 3; G.c.cv = { res:'Réussi', ramene:3, total:5, brule:2, blesses:0 };
   if (x === 'retour') { parle(); return retour(p); }

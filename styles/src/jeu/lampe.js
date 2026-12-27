@@ -3,7 +3,9 @@
 import * as THREE from 'three';
 import { forme } from './forme.js';
 import { main, serre, paume } from './corps.js';
+import { LETTRE } from './histoire.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Y = V(0, 1, 0), VERRE = .098, LONG = 3.4, q1 = new THREE.Quaternion();
+const TRAIT = 320, FAUTE = 1.3; // en millisecondes, au-delà c'est un trait ; en secondes, le temps de voir qu'on s'est trompé
 const lis = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
 
 export class Lampe {
@@ -22,9 +24,20 @@ export class Lampe {
   prete() { this.tp = .9; }
   /** Allumée ou éteinte par ce personnage. */
   allume(on, c) { if (c) this.c = c; if (on !== this.on && this.c) this.h.s.tic?.([this.c.x, this.j.haut(this.c.x, this.c.z) + 1.6, this.c.z]); this.on = on; }
+  /** C'est à ce joueur de faire la lettre, et l'avion la cherche encore. */
+  get attend() { const G = this.h.G, H = G.h; return G.ph === 'para' && H?.etape === 'moteur' && H.lampe !== 1 && H.tr == null && !H.tard && (!this.j.autre() || this.h.ordre() === 0); }
+  /** Le bouton, enfoncé ou relâché à l'heure t. Tenu, c'est un trait ; bref, un point. On compte à l'heure du doigt et à celle du jeu, et l'on garde la plus longue. Vrai si le clic est pour elle. */
+  clic(b, t = performance.now()) {
+    const la = this.attend; if (b) { if (la && !this.faute) { this.t0 = t; this.tj = 0; this.allume(true, this.j.c); } return la; }
+    if (this.t0 == null) return la; const d = Math.max(t - this.t0, this.tj * 1e3); this.t0 = null; this.allume(false); /* l'avion est peut-être déjà là : ce trait-là ne compte plus, elle s'éteint quand même */ if (la) this.j.envoie({ a:'signal', s:d > TRAIT ? '-' : '.' }); return true;
+  }
+  /** Ce signe n'était pas le bon : trop court pour un trait, ou trop long pour un point. */
+  rate(s) { this.faute = s === '-' ? 'Trop long' : 'Trop court'; this.tf = FAUTE; }
+  /** Ce que montre la jauge (guide.js) : la lettre, les signes passés, où en est celui qu'on tient (à 1, c'est un trait), la faute qu'on vient de faire. */
+  get signe() { return this.attend ? { m:LETTRE.m, n:this.h.G.h.code.length, tenu:this.t0 != null, u:this.t0 == null ? 0 : Math.max(performance.now() - this.t0, this.tj * 1e3) / TRAIT, faute:this.faute } : null; }
   /** À chaque image, une fois les corps en place : le bras se lève quand on s'arrête, et retombe si l'on repart. La lampe ne quitte pas la main. */
   pas(dt) {
-    const h = this.h, j = this.j, G = h.G, Hs = G.h, la = G.ph === 'para' && Hs?.etape === 'moteur';
+    const h = this.h, j = this.j, G = h.G, Hs = G.h, la = G.ph === 'para' && Hs?.etape === 'moteur'; if (this.t0 != null) this.tj += dt; if (this.faute && (this.tf -= dt) < 0) this.faute = null;
     if (this.tp > 0) { const g = this.faire(); this.tp -= dt; if (!g.parent) j.S.sc.add(g); g.visible = this.f.visible = true; g.scale.setScalar(.001); g.position.set(j.c.x, j.haut(j.c.x, j.c.z) + 1, j.c.z); return; }
     if (!la && this.w < .02) { if (this.g) this.g.visible = false; this.c = null; this.on = false; return; }
     const g = this.faire(), c = this.c ||= !j.autre() || h.ordre() === 0 ? j.c : j.C[j.lui], H = c.h; if (!g.parent) j.S.sc.add(g); g.scale.setScalar(1); if (!la) this.on = false;
