@@ -4,20 +4,27 @@ import * as THREE from 'three';
 import * as L from './lieux.js';
 import * as Le from './leon.js';
 import { CACHE, CLAIRIERE } from './histoire.js';
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = v => Math.max(0, Math.min(1, v)), vers = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]);
-const PAULO = [-.30, 10.62], GASPARD = [7.55, 13.05], COURSE = .95; // où ils attendent, au bord du L ; le temps qu'il a pour courir
+import { ALLUME, PAULO } from './quatre_feux_vue.js';
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = v => Math.max(0, Math.min(1, v)), vers = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]), lis = (a, b, t) => { t = cl((t - a) / (b - a)); return t * t * (3 - 2 * t); };
+const COURSE = .95, TIRE = .42; // le temps qu'il a pour courir ; de combien Paulo le tire de dessous
 /** Autour de lui, quand il est à terre : Marcel à l'autre bout du container, Paulo à genoux contre son épaule, Baptiste et Gaspard debout derrière. Personne entre les feux et lui : on le voit d'où qu'on vienne. */
 const SECOURS = { Marcel:[1.78, 12.66, 1], Susz:[.30, 10.98, 1], Robert:[.40, 9.50, 0], Leon:[-.55, 12.75, 0] };
 /** Une fois le brancard fait : Marcel près des pieds, Baptiste de côté ; les joueurs, un à la tête, un aux pieds. */
 const ENSUITE = { Marcel:[1.05, 8.15], Robert:[1.95, 9.30] }, JOUEURS = [[.62, 12.0], [-.75, 8.05]];
 
 export class LeonVue {
-  constructor(h) { this.h = h; this.j = h.j; }
+  constructor(h) { this.h = h; this.j = h.j; this.ts = null; }
+  /** On soulève le container : où on en est, de 0 à 1, entre a et b secondes après la prise. ts : quand cette machine l'a vu commencer. */
+  temps(a, b) { return this.ts == null || this.n !== 3 ? 0 : lis(a, b, this.j.t - this.ts); }
+  /** Paulo le tire de dessous. */
+  get tire() { return this.temps(1.05, 2.15); }
+  /** Un container dont un bout pèse sur une jambe : son angle, et de combien son milieu est levé. */
+  cale(o) { const k = this.temps(.30, 1.30); return [o.cale - .05 * k, .05 + .22 * k]; }
   get n() { return this.h.Hs?.le || 0; }
   /** On le voit, debout ou par terre ; ensuite, c'est le brancard qu'on dessine. fait : le noir est tombé, il est dessus. */
   get la() { const G = this.j.G; return !!G.h && (G.ph === 'retour' ? G.h.etape === 'feux' : G.ph === 'para' && !this.fait && this.n < 4); }
   /** Où Paulo, Gaspard et lui attendent l'avion : derrière le noir. */
-  get nuitees() { return { Susz:[...PAULO, vers(PAULO, Le.ATTEND)], Leon:[...GASPARD, vers(GASPARD, [4, 9])], Inconnu:[...Le.ATTEND, 2.6] }; }
+  get nuitees() { return { Susz:[...PAULO, vers(PAULO, Le.ATTEND)], Leon:[...ALLUME[Le.FEU], vers(ALLUME[Le.FEU], CLAIRIERE.feux[Le.FEU])], Inconnu:[...Le.ATTEND, 2.6] }; }
   // ---------- les hommes
   pnj(dt) {
     const j = this.j, G = j.G, I = j.C.Inconnu, F = CLAIRIERE.feux; if (!this.n) this.fait = false; I.h.mal = I.terre ? 1 : 0; if (!this.la) { this.vu = false; I.terre = false; }
@@ -31,16 +38,19 @@ export class LeonVue {
   nuit(dt, I, F) {
     const j = this.j, H = j.G.h, n = this.n, o = j.G.o.find(q => q.id === 902);
     if (n === 1 && o?.e === 'tombe') { const u = 1 - o.tt / COURSE; if (u <= 0) { I.v = 0; I.geste = null; return; } const [x, z] = Le.ATTEND, [X, Z] = Le.TOMBE, k = u * u * .35 + u * .65; I.geste = null; I.v = 2.7; I.x = x + (X - x) * k; I.z = z + (Z - z) * k; I.ry = vers(Le.ATTEND, Le.TOMBE); return; } // il court, mais trop tard
-    if (n >= 1) { const [X, Z, a] = Le.TOMBE; if (!I.terre) { I.terre = true; I.geste = null; } I.v = 0; I.x += (X - I.x) * Math.min(1, dt * 12); I.z += (Z - I.z) * Math.min(1, dt * 12); I.ry += Math.atan2(Math.sin(a - I.ry), Math.cos(a - I.ry)) * Math.min(1, dt * 14); return; }
-    if (H.etape === 'moteur' && H.tm > 1.2 && (!H.feux[2] || I.geste)) { const f = F[2], p = [f[0] - .74, f[1] - .30]; if (I.geste || j.marche(I, p, dt, vers(p, f))) { I.sur = [f[0], f[1], .15]; if (!I.geste) { I.geste = 'range'; I.f = 0; } if ((I.f += dt / 2.2) >= 1) { I.geste = null; I.f = 0; } } return; }
+    if (n >= 1) { const [x0, z0, a] = Le.TOMBE, k = this.tire, X = x0 - Math.sin(a) * TIRE * k, Z = z0 - Math.cos(a) * TIRE * k; if (!I.terre) { I.terre = true; I.geste = null; } I.v = 0; I.x += (X - I.x) * Math.min(1, dt * 12); I.z += (Z - I.z) * Math.min(1, dt * 12); I.ry += Math.atan2(Math.sin(a - I.ry), Math.cos(a - I.ry)) * Math.min(1, dt * 14); return; }
+    if (H.etape === 'moteur' && this.h.q4.tm > 1.2 && (!H.feux[2] || I.geste)) { const f = F[2], p = [f[0] - .74, f[1] - .30]; if (I.geste || j.marche(I, p, dt, vers(p, f))) { I.sur = [f[0], f[1], .15]; if (!I.geste) { I.geste = 'range'; I.f = 0; } if ((I.f += dt / 2.2) >= 1) { I.geste = null; I.f = 0; } } return; }
     I.geste = null; j.marche(I, Le.ATTEND, dt, 2.6);
   }
   autres(dt) {
-    const j = this.j, C = j.C, n = this.n, A = j.G.o.find(o => o.id === 900), va = (q, [x, z, bas], ry) => { const c = C[q]; if (c.h.joueur || c.mene || j.seLeve(c, dt)) return; c.genou = j.marche(c, [x, z], dt, ry) && !!bas; };
-    if (n === 2 || n === 3) { for (const q in SECOURS) { const p = SECOURS[q]; C[q].geste = null; C[q].presse = Math.hypot(p[0] - C[q].x, p[1] - C[q].z) > 1.5; va(q, p, vers(p, q === 'Marcel' ? [Le.CHUTE.x, Le.CHUTE.z] : Le.TOMBE)); } return; }
-    if (A?.e === 'deux' && A.p === 'Susz') va('Susz', CACHE); /* Gaspard, derrière, suit comme une remorque (histoire_vue.js, attelage) */ else { va('Susz', PAULO, vers(PAULO, Le.ATTEND)); va('Leon', GASPARD, vers(GASPARD, [4, 9])); }
-    if (n !== 4) { this.h.nuit(dt); if (n > 4) this.h.veille(dt); return; }
-    const B = [Le.POSE.x, Le.POSE.z]; if (!this.h.vient(C.Marcel, dt)) { C.Marcel.presse = false; va('Marcel', ENSUITE.Marcel, vers(ENSUITE.Marcel, B)); } va('Robert', ENSUITE.Robert, vers(ENSUITE.Robert, B));
+    const j = this.j, C = j.C, n = this.n, va = (q, [x, z, bas], ry) => { const c = C[q]; if (c.h.joueur || c.mene || j.seLeve(c, dt)) return; c.genou = j.marche(c, [x, z], dt, ry) && !!bas; };
+    if (n < 3) this.ts = null; const l = n === 3 && this.ts != null ? j.t - this.ts : -1;
+    if (n === 2 || n === 3) { for (const q in SECOURS) { const p = SECOURS[q];
+      if (l >= 0 && q === 'Marcel' && !C[q].h.joueur && Math.hypot(p[0] - C[q].x, p[1] - C[q].z) < .4) { const M = C.Marcel; M.genou = false; M.v = 0; M.pour = 902; M.geste = 'prend'; M.f = l < .32 ? .30 + .15 * l / .32 : .45 + .19 * lis(.32, 2.4, l); continue; } /* il lève son bout en même temps que le joueur */
+      if (l >= 0 && q === 'Susz' && C[q].genou) { const S = C.Susz, o = this.pz ||= [S.x, S.z], k = TIRE * this.tire; S.x = o[0] - Math.sin(Le.TOMBE[2]) * k; S.z = o[1] - Math.cos(Le.TOMBE[2]) * k; S.v = 0; continue; } /* à genoux, il recule avec lui */
+      C[q].geste = C[q].attitude = null; C[q].rt = 0; /* les bras le long du corps : personne ne met les mains dans ses poches */ C[q].presse = Math.hypot(p[0] - C[q].x, p[1] - C[q].z) > 1.5; va(q, p, vers(p, q === 'Marcel' ? [Le.CHUTE.x, Le.CHUTE.z] : Le.TOMBE)); } return; }
+    if (n !== 4) { this.h.q4.nuit(dt); if (n > 4) this.h.veille(dt); return; }
+    const B = [Le.POSE.x, Le.POSE.z], Q = this.h.q4; Q.paire(dt); /* Paulo et Gaspard : le premier container, puis ils reviennent au second */ if (!this.h.vient(C.Marcel, dt)) { C.Marcel.presse = false; va('Marcel', ENSUITE.Marcel, vers(ENSUITE.Marcel, B)); } if (!Q.tache('Robert', Q.eteigneur('Baptiste'))) va('Robert', ENSUITE.Robert, vers(ENSUITE.Robert, B));
   }
   /** Tout le monde lève la tête vers les parachutes, puis se tourne vers lui. */
   regards(dt) {
@@ -55,7 +65,7 @@ export class LeonVue {
   evenement(m) {
     const j = this.j; if (m.e === 'torche') this.torche();
     if (m.e === 'ecrase') { const p = [m.x + .5, j.haut(m.x, m.z) + .1, m.z + .55], g = j.S.recolte?.grains; j.son.chute(p); g?.nuage(p, 12, .55); g?.neige([p[0], p[1] + .3, p[2]], 90, .9, 1.9); j.secoue = .14; }
-    if (m.e === 'degage') { j.quitte(); this.h.jr.noir(['Deux perches, de la toile : un brancard.'], () => this.brancard()); }
+    if (m.e === 'souleve') this.souleve(); if (m.e === 'degage') { j.quitte(); this.h.jr.noir(['Deux perches, de la toile : un brancard.'], () => this.brancard()); }
     if (m.e === 'seuls') { j.quitte(); this.h.jr.noir(['Personne n’a pris le brancard. Marcel et Baptiste ont porté Léon près du feu.']); }
   }
   /** D'abord la voile qui ne s'ouvre pas, suivie des yeux jusqu'à la neige ; puis lui. */
@@ -66,9 +76,14 @@ export class LeonVue {
       { const c = j.c, a = vers([c.x, c.z], Le.TOMBE); c.tourne(a, dt, 6); j.cy = a; j.cp = .14; } // en reprenant la main, on le voit : personne ne le cherche des yeux
       return [[3.42, 1.10, 9.42, 1.22, y + .50, 10.74], [3.10, .98, 9.56, 1.20, y + .48, 10.72], cl((t - T - .55) / 2.45), 42]; });
   }
+  /** Chacun lève son bout, et Paulo le tire de dessous : vu par-dessus le container, lui derrière. */
+  souleve() {
+    const j = this.j, y = j.haut(...Le.TOMBE); this.ts = j.t; this.pz = null; if (j.trait?.effet?.a === 'aide') j.trait.duree = 6.5; /* il reste baissé tant que l'autre tire */ for (const n in SECOURS) j.C[n].h.g.visible = true; j.c.h.g.visible = true;
+    j.filme(Le.LEVE + 1.1, k => [[4.32, 1.06, 11.95, 1.20, y + .42, 11.04], [3.98, 1.62, 11.72, .98, y + .34, 10.96], k, 40], true); j.son.bois([Le.CHUTE.x, y + .3, Le.CHUTE.z], 2);
+  }
   /** Sur le noir : le brancard est fait. Chacun à sa place. */
   brancard() {
-    const j = this.j, C = j.C, o = j.G.o.find(q => q.id === 900); this.fait = true; C.Inconnu.terre = false; const met = (n, [x, z], a) => { const c = C[n]; if (c.h.joueur) return; Object.assign(c, { geste:null, f:0, v:0, genou:false, presse:false, but:null, ch:null }); c.poser(x, z, a); };
+    const j = this.j, C = j.C, o = j.G.o.find(q => q.id === 900); this.fait = true; this.ts = null; C.Marcel.pour = null; C.Inconnu.terre = false; const met = (n, [x, z], a) => { const c = C[n]; if (c.h.joueur) return; Object.assign(c, { geste:null, f:0, v:0, genou:false, presse:false, but:null, ch:null }); c.poser(x, z, a); };
     if (o && o.e !== 'cache') { const l = L.bouts(o).sort((a, b) => Math.hypot(a[0] - CACHE[0], a[1] - CACHE[1]) - Math.hypot(b[0] - CACHE[0], b[1] - CACHE[1])); met('Susz', l[0], vers(l[1], l[0])); met('Leon', l[1], vers(l[1], l[0])); }
     const B = [Le.POSE.x, Le.POSE.z]; for (const n in ENSUITE) met(n, ENSUITE[n], vers(ENSUITE[n], B)); const p = JOUEURS[j.autre() && this.h.ordre() ? 1 : 0]; j.c.poser(...p, vers(p, B)); j.cy = j.c.ry; j.cp = .16;
   }

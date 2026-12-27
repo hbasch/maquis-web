@@ -32,7 +32,7 @@ export function second(p, dt, montes, repere) {
     p.sale(); }
   if (A.t < AV.fin + (A.vu ? TOURNE : 0)) return true;
   if (A.vu) p.dit('Marcel', 'L’avion a tourné. Là-bas, quelqu’un a fait une croix sur une carte.', .3); else p.dit('Baptiste', 'Il n’a rien vu. Cette fois, c’est vous qui nous avez cachés.', .3);
-  G.av = null; H.av2 = 3; H.tf = 6; /* on souffle un peu avant de reparler d'autre chose */ if (G.feu === 2) { G.feu = 1; p.ev('bois', { x:L.FEU.x, z:L.FEU.z }); } p.sale(); return false;
+  G.av = null; H.av2 = 3; H.tf = 6; /* on souffle un peu avant de reparler d'autre chose */ if (G.feu === 2) { H.rl = 1; H.trl = 0; p.dit('Baptiste', 'Rallume, Paulo. La soupe refroidit.', .8); } p.sale(); return false;
 }
 /** Quelqu'un jette de la neige sur les braises. Avant d'avoir entendu le moteur, ça se remarque. */
 export function etouffe(p, id, main) {

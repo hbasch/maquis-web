@@ -30,7 +30,7 @@ const CADRE = { blesse:[3.3, 1.65, 1.95], manette:[4.6, -1.2, 2.0], souffle:[4.9
 const tour = a => Math.atan2(Math.sin(a), Math.cos(a));
 // ce qui rend une réplique encore juste au moment de la dire
 const A_PROPOS = { fume:j => fumeAube(j.G), caisses:j => !j.G.h?.sten, clous:j => j.G.clous.filter(c => c >= 1).length < 2, paulo:j => j.G.g === 'Paulo' || j.G.d === 'Paulo', debout:j => j.G.r?.a.e === 'debout', hache:j => j.G.r?.a.e === 'debout' && !j.G.o.some(o => o.k === 'H'), entaille:j => j.G.r?.a.e === 'debout' && j.G.r.a.n < .5, bille:j => j.G.r?.a.e === 'sol' && j.G.o.some(o => o.k === 'T' && o.e !== 'deux'), feu:j => j.G.r && j.G.r.b[0] + j.G.r.b[1] < j.G.r.bes.m, attend:j => j.G.o.some(o => o.k === 'T' && o.e === 'attend'), lourd:j => j.G.o.some(o => o.e === 'attend'), scie:j => j.G.coupes < 1, calme:j => j.G.r?.a.e !== 'tombe' && j.c.geste !== 'abat', soir:j => j.G.ph === 'soir', epaule:j => j.G.h?.lebel === 3, lettre:j => j.G.h?.lampe !== 1, signal:j => j.G.ph === 'para' && j.G.h.etape === 'moteur' && j.G.h.lampe !== 1 && j.G.h.tr == null, vote:j => j.G.ph === 'soir' && !j.G.choix, indecis:j => j.G.ph === 'soir' && !j.G.choix && !Object.keys(j.G.votes || {}).length, couvrir:j => !j.G.h?.decroche && !j.G.h?.fuite, branche:j => j.G.ph === 'convoi' && !j.G.cv?.br, film:j => j.G.ph === 'fin7' && !j.G.h?.film && !j.G.h?.fuite && !j.G.h?.perdu, laisse:j => !j.G.h?.fuite && j.G.o.some(o => o.k === 'B' && o.e === 'sol' && !o.ici), enraye:j => Object.values(j.G.h?.arm || {}).some(a => a.enr === 1) };
-const NOM = { Baptiste:'Robert', Paulo:'Susz', Gaspard:'Leon', Marcel:'Marcel', Léon:'Inconnu', Émile:'Boby' }, GESTES = [null, 'scie', 'fend', 'cloue', 'tient', 'prend', 'pose', 'range', 'hache', 'deroule', 'garde', 'abat', 'ramasse', 'casse', 'genou', 'pelle', 'garnit', 'saisit', 'rend', 'compte', 'chauffe', 'assis', 'verse', 'accroche', 'decroche', 'empoche', 'embrasse', 'balaie', 'boite', 'poele'];
+const NOM = { Baptiste:'Robert', Paulo:'Susz', Gaspard:'Leon', Marcel:'Marcel', Léon:'Inconnu', Émile:'Boby' }, GESTES = [null, 'scie', 'fend', 'cloue', 'tient', 'prend', 'pose', 'range', 'hache', 'deroule', 'garde', 'abat', 'ramasse', 'casse', 'genou', 'pelle', 'garnit', 'saisit', 'rend', 'compte', 'chauffe', 'assis', 'verse', 'accroche', 'decroche', 'empoche', 'embrasse', 'balaie', 'boite', 'poele', 'lace'];
 const q0 = new THREE.Quaternion();
 export class Jeu {
   constructor(o) { Object.assign(this, o); typo(); this.L = L; this.moi = V(-1.5, 0, 2.5); this.G = neuf(); this.son = creerSon(); this.net = createNet({ params:{ garde:true } }); this.obs = L.obstacles(this.plan); this.murs = this.obs.filter(q => q.haut); this.key = {}; this.cy = 2.3; this.cp = .10; this.cc = V(-3, 2, 5); this.objets = {}; this.dits = []; this.noir = 0; this.te = 0; this.lancee = false; this.us = 0; this.guide = new Guide(this); this.cn = new Carnet(this); this.pret = this.charge(); }
@@ -249,7 +249,7 @@ export class Jeu {
     c.poser(x, z, ry); c.f = 0; c.geste = g; c.h.joue(clip, .5); return true;
   }
   /** L'avion de l'aube, en secondes : on le filme à partir de 13,8 ; à 17,2, on voit ce qu'il voit. */
-  get ta() { const G = this.G; return G.ph !== 'aube' ? 0 : !G.h ? this.tph : G.av ? (this.v2.avT || 0) + 1 : 0; }
+  get ta() { const G = this.G; if (G.ph === 'retour' && G.av) { const t = (this.v2.avT || 0) + 1; return t > 18 ? t : 0; } /* en novembre, seulement ce qu'il voit d'en haut, une fois qu'il est passé : avant, c'est au joueur de ne plus bouger */ return G.ph !== 'aube' ? 0 : !G.h ? this.tph : G.av ? (this.v2.avT || 0) + 1 : 0; }
   pnj(dt) {
     if (this.G.h && this.G.ph === 'aube') return this.v2.h.re.pnj(dt); const G = this.G, C = this.C, S = C.Susz, Le = C.Leon, veille = G.ph === 'soir' || G.ph === 'aube' || G.ph === 'fin', pluie = G.ph === 'pluie'; if ((G.j > 1 || G.h && this.v2.h.pnj(dt)) && !veille) return G.j > 1 && this.v2.pnj(dt); if (G.ph === 'aube' && this.tph > 5.6) { Object.entries(L.ABRITE).forEach(([n, p], i) => { const c = C[n]; if (c.h.joueur || this.tph < 5.6 + i * .28) return; if (this.seLeve(c, dt)) return; c.geste = null; c.presse = true; this.marche(c, p, dt, L.RY_ABRI); }); return; } if (veille) { for (const n in L.VEILLE) if (n !== 'Robert' && !C[n].h.joueur) C[n].v = 0; return; }
     // Paulo : à la scie, sinon il attend à côté, puis il va s'abriter
@@ -261,7 +261,12 @@ export class Jeu {
     else if (this.coinG != null && !joueur) { const k = this.coinG, P = L.CLOUS[k], a = L.abri(P.lx === 1.0 ? .60 : 3.26, -.52); if (this.marche(Le, a, dt, Math.atan2(P.p[0] - a[0], P.p[1] - a[1]))) { Le.geste = 'tient'; Le.coin = k; this.tenues[k] = 1; } } else if (this.toileT > 0 && this.toileT < 4.5) Le.v = 0; /* il regarde le travail fini */ else if (this.rec.actif && R.passe(G, this.autre() ? 2 : 1)) this.marche(Le, [L.SCIE.x - 1.62, L.SCIE.z - 1.35], dt, .75); else this.marche(Le, pluie ? L.NOYAU[1] : L.abri(.1, -1.75), dt, .6); this.tenu = joueur || Le.geste === 'tient'; this.eux = !!gs && G[gs < 0 ? 'd' : 'g'] === 'Paulo'; if (joueur) this.tenues[(this.c.geste === 'tient' ? this.clou : this.luiExtra) % 2] = 1;
     if (pluie) { this.leveT2 = (this.leveT2 || 0) + dt; [['Marcel', 1.5, L.NOYAU[2]], ['Inconnu', 2.6, L.abri(-1.35, 1.35)], ['Boby', 3.4, L.abri(.42, 1.45)]].forEach(([n, d, p]) => { const c = C[n]; if (c.h.joueur || this.leveT2 < d || this.seLeve(c, dt)) return; c.presse = true; this.marche(c, p, dt, L.RY_ABRI); }); }
   }
-  /** Celui qui parle tourne la tête vers le joueur le plus proche. */
+  /** L'homme que q regarde pendant cette réplique : celui à qui il parle, ou celui qui lui parle ; rien si elle ne le concerne pas. d.a, dans la réplique : un nom, « hôte » (le premier joueur) ou « joueur » (le plus proche). */
+  interlocuteur(q) {
+    const D = this.dit_, n = D?.d?.a; if (!n) return null; const A = this.qui(D.q), lui = this.autre() && this.C[this.lui]; if (!A?.h || q !== A && (/^(hôte|joueur)$/.test(n) || q !== this.qui(n))) return null;
+    if (q !== A) return A; if (n === 'hôte') return this.net.isHost ? this.c : lui; if (n !== 'joueur') return this.qui(n); const d = p => Math.hypot(p.x - q.x, p.z - q.z); return lui && d(lui) < d(this.c) ? lui : this.c;
+  }
+  /** Celui qui parle tourne la tête vers celui à qui il parle, ou vers le joueur le plus proche. */
   regarde(q, dt) {
     { const m = q.man && q.arme?.visible && !/ecouvillon/.test(q.man.g) || q.man?.g === 'ecouvillon' && q.man.f > .12 && q.man.f < .97 && q.arme; q.vam = (q.vam || 0) + ((m ? 1 : 0) - (q.vam || 0)) * (1 - Math.exp(-dt * 5)); if (q.vam > .03 && q.arme) return q.vise(q.arme.localToWorld(V(q.man?.g === 'ecouvillon' ? .62 : -.20, .04, 0)), .85 * q.vam); } // on regarde ce que font ses mains : la culasse, ou le bout du canon
     if (q.guette?.k > .02) return q.vise(q.guette.p, q.guette.k); // un bruit dans le bois : il tourne la tête de ce côté
@@ -271,8 +276,8 @@ export class Jeu {
       if (la) { const P = V(v.x, this.haut(v.x, v.z) + (v.geste ? 1.2 : 1.6), v.z); if (q.vp && q.reg > .03) q.vp.lerp(P, 1 - Math.exp(-dt * 5)); else q.vp = P; }
       q.reg = (q.reg || 0) + ((la ? 1 : 0) - (q.reg || 0)) * (1 - Math.exp(-dt * 3)); if (q.reg > .03 && q.vp) q.vise(q.vp, .68 * q.reg * (1 - (q.sm || 0))); return;
     }
-    const parle = !!D && this.C[NOM[D.q]] === q && !q.h.joueur; q.reg = (q.reg || 0) + ((parle ? 1 : 0) - (q.reg || 0)) * (1 - Math.exp(-dt * 4)); if (q.reg < .03) return;
-    const a = pres(); if (!a || Math.hypot(a.x - q.x, a.z - q.z) > 9 || Math.abs(tour(Math.atan2(a.x - q.x, a.z - q.z) - q.ry)) > 2) return;
+    const face = !q.h.joueur && this.interlocuteur(q), parle = !!face || !!D && this.C[NOM[D.q]] === q && !q.h.joueur; q.reg = (q.reg || 0) + ((parle ? 1 : 0) - (q.reg || 0)) * (1 - Math.exp(-dt * 4)); if (q.reg < .03) return;
+    const a = face ? q.fa = face : parle ? q.fa = pres() : q.fa || pres(); if (!a || Math.hypot(a.x - q.x, a.z - q.z) > 9 || Math.abs(tour(Math.atan2(a.x - q.x, a.z - q.z) - q.ry)) > 2) return;
     q.vise(V(a.x, this.haut(a.x, a.z) + (a.geste === 'assis' ? 1.2 : 1.6), a.z), .8 * q.reg);
   }
   /** Un chargeur de Sten à garnir, mis dans la scène ; rien dans le rendu simple. */
@@ -385,7 +390,7 @@ export class Jeu {
     if (this.vl) { const u = lis(1.1, 7.2, this.vl); pose([4.9, 1.95, 5.3, -1.0, .75, -1.6], [1.3, 1.85, 6.7, -1.5, .8, -1.9], u, 47); return; } // le camp fini, d'un seul regard : le feu, le tas, la toile, les lits
     if (this.film) { const u = this.film.t / this.film.d; pose(...this.film.plan(u * u * (3 - 2 * u))); return; }
     const haut = this.cine && this.ta > 17.2; if (haut !== this.enHaut) { this.enHaut = haut; FW.fd.value.set(6, 14, 26, 44).multiplyScalar(haut ? 3.2 : 1); }
-    if (haut) { const u = (this.ta - 17.2) / 4.3; if (cam.fov !== 34) { this.fov0 ||= cam.fov; cam.fov = 34; cam.updateProjectionMatrix(); } cam.position.set(-9 + 7 * u, 31, -3 + 6 * u); cam.up.set(0, 0, -1); cam.lookAt(-1.4 + .8 * u, 0, -1.2 + .8 * u); cam.up.set(0, 1, 0); return; } // ce que voit le pilote : la fumée, ou quelqu'un à découvert
+    if (haut) { const u = (this.ta - 17.2) / 4.3, nov = this.G.ph === 'retour', [X, Z, fov] = nov ? [3.2, 4.4, 36] : [0, 0, 34]; /* en novembre, le camp et la clairière d'un seul regard, le long de l'image */ if (cam.fov !== fov) { this.fov0 ||= cam.fov; cam.fov = fov; cam.updateProjectionMatrix(); } cam.position.set(X - 9 + 7 * u, 31, Z - 3 + 6 * u); cam.up.set(nov ? .85 : 0, 0, nov ? -.52 : -1); cam.lookAt(X - 1.4 + .8 * u, 0, Z - 1.2 + .8 * u); cam.up.set(0, 1, 0); return; } // ce que voit le pilote : la fumée, ou quelqu'un à découvert
     if (this.cine) { const A = this.avion.position; pose([4.6, 1.0, 5.4, 0, 0, 0], [4.9, 1.0, 5.7, 0, 0, 0], .5, 56); const d = V(A.x, A.y, A.z).sub(cam.position).normalize(), e = Math.min(.80, Math.asin(d.y) - .08), a = Math.atan2(d.x, d.z), w = -2.42 + cl(Math.atan2(Math.sin(a + 2.42), Math.cos(a + 2.42)), -.4, .4); cam.lookAt(cam.position.x + Math.sin(w) * Math.cos(e), cam.position.y + Math.sin(e), cam.position.z + Math.cos(w) * Math.cos(e)); return; }
     if (!this.lancee) for (const n of ['Susz', 'Weygand']) this.C[n].h.g.visible = false; 
     if (!this.intro) { const u = .5 + .5 * Math.sin(t * .06); pose([4.3, 1.25, 6.4, .3, 2.05, -.6], [4.9, 1.35, 6.1, .5, 2.1, -.7], u, 46); return; }
