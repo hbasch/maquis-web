@@ -2458,5 +2458,131 @@
   "Baptiste",
   "Un avion ! Ce n’est pas le nôtre. Étouffez le feu du camp, vite, et plus un geste.",
   0.5
+ ],
+ [
+  "pb_feux",
+  "Marcel",
+  "On s’occupe des feux. Toi, la lampe !",
+  0.5
+ ],
+ [
+  "pb_lampe2",
+  "Baptiste",
+  "Tiens, la lampe. C’est toi qui la feras, la lettre : un trait, un point, un trait.",
+  0.5
+ ],
+ [
+  "pb_tiens",
+  "Marcel",
+  "Tiens bon, boulanger. On y est presque.",
+  0.5
+ ],
+ [
+  "pb_pain",
+  "Léon",
+  "Et demain, qui fera le pain ?",
+  0.5
+ ],
+ [
+  "pb_moi_e",
+  "Émile",
+  "Moi. Tu me diras comment.",
+  0.5
+ ],
+ [
+  "pb_moi_m",
+  "Marcel",
+  "Moi. Tu me montreras.",
+  0.5
+ ],
+ [
+  "pb_eteint",
+  "Baptiste",
+  "Les feux, maintenant ! On nous voit de toute la vallée.",
+  0.5
+ ],
+ [
+  "pb_ane1b",
+  "Paulo",
+  "Ça pèse un âne mort !",
+  0.5
+ ],
+ [
+  "pb_ane2",
+  "Gaspard",
+  "Un âne mort, j’en ai porté un. C’était plus facile.",
+  0.5
+ ],
+ [
+  "pb_soie1",
+  "Paulo",
+  "De la soie, de la vraie. Ma mère en ferait dix chemises.",
+  0.5
+ ],
+ [
+  "pb_soie3",
+  "Gaspard",
+  "On la cache. Au matin, l’avion allemand cherchera du blanc.",
+  0.5
+ ],
+ [
+  "pb_noir",
+  "Baptiste",
+  "Voilà. On n’y voit plus rien, et eux non plus.",
+  0.5
+ ],
+ [
+  "pb_froid",
+  "Émile",
+  "Il a froid. Je lui ai donné ma couverture.",
+  0.5
+ ],
+ [
+  "pb_lace",
+  "Marcel",
+  "Lace bien. Un soulier mal lacé, c’est une ampoule.",
+  0.5
+ ],
+ [
+  "pb_rallume",
+  "Baptiste",
+  "Rallume, Paulo. La soupe refroidit.",
+  0.5
+ ],
+ [
+  "pb_vous",
+  "Gaspard",
+  "Ces souliers devaient partir pour l’Allemagne. Comme vous.",
+  0.5
+ ],
+ [
+  "pb_four",
+  "Paulo",
+  "Cinq minutes avant, il me parlait de son four.",
+  0.5
+ ],
+ [
+  "pb_sten2",
+  "Baptiste",
+  "Des Sten. Des mitraillettes anglaises. Prends-en une : le chargeur s’engage sur le côté, puis on arme.",
+  0.5
+ ],
+ [
+  "pb_plein",
+  "Baptiste",
+  "Un chargeur plein chacun. Après, on roule la soie.",
+  0.5
+ ],
+ [
+  "pb_porte2",
+  "Marcel",
+  "Il le rallumera, son four. Allez, avance.",
+  0.5
+ ],
+ [
+  "pb_reste",
+  "Émile",
+  "Je reste avec lui.",
+  0.5
  ]
 ]

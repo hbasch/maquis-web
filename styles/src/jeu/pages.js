@@ -41,7 +41,7 @@ function juillet() {
   t([[10.5, 19.0], [11.2, 19.0], [11.2, 24.7], [10.5, 24.7], [10.5, 19.0]], 1.2, { amp:.015 }); t([[11.2, 20.6], [12.5, 20.7], [12.7, 21.7], [12.5, 22.7], [11.2, 22.8]], 1.3); t([[12.9, 21.1], [13.1, 21.7], [12.9, 22.3]], .7); t([[10.6, 18.9], [10.6, 18.0], [11.5, 18.0], [11.5, 18.9]], 1);
   // sa boîte à cigarettes, où il range la pellicule
   t([[15.2, 21.9], [19.8, 21.2], [21.4, 22.9], [16.6, 23.8], [15.2, 21.9]], 1.3, { amp:.02 }); t([[15.2, 21.9], [15.2, 23.0], [16.6, 25.0], [21.4, 24.0], [21.4, 22.9]], 1.3, { amp:.02 }); t([[16.6, 23.8], [16.6, 24.9]], 1); t(Array.from({ length:13 }, (_, i) => { const a = i / 12 * 6.283; return [18.3 + Math.cos(a) * 1.55 + Math.sin(a) * .35, 22.5 + Math.sin(a) * .62 - Math.cos(a) * .18]; }), .8);
-  t([[1.8, 26.3], [6, 26.6], [12, 26.5], [18, 26.2], [21.6, 26.4]], .8); f.mot(17.4, 27.9, 'la boîte de Paulo', { s:.92 }); return f;
+  t([[1.8, 26.3], [6, 26.6], [12, 26.5], [18, 26.2], [21.6, 26.4]], .8); f.mot(7.6, 28.0, 'l’appareil de Paulo', { s:.86 }).mot(18.6, 28.0, 'sa pellicule', { s:.86 }); return f;
 }
 /** Septembre : ceux de Grenoble ont changé ; un croquis du plateau, sans échelle. */
 function septembre() {
@@ -91,7 +91,7 @@ export class Pages {
     let i = 0; while (i + 1 < this.l.length && t >= D[i + 1]) i++; const u = i ? Math.min(1, (t - D[i]) / TOUR) : 1;
     if (i !== this.n) { this.n = i; if (i) { this.j.son.page?.(); this.vr.innerHTML = this.svg[i - 1]; this.gauche(this.vg, i); this.r.innerHTML = this.svg[i]; this.vol.style.display = ''; this.fini = false; } }
     if (i && !this.fini) { const k = u * u * (3 - 2 * u); this.vol.style.transform = `rotateY(${(-180 * k).toFixed(2)}deg)`; this.vr.style.filter = `brightness(${(1 - .35 * Math.sin(Math.min(1, k * 2) * Math.PI / 2)).toFixed(3)})`; this.vg.style.filter = `brightness(${(.72 + .28 * Math.max(0, k * 2 - 1)).toFixed(3)})`; if (u >= 1) { this.fini = true; this.gauche(this.g, i); this.vol.style.display = 'none'; } }
-    this.ecrit(this.g, u < 1 ? i - 1 : i, u < 1 ? 99 : t - D[i]); this.vo.pas(Math.max(0, t - this.tv)); this.tv = t; for (const b of this.l[i].bruits || []) if (!b[2] && t - D[i] > b[0]) { b[2] = 1; if (b[1] === 'posez') this.vo.dit('Paulo', POSEZ); else this.j.son[b[1]]?.(); } // ce qu'on entend de cette page-là
+    this.ecrit(this.g, u < 1 ? i - 1 : i, u < 1 ? 99 : t - D[i]); this.vo.pas(Math.max(0, t - this.tv)); this.tv = t; const saute = t - this.tv0 > .5; this.tv0 = t; for (const b of this.l[i].bruits || []) if (!b[2] && t - D[i] > b[0]) { b[2] = 1; if (saute) continue; /* on a fini la page d'un coup : pas tous ses bruits ensemble */ if (b[1] === 'posez') this.vo.dit('Paulo', POSEZ); else this.j.son[b[1]]?.(); } // ce qu'on entend de cette page-là
     const k = this.l.findIndex(p => p.radio); if (!this.poste && k > 0 && t > D[k] - this.l[k].radio) this.poste = this.j.son.dit(RADIO, null) || {};
   }
   fin() { if (this.e) this.e.hidden = true; this.vo.coupe(); this.poste?.coupe?.(); }
