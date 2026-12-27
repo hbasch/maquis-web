@@ -64,8 +64,8 @@ export const postes = o => { if (o.k === 'T') { const A = aCote(o); return A.p.m
 export const enFace = (o, q) => postes(o).sort((a, b) => Math.hypot(b[0] - q[0], b[1] - q[1]) - Math.hypot(a[0] - q[0], a[1] - q[1]))[0];
 /** De (x, z) jusqu'au bout [X, Z] d'une lourde charge à terre (brancard, container, grosse caisse) en passant à côté d'elle, jamais par-dessus : les points à prendre, le dernier étant ce bout. cote : le bord où passer quand on est dans son axe. Un tronc se prend de côté, on y va tout droit. */
 export function tour(o, x, z, [X, Z], cote = 1) {
-  const D = Math.hypot(X - o.x, Z - o.z) || 1, u = [(X - o.x) / D, (Z - o.z) / D], a = (x - o.x) * u[0] + (z - o.z) * u[1], b = (x - o.x) * u[1] - (z - o.z) * u[0], s = .75 * (Math.abs(b) < .2 ? cote : Math.sign(b)), P = (a, b) => [o.x + u[0] * a + u[1] * b, o.z + u[1] * a - u[0] * b];
-  if (o.k === 'T' || a > D - .35) return [[X, Z]]; return [...Math.abs(b) < .6 ? [P(Math.max(Math.round(a * 2) / 2, -D), s)] : [], P(D * .95, s), [X, Z]];
+  const D = Math.hypot(X - o.x, Z - o.z) || 1, u = [(X - o.x) / D, (Z - o.z) / D], a = (x - o.x) * u[0] + (z - o.z) * u[1], b = (x - o.x) * u[1] - (z - o.z) * u[0], s = .88 * (Math.abs(b) < .2 ? cote : Math.sign(b)) /* assez loin pour ne pas buter sur celui qui tient déjà l'autre bout */, P = (a, b) => [o.x + u[0] * a + u[1] * b, o.z + u[1] * a - u[0] * b];
+  if (o.k === 'T' || a > D - .35) return [[X, Z]]; return [...Math.abs(b) < .74 ? [P(Math.max(Math.round(a * 2) / 2, -D), s)] : [], P(D * .95, s), [X, Z]];
 }
 /** Les lourdes charges posées à terre, qu'on n'enjambe pas (brancard, container, grosse caisse) : demi-longueur, demi-largeur. Rangées sous la toile, il faut pouvoir en ressortir : elles n'arrêtent personne. */
 const MASSE = { B:[.95, .26], C:[.875, .17], c:[.475, .20], S:[.64, .05] /* la scie laissée dans le bois */ }, A_TERRE = { sol:1, attend:1, camion:1 };
@@ -124,8 +124,10 @@ export function cotea(tous, P, A, B, dt, vif = 6) {
   else R = vers(...repasse(l, T, bx, bz), 1.9);
   R = pousse(l, ...R, .2); P.x = R[0]; P.z = R[1]; return R;
 }
-/** Carte des chemins : distance au but, case par case ; chacun descend la pente en contournant les obstacles. */
-const M = 88, PAS = .25, O = -11, ic = v => Math.max(0, Math.min(M - 1, Math.round((v - O) / PAS)));
+/** Carte des chemins : distance au but, case par case ; chacun descend la pente en contournant les obstacles. Elle couvre toute la clairière (jusqu'à z = 14) : quand elle s'arrêtait à 10,75 m, celui qui allait d'un feu à l'autre remontait d'abord jusqu'à son bord, et restait coincé contre un container. */
+const M = 124, PAS = .25, O = -14, ic = v => Math.max(0, Math.min(M - 1, Math.round((v - O) / PAS)));
+/** Ses bords ; surCarte : ce point y est-il, à m près ? caseDe : tant qu'un but reste dans la même case, la carte est bonne. */
+export const CARTE = [O, O + (M - 1) * PAS], surCarte = (x, z, m = 0) => Math.min(x, z) > CARTE[0] - m && Math.max(x, z) < CARTE[1] + m, caseDe = ([x, z]) => ic(z) * M + ic(x);
 /** Ce que coûte chaque case : 1 libre, 30 dans un obstacle. On ne regarde que les cases autour de chacun. */
 function durete(l) { const g = new Uint8Array(M * M).fill(1); for (const o of l) { const m = o.r + .24, i0 = ic(Math.min(o.ax, o.bx) - m), i1 = ic(Math.max(o.ax, o.bx) + m), j0 = ic(Math.min(o.az, o.bz) - m), j1 = ic(Math.max(o.az, o.bz) + m); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const [dx, dz] = pres(o, O + i * PAS, O + j * PAS); if (dx * dx + dz * dz <= m * m) g[j * M + i] = 30; } } return g; }
 /** Ce que coûte la marche depuis chaque case jusqu'à un point, en cases. */
@@ -144,7 +146,7 @@ export function chemin(l, but) {
 }
 /** La distance à pied depuis un point, obstacles contournés, en mètres ; ce qui est hors d'atteinte paraît très loin. */
 export function apied(l, de) {
-  const D = champ(l, de); return (x, z) => { if (Math.abs(x) > -O || Math.abs(z) > -O) return 1e3; const X = ic(x), Z = ic(z); let m = 1e9; for (let dx = -3; dx < 4; dx++) for (let dz = -3; dz < 4; dz++) { const a = X + dx, c = Z + dz; if (a >= 0 && c >= 0 && a < M && c < M) m = Math.min(m, D[c * M + a]); } return m * PAS; };
+  const D = champ(l, de); return (x, z) => { if (Math.abs(x) > 11 || Math.abs(z) > 11) return 1e3; const X = ic(x), Z = ic(z); let m = 1e9; for (let dx = -3; dx < 4; dx++) for (let dz = -3; dz < 4; dz++) { const a = X + dx, c = Z + dz; if (a >= 0 && c >= 0 && a < M && c < M) m = Math.min(m, D[c * M + a]); } return m * PAS; };
 }
 // ---------- journées 2 et 3 : la ferme, la source, la fougère, les lits
 export const SENTIER = [-2.5, 12.2]; // le sentier qui descend vers la route forestière et la ferme d'Henry

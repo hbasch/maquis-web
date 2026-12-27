@@ -19,7 +19,7 @@ export function lettre(F, c, i, mus, moi) {
   if (c?.bal) l.push(F.balai && F.balai === moi ? 'Je t’ai entendue balayer la neige, derrière moi. Ici, j’ai fait pareil pour les autres.' : 'Je t’ai entendue balayer la neige, derrière moi.');
   if (m.includes('pain')) l.push(F.pain === 1 ? 'Ton pain, on l’a partagé le premier soir, un bout chacun.' : 'Ton pain a durci dans la musette. J’aurais dû le partager.');
   if (m.includes('chandail')) l.push('Ton chandail a fait le tour du camp, la nuit où il a gelé.');
-  for (const k of ['couteau', 'souliers']) if (m.includes(k)) l.push(CHEZ[i][k]);
+  for (const k of ['couteau', 'souliers']) if (m.includes(k)) l.push(k === 'souliers' && F.offre === moi ? 'J’ai prêté tes souliers à Marcel : il marchait sur du carton.' : CHEZ[i][k]);
   if (m.includes('photo')) l.push(F.papiers ? CHEZ[i].brule : 'La photo est restée là-bas, avec l’adresse au dos. Ne dors plus à la maison.');
   if (mus) l.push(mus === 2 ? 'J’ai encore ma musette. Ici aussi, elle a son clou.' : 'Ma musette est restée là-bas, à son clou.');
   l.push(la === tous ? 'On a changé de forêt, et personne ne manque. Léon, le boulanger, remarchera.' : !autres ? 'On a changé de forêt sans Léon, le boulanger. J’y pense la nuit.' : F.blesse ? 'On a changé de forêt. Il en manque. Léon, le boulanger, remarchera.' : 'On a changé de forêt. Il en manque, et Léon, le boulanger, n’a pas pu suivre.');

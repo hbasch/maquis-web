@@ -14,6 +14,8 @@ export class Siege {
   get i() { return this.j.net.isHost ? 0 : 1; }
   get s() { return this.S_ ||= siege(this.i); }
   get cote() { return COTE[this.i]; }
+  /** Où la gamelle du joueur i attend, au pied de son siège. */
+  bol(i) { const s = siege(i), [u, v] = BOL[i]; return [s.x + Math.cos(s.ry) * u + Math.sin(s.ry) * v, s.z - Math.sin(s.ry) * u + Math.cos(s.ry) * v]; }
   get assis() { return this.e === 'bas' || this.e === 'la'; }
   /** On vient de se relever : la touche qui a servi à cela ne doit pas voter dans la foulée. */
   get frais() { return this.e === 'leve' || this.tl < .9; }
@@ -37,7 +39,8 @@ export class Siege {
     const j = this.j, c = j.c; if (!this.assis) { this.cy = null; return; } const base = this.s.ry + this.cote * .10;
     if (this.cy == null) { this.ta = 0; this.fige = 9; } else if (Math.abs(tour(j.cy - this.cy)) > 1e-4) { this.fige = 0; this.ta = 9; } else this.fige += dt; this.ta += dt;
     if (this.ta < 1.8) { const k = 1 - Math.exp(-dt * 3); j.cy += tour(base - j.cy) * k; j.cp += (.13 - j.cp) * k; }
-    else if (this.fige > 2.5) { const q = j.dit_ && j.qui(j.dit_.q); if (q && q !== c && q.x != null) j.cy += tour(base + .75 * cl(tour(Math.atan2(q.x - c.x, q.z - c.z) - base), -.8, .8) - j.cy) * (1 - Math.exp(-dt * .9)); }
+    else if (this.fige > 6) { // celui qui parle est déjà à l'image : on ne bouge pas. Hors de l'image, le regard y va sans se presser, et une seule fois par personne
+      const q = j.dit_ && j.qui(j.dit_.q); if (q && q !== c && q.x != null && q !== this.vu) { const a = base + .75 * cl(tour(Math.atan2(q.x - c.x, q.z - c.z) - base), -.8, .8), d = tour(a - j.cy); if (this.tourne === q || Math.abs(tour(Math.atan2(q.x - c.x, q.z - c.z) - j.cy)) > .60) { this.tourne = q; j.cy += Math.sign(d) * Math.min(Math.abs(d), dt * Math.min(.45, Math.abs(d) * 1.4)); if (Math.abs(d) < .03) { this.vu = q; this.tourne = null; } } } else if (!q) this.vu = this.tourne = null; }
     this.cy = j.cy;
   }
   /** Ce qu'il faut à un corps pour tenir assis : le mouvement à sa taille, et sa gamelle la première fois ; ensuite, les paumes vers le feu. */

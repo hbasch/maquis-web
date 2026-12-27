@@ -70,7 +70,8 @@ export function act(p, m, id, main, P) {
 /** Le soir : on a voté. */
 export function decide(p, c, id) {
   const G = p.G, j = G.j;
-  if (j === 1) { p.attente = c === 'feu' ? 7.4 : 3.8; p.ev(c === 'feu' ? 'nourrit' : 'douche', { x:L.FEU.x, z:L.FEU.z, n:2, h:0, id }); p.dit('Gaspard', c === 'feu' ? 'Alors on le garde. À la grâce de Dieu.' : 'Bon. Serrez-vous sous les couvertures.', .5); if (c === 'feu' && !Rec.charbon(G)) p.dit('Marcel', p.joueurs().length < 2 ? 'Bon. Une bûche à la fois, et rien que du bois sec.' : 'Une bûche à la fois. La fumée se voit de la vallée.', .9); return; } // seul, il a déjà parlé de la vallée en votant
+  if (j === 1) { p.attente = c === 'feu' ? 7.4 : 3.8; p.ev(c === 'feu' ? 'nourrit' : 'douche', { x:L.FEU.x, z:L.FEU.z, n:2, h:0, id }); p.dit('Gaspard', c === 'feu' ? 'Alors on le garde. À la grâce de Dieu.' : 'Bon. Serrez-vous sous les couvertures.', .5); const seul = p.joueurs().length < 2, avis = seul && G.h?.avis; /* ce que Marcel aurait fait : il a été écouté, ou bien il se range */
+    if (avis && avis === c) p.dit('Marcel', 'Tu m’as écouté. Ça ne m’arrive pas tous les jours.', .7); else if (avis === 'feu') p.dit('Marcel', 'C’est dit. On n’en parle plus.', .7); else if (c === 'feu' && !Rec.charbon(G)) p.dit('Marcel', seul ? 'Bon. Une bûche à la fois, et rien que du bois sec.' : 'Une bûche à la fois. La fumée se voit de la vallée.', .9); return; } // seul, il a déjà parlé de la vallée en votant
   const b = c === VOTES[j].b[0]; if (b) G.c.dec |= 1 << (j - 1);
   p.dit('Baptiste', { henry:'On garde Henry. Mais on ira au pain par le bois, jamais par la route.', ferme:'On cherchera une autre ferme. Plus loin, plus sûre.', reste:'Léon reste. On lui fait une place sous la toile.', part:'Léon redescend dans la nuit. Personne ne dit rien.' }[c], .5);
   if (j === 2) { p.dit('Marcel', 'Un camion allemand passe demain matin sur la route forestière. Dedans, des souliers. On part avant le jour.', 4.5); p.attente = 14; }

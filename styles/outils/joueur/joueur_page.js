@@ -104,7 +104,7 @@
       if (J.dit_ && J.dit_ !== etat.dd) { etat.dd = J.dit_; (window.__texte ||= []).push([T, J.G.ph, J.dit_.q, $('dit').textContent.slice(J.dit_.q.length).trim()]); if (J.dit_.q === 'Toi' || [...J.net.players.values()].some(p => p.name === J.dit_.q)) __sans.delete(J.dit_.s); } // les joueurs parlent sans voix
       if (etat.lu > 0) { etat.lu -= dt; stop(); pas(); continue; }
       // 0. on lui parle : une phrase à choisir, après l'avoir lue ; son nom de maquis, qu'il écrit
-      { const m = document.getElementById('mots'); if (m) { stop(); etat.mo = (etat.mo || 0) + dt; if (etat.mo > 2.6) { etat.mo = 0; tape('Digit' + (1 + Math.floor(Math.random() * m.querySelectorAll('p').length))); } pas(); continue; } etat.mo = 0; }
+      { const m = document.getElementById('mots'); if (m) { if (G.ph === 'soir') { const v = jr.get('mots') || { n:'Réponds à Marcel', s:0, ph:G.ph }; v.s += dt; jr.set('mots', v); } stop(); etat.mo = (etat.mo || 0) + dt; if (etat.mo > 2.6) { etat.mo = 0; tape('Digit' + (1 + Math.floor(Math.random() * m.querySelectorAll('p').length))); } pas(); continue; } etat.mo = 0; }
       { const n = document.querySelector('#appel.noms input'); if (n && !n.disabled) { stop(); etat.no = (etat.no || 0) + dt; if (etat.no > 2.4) { etat.no = 0; n.value = J.net.isHost ? 'Fil' : 'Cerise'; n.onkeydown({ key:'Enter', stopPropagation() {}, preventDefault() {} }); } pas(); continue; } }
       const c = J.c, ordre = J.guide.dirait || '', v = J.vise?.[1] || '', tx = B ? B.t + ' ' + B.s : '';
       // 1. un geste en cours : on suit la jauge
@@ -146,7 +146,8 @@
       if (/^Quelque chose vient/.test(S) && /Préviens/.test(B.s)) { stop(); etat.pv = (etat.pv || 0) + dt; if (etat.pv > .7) { etat.pv = -3; tape('KeyT'); } pas(); continue; }
       if (/^(Guette le camion|Fais la chouette)/.test(S)) { stop(); if (B.l?.[0]) regarde(B.l[0].x, B.l[0].z); /* où le repère le dit */ const cx = G.cv?.cam?.x ?? -99, voit = /^Guette/.test(S) ? cx > -44 : cx + 3.2 >= 2 - 2.6; if (voit) { etat.sv = (etat.sv || 0) + dt; if (etat.sv > .3) { etat.sv = 0; tape('KeyT'); } } else etat.sv = 0; pas(); continue; }
       if (/^(C’est au poseur|Hors de la route)/.test(S) && !(B.l || []).length) { stop(); pas(); continue; }
-      if (/chauffeur revient/.test(S)) { stop(); clic(true); pas(); clic(false); for (let i = 0; i < 20; i++) pas(); continue; }
+      if (/^Un garde se relève/.test(S) && /Clic gauche/.test(B.s)) { stop(); clic(true); pas(); clic(false); for (let i = 0; i < 20; i++) pas(); continue; }
+      if (/! E$/.test(S) && !v && !J.v2.seq && !J.film) { if ((etat.sansV = (etat.sansV || 0) + dt) > 1.6) { etat.sansV = -60; pas(); return { alerte:`0 s : « ${S} » mais aucun verbe à l'écran`, T, ph:G.ph, t:S }; } } else if (etat.sansV > 0) etat.sansV = 0; // la consigne dit E, et E ne fait rien
       // la manette : seulement au signal
       if (G.ph === 'convoi' && /^(Attends le signal|Quelque chose vient|Une charrette)/.test(S)) { stop(); pas(); continue; }
       if (/^(Ne bouge plus|Attends|Marcel arrive|Écoute|Tout est caché|Regarde|Autour du feu|Le mot de passe)/.test(S)) { stop(); pas(); continue; }

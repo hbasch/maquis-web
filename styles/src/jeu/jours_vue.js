@@ -18,7 +18,7 @@ const FERME = ['Une heure de marche par le bois, jusqu’à la ferme d’Henry.'
 
 // ce que lit celui qui entre dans une partie en cours : ce qu'il n'a pas vu, puis où et quand il arrive
 const AVANT = 'Février 1943. L’Allemagne réclame des travailleurs. Tu as refusé de partir.', OUVRE = ['Février 1943. La France est occupée. L’Allemagne réclame des travailleurs.', 'Tu as vingt et un ans. Tu es sur la liste.']; // la loi du 16 février requiert les jeunes gens nés de 1920 à 1922
-const ENTREE = { cuisine:'Février 1943, dans la cuisine.', matin:'Février 1943. Au camp, avant la nuit.', travail:'Février 1943. Au camp, avant la nuit.', soir:'Février 1943. Le soir, autour du feu.', convoi:'Février 1943. Au bord de la route, on attend un camion.', retour:'Février 1943. De retour au camp.', para:'Novembre 1943. La nuit du parachutage.', fin7:'Novembre 1943. Avant l’aube.' };
+const ENTREE = { cuisine:'Février 1943, dans la cuisine.', matin:'Février 1943. Au camp, avant la nuit.', travail:'Février 1943. Au camp, avant la nuit.', soir:'Février 1943. Le soir, autour du feu.', aube:'Février 1943. Au camp, à l’aube.', convoi:'Février 1943. Au bord de la route, on attend un camion.', retour:'Février 1943. De retour au camp.', para:'Novembre 1943. La nuit du parachutage.', fin7:'Novembre 1943. Avant l’aube.' };
 /** Le temps laissé à un carton : de quoi le lire (dix-sept signes par seconde), le fondu en plus. Un court garde ses 3,4 s. */
 const lu = s => Math.max(3.4, .9 + s.length / 17), lus = l => l.reduce((a, s) => a + lu(s), 0), aLire = (l, t) => l.find(s => (t -= lu(s)) < 0) ?? l[l.length - 1];
 const groupe = (...l) => { const g = new THREE.Group(); g.add(...l); return g; };
@@ -88,7 +88,7 @@ export class Jours {
   }
   /** Le Lebel et la Sten : pris à deux mains là où ils reposent, tenus, manœuvrés, reposés. Faux quand personne n'y touche : le dessin habituel les pose. */
   arme(o, v, joueurs, dt) {
-    const j = this.j, S = j.S, Hs = this.G.h, u = v.userData, main = o.e === 'main', c = main ? joueurs.find(q => q[0] === o.p)?.[1] : u.par, moi = c === j.c, tenue = droit => { v.visible = true; S.tenir(v, c, droit, dt, moi && droit ? j.cp - .12 : 0, n => this.h.metal(v, n)); c.tenus?.push(v); };
+    const j = this.j, S = j.S, Hs = this.G.h, u = v.userData, main = o.e === 'main', c = main ? joueurs.find(q => q[0] === o.p)?.[1] : u.par, moi = c === j.c, tenue = droit => { v.visible = true; c.arme = v; S.tenir(v, c, droit, dt, moi && droit ? j.cp - .12 : 0, n => this.h.metal(v, n)); c.tenus?.push(v); };
     this.h.manoeuvre(u, c, o.k === 'S' ? 's' + Hs?.sten : Hs?.net == null ? 'l' + Hs?.lebel : 'n' + Hs.net); if (o.k === 'S') { u.vide = Hs?.sten === 1; if (!main && u.chargeur) u.chargeur.visible = !u.vide; }
     if (main) { if (!c) return false; u.par = c; u.rend = 0; tenue(moi && !!j.droit && !this.h.droitPris); if (c.geste === 'saisit' || c.geste === 'prend') S.empoigne(v, c, lis(.45, .95, c.f), 1); return true; }
     if (c) { // il vient de la lâcher : il finit sa manœuvre, puis la repose lui-même
@@ -167,13 +167,13 @@ export class Jours {
   // ---------- les hommes du camp, jours 2 et 3
   /** Dans la cuisine ou sur la route, le camp est rangé : ce que ses règles y rallument à chaque image (le linge, la couverture, les flammes) ne se dessine pas pour rien derrière le décor. */
   cache() { for (const v of [this.h, this.cv]) if (v.on) for (const o of v.caches) o.visible = false; }
-  vis() { const G = this.G, I = this.j.C.Inconnu; if (G.ph === 'convoi' || this.cv.on) { if (!this.cv.on) I.h.g.visible = false; /* le décor de la route n'est pas encore là : pas d'inconnu au feu du camp */ return this.cv.vis(); } const leon = G.j === 3 && G.leon === 1 || G.j === 3 && G.leon === 2 && G.ph === 'soir' && !G.choix, la = this.h.leon.la; I.h.g.visible = la || I.h.g.visible && leon; if (!leon) I.cache = true; this.h.vis(); }
+  vis() { const G = this.G, I = this.j.C.Inconnu; if (G.ph === 'convoi' || this.cv.on) { if (!this.cv.on) I.h.g.visible = false; /* le décor de la route n'est pas encore là : pas d'inconnu au feu du camp */ return this.cv.vis(); } const leon = G.j === 3 && G.leon === 1 || G.j === 3 && G.leon === 2 && G.ph === 'soir' && !G.choix, la = this.h.leon.la; I.h.g.visible = la || I.h.g.visible && leon; if (!leon) I.absent = true; /* cache, lui, veut dire : là, mais effacé par la caméra. Confondus, un homme qu'on ne voyait plus barrait encore le passage */ this.h.vis(); }
   pnj(dt) {
     const j = this.j, G = this.G, C = j.C; if (G.ph === 'convoi' || this.cv.on) return this.cv.pnj(dt); if (this.h.pnj(dt)) return;
     const fige = G.av && G.av.t > 2 && G.av.t < AV.fin; if (fige) { for (const n of ['Susz', 'Leon', 'Marcel', 'Inconnu']) { const c = C[n]; if (!c.h.joueur && c.geste !== 'table') { c.v = 0; c.geste = null; } } return; }
     if (G.ph === 'retour') j.marche(C.Susz, L.VEILLE.Susz, dt, Math.atan2(L.FEU.x - L.VEILLE.Susz[0], L.FEU.z - L.VEILLE.Susz[1])); else j.marche(C.Susz, [L.SCIE.x + .95, 4.55], dt, -2.2); // au retour, il reste au feu : le joueur prend le bois près de la scie
     j.marche(C.Leon, L.abri(.1, -1.75), dt, .6); j.marche(C.Marcel, [4.55, -.15], dt, Math.atan2(L.FEU.x - 4.55, L.FEU.z + .15));
-    const I = C.Inconnu; if (G.j === 3 && G.leon === 1) { if (I.cache) { I.cache = false; I.geste = null; I.poser(...L.SENTIER, Math.PI); } j.marche(I, [4.2, -2.35], dt, Math.atan2(L.FEU.x - 4.2, L.FEU.z + 2.35)); }
+    const I = C.Inconnu; if (G.j === 3 && G.leon === 1) { if (I.absent) { I.absent = false; I.geste = null; I.poser(...L.SENTIER, Math.PI); } j.marche(I, [4.2, -2.35], dt, Math.atan2(L.FEU.x - 4.2, L.FEU.z + 2.35)); }
   }
   // ---------- l'avion du jour et le feu étouffé
   avion(dt) {
@@ -209,7 +209,7 @@ export class Jours {
    *  Lu par window.maquisMoment(), et annoncé par l'évènement « maquis-moment » sur window quand il change. */
   moment() {
     const j = this.j, G = this.G, p = G.ph, V = G.cv;
-    const heure = p === 'cuisine' ? 7 : p === 'retour' ? 18.5 : p === 'para' ? 23 : p === 'fin7' ? 6 : p === 'noms' ? 7 : p === 'convoi' ? (V ? V.heure / 60 + V.t / 3600 * 12 : 7.7) : p === 'matin' ? 7.5 : p === 'travail' ? 8 + 9 * (j.jk || 0) : p === 'pluie' ? 16 : p === 'soir' ? 19 : p === 'aube' ? 6.5 : 19.5;
+    const heure = p === 'cuisine' ? 7 : p === 'retour' ? 18.5 : p === 'para' ? 23 : p === 'fin7' ? 6 : p === 'noms' ? 7 : p === 'convoi' ? (V ? V.heure / 60 + V.t / 3600 * 12 : 10.2) : p === 'matin' ? 7.5 : p === 'travail' ? 8 + 9 * (j.jk || 0) : p === 'pluie' ? 16 : p === 'soir' ? 19 : p === 'aube' ? 6.5 : 19.5;
     return { jour:G.j, heure:Math.round(heure * 100) / 100, lieu:p === 'convoi' ? 'convoi' : p === 'cuisine' ? 'cuisine' : 'refuge', phase:p, date:G.h && ['retour', 'para', 'fin7', 'noms'].includes(p) && !['souliers', 'bredouille'].includes(G.h.etape) ? '1943-11-13' : '1943-02' };
   }
   annonce() {
@@ -231,7 +231,7 @@ export class Jours {
   matin() {
     const j = this.j, C = j.C; this.cv.desinstalle(); j.regler('matin'); j.jk = 0; j.jv = -1; j.G_wet = 0; this.tCouteau = 0;
     for (const n of ['Robert', 'Marcel', 'Boby', 'Inconnu', 'Susz', 'Leon']) { const c = C[n]; if (c.h.joueur) continue; const [x, z, ry, g, clip] = this.assis[n]; c.poser(x, z, ry); c.geste = g; if (g === 'table') c.h.joue(clip, .01); c.f = 0; c.sorti = 0; c.genou = c.garnit = false; c.ch = null; c.but = null; c.v = 0; c.h.g.visible = true; }
-    C.Marcel.geste = null; C.Marcel.poser(4.55, -.15, -1.2); C.Marcel.h.joue('attendre', .01); /* debout tout de suite : il finissait sinon de se lever */ C.Inconnu.cache = true;
+    C.Marcel.geste = null; C.Marcel.poser(4.55, -.15, -1.2); C.Marcel.h.joue('attendre', .01); /* debout tout de suite : il finissait sinon de se lever */ C.Inconnu.absent = true;
     const s = L.PLACES.matin[j.perso === 'Weygand' ? 0 : 1]; j.c.poser(...L.pousse(j.obs, ...s), -2.4); j.cy = j.c.ry; j.cp = .06; if (j.autre()) { const o = L.PLACES.matin[j.perso === 'Weygand' ? 1 : 0]; j.C[j.lui].poser(...o, -2.4); }
   }
   // ---------- le bilan des trois jours (textes du refuge Unreal)

@@ -1,12 +1,11 @@
 // Au bord du feu, le premier soir : les souliers de ville avec lesquels on est monté. Ils ont pris la neige, ils sèchent, ils fument :
-// une paire enfilée à l'envers sur deux piquets, une autre posée par terre du côté du poêle. Personne n'y touche, mais on les a sous les yeux
+// une paire rangée la pointe vers les braises, une autre jetée du côté du poêle. Personne n'y touche, mais on les a sous les yeux
 // quand Marcel montre ses semelles de carton, et c'est pour eux qu'on arrêtera le camion (veillee.js).
 import * as THREE from 'three';
 import * as K from './cuisine/decor.js';
-import { forme } from './forme.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI, ECART = .075; // d'un soulier au milieu de la paire
-/** Sur les piquets : le pied, le haut (de combien il penche), le sens de la pointe. Par terre : où, le sens, et de quel côté il est tombé. Tous à moins de 0,95 m du feu : là, personne ne marche. */
-const PIQUETS = [{ p:[2.99, -.15], h:.53, v:[.02, -.05], ry:PI + 1.22 }, { p:[3.24, -.11], h:.47, v:[-.02, -.09], ry:PI + .86 }], POSES = [{ p:[3.90, -.42], ry:PI + .55, r:0 }, { p:[4.03, -.28], ry:PI + 1.15, r:-1.38 }];
+/** Où, le sens de la pointe, de quel côté il est tombé, de combien la pointe se lève (elle porte sur une pierre du foyer). Tous à moins de 1,05 m du feu : là, personne ne marche. */
+const POSES = [{ p:[3.03, -.24], ry:2.78, r:0, a:.20 }, { p:[3.20, -.19], ry:2.94, r:0, a:.17 }, { p:[3.90, -.42], ry:PI + .55, r:0 }, { p:[4.03, -.28], ry:PI + 1.15, r:-1.38 }];
 
 /** Un seul des deux souliers : les triangles de son côté. */
 function un(paire, s) {
@@ -28,12 +27,7 @@ function semelle(paire, s) {
 export class Souliers {
   constructor(j) {
     this.j = j; this.t = 0; const S = j.S, g = this.g = new THREE.Group(), soulier = s => { const p = K.objet(S, 'souliers'), o = un(p, s); if (!p.userData.semelle) o.add(semelle(p, s)); o.userData.tige = -s * (p.userData.tige || 0); return o; }, sol = ([x, z]) => V(x, j.haut(x, z), z); this.fument = [];
-    PIQUETS.forEach(({ p, h, v, ry }, i) => {
-      const B = sol(p), T = B.clone().add(V(v[0], h, v[1])), o = soulier(i ? 1 : -1); B.y -= .06; // le piquet entre par l'ouverture et bute sous la semelle ; la pointe retombe un peu
-      o.quaternion.setFromEuler(new THREE.Euler(.24 + i * .10, ry, 0, 'YXZ')).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), PI)); o.position.copy(T).sub(V(o.userData.tige, -.032, -.070).applyQuaternion(o.quaternion));
-      const L = B.distanceTo(T), b = forme(S, new THREE.CylinderGeometry(.0065, .0095, L, 6, 3), 'manche'), q = b.geometry.attributes.position; for (let k = 0; k < q.count; k++) q.setX(k, q.getX(k) + .006 * Math.sin(q.getY(k) * 13 + i * 2)); b.position.copy(B).lerp(T, .5); b.quaternion.setFromUnitVectors(V(0, 1, 0), T.clone().sub(B).normalize()); g.add(o, b); this.fument.push(T);
-    });
-    POSES.forEach(({ p, ry, r }, i) => { const o = soulier(i ? 1 : -1), B = sol(p); o.position.copy(B); o.position.y += r ? .046 : .052; o.rotation.set(0, ry, r, 'YXZ'); g.add(o); this.fument.push(B.add(V(0, .10, 0))); });
+    POSES.forEach(({ p, ry, r, a = 0 }, i) => { const o = soulier(i % 2 ? -1 : 1), B = sol(p); o.position.copy(B); o.position.y += (r ? .046 : .052) + .14 * Math.sin(a) /* le talon reste par terre */; o.rotation.set(-a, ry, r, 'YXZ'); g.add(o); this.fument.push(B.add(V(0, .10, 0))); });
     g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } }); g.visible = false; g.name = 'souliers'; S.sc.add(g);
   }
   pas(dt) {
