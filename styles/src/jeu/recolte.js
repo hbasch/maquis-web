@@ -70,6 +70,8 @@ function pic(p, dt) {
   if ((p.tape = (p.tape ?? 15) - dt) > 0) return; p.tape = 23 + 11 * Math.random(); p.ev('tape');
   if (r.t > 52 && !r.ph) { r.ph = 1; if (!r.pb && bois(r) < r.bes.m) p.dit('Marcel', 'Tu entends taper ? C’est un pic noir, sur un arbre mort. Là-bas, le bois est bien sec.', 3.0, { v:10, re:1 }); p.sale(); }
 }
+/** Paulo est à côté depuis cinq secondes et n'a pas fait son geste : un joueur est planté à sa place. On compte le geste quand même, rien ne doit s'arrêter là. */
+const traine = (p, S, q, dt, r = 1.4) => (p.att = pres(S, q, r) ? (p.att || 0) + dt : 0) > 5;
 /** Deux rondins fendus, tu as compris le geste : à partir du troisième, Paulo les apporte et les pose sur le billot. r.pl : celui dont il s'occupe. */
 export const PRIS = .45, POSE = .54; // où en sont ses gestes quand sa main se ferme, et quand elle lâche (corps.js, TRAIT)
 function aide(p, dt) {
@@ -77,8 +79,8 @@ function aide(p, dt) {
   if (r.pl != null && (!o || o.e === 'billot' || o.e === 'main' && o.p !== 'Paulo')) { r.pl = null; p.sale(); return; } // quelqu'un l'a pris avant lui
   if (!o) { if (G.o.filter(q => q.k === 'd').length < 4) return; const l = G.o.filter(q => q.k === 'b' && q.e === 'sol').map(q => [Math.hypot(q.x - S[0], q.z - S[1]), q]).sort((a, b) => a[0] - b[0])[0]; if (l) { r.pl = l[1].id; p.sale(); } return; }
   if (p.silence() > 2 && p.joueurs().some(j => pres(p.positions(j.id), [L.BILLOT.x, L.BILLOT.z], 3.4))) /* pas au milieu de la leçon du Lebel */ p.une('pl', 'Paulo', 'Toi, tu fends. Moi, je t’apporte les rondins.', .2);
-  if (o.e === 'sol' && S[4] === 'prend' && S[5] >= PRIS && pres(S, [o.x, o.z], .9)) { o.e = 'main'; o.p = 'Paulo'; p.ev('bois', { x:o.x, z:o.z }); p.sale(); }
-  else if (o.e === 'main' && !G.o.some(q => q.e === 'billot') && (S[4] === 'pose' && S[5] >= POSE || (p.att = pres(S, [L.BILLOT.x, L.BILLOT.z], 2.4) ? (p.att || 0) + dt : 0) > 9 /* un joueur planté à sa place */)) { p.att = 0; Object.assign(o, { e:'billot', p:null, x:L.BILLOT.x, z:L.BILLOT.z, n:0 }); r.pl = null; p.ev('bois', { x:L.BILLOT.x, z:L.BILLOT.z }); p.sale(); }
+  if (o.e === 'sol' && (S[4] === 'prend' && S[5] >= PRIS && pres(S, [o.x, o.z], .9) || traine(p, S, [o.x, o.z], dt))) { p.att = 0; o.e = 'main'; o.p = 'Paulo'; p.ev('bois', { x:o.x, z:o.z }); p.sale(); }
+  else if (o.e === 'main' && !G.o.some(q => q.e === 'billot') && (S[4] === 'pose' && S[5] >= POSE || traine(p, S, [L.BILLOT.x, L.BILLOT.z], dt, 2.4))) { p.att = 0; Object.assign(o, { e:'billot', p:null, x:L.BILLOT.x, z:L.BILLOT.z, n:0 }); r.pl = null; p.ev('bois', { x:L.BILLOT.x, z:L.BILLOT.z }); p.sale(); }
 }
 /** Seul, deux coupes suffisent pour apprendre : si l'on quitte la scie, Gaspard prend la place et finit avec Paulo. */
 export const passe = (G, n) => !!G.r && n === 1 && G.r.a.e === 'chevalet' && G.coupes >= 2 && G.coupes < L.COUPES;
@@ -95,8 +97,8 @@ function rentre(p, dt) {
   if (r.br == null || n && n.e !== 'sol') { const v = mains.length < 4 && sol.length ? sol.sort((a, b) => loin(a) - loin(b))[0].id : mains.length ? 'pile' : null; if (v !== (r.br ?? null)) { r.br = v; p.sale(); } return; }
   if (p.silence() > 2 && p.joueurs().some(j => pres(p.positions(j.id), S, 6))) p.une('pr', 'Paulo', 'Je prends l’autre moitié des bûches. À deux, c’est vite rentré.', .2);
   if (p.brf) return;
-  if (n && g === 'prend' && f >= PRIS && pres(S, [n.x, n.z], .9)) { p.brf = g; for (const o of [n, ...sol.filter(o => o !== n && Math.hypot(o.x - n.x, o.z - n.z) < .9).sort((a, b) => loin(a) - loin(b))].slice(0, Math.min(2, 4 - mains.length))) { o.e = 'main'; o.p = 'Paulo'; } p.ev('bois', { x:n.x, z:n.z }); r.br = null; p.sale(); }
-  else if (r.br === 'pile' && (g === 'range' && f >= .5 && pres(S, L.PILE.porte, 1.2) || (p.brt = pres(S, L.PILE.porte, 1.7) ? (p.brt || 0) + dt : 0) > 9 /* quoi qu'il arrive, elles finissent sous le toit */)) { p.brt = 0; p.brf = g; for (const o of mains) { const k = pile(G); Object.assign(o, { e:'pile', p:null, n:k, ...L.casePile(k) }); } p.ev('bois', { x:S[0], z:S[1], n:mains.length }); r.br = null; p.sale(); }
+  if (n && (g === 'prend' && f >= PRIS && pres(S, [n.x, n.z], .9) || traine(p, S, [n.x, n.z], dt))) { p.att = 0; p.brf = g; for (const o of [n, ...sol.filter(o => o !== n && Math.hypot(o.x - n.x, o.z - n.z) < .9).sort((a, b) => loin(a) - loin(b))].slice(0, Math.min(2, 4 - mains.length))) { o.e = 'main'; o.p = 'Paulo'; } p.ev('bois', { x:n.x, z:n.z }); r.br = null; p.sale(); }
+  else if (r.br === 'pile' && (g === 'range' && f >= .5 && pres(S, L.PILE.porte, 1.2) || traine(p, S, L.PILE.porte, dt, 1.7))) { p.att = 0; p.brf = g; for (const o of mains) { const k = pile(G); Object.assign(o, { e:'pile', p:null, n:k, ...L.casePile(k) }); } p.ev('bois', { x:S[0], z:S[1], n:mains.length }); r.br = null; p.sale(); }
 }
 /** La nuit est tombée avant la fin : on s'arrête là, ce qui manque se paiera cette nuit. */
 export const nuit = G => !!G.r && G.r.t > NUIT.fin;
