@@ -25,7 +25,7 @@ export class SentierVue {
   cibles(add) {
     const j = this.j, Hs = this.Hs, E = Hs.ech, lui = j.autre(); if (Hs.perdu || this.poste() === 'sentier') return;
     const pris = lui && this.poste(lui.id) === 'sentier', p = pris ? Se.RELAIS : Se.POSTE; if (!lui && Hs.postes.Marcel === 'sentier' && E?.e !== 'appel' && !this.fait) return; // Marcel tient : on a mieux à faire au camp, tant que tout n'est pas parti
-    add(p, 2.2, E?.e === 'appel' ? E.de ? 'Prendre la relève' : 'Remplacer Marcel' : Hs.postes.Marcel === 'sentier' ? 'Tenir le sentier avec Marcel' : 'Tenir le sentier', () => { j.quitte(); j.envoie({ a:'poste' }); this.glisse = { p, t:0 }; });
+    add(p, 2.2, E?.e === 'appel' ? E.de ? 'Prendre la relève' : 'Remplacer Marcel' : Hs.postes.Marcel === 'sentier' ? 'Tenir le sentier avec Marcel' : 'Tenir le sentier', () => { j.quitte(); j.envoie({ a:'poste' }); this.glisse = { p, t:0 }; }, 0, .75 /* derrière les rondins, plus bas que son visage */);
   }
   /** Clic gauche ; rend true s'il est pris ici. */
   clic(b) {
@@ -48,15 +48,16 @@ export class SentierVue {
   // ---------- le but du moment ; undefined : on n'est pas concerné par le sentier
   but(lieu) {
     const j = this.j, Hs = this.Hs, a = this.a, E = Hs.ech, lui = j.autre(), P = [lieu(...Se.POSTE, 'Le sentier', .9)]; if (Hs.perdu) return undefined;
-    if (this.poste() === 'sentier' && a && !Hs.pret) { const D = j.droit ? 'Relâche, puis clic droit' : 'Clic droit'; // le bouton est encore tenu pour épauler : il faut le relever d'abord
+    if (this.poste() === 'sentier' && a && (!Hs.pret || Hs.der === 1)) { const D = j.droit ? 'Relâche, puis clic droit' : 'Clic droit'; // le bouton est encore tenu pour épauler : il faut le relever d'abord
       if (a.enr) return { t:'Enrayée', s:a.enr === 1 ? D + ' : tape sous le chargeur.' : 'Clic gauche : tire la culasse, réarme.', urgent:1 };
       if (a.ej) return { t:'Le chargeur plein', s:D + ' : engage-le sur le côté gauche, jusqu’au déclic.', urgent:1 };
       if (a.l) return Hs.cart > 0 || a.k ? a.k ? { t:'La culasse du Lebel', s:'Clic gauche : lève, tire, pousse, rabats.', urgent:1 } : { t:'Tiens le sentier au Lebel', s:`Une cartouche à la fois, bien visée. Il en reste ${Hs.cart}.` } : { t:'Plus une cartouche', s:'Quitte le sentier, aide les autres à partir.', urgent:1 };
       if (a.b <= 0) return a.c > 0 ? { t:'Vide', s:'R : retire le chargeur. Puis clic droit : engage le plein.', urgent:1 } : { t:'Plus une cartouche', s:'Quitte le sentier, aide les autres à partir.', urgent:1 };
       const n = `${a.b} coups${a.c ? `, ${a.c} chargeur${s_(a.c)} en réserve` : ', plus de réserve'}.`;
+      if (Hs.der === 1) return { t:'Une dernière rafale', s:'Clic droit tenu, ou F : vise. Clic gauche : tire. Qu’ils se couchent, et on décroche.', urgent:1 };
       if (E?.e === 'appel' && E.de === this.moi) return { t:'La relève arrive', s:`Tiens encore un peu. ${n}` };
-      return { t:E?.e === 'tient' ? 'Tiens le sentier pour Marcel' : 'Tiens le sentier', s:Hs.plaque > 2 && this.couches >= 3 ? `Ils sont couchés, un seul guette : garde tes cartouches. ${n}` : `Clic droit tenu, ou F : vise. Clic gauche : tire court. ${n}` }; }
-    if (E?.e === 'appel' && E.de !== this.moi && !Hs.pret) return { t:E.de ? 'Prends la relève au sentier' : 'Remplace Marcel au sentier', s:E.de ? 'L’autre a tenu son tour.' : 'Son chargeur est vide. Le temps qu’il en remplisse un.', urgent:1, l:P };
+      const m = E?.e === 'tient' && cl(1 - E.t / Se.RELEVE.tient); /* Marcel, à côté, pousse ses cartouches une à une */ return { t:m === false ? 'Tiens le sentier' : 'Tiens le sentier pour Marcel', s:(Hs.plaque > 2 && this.couches >= 3 ? `Ils sont couchés, un seul guette : garde tes cartouches. ${n}` : `Clic droit tenu, ou F : vise. Clic gauche : tire court. ${n}`) + (m === false ? '' : ' Marcel remplit son chargeur :'), ...(m === false ? {} : { p:[Math.floor(m * 8), 8] }) }; }
+    if (E?.e === 'appel' && E.de !== this.moi && !Hs.pret) return { t:E.de ? 'Prends la relève au sentier' : 'Remplace Marcel au sentier', s:E.de ? 'L’autre a tenu son tour.' : 'Son chargeur est vide. Tiens à sa place, le temps qu’il en remplisse un.', urgent:1, l:P };
     if (lui && !Hs.pret && this.h.ordre() === 0 && !E && !Object.values(Hs.postes || {}).includes('sentier') && !this.quitte) return { t:'Tiens le sentier', s:'Avec la Sten, derrière les rondins. L’autre vide le camp.', urgent:1, l:P };
     return undefined;
   }
@@ -93,18 +94,18 @@ export class SentierVue {
     // sous le feu, trois se couchent et le quatrième les couvre, un genou en terre, chacun son tour ; sinon, l'un d'eux traverse le sentier en courant : il y a toujours un homme à voir
     const sous = (Hs.plaque || 0) > 0, veille = (j.t / 6.5 | 0) % 4, tic = j.t / 5.2 | 0; if (tic !== this.tic) { this.tic = tic; const u = h.sol[tic * 3 % 4].userData; if (!sous && !Hs.perdu) u.autre = !u.autre; }
     for (const [i, s] of h.sol.entries()) { const u = s.userData, [x, z, abri] = Se.voie(cl(m), i, u.autre), bas = sous && (i !== veille || j.t < (u.rase || 0)); let tire = false, b;
-      if (u.maj) { u.maj(dt, j.t, [x, z, abri], Hs.perdu ? [j.c.x, j.c.z] : Se.POSTE, j.haut, bas); tire = u.tire; b = u.p || [x, z]; }
+      u.assaut = 1; /* d'un abri à l'autre, courbés et en courant : personne ne se promène devant une mitraillette */ if (u.maj) { u.maj(dt, j.t, [x, z, abri], Hs.perdu ? [j.c.x, j.c.z] : Se.POSTE, j.haut, bas); tire = u.tire; b = u.p || [x, z]; }
       else { b = [x, z]; s.position.set(x, j.haut(x, z), z); s.rotation.y = Math.atan2(Se.POSTE[0] - x, Se.POSTE[1] - z); const k = bas || Math.sin(j.t * 1.3 + i * 1.7) > .5; u.b = (u.b || 0) + ((k ? 1 : 0) - (u.b || 0)) * (1 - Math.exp(-dt * 8)); s.position.y -= .62 * u.b; tire = !k; }
-      if (tire && Math.random() < dt * (Hs.fuite ? 1.1 : Hs.perdu ? .6 : .42)) { this.riposte(s, b); u.feu?.(); } }
+      if (tire && Math.random() < dt * (Hs.fuite && Hs.perdu ? 1.1 : Hs.perdu ? .6 : sous ? .75 /* celui qui couvre les autres */ : .42)) { this.riposte(s, b); u.feu?.(); } }
   }
   /** Le premier plan de la fin : ils montent en file entre les arbres, le fusil en travers. Baptiste vient de le dire ; ensuite, on sait qui l'on a devant soi. */
   montee() {
-    const j = this.j, A = Se.lieu(11.7, -.55), B = Se.lieu(12.3, -.35), R = Se.lieu(20.5, .1), S_ = Se.lieu(18.2, .1), y = p => j.haut(...p); if (!this.h.sol?.[0].userData.maj) return; this.file = MONTEE; this.neuf = true; this.h.fo.geai('fin', .2); // il file devant eux en criant
+    const j = this.j, A = Se.pente(17.6, .55), B = Se.pente(17.1, .35), R = Se.pente(8.6, -.1), S_ = Se.pente(11.2, -.1), y = p => j.haut(...p); if (!this.h.sol?.[0].userData.maj) return; this.file = MONTEE; this.neuf = true; this.mont = 0; this.h.fo.geai('fin', .2); // il file devant eux en criant
     j.filme(MONTEE, () => [[A[0], .95, A[1], R[0], y(R) + 1.05, R[1]], [B[0], .90, B[1], S_[0], y(S_) + 1.0, S_[1]], cl(j.film.t / MONTEE), 33]);
   }
   monte(dt) {
-    const h = this.h, j = this.j; this.file -= dt; if (!j.film) this.file = 0;
-    for (const [i, s] of h.sol.entries()) { const u = s.userData; if (this.neuf) { u.p = Se.lieu(...Se.FILE[i]); u.va = true; u.cours = false; u.ry = Se.RY + Math.PI; } const [d, l] = Se.FILE[i], p = u.p, r = Math.hypot(p[0] - Se.POSTE[0], p[1] - Se.POSTE[1]); u.cours = false; u.maj(dt, j.t, [...Se.lieu(r - 1.6, l), 0], Se.POSTE, j.haut, false); }
+    const h = this.h, j = this.j, y = Math.atan2(...Se.MONTE.d); this.file -= dt; this.mont += dt; if (!j.film) this.file = 0;
+    for (const [i, s] of h.sol.entries()) { const u = s.userData; const [s0, l] = Se.FILE[i]; if (this.neuf) { u.p = Se.pente(s0, l); u.va = true; u.ry = y; } u.cours = u.assaut = false; const fait = (u.p[0] - Se.MONTE.p[0]) * Se.MONTE.d[0] + (u.p[1] - Se.MONTE.p[1]) * Se.MONTE.d[1]; u.maj(dt, j.t, [...Se.pente(fait + 1.6, l), 0], Se.pente(30, 0), j.haut, false); }
     this.neuf = false;
   }
   riposte(s, b) {

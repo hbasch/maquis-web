@@ -2,6 +2,9 @@
 const A = -32 * Math.PI / 180, ca = Math.cos(A), sa = Math.sin(A);
 export const abri = (x, y) => [ca * x - sa * y - 6.6, -(sa * x + ca * y + 4.2)]; // repère de l'abri : x le long de la façade, y vers le fond
 export const dansAbri = (x, z) => { const u = x + 6.6, v = -z - 4.2; return [ca * u + sa * v, ca * v - sa * u]; }; // l'inverse
+/** L'entrée, à gauche de la toile. Ce qui est au fond de l'abri, vu de dehors à travers un mur ou la toile : c'est elle que le repère montre. */
+export const OUVERTURE = abri(.02, -.30);
+export function parEntree(cx, cz, x, z) { const [u, v] = dansAbri(x, z), [a, b] = dansAbri(cx, cz); if (!(Math.abs(u) < 2.9 && v > .35 && v < 3) || Math.abs(a) < 2.9 && b > -.05 && b < 3) return false; const k = a - (u - a) * b / (v - b); return !(b < 0 && k > -.80 && k < .85); }
 export const RY_ABRI = A; // un objet posé avec cette rotation suit la façade
 export const N_BILLETS = 5, COUPES = N_BILLETS - 1, LONG = .42;
 export const SCIE = { x:.2, z:3.5, haut:.72, r:.112, recul:1.05 };
@@ -39,7 +42,7 @@ const four = () => { const { p:[x, z], r, vers:[a, b], vide:[p, q], rv } = CHARB
 export const LINGE = seg([-1.95, -4.67], [1.44, -5.20], .10), pose = (l, o, on) => { const i = l.indexOf(o); if (on && i < 0) l.push(o); else if (!on && i >= 0) l.splice(i, 1); };
 export function obstacles(plan) {
   const l = [LINGE, seg([0, -1.25], [0, 1.05], .62), seg([0, -1.35], [0, 1.25], .55), seg([-.88, -1.4], [-.88, 1.25], .20), seg([.88, -1.4], [.88, 1.25], .20),
-    seg([FEU.x, FEU.z], [FEU.x, FEU.z], .74), seg([4.8, -1.4], [4.8, -1.4], .42), seg([5.35, -1.02], [5.35, -1.02], .18), seg([5.65, -.15], [5.95, -.15], .22), seg([BILLOT.x, BILLOT.z], [BILLOT.x, BILLOT.z], .34), seg([-2.15, 1.35], [-2.15, 1.35], .36), seg([-5, -1.5], [-5, -1.5], .34),
+    seg([FEU.x, FEU.z], [FEU.x, FEU.z], .74), seg([4.8, -1.4], [4.8, -1.4], .42), seg([5.35, -1.02], [5.35, -1.02], .18), seg([5.65, -.15], [5.95, -.15], .22), seg([BILLOT.x, BILLOT.z], [BILLOT.x, BILLOT.z], .34), seg([-2.15, 1.35], [-2.15, 1.35], .36), seg([-4.28, -1.92], [-4.28, -1.92], .34) /* contre les caisses : devant l'entrée, il fermait le passage avec le vieux tas */,
     seg([-3.75, -1.6], [-3.4, -1.55], .30), seg([-3.0, -2.0], [-3.0, -2.0], .36), seg([-5.72, -.35], [-5.72, -1.75], .36), seg([SCIE.x - .8, SCIE.z], [SCIE.x + .8, SCIE.z], .34),
     ...[seg(abri(-2.9, 3), abri(2.9, 3), .15), seg(abri(-2.9, .1), abri(-2.9, 3), .15), seg(abri(2.9, .1), abri(2.9, 3), .15), seg(abri(-2.8, -.12), abri(-1.15, -.12), .34)].map(o => ({ ...o, haut:1, abri:1 })), seg(abri(-.95, 0), abri(-.95, 0), .12), seg(abri(1.0, 0), abri(1.0, 0), .12), seg(abri(1.45, -.25), abri(2.6, -.25), .24), seg(abri(PILE.x, PILE.y - .32), abri(PILE.x, PILE.y + .32), .22),
     seg(abri(-3.15, 3.32), abri(3.15, 3.32), .15), ...[-3.2, 3.2].map(u => seg(abri(u, 1.75), abri(u, 3.32), .13)), // derrière et sur les côtés, la tôle descend sous la tête : on passe au large
@@ -175,3 +178,6 @@ export const TAS = [3.1, -2.12];
 export const EGLANTIERS = [[-11.5, -3.5], [9.5, -8.5], [9.5, 7.5], [-12, 2], [6.5, -11]]; // des buissons à baies rouges, loin du feu : on les trouve en s'éloignant
 // le four des charbonniers, derrière les petits sapins du côté du poêle : la cuve, le côté où s'appuie la virole haute, le sac renversé et vers où il a versé, le sac plein, et où on le pose, près du feu
 export const CHARBON = { p:[10, -3.9], r:1.12, vers:[.615, -.788], virole:2.42, vide:[10.62, -2.32], rv:-.62, sac:[9.02, -2.62], pose:[5.05, -2.02] };
+/** La halte de la fin, dans le bois, au-dessus du ruisseau : son milieu, le cap de l'objectif. enHalte(u, v) : u mètres vers la droite de l'image, v vers le fond. */
+export const HALTE = { o:[-16.7, -16.4], cap:-.4 };
+export const enHalte = (u, v) => { const s = Math.sin(HALTE.cap), c = Math.cos(HALTE.cap); return [HALTE.o[0] - c * u + s * v, HALTE.o[1] + s * u + c * v]; };

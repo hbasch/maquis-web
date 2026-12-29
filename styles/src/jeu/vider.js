@@ -10,8 +10,8 @@ import * as L from './lieux.js';
 export const LOT = [[-.50, -2.95, .06, 0], [-.47, -3.21, -.05, 0], [-.50, -3.08, .12, .17]], TAS = [-.50, -3.08];
 /** Devant l'abri, là où il en reste un à sortir. */
 export const DEHORS = [...L.abri(1.05, -.98), L.RY_ABRI + Math.PI / 2];
-/** Chacun servi, le temps qu'on a pour la boîte de Paulo avant que Marcel n'appelle au sentier. */
-export const BOITE = 15;
+/** Chacun servi, le temps qu'on a pour la boîte de Paulo avant que Marcel n'appelle au sentier ; PATIENCE : quand on est déjà tout près. */
+export const BOITE = 15, PATIENCE = 40, PROCHE = 5.5;
 const ORDRE = ['Gaspard', 'Paulo', 'Baptiste'], TARD = 18; // TARD : au bout de combien un geste qu'on n'a pas vu compte quand même
 
 const pres = (P, q, r) => !!P && Math.hypot(P[0] - q[0], P[1] - q[1]) < r;
@@ -30,6 +30,9 @@ export const attendLeon = G => { const B = G.o.find(o => o.k === 'B'), H = G.h; 
 /** C'est le moment de le porter : les papiers brûlés, chacun servi, et, si l'on est seul, Marcel relevé ; ou le sentier perdu, ou l'ami qui tient déjà un bout. */
 export const auTourDeLeon = (G, duo) => { const H = G.h, B = G.o.find(o => o.k === 'B'); return !!H.perdu || B?.e === 'attend' || !!H.papiers && tousServis(H) && (duo || ['seul', 'fait'].includes(H.ech?.e)); };
 
+/** Marcel peut appeler : la boîte est prise et l'on a fini d'en parler, ou personne n'est parti la chercher. */
+export const boiteFaite = p => { const H = p.G.h; return H.film ? H.tb > 3.6 && H.tfm > 5 : H.tb > BOITE && !(H.tb < PATIENCE && p.joueurs().some(j => pres(p.positions(j.id), L.BOITE.p, PROCHE))); };
+
 /** La première place libre au tas. Celle du dessus demande que les deux autres soient prises. */
 const libre = (G, o) => [0, 1].find(i => !G.o.some(q => q !== o && q.k === 'A' && q.e === 'sol' && q.rg === i)) ?? 2;
 const pose = (G, o) => { const i = libre(G, o), [x, z, r, h] = LOT[i]; Object.assign(o, { e:'sol', p:null, ab:0, rg:i, x, z, r, h }); };
@@ -40,12 +43,12 @@ export function debut(p) {
   for (let i = 0; i < Math.min(LOT.length, H.recup || 0); i++) { const o = { id:960 + i, k:'A', e:'sol', p:null, x, z, r, h:0 }; G.o.push(o); if (!i) pose(G, o); else if (i === 1) Object.assign(o, { e:'main', p:'Gaspard' }); else o.ab = 1; }
 }
 export function pas(p, dt) {
-  const G = p.G, H = G.h, solo = p.joueurs().length < 2; if (H.fuite) return;
+  const G = p.G, H = G.h, solo = p.joueurs().length < 2; if (H.film) H.tfm = (H.tfm || 0) + dt; if (H.fuite) return;
   if (!H.vd) { H.vd = 1; for (const o of G.o) if (o.k === 'A' && o.e === 'sol') pose(G, o); } // une partie d'avant : les paquets attendaient devant l'abri
   const o = aSortir(G), cle = o ? o.id + o.e : ''; H.tg = H.cg === cle ? (H.tg || 0) + dt : 0; H.cg = cle;
   if (H.perdu) { for (const o of G.o) if (o.k === 'A' && o.p === 'Gaspard' && !servi(H, 'Gaspard')) { const P = p.positions('Gaspard') || TAS; Object.assign(o, { e:'sol', p:null, x:P[0], z:P[1] }); p.sale(); } H.sv = null; return; } // il lâche tout pour les retenir
   if (o?.ab) { if (fait(p, 'Gaspard', 'prend', .45, [o.x, o.z], 1.1) || H.tg > TARD) { Object.assign(o, { e:'main', p:'Gaspard', ab:0 }); p.ev('culasse', { x:o.x, z:o.z }); p.sale(); } }
-  else if (o && (fait(p, 'Gaspard', 'range', .5, TAS, 1.4) || H.tg > TARD)) { pose(G, o); p.ev('culasse', { x:o.x, z:o.z }); if (!G.o.some(q => q.k === 'A' && q.ab) && o.id > 960) p.une('dernier', 'Gaspard', 'Voilà le dernier paquet.', .2, { v:4 }); p.sale(); }
+  else if (o && (fait(p, 'Gaspard', 'range', .5, TAS, 1.4) || H.tg > TARD)) { pose(G, o); p.ev('culasse', { x:o.x, z:o.z }); if (!G.o.some(q => q.k === 'A' && q.ab) && o.id > 960) p.une('dernier', 'Gaspard', 'Voilà le dernier paquet d’armes.', .2, { v:4 }); p.sale(); }
   if (!H.papiers) return;
   if (!H.sv || servi(H, H.sv)) { const n = suivant(G); if (n !== H.sv) { H.sv = n; H.tj = 0; p.sale(); } }
   if (H.sv) { H.tj = (H.tj || 0) + dt; if (H.tj > (H.partis.length ? 14 : 24) && p.silence() > 1 && auTas(G).length) p.une('paquets', 'Baptiste', 'Les paquets sont au bord du chemin. Un à chacun, vite !', 0, { v:5 }); }

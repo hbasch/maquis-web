@@ -95,9 +95,11 @@ export class VideCamp {
   /** Il se baisse au-dessus du tas, prend un paquet à pleins bras, et le tend. */
   passe(o, suite) { this.j.fais('prend', [o.x, o.z + .47], 0, { a:'saisir', id:o.id }, suite, [o.x, o.z]); }
 
+  /** Le temps d'aller la chercher, avant que Marcel n'appelle : plus long quand on en est tout près (vider.js, boiteFaite). */
+  get boite() { const N = this.Hs, c = this.j.c; return !N.film && !N.perdu && !(N.ech && !this.j.autre()) && (N.tb < Vi.BOITE || N.tb < Vi.PATIENCE && loin(au(c), L.BOITE.p) < Vi.PROCHE); }
   // ---------- ce qu'on lit
   but(lieu, tient) {
-    const j = this.j, N = this.Hs, l = Vi.auTas(this.G), n = N.sv, c = n && this.homme(n), reste = H.CAMARADES.filter(n => !Vi.servi(N, n)); if (!reste.length) return N.film || N.perdu || !(N.tb < Vi.BOITE) || N.ech && !j.autre() ? undefined : { t:'La boîte de Paulo', s:'Sa pellicule, avec vos visages dessus. Au fond de l’abri, sur la planchette.', l:[lieu(...L.BOITE.p, 'La planchette', 1.1)] };
+    const j = this.j, N = this.Hs, l = Vi.auTas(this.G), n = N.sv, c = n && this.homme(n), reste = H.CAMARADES.filter(n => !Vi.servi(N, n)); if (!reste.length) return !this.boite ? undefined : { t:'La boîte de Paulo', s:'Sa pellicule, avec vos visages dessus. Au fond de l’abri, sur la planchette.', l:[lieu(...L.BOITE.p, 'La boîte de Paulo', 1.1)] };
     const p = [3 - reste.length, 3]; if (N.perdu) { const q = reste.map(n => [...au(this.homme(n)), n]).sort((a, b) => loin(a, au(j.c)) - loin(b, au(j.c)))[0]; return { t:'Fais partir les camarades', s:`${l.length ? 'Laisse les armes. ' : ''}Un mot à chacun : ${reste.join(', ')}.`, urgent:1, p, l:[lieu(q[0], q[1], q[2], 1.9)] }; }
     if (tient('A') && !N.don && c) return { t:'Donne le paquet', s:`Il est pour ${n}.`, p, l:[lieu(c.x, c.z, n, 1.9)] };
     if (!l.length && !Vi.aSortir(this.G) && c && !N.don) return { t:'Fais partir les camarades', s:`Il n’y a plus de paquet. Un mot à ${n}, et il monte.`, p, l:[lieu(c.x, c.z, n, 1.9)] };

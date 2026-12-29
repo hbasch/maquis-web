@@ -231,15 +231,15 @@ export class Histoire {
       if (B && (B.e === 'deux' && (B.p === id || B.p2 === id))) return { t:'Emporte Léon', s:Hs.perdu ? 'Par le haut, vers le ruisseau.' : 'Derrière Baptiste, par le haut, vers le ruisseau.', urgent:1, l:[lieu(...H.SORTIE, 'Par ici', 1)] };
       if (B && B.e === 'attend' && B.p !== id) return { t:'Léon', s:'Prends l’autre bout, on part.', urgent:1, l:[lieu(...this.libres(B)[0], 'L’autre bout', .6)] };
       if (B && B.e === 'attend') return { t:'Léon, à deux', s:j.autre() ? 'Trop lourd seul : il faut quelqu’un aux pieds. G : le reposer.' : 'Émile prend les pieds.' };
-      if (poste === 'sentier' && Hs.pret) return { t:'Décroche !', s:'Tout le monde est en route. Un long coup de sifflet (T), et par le haut.', urgent:1, l:[lieu(...H.SORTIE, 'Par ici', 1)] };
+      if (poste === 'sentier' && Hs.pret && Hs.der !== 1) return { t:'Décroche !', s:j.autre() ? 'Les autres sont en haut. Un long coup de sifflet (T), et courez par le haut.' : 'Un long coup de sifflet (T), puis cours par le haut. Marcel te suit.', urgent:1 }; // la flèche vers le haut vient après le signal : avant, on courait sans siffler
       { const b = this.se.but(lieu); if (b) return b; }
       if (main.some(o => o.k === 'P')) return { t:'Brûle les papiers', s:'Dans le feu du camp, jusqu’à la dernière feuille.', urgent:1, l:[lieu(L.FEU.x, L.FEU.z, 'Le feu', .9)] };
       if (papier && (papier.e === 'table' || papier.e === 'sol')) return { t:'Les papiers au feu', s:'Les noms, les adresses : rien ne doit rester.', urgent:1, l:[lieu(papier.x, papier.z, 'Les papiers', .9)] };
       { const b = this.vc.but(lieu, k => main.some(o => o.k === k)); if (b) return b; }
-      if (B && B.e !== 'parti' && !B.va && !B.ici) return { t:'Léon, à deux', s:j.autre() ? 'Chacun un bout du brancard, et par le haut.' : 'Toi la tête, Émile les pieds.', urgent:1, l:[lieu(...this.libres(B)[0], 'Léon', .6)] };
-      if (!j.autre() && !Hs.perdu && Math.hypot(j.c.x - H.POSTE[0], j.c.z - H.POSTE[1]) > 3) return { t:'Couvre Marcel', s:Hs.pret ? 'Rejoins-le au sentier, puis siffle le décrochage.' : 'Les derniers montent encore. Rejoins-le au sentier.', urgent:1, l:[lieu(...H.POSTE, 'Marcel', 1.2)] };
+      if (B && B.e !== 'parti' && !B.va && !B.ici) { const bo = !Hs.film && !Hs.perdu; /* la boîte, tant que personne ne l'a prise : on passe devant */ return { t:'Léon, à deux', s:(j.autre() ? 'Chacun un bout du brancard, et par le haut.' : 'Toi la tête, Émile les pieds.') + (bo ? ' La boîte de Paulo est encore dans l’abri.' : ''), urgent:1, l:[lieu(...this.libres(B)[0], 'Léon', .6), ...(bo ? [lieu(...L.BOITE.p, 'La boîte de Paulo', 1.1)] : [])] }; }
+      if (!j.autre() && !Hs.perdu && poste !== 'sentier') return { t:'Couvre Marcel', s:Math.hypot(j.c.x - H.POSTE[0], j.c.z - H.POSTE[1]) < 3 ? 'Prends ta place à côté de lui, derrière les rondins.' : Hs.pret ? 'Les nôtres sont en haut. Rejoins-le au sentier, et on décroche.' : 'Les nôtres montent encore. Rejoins-le au sentier.', urgent:1, l:[lieu(...H.POSTE, 'Marcel', 1.2)] };
       if (Hs.pret) return { t:'Siffle le décrochage', s:'Un long coup de sifflet (T) : ceux du sentier décrochent, et on part.', urgent:1 };
-      if (!Hs.perdu) return { t:'Attends les derniers', s:j.autre() ? 'Ils ne sont pas encore en haut. Gardez le sentier.' : 'Ils ne sont pas encore en haut. Tiens le sentier avec Marcel.' };
+      if (!Hs.perdu) return { t:'Attends les nôtres', s:j.autre() ? 'Ils ne sont pas encore en haut. Gardez le sentier.' : 'Ils ne sont pas encore en haut. Tiens le sentier avec Marcel.' };
       return { t:'Pars', s:'Par le haut, tout de suite.', urgent:1, l:[lieu(...H.SORTIE, 'Par ici', 1)] }; }
     return G.ph === 'convoi' ? undefined : null; // le convoi garde son propre guide
   }
@@ -253,7 +253,7 @@ export class Histoire {
   }
   // ---------- les hommes du camp
   vis() {
-    const j = this.j, G = this.G, Hs = G.h; if (!Hs) return;
+    const j = this.j, G = this.G, Hs = G.h; if (!Hs) return; if (G.ph === 'noms' && !this.ap && !this.noel) for (const c of Object.values(j.C)) c.h.g.visible = false;
     if (G.ph === 'cuisine') { for (const h of Object.values(j.hommes.h)) if (!h.joueur) h.g.visible = false; const a = j.autre(); if (a) j.C[j.lui].h.g.visible = !!this.ail; return; }
     if (G.ph === 'fin7') { const B = G.o.find(o => o.k === 'B'), R = this.releve(B); for (const c of Hs.partis) if (c.ok && !R.includes(NOMS[c.n])) j.C[NOMS[c.n]].h.g.visible = false; if (B?.e === 'parti' && B.va != null && !j.C.Boby.h.joueur) j.C.Boby.h.g.visible = false; }
   }
@@ -320,7 +320,7 @@ export class Histoire {
   bout(q, id) { const B = this.jr.cv.barre(q) || this.lv.prise(q) || this.j.rec.tient(q, id) || this.miche(q) || this.ve.bout(q); if (B) return B; const o = this.charge2(id) || this.lv.depose(q), v = o && o.k !== 'T' && this.jr.v[o.id + 'g']; if (!v || q.geste === 'prend' && o.k === 'B') return null; const u = V(1, 0, 0).applyQuaternion(v.quaternion), s = (q.x - v.position.x) * u.x + (q.z - v.position.z) * u.z > 0 ? 1 : -1; if (o.k === 'c') { if (o.e !== 'deux') return null; const P = v.position.clone().addScaledVector(u, s * .545); P.y += .125; P.une = true; return P; } if (o.k === 'B') { const P = v.position.clone().addScaledVector(u, s * POIGNEE); P.bras = true; return P; } return v.position.clone().addScaledVector(u, s * .84); }
   pnj(dt) {
     const j = this.j, G = this.G, C = j.C, Hs = G.h; if (!C.Marcel.h.joueur) C.Marcel.garnit = false; if (!Hs) return false; if (G.ph === 'cuisine') return true;
-    if (G.ph === 'matin') { this.arr?.pnj(dt); return true; }
+    if (G.ph === 'noms') return true; /* à la halte, puis nulle part : le camp est vide (halte.js) */ if (G.ph === 'matin') { this.arr?.pnj(dt); return true; }
     if (G.j === 1 && G.ph === 'travail' && this.alerte(dt)) return true;
     if (G.j === 1 && G.ph === 'travail' && !C.Marcel.h.joueur) { // Marcel : près du feu, puis, si le joueur est seul, près de la bille quand le sapin est à terre ; à deux, c'est l'ami qui prend l'autre bout
       const M = C.Marcel, T = G.o.find(o => o.k === 'T'); if (!this.vient(M, dt)) { const seul = !j.autre(); M.presse = !!T && seul; const S = L.SAPIN; if (seul && (T || G.r?.a.e === 'tombe')) j.marche(M, [2.0, 9.6], dt, Math.atan2(S.bille[0] - 2.0, S.bille[1] - 9.6)); else j.marche(M, [4.55, -.15], dt, Math.atan2(L.FEU.x - 4.55, L.FEU.z + .15)); } }
@@ -399,7 +399,7 @@ export class Histoire {
     { const g = j.c.geste === 'compte'; if (g && !this.vCpt) this.regardeBalles(); this.vCpt = g; }
     { const nov = G.ph === 'para' || G.ph === 'fin7' || G.ph === 'noms' || G.ph === 'retour' && Hs.etape === 'feux'; j.nov = nov; if (!(G.ph === 'retour' && Hs.etape === 'ellipse')) { const a = j.S.lessive?.(!nov), b = j.bucher(nov); if (a) L.pose(j.obs, L.LINGE, !nov); if (a || b) { j.obs.dur = null; /* la carte des chemins se refait */ if (j.rd) j.rd.shadowMap.needsUpdate = true; } } } // neuf mois ont passé : plus de linge dehors, et le bois de l'hiver est rentré
     if (this.arr) { this.arr.pas(dt); if (this.arr.vide) this.arr = null; } { const a = j.autre(), n = a && Hs.noms?.[a.id]; if (n) a.name = n; }
-    this.brasiers(); this.q4.pas(dt); this.ve.pas(dt); this.re.pas(); this.feux(dt); this.parachutes(dt); this.soldats(); this.se.pas(dt); this.ap?.pas(dt); if (this.ap?.fini > 1) this.ap = null; this.noel?.pas(dt); this.convoyeur(dt);
+    this.brasiers(); this.q4.pas(dt); this.ve.pas(dt); this.re.pas(); this.feux(dt); this.parachutes(dt); this.soldats(); this.se.pas(dt); this.ap?.pas(dt); this.noel?.pas(dt); this.convoyeur(dt);
     for (const f of this.fx) f.pas?.(dt, j.t); this.fx = this.fx.filter(f => !f.mort);
   }
   // ---------- la clairière : le tas de bois, les quatre feux
@@ -471,16 +471,16 @@ export class Histoire {
     this.quignons(dt); this.balles(joueurs); this.hal.pas(dt); this.tor.pas(dt); this.fo.pas(dt); this.so.pas(dt);
     const j = this.j, G = this.G, Hs = G?.h, S = j.S; if (!S.tenir || !Hs) return; this.bras ||= {}; const vus = new Set(), cv = this.jr.cv, V_ = cv.on ? cv.V : null; // l'embuscade, jusqu'au noir du départ
     const l = [...joueurs]; if (!l.some(([id]) => id === 'Marcel') && !joueurs[1]?.[0] && j.C.Marcel) l.push(['Marcel', j.C.Marcel]); if (this.arr?.fusil) l.push(['Baptiste', j.C.Robert]); // il garde le sentier
-    if (G.ph === 'fin7') for (const n in Hs.arm || {}) if (!l.some(([id]) => id === n)) l.push([n, this.porteur(n)]);
+    const fin = G.ph === 'fin7' || !!this.ap?.ha.on; if (fin) for (const n in Hs.arm || {}) if (!l.some(([id]) => id === n)) l.push([n, this.porteur(n)]);
     for (const [id, c] of l) if (id && c) { if (id !== 'Marcel') c.garnit = G.ph === 'para' && Hs.garni?.[id] > 0 && c.v < .2 && Math.hypot(c.x - H.CACHE[0], c.z - H.CACHE[1]) < 2.75;
       const n = c.gn > .5 ? Math.floor((c.gu - .26) / .66 * 5 + .7) : -1; if (n !== c.gt) { c.gt = n; if (n > 0 && n <= 5) this.s.tic?.([c.x, j.haut(c.x, c.z) + 1.2, c.z]); } } // les cartouches qui entrent une à une
-    for (const [id, c] of l) { if (!id || !c) continue; const sienne = G.ph === 'fin7' && Hs.arm?.[id], poste = sienne ? Hs.postes?.[id] : null, tient = poste === 'sentier' || poste === 'remplit' || poste === 'couvre', k = id === 'Baptiste' && !sienne ? 'L' : V_ && (V_.roles[id] || '').includes('guetteur') && Hs.cart > 0 ? 'L' : sienne ? sienne.l ? 'L' : 'S' : null, prises = G.o.some(o => o.p === id && o.e === 'main' && !(tient && o.k === 'P')); if (!k || prises && !sienne && !V_) continue;
+    for (const [id, c] of l) { if (!id || !c) continue; const sienne = fin && Hs.arm?.[id], poste = sienne ? Hs.postes?.[id] : null, tient = poste === 'sentier' || poste === 'remplit' || poste === 'couvre', k = id === 'Baptiste' && !sienne ? 'L' : V_ && (V_.roles[id] || '').includes('guetteur') && Hs.cart > 0 ? 'L' : sienne ? sienne.l ? 'L' : 'S' : null, prises = G.o.some(o => o.p === id && o.e === 'main' && !(tient && o.k === 'P')); if (!k || prises && !sienne && !V_) continue;
       // à la fin, chacun a la sienne : dans le dos tant qu'on a à faire au camp, dans les mains au sentier et dès qu'il n'y a plus qu'à décrocher
       const auDos = !!sienne && !tient && (c.auDos = prises || !!this.charge2(id) || !!c.geste || !(Hs.fuite || Hs.pret || Math.hypot(c.x - H.POSTE[0], c.z - H.POSTE[1]) < (c.auDos === false ? 5 : 4)));
       const pille = !!V_ && (prises || !!this.charge2(id) || c.geste === 'prend' || c.geste === 'range' || V_.ph === 'pillage' && V_.conv?.e !== 'revient'); // au camion, le guetteur a besoin de ses deux mains : le Lebel dans le dos, sauf si le chauffeur revient
       const cle = k + id, v = this.bras[cle] ||= S.arme(k); if (!v.parent) S.sc.add(v); vus.add(cle); if (c.geste === 'table') c.geste = null; // on se lève pour tenir l'arme
       const vu = c.h.g.visible; if (auDos || pille || c.garnit || this.charge2(id)?.e === 'deux' || this.lv.fin?.qui.some(w => w.c === c) || V_ && cv.prise(c)) { v.visible = vu; c.tenus?.push(v); this.jr.enBandouliere(v, c, k); this.passe(v, c, 1, dt); continue; } // les mains prises : le fusil passe dans le dos
-      { const a = G.ph === 'fin7' && Hs.arm?.[id]; if (a) { this.manoeuvre(v.userData, c, k === 'L' ? 'k' + a.k : `e${a.enr}j${a.ej}`); v.userData.vide = !!a.ej; } }
+      { const a = fin && Hs.arm?.[id]; if (a) { this.manoeuvre(v.userData, c, k === 'L' ? 'k' + a.k : `e${a.enr}j${a.ej}`); v.userData.vide = !!a.ej; } }
       const moi = id === this.moi, pose = id === 'Baptiste' && !sienne ? !this.arr.bas : poste ? poste === 'couvre' ? c.genou : poste === 'sentier' && (moi ? this.se.vise || j.t - this.se.tt < .8 : Math.hypot(c.x - H.POSTE[0], c.z - H.POSTE[1]) < 2.4) : moi && j.droit || !moi && c.v < .4 && G.cv?.conv?.e === 'revient'; S.tenir(v, c, pose, dt, moi ? j.cp - (poste ? .02 : .12) : 0, n => this.metal(v, n)); this.passe(v, c, 0, dt); v.visible = vu; c.tenus?.push(v); }
     for (const c in this.bras) if (!vus.has(c)) this.bras[c].visible = false;
   }

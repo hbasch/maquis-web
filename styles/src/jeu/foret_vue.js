@@ -2,13 +2,13 @@
 // le pic noir frappe sur l'arbre mort où le bois est sec, le chevreuil dérangé aboie comme un chien, et tous se taisent avant l'avion. Les règles restent à leur place
 // (arrivee.js, recolte.js, leon.js, avion.js, convoi/regles.js) ; ici, on voit et on entend. Les oiseaux dessinés viennent de reel/oiseaux.js (S.oiseaux).
 import * as THREE from 'three';
-import { PIC } from './lieux.js'; import { lieu } from './sentier.js';
+import { PIC } from './lieux.js'; import { lieu, pente } from './sentier.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lis = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const SALVE = 2.35, COUPS = 16; // une salve du pic : combien de temps, combien de coups par seconde
 const LA_HAUT = [-36, 30, -27]; // d'où vient l'avion : c'est là qu'on regarde quand les oiseaux se taisent
 export const ABOIE = [-15.5, 13.0]; // d'où le chevreuil aboie, la nuit du parachutage : de l'autre côté du sentier
 /** Le geai coupe le sentier devant l'objectif : [mètres vers le bas, mètres sur la gauche, hauteur]. */
-const TRAVERSE = { arrivee:[[10.2, 2.9, 2.9], [7.9, 1.6, 1.7], [5.6, .5, 1.3], [3.4, -.5, 1.35], [1.2, -1.9, 1.9], [-1.6, -4.2, 3.4], [-8, -8, 7]], fin:[[22.4, 2.6, 2.7], [20.2, 1.3, 1.75], [17.9, .3, 1.45], [15.8, -.8, 1.7], [13.6, -2.2, 2.5], [10, -4.6, 4.2], [4, -8, 7]] };
+const TRAVERSE = { arrivee:[[10.2, 2.9, 2.9], [7.9, 1.6, 1.7], [5.6, .5, 1.3], [3.4, -.5, 1.35], [1.2, -1.9, 1.9], [-1.6, -4.2, 3.4], [-8, -8, 7]], fin:[[6.9, -2.6, 2.7], [9.1, -1.3, 1.75], [11.4, -.3, 1.45], [13.5, .8, 1.7], [15.7, 2.2, 2.5], [19.3, 4.6, 4.2], [25.3, 8, 7]] /* celui-là, sur la pente où ils montent */ };
 
 export class ForetVue {
   constructor(h) { this.h = h; this.j = h.j; this.vols = []; this.t = 0; this.salve = null; this.cris = []; this.vifs = this.muet = 0; }
@@ -35,7 +35,7 @@ export class ForetVue {
   }
   /** Le geai part d'un sapin et traverse le sentier en criant ; ou : une clé de TRAVERSE. */
   geai(ou, dans = 0) {
-    if (!this.O) return; const j = this.j, l = TRAVERSE[ou].map(([d, g, h]) => { const [x, z] = lieu(d, g); return V(x, j.haut(x, z) + h, z); });
+    if (!this.O) return; const j = this.j, l = TRAVERSE[ou].map(([d, g, h]) => { const [x, z] = (ou === 'fin' ? pente : lieu)(d, g); return V(x, j.haut(x, z) + h, z); });
     this.vols = this.vols.filter(v => v.o !== this.O.geai); this.vols.push({ o:this.O.geai, c:new THREE.CatmullRomCurve3(l, false, 'centripetal'), t:-dans, T:4.1, f:4.6, w:0, cris:[-.55, .75, 2.1] });
   }
   pas(dt) {
