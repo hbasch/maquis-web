@@ -1,0 +1,9 @@
+// rouvre un état noté et imprime ce qui se passe, seconde par seconde
+import { chromium } from 'playwright'; import fs from 'node:fs';
+const [,, PRE, I, S = '40'] = process.argv, n = JSON.parse(fs.readFileSync(`${process.env.CAP_DIR || '.'}/${PRE}_parties.json`, 'utf8'))[+I], lis = f => fs.readFileSync(new URL('./' + f, import.meta.url), 'utf8');
+const b = await chromium.launch({ args:['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--mute-audio'] }), p = await (await b.newContext({ viewport:{ width:320, height:180 } })).newPage(); p.on('pageerror', e => console.log('PAGE ' + e.message + ' ' + (e.stack || '').slice(0, 400)));
+await p.addInitScript(s => { try { const q = JSON.parse(s); q.t = Date.now(); localStorage.setItem('maquis-partie', JSON.stringify(q)); } catch {} }, n.partie);
+await p.goto(process.env.PAGE_URL + '?still=1&test=1&q=.4&sec'); await p.waitForFunction(() => window.__b?.pret && window.__b.complet !== false, null, { timeout:400000, polling:300 }); await p.evaluate(lis('joueur_page.js'));
+await p.evaluate(async () => { window.__vote = 'feu'; window.__mus = ['pain', 'chandail', 'couteau']; window.__porte = [-1.2, -2.6]; window.__libre = true; document.getElementById('suite').click(); await new Promise(f => setTimeout(f, 300)); });
+for (let i = 0; i < +S; i++) console.log(i, await p.evaluate(() => { __attend(1); const J = __b.jeu, H = J.G.h; return [J.G.ph, 'tc', H.tc, 'fuite', H.fuite, 'haut', H.haut, 'fin', !!H.fin, 'moi', J.c.x.toFixed(1), J.c.z.toFixed(1), 'seq', !!J.v2.seq, 'film', !!J.film, 'but', J.guide?.b?.t, 'dit', J.dit_?.s, 'lancee', J.lancee, 'hote', J.net?.isHost, 'pause', J.pause, document.querySelector('#appel')?.innerText?.slice(0, 80).replace(/\n/g, ' ')].join(' '); }));
+await b.close();

@@ -10,8 +10,8 @@ export const MOMENTS = {
   aube:[/^Au camp, à l’aube|^Le feu fume/, /^Étouffe le feu|^Cache-toi|^Ne bouge plus/, /^En route/],
   convoi:[{ duo:/^Choisis ton rôle/ }, /charge au fanion/, /manette/, /signal/, { duo:/^Guette/ }, { duo:/chouette/ }, /caisses au camion/, /caisse au traîneau/, /sans laisser de traces/],
   retour:[/godillots/, /pieds au sec/, /^Quatre feux/, /^Monte le feu/, /^Un avion|^Étouffe le feu/, /^Ne bouge plus/],
-  para:[/^Écoute/, /lettre .* lampe/, /^Allume les feux/, /avion revient/, /^Les containers/, /jambe de Léon/, /^Porte Léon/, /^La Sten/, /container à l’abri/, /^Éteins les feux/, /^Roule la soie/, /^Remplis les chargeurs/],
-  fin7:[/papiers/, /^Tiens le sentier/, /Fais partir les camarades/, /^Donne les armes/, /Léon, à deux/, /^Emporte Léon/, /^Cours/],
+  para:[/^Écoute/, /^Prends la lampe/, /lettre .* lampe/, { duo:/^Allume les feux/ }, /avion revient/, /jambe de Léon/, /^Porte Léon/, /^Éteins les feux/, /^Rentre le container/, /container à l’abri/, /^La Sten/, /^Remplis un chargeur/, /^Roule la soie/],
+  fin7:[/papiers/, /^Tiens le sentier/, /^Passe les Sten/, /Léon, à deux/, /^Emporte Léon/, /^Cours/],
 };
 /** jr : [consigne, secondes, moment] vus à l'écran, tous joueurs réunis ; seul : un seul joueur ; saut : par où la partie a commencé ; jamais : le geste refusé. */
 export function manques(jr, seul, saut, jamais) {
