@@ -77,15 +77,18 @@ export class Recolte {
   }
   /** Il marche jusqu'à p et se tourne vers a ; vrai une fois en place, à d mètres près. */
   va(c, p, a, d, dt) { if (Math.hypot(p[0] - c.x, p[1] - c.z) > d) { this.j.marche(c, p, dt, a); return false; } c.v = 0; c.x += (p[0] - c.x) * Math.min(1, dt * 6); c.z += (p[1] - c.z) * Math.min(1, dt * 6); return c.tourne(a, dt, 7) < .2; }
+  /** Un joueur est-il à cet endroit ? Paulo se met ailleurs plutôt que d'attendre qu'il s'en aille. */
+  occupe(p, d = .6) { const j = this.j; return [j.c, j.autre() && j.C[j.lui]].some(q => q && Math.hypot(q.x - p[0], q.z - p[1]) < d); }
   /** Prendre ce qui est au sol : il vient du côté où il y a la place, et se baisse. */
   baisse(c, o, dt) {
-    if (this.apO !== o.id) { this.apO = o.id; const a = Math.atan2(c.x - o.x, c.z - o.z); let m = null; for (let i = 0; i < 12; i++) { const w = a + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * .52, x = o.x + Math.sin(w) * .42, z = o.z + Math.cos(w) * .42; if (L.libre(this.j.obs, x, z, .22)) { m = [x, z]; break; } } this.apP = (m || [o.x + Math.sin(a) * .42, o.z + Math.cos(a) * .42]).map(v => +v.toFixed(2)); }
+    if (this.apO !== o.id || this.occupe(this.apP)) { this.apO = o.id; const a = Math.atan2(c.x - o.x, c.z - o.z); let m = null; for (let i = 0; i < 12; i++) { const w = a + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * .52, x = o.x + Math.sin(w) * .42, z = o.z + Math.cos(w) * .42; if (L.libre(this.j.obs, x, z, .22) && !this.occupe([x, z])) { m = [x, z]; break; } } this.apP = (m || [o.x + Math.sin(a) * .42, o.z + Math.cos(a) * .42]).map(v => +v.toFixed(2)); }
     if (this.va(c, this.apP, Math.atan2(o.x - this.apP[0], o.z - this.apP[1]), .14, dt)) { c.geste = 'prend'; c.f = 0; } return true;
   }
-  /** Les bûches, quand tout est fendu : Paulo en prend quatre et va les ranger ; si un joueur est déjà devant le tas, il attend son tour. */
+  /** Les bûches, quand tout est fendu : Paulo en prend quatre et va les ranger ; si un joueur range les siennes, il attend son tour ; s'il reste planté devant le tas, il se met à côté. */
   rentre(c, dt) {
     const j = this.j, r = this.r; c.presse = false; if (r.br !== 'pile') { const o = this.G.o.find(o => o.id === r.br); return !o || o.e !== 'sol' || this.baisse(c, o, dt); } this.apO = null;
-    const P = L.PILE.porte, pris = [j.c, j.autre() && j.C[j.lui]].some(q => q && (Math.hypot(q.x - P[0], q.z - P[1]) < .85 || q.ira && Math.hypot(q.ira[0] - P[0], q.ira[1] - P[1]) < .5)), A = pris ? L.PILE.attend : P; if (this.va(c, A, Math.atan2(L.PILE.p[0] - A[0], L.PILE.p[1] - A[1]), .16, dt) && !pris) { c.geste = 'range'; c.f = 0; } return true;
+    const J = [j.c, j.autre() && j.C[j.lui]].filter(Boolean), la = (p, d) => J.some(q => Math.hypot(q.x - p[0], q.z - p[1]) < d), P0 = L.PILE.porte, vient = J.some(q => q.geste === 'range' || q.ira && Math.hypot(q.ira[0] - P0[0], q.ira[1] - P0[1]) < .5);
+    this.plante = la(P0, .85) && !vient ? (this.plante || 0) + dt : 0; const P = this.plante > 1.2 && [...L.PILE.cote].sort((a, b) => Math.hypot(a[0] - c.x, a[1] - c.z) - Math.hypot(b[0] - c.x, b[1] - c.z)).find(p => !la(p, .62)) || P0, pris = vient || la(P, P === P0 ? .85 : .55), A = pris ? L.PILE.attend : P; if (this.va(c, A, Math.atan2(L.PILE.p[0] - A[0], L.PILE.p[1] - A[1]), .16, dt) && !pris) { c.geste = 'range'; c.f = 0; } return true;
   }
   /** Les mains chaudes, on travaille plus vite. */
   get vif() { return this.actif && this.r.ch?.[this.moi] > 0; }

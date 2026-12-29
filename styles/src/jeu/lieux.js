@@ -13,7 +13,7 @@ export const POSTE = [BILLOT.x + .74, BILLOT.z + .10]; // où l'on se tient pour
 // le tas de bûches : contre le mur de côté, sous l'avancée du toit, face au feu et à la table ; trois puis deux, entre deux piquets, sur deux perches qui les gardent de la terre
 export const AIDE = { p:[1.36, 2.00], loin:[1.02, 2.62] }; // où Paulo pose les rondins sur le billot, et où il attend que la hache ait fini
 export const SKIS = { u:3.05, v:.10 }; // en novembre, deux paires debout contre le mur, au coin de l'abri, entre le poteau et le bois de l'hiver (reel/skis.js)
-export const PILE = { p:abri(3.24, 1.25), porte:abri(4.06, 1.20), attend:abri(4.85, .30), r:A, x:3.24, y:1.25, pas:.235 };
+export const PILE = { p:abri(3.24, 1.25), porte:abri(4.06, 1.20), attend:abri(4.85, .30), cote:[[-2.43, -3.85], [-3.23, -2.72]] /* à côté de celui qui reste devant */, r:A, x:3.24, y:1.25, pas:.235 };
 export const casePile = n => { let l = 0, k = 3; while (n >= k) { n -= k; k = ++l % 2 ? 2 : 3; } const [x, z] = abri(PILE.x + ((n * 7 + l * 3) % 5 - 2) * .012, PILE.y + (n - (k - 1) / 2) * PILE.pas); return { x, z, y:.10 + l * .15 }; };
 export const ROULEAU = abri(1.95, -.72), DEROULE = [abri(1.95, -1.14), abri(1.95, -.70)], TOILE = { x0:1.0, x1:2.9, haut:2.12, bas:.42, y:-.10 };
 // quatre clous : deux par poteau ; on se tient à côté du poteau, pas dans les pierres
@@ -97,6 +97,8 @@ export const obstacleToile = () => ({ ...seg(abri(1.02, -.16), abri(2.88, -.16),
 const pres = (o, x, z) => { const dx = o.bx - o.ax, dz = o.bz - o.az, q = dx * dx + dz * dz, t = q ? Math.max(0, Math.min(1, ((x - o.ax) * dx + (z - o.az) * dz) / q)) : 0; return [x - o.ax - dx * t, z - o.az - dz * t]; };
 export function pousse(l, x, z, r = .26) { for (let k = 0; k < 2; k++) for (const o of l) { const [dx, dz] = pres(o, x, z), d = Math.hypot(dx, dz), m = o.r + r; if (d < m && d > 1e-4) { x += dx / d * (m - d); z += dz / d * (m - d); } } const R = Math.hypot(x, z); if (l.borne) [x, z] = l.borne(x, z); else if (R > 15) { x *= 15 / R; z *= 15 / R; } return [x, z]; }
 export const libre = (l, x, z, r) => l.every(o => { const [dx, dz] = pres(o, x, z); return Math.hypot(dx, dz) > o.r + r; });
+/** Les mêmes obstacles sans la limite du camp : passé le haut du chemin, elle ramenait d'un coup ceux qui s'en vont. */
+export const horsBord = l => { if (l.hors?.n !== l.length) { const q = [...l]; q.borne = (x, z) => [x, z]; l.hors = { n:l.length, q }; } return l.hors.q; };
 /** Ce qui est petit (une souche, un poteau, un jeune tronc), la carte des pas le saute : on le frôle au lieu de passer au travers. */
 export function frole(l, x, z, r = .13) { for (const o of l) { if (o.r > .35 || Math.hypot(o.bx - o.ax, o.bz - o.az) > .3) continue; const [dx, dz] = pres(o, x, z), d = Math.hypot(dx, dz), m = o.r + r; if (d < m && d > 1e-4) { x += dx / d * (m - d); z += dz / d * (m - d); } } return [x, z]; }
 /** Peut-on aller tout droit d'un point à l'autre, sans toucher un arbre ni un rocher ? */
@@ -139,6 +141,7 @@ function champ(l, but) {
 export function chemin(l, but) {
   const D = champ(l, but), droit = (x, z, u, v) => { for (let k = 1; k < 4; k++) if (!libre(l, x + (u - x) * k / 3, z + (v - z) * k / 3, .2)) return false; return true; };
   return (x, z) => {
+    if (!surCarte(x, z) && !surCarte(...but)) return but; // plus haut dans le bois, sans carte : tout droit
     const X = ic(x), Z = ic(z), C = []; for (let dx = -2; dx < 3; dx++) for (let dz = -2; dz < 3; dz++) { const a = X + dx, c = Z + dz; if (a >= 0 && c >= 0 && a < M && c < M) C.push([D[c * M + a], O + a * PAS, O + c * PAS]); }
     if (!C.length) return [x, z]; C.sort((a, b) => a[0] - b[0]); if (!C[0][0]) return but; // arrivé à sa case, droit au but : il peut être hors de la carte des pas, comme le bout du dernier container
     const q = C.find(([, u, v]) => droit(x, z, u, v)) || C[0]; return [q[1], q[2]]; // jamais la case d'en face, de l'autre côté d'un rondin ou d'une rangée de pierres : on resterait contre

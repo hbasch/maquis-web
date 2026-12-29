@@ -2,6 +2,7 @@
 // Gaspard et Paulo montent aussitôt ; Baptiste a le sien aussi, mais il attend Léon et lui ouvre le chemin. Paulo redescend prendre le brancard.
 // Seul l'hôte fait tourner ces règles : elles attendent de voir les gestes (p.positions), pas toujours. Où chacun se met, et ce qu'il fait de ses mains : vider_vue.js.
 // Un paquet : { id:960 à 962, k:'A', e:'sol' ou 'main', p, ab:1 tant qu'il est resté devant l'abri, rg:sa place au tas }.
+// Personne ne lui passe le sien ? Au bout d'un moment, il se baisse et le prend (seSert, H.sert : lequel ; H.tse : depuis quand).
 // H.sv : à qui le tour de recevoir le sien. H.tg, H.cg : depuis quand Gaspard s'occupe du même. H.tj : depuis quand on attend le joueur. H.tb : depuis quand chacun a le sien.
 import * as L from './lieux.js';
 
@@ -47,10 +48,19 @@ export function pas(p, dt) {
   else if (o && (fait(p, 'Gaspard', 'range', .5, TAS, 1.4) || H.tg > TARD)) { pose(G, o); p.ev('culasse', { x:o.x, z:o.z }); if (!G.o.some(q => q.k === 'A' && q.ab) && o.id > 960) p.une('dernier', 'Gaspard', 'Voilà le dernier paquet.', .2, { v:4 }); p.sale(); }
   if (!H.papiers) return;
   if (!H.sv || servi(H, H.sv)) { const n = suivant(G); if (n !== H.sv) { H.sv = n; H.tj = 0; p.sale(); } }
-  if (H.sv) { H.tj = (H.tj || 0) + dt; if (H.tj > 14 && p.silence() > 1 && auTas(G).length) p.une('paquets', 'Baptiste', 'Les paquets sont au bord du chemin. Un à chacun, vite !', 0, { v:5 }); }
+  if (H.sv) { H.tj = (H.tj || 0) + dt; if (H.tj > (H.partis.length ? 14 : 24) && p.silence() > 1 && auTas(G).length) p.une('paquets', 'Baptiste', 'Les paquets sont au bord du chemin. Un à chacun, vite !', 0, { v:5 }); }
   if (!tousServis(H)) return; H.tb = (H.tb || 0) + dt;
-  if (H.tb > 3 && !H.film && p.silence() > .8) p.une('boite', 'Baptiste', 'La boîte de Paulo, au fond de l’abri !', 0, { si:'film', v:6 });
-  const B = G.o.find(o => o.k === 'B'); if (B?.e === 'sol' && auTourDeLeon(G, !solo) && p.joueurs().some(j => pres(p.positions(j.id), [B.x, B.z], 7))) tete(p);
+  const B = G.o.find(o => o.k === 'B'), dispo = B?.e === 'sol' && !H.tete && !(solo && H.ech); // on n'envoie pas à l'abri celui qui porte Léon, ni celui que Marcel appelle
+  if (H.tb > 3 && !H.film && dispo && p.silence() > .8) p.une('boite', 'Baptiste', 'La boîte de Paulo, au fond de l’abri !', 0, { si:'film', v:6 });
+  if (B?.e === 'sol' && auTourDeLeon(G, !solo) && p.silence() > .3 && p.joueurs().some(j => pres(p.positions(j.id), [B.x, B.z], 7))) tete(p);
+}
+/** On ne lui a pas passé son paquet : il se baisse et le prend lui-même ; s'il n'y en a plus, il part les mains vides. Rend { n, o } à l'instant où il s'en va. */
+export function seSert(p, dt) {
+  const G = p.G, H = G.h, n = H.sv, A = G.o.filter(o => o.k === 'A'), mains = p.joueurs().some(j => A.some(o => o.e === 'main' && o.p === j.id)), fini = r => { H.sert = H.tse = 0; p.sale(); return r; };
+  if (!n || servi(H, n) || H.perdu || H.don || mains) { if (mains) H.tj = Math.min(H.tj || 0, 10); return H.sert ? fini(null) : null; }
+  if (!H.sert) { if ((H.tj || 0) < (H.partis.length ? 26 : 45)) return null; const o = auTas(G)[0]; if (o) { H.sert = o.id; H.tse = 0; p.sale(); } else if (!aSortir(G)) return { n, o:null }; return null; }
+  const o = A.find(o => o.id === H.sert); if (o?.e !== 'sol') return fini(null); H.tse += dt; if (!fait(p, n, 'prend', .45, [o.x, o.z], 1.3) && H.tse < TARD) return null;
+  Object.assign(o, { e:'main', p:n, rg:null }); p.ev('culasse', { x:o.x, z:o.z }); return fini({ n, o });
 }
 /** On vient le chercher : il refuse, Baptiste répond et dit qui prend quoi. */
 export function tete(p) {

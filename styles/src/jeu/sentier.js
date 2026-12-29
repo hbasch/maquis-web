@@ -52,7 +52,7 @@ export function pas(p, dt) {
   if (H.perdu) { H.pas = Math.min(PERDU + .06, H.pas + dt * .0025); return; } // ils sont au tronc ; Marcel les y retient un moment (histoire.js, sursis)
   if (H.t < OUVRE) return; // on les voit monter ; l'avance ne court qu'une fois la main rendue
   // couchés, ils n'avancent pas ; personne au sentier, ils montent plus vite
-  if (H.plaque > 0) H.plaque = Math.max(0, H.plaque - dt); else H.pas += dt / H.av; if (!qui.length) H.pas += dt / H.av * .6;
+  if (H.plaque > 0) H.plaque = Math.max(0, H.plaque - dt); else H.pas += dt / H.av; if (H.vide && !qui.some(id => id !== 'Marcel')) H.pas += dt * .035; /* Marcel n'a plus rien à tirer : ils courent */ else if (!qui.length) H.pas += dt / H.av * .6;
   if (avant > 0 && !H.plaque && H.tenait && qui.some(id => id !== 'Marcel') && H.releves < 2) { H.releves++; p.dit('Marcel', 'Attention, ils se relèvent !', 0, { u:1, v:2.5 }); } H.tenait = H.plaque > 2 || H.plaque > 0 && H.tenait;
   // qui s'éloigne du tronc ne tient plus le sentier
   for (const j of J) { const q = p.positions(j.id); if (q && H.postes[j.id] === 'sentier' && !pres(q, POSTE, PORTEE + 1)) { H.postes[j.id] = 'camp'; p.sale(); } } // celui qui revient d'une coupure n'a pas encore de place
@@ -67,12 +67,12 @@ function marcel(p, dt, id, porte) {
     if (M.b > 0 && !(H.plaque > 1) && (H.mt = (H.mt || 0) + dt) > 3.4) { H.mt = 0; const i = Math.random() * 4 | 0; tir(p, 'Marcel', { v:Math.random() < .7 ? 1 : 0, i, c:voie(H.pas, i) }); }
     if (M.b <= 0 && M.c > 0 && (M.t = (M.t || 0) + dt) > 3) { M.t = 0; M.c--; M.b = PLEIN; p.ev('culasse', { x:MARCEL[0], z:MARCEL[1] }); p.sale(); }
     // son chargeur est vide, ou les camarades sont en route : c'est le moment de l'échange
-    if (!E && (M.b <= 0 || H.papiers && H.partis.length >= 3 && (H.film || H.tb > BOITE))) { M.b = 0; H.postes.Marcel = 'remplit'; if (porte || H.pret) seul(); else { H.ech = { e:'appel', t:0 }; p.dit('Marcel', 'Mon chargeur est vide ! Viens tenir le sentier, pendant que j’en remplis un autre.', .2, { u:1, poli:3.2 }); } p.sale(); }
+    if (!E && (M.b <= 0 || H.papiers && H.partis.length >= 3 && H.tb > (H.film ? 3.6 /* le temps que Baptiste réponde */ : BOITE))) { M.b = 0; H.postes.Marcel = 'remplit'; if (porte || H.pret) seul(); else { H.ech = { e:'appel', t:0 }; p.dit('Marcel', 'Mon chargeur est vide ! Viens tenir le sentier, pendant que j’en remplis un autre.', .2, { u:1, poli:3.2 }); } p.sale(); }
     if (E?.e === 'fait' && M.b <= 0 && M.c <= 0 && !H.vide) { H.vide = 1; p.dit('Marcel', 'Plus une cartouche. On se replie !', 0); }
   }
   const la = H.postes[id] === 'sentier' && pres(p.positions(id), POSTE, PORTEE), reprend = () => { Object.assign(M, { b:PLEIN, c:1 }); H.postes.Marcel = 'sentier'; H.ech = { e:'fait' }; H.mt = 0; p.ev('culasse', { x:REMPLIT[0], z:REMPLIT[1] }); p.sale(); };
   if (E?.e === 'appel') { E.t += dt; if (la) { H.ech = { e:'tient', t:RELEVE.tient, id }; H.plaque = H.tenait = 0; if (!H.lecon) { H.lecon = 1; p.dit('Marcel', 'Vise, et tire court. Quand ils se couchent, attends.', .1, { u:1, a:'joueur' }); } /* ils sont debout quand on arrive : on voit d'un coup sur qui l'on tire */ p.sale(); } else if (porte || E.t > RELEVE.attend) seul(); }
-  if (E?.e === 'tient') { if (la) E.t -= dt; if (E.t <= 0) { reprend(); H.postes[id] = 'camp'; p.dit('Marcel', H.papiers && H.partis.length >= 3 ? 'C’est bon, je reprends. Va chercher Léon.' : 'C’est bon, je reprends. Retourne au camp, fais partir les autres.', .1, { u:1, a:'joueur' }); } }
+  if (E?.e === 'tient') { if (la) E.t -= dt; if (E.t <= 0) { reprend(); H.postes[id] = 'camp'; p.dit('Marcel', !H.papiers ? 'C’est bon, je reprends. Les papiers au feu, vite !' : H.partis.length >= 3 ? 'C’est bon, je reprends. Va chercher Léon.' : 'C’est bon, je reprends. Retourne au camp, fais partir les autres.', .1, { u:1, a:'joueur' }); } }
   if (E?.e === 'seul') { E.t -= dt; if (E.t <= 0) reprend(); }
 }
 /** À deux : au signal de Baptiste, on échange. */

@@ -53,9 +53,9 @@ export class SentierVue {
       if (a.ej) return { t:'Le chargeur plein', s:D + ' : engage-le sur le côté gauche, jusqu’au déclic.', urgent:1 };
       if (a.l) return Hs.cart > 0 || a.k ? a.k ? { t:'La culasse du Lebel', s:'Clic gauche : lève, tire, pousse, rabats.', urgent:1 } : { t:'Tiens le sentier au Lebel', s:`Une cartouche à la fois, bien visée. Il en reste ${Hs.cart}.` } : { t:'Plus une cartouche', s:'Quitte le sentier, aide les autres à partir.', urgent:1 };
       if (a.b <= 0) return a.c > 0 ? { t:'Vide', s:'R : retire le chargeur. Puis clic droit : engage le plein.', urgent:1 } : { t:'Plus une cartouche', s:'Quitte le sentier, aide les autres à partir.', urgent:1 };
-      const n = `${a.b} coups dans le chargeur${a.c ? `, ${a.c} plein${s_(a.c)} en réserve` : ''}.`;
+      const n = `${a.b} coups${a.c ? `, ${a.c} chargeur${s_(a.c)} en réserve` : ', plus de réserve'}.`;
       if (E?.e === 'appel' && E.de === this.moi) return { t:'La relève arrive', s:`Tiens encore un peu. ${n}` };
-      return { t:E?.e === 'tient' ? 'Tiens le sentier pour Marcel' : 'Tiens le sentier', s:Hs.plaque > 2 && this.couches >= 3 ? `Ils sont couchés, un seul guette : garde tes cartouches. ${n}` : `Clic droit tenu, ou F : vise les soldats, entre les rochers. Clic gauche : une rafale courte. ${n}` }; }
+      return { t:E?.e === 'tient' ? 'Tiens le sentier pour Marcel' : 'Tiens le sentier', s:Hs.plaque > 2 && this.couches >= 3 ? `Ils sont couchés, un seul guette : garde tes cartouches. ${n}` : `Clic droit tenu, ou F : vise. Clic gauche : tire court. ${n}` }; }
     if (E?.e === 'appel' && E.de !== this.moi && !Hs.pret) return { t:E.de ? 'Prends la relève au sentier' : 'Remplace Marcel au sentier', s:E.de ? 'L’autre a tenu son tour.' : 'Son chargeur est vide. Le temps qu’il en remplisse un.', urgent:1, l:P };
     if (lui && !Hs.pret && this.h.ordre() === 0 && !E && !Object.values(Hs.postes || {}).includes('sentier') && !this.quitte) return { t:'Tiens le sentier', s:'Avec la Sten, derrière les rondins. L’autre vide le camp.', urgent:1, l:P };
     return undefined;

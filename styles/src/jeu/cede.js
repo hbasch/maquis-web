@@ -5,7 +5,7 @@ export function cede(C, obs, c, but) {
   for (const o of Object.values(C)) {
     if (o === c || !o.h.g.visible && !o.h.joueur || Math.hypot(but[0] - o.x, but[1] - o.z) > LARGE) continue;
     let dx = c.x - o.x, dz = c.z - o.z, d = Math.hypot(dx, dz); if (d < .05) { dx = Math.cos(o.ry); dz = -Math.sin(o.ry); d = 1; }
-    return L.pousse(obs, o.x + dx / d * (LARGE + .04), o.z + dz / d * (LARGE + .04), .2);
+    return L.pousse(Math.hypot(...but) > 14 ? L.horsBord(obs) : obs, o.x + dx / d * (LARGE + .04), o.z + dz / d * (LARGE + .04), .2);
   }
   return but;
 }
