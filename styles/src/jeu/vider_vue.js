@@ -44,24 +44,30 @@ export class VideCamp {
   placeLibre(o) { const G = this.G; return [0, 1].find(i => !G.o.some(q => q !== o && q.k === 'A' && q.e === 'sol' && q.rg === i)) ?? 2; }
   Paulo() { this.h.q4.va('Susz', GARNIT, vers(GARNIT, PASSE), { genou:1, garnit:1 }); }
   Baptiste(c) {
-    const q = this.h.q4, P = this.G.o.find(o => o.id === PAPIERS), dit = this.tf < 13 && (!P || P.e === 'table'); if (dit) { q.va('Robert', PARLE, vers(PARLE, au(this.plusPres(c)))); return; }
+    const q = this.h.q4, P = this.G.o.find(o => o.id === PAPIERS), dit = this.tf < 13 && !this.Hs.papiers && (!P || P.e === 'table'); if (dit) { q.va('Robert', PARLE, vers(PARLE, au(this.plusPres(c)))); return; }
     q.va('Robert', PRES_LEON, -Math.PI / 2 - .2, { genou:1, vite:1 });
+  }
+  /** Il se sert : à côté du tas là où il n'y a personne, ou près du paquet qu'on a laissé plus loin. Il n'en change plus en chemin. */
+  ouSeSert(o, c) {
+    if (this.sert?.id === o.id) return this.sert.p; const j = this.j, a = vers([o.x, o.z], au(c)), gens = [j.c, j.autre() && j.C[j.lui]].filter(Boolean);
+    const l = o.rg != null ? [PASSE, POSE] : [[o.x + Math.sin(a) * .5, o.z + Math.cos(a) * .5]]; this.sert = { id:o.id, p:l.find(p => gens.every(q => loin(au(q), p) > .8)) || l[0] }; return this.sert.p;
   }
   /** Son tour : il vient prendre son paquet, au tas ou des mains de celui qui l'a emporté plus loin. */
   vient(n, c) {
-    const q = this.h.q4, K = this.porteur(), p = K && loin(au(K), RECOIT) > 1.7 ? (a => [K.x + Math.sin(a) * .95, K.z + Math.cos(a) * .95])(vers(au(K), au(c))) : RECOIT; if (n === 'Gaspard' && q.tache('Leon', null)) return; // il finit de poser
+    const q = this.h.q4, K = this.porteur(), p = K && loin(au(K), RECOIT) > 1.7 ? (a => [K.x + Math.sin(a) * .95, K.z + Math.cos(a) * .95])(vers(au(K), au(c))) : RECOIT; if (q.tache(NOM[n], null)) return; // il finit son geste
+    const S = this.Hs.sert && this.G.o.find(o => o.id === this.Hs.sert); if (S) { const s = this.ouSeSert(S, c), T = [S.x, S.z]; if (!q.tache(NOM[n], { cle:'sert' + S.id, g:'prend', d:1.5, p:s, vers:T })) q.va(NOM[n], s, vers(s, T)); return; } this.sert = null;
     q.va(NOM[n], p, vers(p, K ? au(K) : PASSE), { vite:1 });
   }
   /** Il l'a : il le cale, puis il monte. Baptiste attend Léon au départ du chemin, puis ouvre la marche. */
   part(n, c, B, dt) {
-    const j = this.j, N = this.Hs, t = this.recu[n] ??= j.t; c.genou = c.garnit = false; c.attitude = null;
+    const j = this.j, N = this.Hs, t = this.recu[n] ??= j.t; c.genou = c.garnit = false; c.attitude = null; if (this.h.q4.tache(NOM[n], null)) return; // il se relève, le paquet dans les bras
     if (j.t - t < (n === 'Paulo' && !N.film && !N.perdu ? 3.4 /* sa pellicule : il le dit avant de partir */ : TIENT) || N.don?.n === n) { const g = N.don?.n === n && this.h.porteur(N.don.de); c.v = 0; c.geste = null; if (g) c.tourne(vers(au(c), au(g)), dt, 6); return; }
     if (n === 'Baptiste' && this.ouvre(c, B, dt)) return;
-    c.presse = loin(au(c), H.SORTIE) > 2; const X = { Gaspard:.9, Paulo:-.9, Baptiste:0 }[n]; j.marche(c, c.z > H.SORTIE[1] + 1 ? H.SORTIE : [H.LOIN[0] + X, H.LOIN[1] - Math.abs(X)], dt); this.h.contourne(c, B, dt);
+    c.presse = n === 'Baptiste' && B?.va ? false /* il ferme la marche */ : loin(au(c), H.SORTIE) > 2; const X = { Gaspard:.9, Paulo:-.9, Baptiste:0 }[n]; j.marche(c, c.z > H.SORTIE[1] + 1 ? H.SORTIE : [H.LOIN[0] + X, H.LOIN[1] - Math.abs(X)], dt); this.h.contourne(c, B, dt);
   }
   /** Quelques pas devant le brancard, il se retourne quand il a pris trop d'avance. Faux : il n'attend plus personne. */
   ouvre(c, B, dt) {
-    const j = this.j, h = this.h; if (!Vi.attendLeon(this.G)) return false;
+    const j = this.j, h = this.h, N = this.Hs; if (B?.va > 19 && !N.perdu && !N.fuite && this.haut) { h.q4.va('Robert', HAUT, vers(HAUT, au(this.plusPres(c)))); return true; } /* on lui prend Léon : un mot à celui qui redescend, puis il suit */ if (!Vi.attendLeon(this.G)) return false;
     const a = B.e === 'deux' && !h.lv.tient(B) && [h.porteur(B.p), h.porteur(B.p2)].filter(Boolean).sort((a, b) => a.z - b.z)[0]; if (!a) { h.q4.va('Robert', DEVANT, vers(DEVANT, [B.x, B.z]), { vite:1 }); return true; }
     const D = loin(au(a), au(c)); this.halte = D > (this.halte ? 3.4 : 4.8); c.presse = false; if (this.halte && c.z < a.z) { c.v = 0; c.geste = null; c.tourne(vers(au(c), au(a)), dt, 4); return true; }
     j.marche(c, c.z > H.SORTIE[1] + .8 && !this.haut ? H.SORTIE : HAUT, dt, vers(HAUT, H.SORTIE)); if (c.z < H.SORTIE[1] + .8) this.haut = true; return true;
@@ -77,7 +83,7 @@ export class VideCamp {
 
   // ---------- ce qu'on peut faire, à portée
   cibles(add, tient, vide) {
-    const j = this.j, N = this.Hs, l = Vi.auTas(this.G), n = N.sv, c = n && this.homme(n), la = c && (loin(au(c), RECOIT) < .8 || loin(au(c), au(j.c)) < 1.7), appelle = () => j.envoie({ a:'appelle', n });
+    const j = this.j, N = this.Hs, l = Vi.auTas(this.G), n = N.sv, c = n && this.homme(n), la = c && !N.sert && (loin(au(c), RECOIT) < .8 || loin(au(c), au(j.c)) < 1.7), appelle = () => j.envoie({ a:'appelle', n });
     if (tient('P') || N.don) return;
     if (tient('A')) { if (c) add(au(c), 2.3, `Donner le paquet à ${n}`, appelle); else if (N.perdu) this.adieux(add, 'Donner le paquet à '); return; }
     if (!vide) return; if (N.perdu) { this.adieux(add, 'Dire de partir à '); return; }

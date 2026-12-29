@@ -18,12 +18,13 @@ const POSE = 1.10, RETIRE = 1.50; // au traîneau : on la hisse par-dessus le bo
 const DEPOSE = .95, DEBOUT = 1.65; // sous la toile : on le descend, puis on se redresse
 const ENSEMBLE = 1.15; // le brancard : le temps de se lever à deux
 const COUCHE = 1.05, RELEVE = 1.70; // à sa place : on le descend ensemble, puis on se redresse
+const RELAIE = 1.0; // d'une paire de mains à l'autre
 
 export class Levee {
   constructor(hv) { this.hv = hv; this.j = hv.j; this.l = {}; this.fin = null; }
   gere(o) { return !!SORTE[o.k] && (o.k !== 'c' || !!o.gros); }
   /** On la lève encore : personne ne marche avec. */
-  tient(o) { if (o?.k === 'B') return !!this.b?.vu && this.b.h < 1; const u = o && this.l[o.id]; return !!u && u.h < 1; }
+  tient(o) { if (o?.k === 'B') return !!this.b?.re || !!this.b?.vu && this.b.h < 1; const u = o && this.l[o.id]; return !!u && u.h < 1; }
   /** Un container passe à côté des deux poteaux de l'entrée, jamais au travers : le bout qui suit tourne autour. a : l'homme qui mène ; x, z : où l'autre irait. */
   contourne(id, a, x, z) {
     const M = (this.cotes ||= {})[id] ||= [], d = Math.hypot(x - a.x, z - a.z); let b = Math.atan2(x - a.x, z - a.z);
@@ -53,11 +54,20 @@ export class Levee {
   /** Le blessé sur son brancard. Le premier s'accroupit entre les bras, les mains aux poignées, et attend ; quand l'autre y est aussi, ils se lèvent ensemble. h : de 0, à terre, à 1, porté. */
   brancard(o, dt) {
     const j = this.j, b = this.b ||= { h:0, las:0 }; if (o.e !== 'sol') b.fin = null; else if (b.fin || b.qui && b.h >= 1 && Math.hypot(o.x - L.BRANCARD.x, o.z - L.BRANCARD.z) < .1) { b.vu = false; this.couche(o, b, dt); return; }
-    if (o.e !== 'attend' && o.e !== 'deux') { b.h = b.las = 0; b.vu = false; b.qui = null; return; } b.qui = o.e === 'deux' ? [this.hv.porteur(o.p), this.hv.porteur(o.p2)] : null;
+    if (this.relaie(o, b, dt)) return; if (o.e !== 'attend' && o.e !== 'deux') { b.h = b.las = 0; b.vu = false; b.qui = null; return; } b.qui = o.e === 'deux' ? [this.hv.porteur(o.p), this.hv.porteur(o.p2)] : null;
     if (!b.vu && o.e === 'deux') b.h = o.ici ? 0 : 1; b.vu = true; if (b.h >= 1) return; // on arrive en cours de route : il est déjà levé
     const A = this.hv.porteur(o.p), B = o.e === 'deux' ? this.hv.porteur(o.p2) : null, P = L.bouts(o), i = A && Math.hypot(A.x - P[0][0], A.z - P[0][1]) > Math.hypot(A.x - P[1][0], A.z - P[1][1]) ? 1 : 0; if (B) b.h = Math.min(1, b.h + dt / ENSEMBLE);
     [A, B].forEach((c, n) => { if (!c) return; const ici = c === j.c || !c.h.joueur; if (c.geste === 'prend' && ici) { c.geste = null; c.f = c.vu = 0; } c.bas = 1 - lis(0, 1, b.h); if (ici) this.mene(c, [...P[n ? 1 - i : i], c.ry], dt); });
     if (o.e === 'attend' && A === j.c && j.autre()) { b.las = j.bouge ? b.las + dt : 0; if (b.las > 1.1) { b.las = -9; j.envoie({ a:'lache' }); } } // personne ne vient et l'on veut partir
+  }
+  /** En haut du chemin, on le passe à d'autres : il ne bouge pas, ceux qui le prennent viennent aux poignées là où elles sont, et le joueur qui le lâche s'écarte d'un pas. Vrai tant que les mains changent. */
+  relaie(o, b, dt) {
+    const j = this.j, q = o.e === 'deux' ? [this.hv.porteur(o.p), this.hv.porteur(o.p2)] : null; if (!q?.[0] || !q[1]) { b.av = b.re = null; return false; }
+    if (!o.va) { b.av = q.map(c => ({ c, x:c.x, z:c.z, ry:c.ry })); return false; }
+    if (b.av && !b.re) { const P = b.av, d = (c, p) => Math.hypot(c.x - p.x, c.z - p.z), l = d(q[0], P[0]) + d(q[1], P[1]) <= d(q[0], P[1]) + d(q[1], P[0]) ? P : [P[1], P[0]]; b.re = { t:0, l:l.map((p, i) => ({ ...p, n:q[i], s:q[i] === p.c ? 0 : (p.x - q[i].x) * Math.cos(p.ry) - (p.z - q[i].z) * Math.sin(p.ry) < 0 ? -1 : 1 })) }; }
+    b.av = null; const r = b.re; if (!r) return false; if ((r.t += dt) > RELAIE) { b.re = null; return false; }
+    for (const p of r.l) { if (!p.n.h.joueur) this.mene(p.n, [p.x, p.z, p.ry], dt); if (p.s && p.c === j.c && r.t < .7) { const m = 1 - Math.exp(-dt * 4.5), X = p.x + Math.cos(p.ry) * p.s * .85, Z = p.z - Math.sin(p.ry) * p.s * .85; [j.c.x, j.c.z] = L.pousse(j.obs, j.c.x + (X - j.c.x) * m, j.c.z + (Z - j.c.z) * m, .2); } }
+    return true;
   }
   /** Le blessé est arrivé près de la table : les deux porteurs vont jusqu'à sa place sans le lâcher, se baissent ensemble, puis se redressent. Avant, le brancard y glissait tout seul, parfois sous les pieds de celui qui menait. */
   couche(o, b, dt) {
@@ -105,7 +115,7 @@ export class Levee {
   oriente(v, A, C, s, bas = 0) { const x = A.clone().sub(C).normalize().multiplyScalar(s), z = x.clone().cross(HAUT).normalize(), y = z.clone().cross(x); v.quaternion.setFromRotationMatrix(M.makeBasis(x, y, z)); v.position.copy(A).add(C).multiplyScalar(.5).addScaledVector(y, -bas); }
   /** Met la charge où on la tient ; faux quand le dessin habituel s'en charge (posée, ou une caisse avec laquelle on marche). */
   dessine(o, v, dt) {
-    if (this.fin?.id === o.id) return this.dessineRange(v, dt); if (o.k === 'B') return this.b?.fin ? this.dessineB(v, dt) : false;
+    if (this.fin?.id === o.id) return this.dessineRange(v, dt); if (o.k === 'B') return this.b?.re ? true : this.b?.fin ? this.dessineB(v, dt) : false;
     const u = this.l[o.id]; if (!u || !u.B && o.e === 'deux' || u.h === 1 && o.k !== 'T' || u.h < 1 && !u.P) return false; const p0 = v.position.clone(), q0 = v.quaternion.clone(), [A, C] = this.prises(u); this.oriente(v, A, C, u.s, o.k === 'C' ? u.S.e : 0);
     if (u.ta < .3) { const m = 1 - Math.exp(-dt * 20); v.position.lerpVectors(p0, v.position.clone(), m); v.quaternion.slerpQuaternions(q0, v.quaternion.clone(), m); }
     if (o.k === 'c') { const t = Math.asin(Math.max(-1, Math.min(1, (A.y - C.y) / A.distanceTo(C)))), m = 1 - Math.exp(-dt * 14); for (const a of v.children) if (a.userData.anse) { const sien = a.userData.anse === u.s; a.rotation.z += (a.userData.anse * (sien ? 1.92 - t : u.tb ? 1.92 + t : 0) - a.rotation.z) * m; } } // la corde se tend du côté où l'on tire

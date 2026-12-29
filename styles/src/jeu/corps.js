@@ -101,7 +101,7 @@ export class Corps {
   dir(x, y, z) { return V(x, y, z).applyAxisAngle(V(0, 1, 0), this.cap); }
   /** Comme dir, mais le long de son échine : ce qu'il porte dans le dos le suit quand il se penche. */
   dos() { const g = this.dir(1, 0, 0), k = this.bf ?? 1, u = this.h.os[3].getWorldPosition(V()).sub(this.h.os[0].getWorldPosition(V())).normalize(), a = V().crossVectors(g, u).normalize(); return (x, y, z) => V().addScaledVector(g, x * k).addScaledVector(u, y).addScaledVector(a, z); }
-  epaule() { const j = this.h.j, o = this.h.os; return V(j[12][0] - .070, j[12][1] + .135, .02).sub(V(...j[2])).applyMatrix4(o[2].matrixWorld); }
+  epaule() { const j = this.h.j, o = this.h.os; return V(j[12][0] - .070, j[12][1] + .135 - (this.affaisse || 0) /* un paquet d'armes, plus mou qu'une bûche, s'y affaisse */, .02).sub(V(...j[2])).applyMatrix4(o[2].matrixWorld); }
   /** Où l'on tient une charge contre soi : suit le buste quand il se penche, part vers le but quand on la pose. */
   avant() { const p = this.h.os[2].getWorldPosition(V()), u = this.h.os[3].getWorldPosition(V()).sub(this.h.os[1].getWorldPosition(V())).normalize(), n = this.dir(1, 0, 0).cross(u).normalize(); p.addScaledVector(u, -.10).addScaledVector(n, .31); this.cu = 0; if (this.brasse > .3 && ![1, 2, 5].includes(this.bc)) this.surCuisses(p); return this.vu > .001 ? p.lerp(this.vers, this.vu) : p; }
   /** Accroupi, ce qu'on tient dans les bras se pose sur les cuisses, contre le ventre, au lieu de passer au travers. De profil : z devant lui, y en hauteur ; r, le demi-tour du fagot. */

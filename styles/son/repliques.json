@@ -2584,5 +2584,125 @@
   "Émile",
   "Je reste avec lui.",
   0.5
+ ],
+ [
+  "lm_01",
+  "Baptiste",
+  "Les Allemands. Ils ont entendu l’avion. Ils montent par le sentier.",
+  0.5
+ ],
+ [
+  "lm_02",
+  "Baptiste",
+  "Marcel, tiens-les au sentier. Toi, les papiers au feu ! Tant pis pour la fumée, ils savent où on est.",
+  0.5
+ ],
+ [
+  "lm_03",
+  "Baptiste",
+  "Les Sten, maintenant. Passe-les aux autres. On se retrouve au ruisseau, là-haut.",
+  0.5
+ ],
+ [
+  "lm_06",
+  "Gaspard",
+  "Voilà le dernier paquet.",
+  0.5
+ ],
+ [
+  "lm_07",
+  "Baptiste",
+  "On ne laisse personne. À toi la tête. Émile, les pieds.",
+  0.5
+ ],
+ [
+  "lm_08",
+  "Baptiste",
+  "Va chercher Marcel. On vous attend au ruisseau.",
+  0.5
+ ],
+ [
+  "lm_09",
+  "Marcel",
+  "C’est bon, je reprends. Va chercher Léon.",
+  0.5
+ ],
+ [
+  "lm_10",
+  "Paulo",
+  "Et les couvertures ?",
+  0.5
+ ],
+ [
+  "lm_11",
+  "Baptiste",
+  "On laisse tout. Les armes, et nous.",
+  0.5
+ ],
+ [
+  "lm_12",
+  "Baptiste",
+  "La boîte de Paulo, au fond de l’abri !",
+  0.5
+ ],
+ [
+  "lm_13",
+  "Baptiste",
+  "L’un au sentier, avec la Sten. L’autre, les papiers au feu ! Tant pis pour la fumée, ils savent où on est.",
+  0.5
+ ],
+ [
+  "lm_14",
+  "Baptiste",
+  "On ne laisse personne. Un à la tête, un aux pieds.",
+  0.5
+ ],
+ [
+  "lm_15",
+  "Baptiste",
+  "Les Allemands. Ils ont vu les feux. Ils montent par le sentier.",
+  0.5
+ ],
+ [
+  "lm_16",
+  "Baptiste",
+  "Les paquets sont au bord du chemin. Un à chacun, vite !",
+  0.5
+ ],
+ [
+  "lm_17",
+  "Baptiste",
+  "Moi, j’attends Léon. Paulo redescendra nous aider.",
+  0.5
+ ],
+ [
+  "lm_18",
+  "Paulo",
+  "Donnez, on le prend.",
+  0.5
+ ],
+ [
+  "lk_01a",
+  "Gaspard",
+  "Des Allemands, à Romans ? Je n’y ai vu que des Italiens.",
+  0.5
+ ],
+ [
+  "lk_02b",
+  "Baptiste",
+  "Les Italiens gardent la ville. Les Allemands, eux, viennent se servir.",
+  0.5
+ ],
+ [
+  "lk_03b",
+  "Léon",
+  "Je ne vais pas me sauver, va.",
+  0.5
+ ],
+ [
+  "lm_19",
+  "Gaspard",
+  "Je monte. Ne traînez pas trop.",
+  0.5
  ]
 ]
