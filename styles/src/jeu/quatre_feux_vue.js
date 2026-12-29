@@ -171,7 +171,7 @@ export class QuatreFeux {
     if (S && S.e === 'sol' && N.sten < 3) return { t:'La Sten', s:'Prends-en une, Baptiste montre.', l:[lieu(S.x, S.z, 'La Sten', S.h ? .85 : .5)] };
     if (tien?.e === 'sol' && !N.p9) return { t:'Rentre le container', s:duo ? 'Paulo et Gaspard ont les deux autres. Celui-là est à vous deux.' : 'Paulo et Gaspard ont les deux autres. Celui-là est à Marcel et toi.', l:[lieu(tien.x, tien.z, 'Le container', .6)] };
     if (cache < 3) return { t:'Laisse-leur le passage', s:'Paulo et Gaspard rentrent le dernier container.' };
-    if (N.sten >= 3 && (N.remplis || 0) < 2) return { t:'Remplis un chargeur', s:`${duo ? `Un chacun, il y en a ${N.remplis || 0} de plein` : 'Marcel fait l’autre'}. Sous la toile, cartouche par cartouche : ça servira, s’ils montent.`, l:[lieu(...H.CACHE, 'Le fond de l’abri', 1.2)] };
+    if (N.sten >= 3 && (N.remplis || 0) < 2) return { t:'Remplis un chargeur', s:`${duo ? N.remplis ? 'Un chacun : le premier est plein' : 'Un chacun' : 'Marcel fait l’autre'}. Sous la toile, cartouche par cartouche : ça servira, s’ils montent.`, l:[lieu(...H.CACHE, 'Le fond de l’abri', 1.2)] };
     const s = N.soie.map((s, i) => [s.x, s.z, i]).filter(q => !N.soie[q[2]].roule), k = N.soie.length;
     if (s.length) { const q = !duo && s.find(q => q[2] === SOIE) || h.proche(s, 'soie'); return { t:'Roule la soie', s:!duo && !q[2] ? 'Paulo s’en occupe.' : 'Une toile pareille se voit d’avion, au matin.', p:[k - s.length, k], l:[lieu(q[0], q[1], 'La soie', .3)] }; }
     return { t:'Tout est caché', s:'On attend le jour.' };

@@ -1,6 +1,7 @@
 // Tenir le sentier (PRD v3, moment 7) : chacun sa Sten et les chargeurs remplis la veille, chacun son tour, et le Lebel pour finir.
 // Seul l'hôte fait tourner ces règles. H.arm[id] = { b:coups dans le chargeur, c:chargeurs pleins en réserve, ej:1 chargeur retiré,
 // enr:1 puis 2 enrayée, n:rafales tirées, l:1 au Lebel, k:1 culasse à manœuvrer }. H.ech : l'échange, « à l'autre de tenir ».
+import { BOITE } from './vider.js';
 export const POSTE = [-1.9, 8.6], AXE = [-.184, .983], RY = Math.atan2(-.184, .983); // où l'on se met à genou ; par où descend le sentier
 /** Un point repéré depuis le poste : d mètres vers le bas du sentier, l mètres sur la gauche de celui qui le tient. */
 export const lieu = (d, l) => [POSTE[0] + AXE[0] * d + AXE[1] * l, POSTE[1] + AXE[1] * d - AXE[0] * l];
@@ -13,9 +14,9 @@ export const RELEVE = { pas:.36, tient:24, attend:38, tenu:75 }, PERDU = .8; // 
 const pres = (P, q, r) => P && Math.hypot(P[0] - q[0], P[1] - q[1]) < r;
 
 /** Ils avancent par bonds, un ou deux à la fois, pendant que les autres tirent : de l'orée jusqu'aux derniers sapins, chacun ses abris.
- *  Un arrêt : [mètres du poste, mètres sur le côté, la montée à partir de laquelle il y court, 1 : il y met un genou en terre]. Le dernier, qui commande, reste debout. */
+ *  Un arrêt : [mètres du poste, mètres sur le côté, la montée à partir de laquelle il y court, 1 : il y met un genou en terre]. Le dernier, qui commande, reste debout au début. */
 export const BONDS = [[[16.6, 2.0, 0, 1], [14.2, 1.9, .17, 1], [11.8, 1.5, .37, 1], [8.4, 1.6, .60, 1]], [[18.2, .7, 0, 1], [15.8, .4, .08, 1], [13.4, .75, .29, 1], [9.8, .35, .52, 1]],
-  [[17.4, -1.3, 0, 1], [16.2, -.9, .23, 1], [12.6, -.55, .44, 1], [8.9, -.75, .68, 1]], [[19.6, -2.0, 0], [17.4, -1.9, .12], [14.3, -2.0, .33], [10.6, -1.7, .56, 1]]];
+  [[17.4, -1.3, 0, 1], [16.2, -.9, .23, 1], [12.6, -.55, .44, 1], [8.9, -.75, .68, 1]], [[19.6, -2.0, 0], [17.4, -1.9, .12, 1], [14.3, -2.0, .33, 1], [10.6, -1.7, .56, 1]]];
 /** Les rochers derrière lesquels ils s'arrêtent : [où, demi-largeur, hauteur et épaisseur]. */
 export const COUVERTS = [[12.58, .76, .64, .90, .44], [15.40, -.92, .56, .84, .42], [11.02, 1.52, .48, .82, .40], [15.80, 2.06, .50, .78, .40], [17.40, .74, .46, .74, .38]].map(([d, l, ...t]) => [lieu(d, l), t]);
 /** La file, au premier plan de la fin (sentier_vue.js) : [mètres du poste, mètres sur le côté]. OUVRE : avant ces secondes-là, personne ne tire et personne n'avance. */
@@ -66,12 +67,12 @@ function marcel(p, dt, id, porte) {
     if (M.b > 0 && !(H.plaque > 1) && (H.mt = (H.mt || 0) + dt) > 3.4) { H.mt = 0; const i = Math.random() * 4 | 0; tir(p, 'Marcel', { v:Math.random() < .7 ? 1 : 0, i, c:voie(H.pas, i) }); }
     if (M.b <= 0 && M.c > 0 && (M.t = (M.t || 0) + dt) > 3) { M.t = 0; M.c--; M.b = PLEIN; p.ev('culasse', { x:MARCEL[0], z:MARCEL[1] }); p.sale(); }
     // son chargeur est vide, ou les camarades sont en route : c'est le moment de l'échange
-    if (!E && (M.b <= 0 || H.papiers && H.partis.length >= 3)) { M.b = 0; H.postes.Marcel = 'remplit'; if (porte || H.pret) seul(); else { H.ech = { e:'appel', t:0 }; p.dit('Marcel', 'Mon chargeur est vide ! Viens tenir le sentier, pendant que j’en remplis un autre.', .2, { u:1, poli:3.2 }); } p.sale(); }
+    if (!E && (M.b <= 0 || H.papiers && H.partis.length >= 3 && (H.film || H.tb > BOITE))) { M.b = 0; H.postes.Marcel = 'remplit'; if (porte || H.pret) seul(); else { H.ech = { e:'appel', t:0 }; p.dit('Marcel', 'Mon chargeur est vide ! Viens tenir le sentier, pendant que j’en remplis un autre.', .2, { u:1, poli:3.2 }); } p.sale(); }
     if (E?.e === 'fait' && M.b <= 0 && M.c <= 0 && !H.vide) { H.vide = 1; p.dit('Marcel', 'Plus une cartouche. On se replie !', 0); }
   }
   const la = H.postes[id] === 'sentier' && pres(p.positions(id), POSTE, PORTEE), reprend = () => { Object.assign(M, { b:PLEIN, c:1 }); H.postes.Marcel = 'sentier'; H.ech = { e:'fait' }; H.mt = 0; p.ev('culasse', { x:REMPLIT[0], z:REMPLIT[1] }); p.sale(); };
-  if (E?.e === 'appel') { E.t += dt; if (la) { H.ech = { e:'tient', t:RELEVE.tient, id }; H.plaque = H.tenait = 0; if (!H.lecon) { H.lecon = 1; H.releves++; p.dit('Marcel', 'Attention, ils se relèvent !', .1, { u:1 }); p.dit('Marcel', 'Vise, et tire court. Quand ils se couchent, attends.', 2, { u:1 }); } /* ils se relèvent quand on arrive : on voit d'un coup sur qui l'on tire */ p.sale(); } else if (porte || E.t > RELEVE.attend) seul(); }
-  if (E?.e === 'tient') { if (la) E.t -= dt; if (E.t <= 0) { reprend(); H.postes[id] = 'camp'; p.dit('Marcel', 'C’est bon, je reprends. Retourne au camp, fais partir les autres.', .1, { u:1 }); } }
+  if (E?.e === 'appel') { E.t += dt; if (la) { H.ech = { e:'tient', t:RELEVE.tient, id }; H.plaque = H.tenait = 0; if (!H.lecon) { H.lecon = 1; p.dit('Marcel', 'Vise, et tire court. Quand ils se couchent, attends.', .1, { u:1, a:'joueur' }); } /* ils sont debout quand on arrive : on voit d'un coup sur qui l'on tire */ p.sale(); } else if (porte || E.t > RELEVE.attend) seul(); }
+  if (E?.e === 'tient') { if (la) E.t -= dt; if (E.t <= 0) { reprend(); H.postes[id] = 'camp'; p.dit('Marcel', H.papiers && H.partis.length >= 3 ? 'C’est bon, je reprends. Va chercher Léon.' : 'C’est bon, je reprends. Retourne au camp, fais partir les autres.', .1, { u:1, a:'joueur' }); } }
   if (E?.e === 'seul') { E.t -= dt; if (E.t <= 0) reprend(); }
 }
 /** À deux : au signal de Baptiste, on échange. */
