@@ -72,7 +72,7 @@ function marcel(p, dt, id, porte) {
   }
   const la = H.postes[id] === 'sentier' && pres(p.positions(id), POSTE, PORTEE), reprend = () => { Object.assign(M, { b:PLEIN, c:1 }); H.postes.Marcel = 'sentier'; H.ech = { e:'fait' }; H.mt = 0; p.ev('culasse', { x:REMPLIT[0], z:REMPLIT[1] }); p.sale(); };
   if (E?.e === 'appel') { E.t += dt; if (la) { H.ech = { e:'tient', t:RELEVE.tient, id }; H.plaque = H.tenait = 0; if (!H.lecon) { H.lecon = 1; p.dit('Marcel', 'Vise, et tire court. Quand ils se couchent, attends.', .1, { u:1, a:'joueur' }); } /* ils sont debout quand on arrive : on voit d'un coup sur qui l'on tire */ p.sale(); } else if (porte || E.t > RELEVE.attend) seul(); }
-  if (E?.e === 'tient') { if (la) E.t -= dt; if (E.t <= 0) { reprend(); H.postes[id] = 'camp'; p.dit('Marcel', H.papiers && H.partis.length >= 3 ? 'C’est bon, je reprends. Va chercher Léon.' : 'C’est bon, je reprends. Retourne au camp, fais partir les autres.', .1, { u:1, a:'joueur' }); } }
+  if (E?.e === 'tient') { if (la) E.t -= dt; if (E.t <= 0) { reprend(); H.postes[id] = 'camp'; p.dit('Marcel', !H.papiers ? 'C’est bon, je reprends. Les papiers au feu, vite !' : H.partis.length >= 3 ? 'C’est bon, je reprends. Va chercher Léon.' : 'C’est bon, je reprends. Retourne au camp, fais partir les autres.', .1, { u:1, a:'joueur' }); } }
   if (E?.e === 'seul') { E.t -= dt; if (E.t <= 0) reprend(); }
 }
 /** À deux : au signal de Baptiste, on échange. */

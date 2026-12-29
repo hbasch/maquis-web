@@ -59,7 +59,7 @@ export function pas(p, dt) {
   if (r.t > 32 && !r.bh && !G.av && a.e !== 'tombe') { r.bh = 1; if (!r.sp.some(i => p.lieux?.branches[i]?.h)) p.dit('Gaspard', 'Les branches basses des sapins sont mortes, et bien sèches. Casse-les sur le tronc, ça prend tout seul.', 0, { v:25, re:1 }); }
   for (const id in r.ch ||= {}) if ((r.ch[id] -= dt) <= 0) { delete r.ch[id]; p.sale(); }
   if (r.t > 100 && !G.av && !Object.keys(r.ch).length && p.joueurs().some(j => !G.o.some(o => o.p === j.id) && pres(p.positions(j.id), [L.FEU.x, L.FEU.z], 2.6))) p.une('ch', 'Marcel', 'Approche, chauffe-toi les mains. Avec les doigts raides, on ne fait rien de bon.', .1, { v:12 });
-  aide(p); rentre(p); releve(p, dt); pic(p, dt);
+  aide(p, dt); rentre(p, dt); releve(p, dt); pic(p, dt);
   if (r.t > NUIT.baisse && !r.bas && !G.av) { r.bas = 1; p.dit('Baptiste', 'Le jour baisse. Finissez ce que vous avez en main.', 0); p.sale(); }
 }
 const voit = P => { if (!pres(P, L.PIC.p, 4.9)) return false; const [u, v] = L.dansAbri(P[0], P[1]); return !(v > -.2 && v < 3 && u > -3 && u < 3.1); }; // derrière les rondins de l'abri, il ne nous voit pas
@@ -72,13 +72,13 @@ function pic(p, dt) {
 }
 /** Deux rondins fendus, tu as compris le geste : à partir du troisième, Paulo les apporte et les pose sur le billot. r.pl : celui dont il s'occupe. */
 export const PRIS = .45, POSE = .54; // où en sont ses gestes quand sa main se ferme, et quand elle lâche (corps.js, TRAIT)
-function aide(p) {
+function aide(p, dt) {
   const G = p.G, r = G.r, S = p.positions('Paulo'), mien = () => G.o.find(o => o.id === r.pl && o.k === 'b'); if (r.a.e !== 'chevalet' || G.coupes < L.COUPES || !S || G.av || G.h && !G.avFait) return; const o = r.pl != null && mien();
   if (r.pl != null && (!o || o.e === 'billot' || o.e === 'main' && o.p !== 'Paulo')) { r.pl = null; p.sale(); return; } // quelqu'un l'a pris avant lui
   if (!o) { if (G.o.filter(q => q.k === 'd').length < 4) return; const l = G.o.filter(q => q.k === 'b' && q.e === 'sol').map(q => [Math.hypot(q.x - S[0], q.z - S[1]), q]).sort((a, b) => a[0] - b[0])[0]; if (l) { r.pl = l[1].id; p.sale(); } return; }
   if (p.silence() > 2 && p.joueurs().some(j => pres(p.positions(j.id), [L.BILLOT.x, L.BILLOT.z], 3.4))) /* pas au milieu de la leçon du Lebel */ p.une('pl', 'Paulo', 'Toi, tu fends. Moi, je t’apporte les rondins.', .2);
   if (o.e === 'sol' && S[4] === 'prend' && S[5] >= PRIS && pres(S, [o.x, o.z], .9)) { o.e = 'main'; o.p = 'Paulo'; p.ev('bois', { x:o.x, z:o.z }); p.sale(); }
-  else if (o.e === 'main' && S[4] === 'pose' && S[5] >= POSE && !G.o.some(q => q.e === 'billot')) { Object.assign(o, { e:'billot', p:null, x:L.BILLOT.x, z:L.BILLOT.z, n:0 }); r.pl = null; p.ev('bois', { x:L.BILLOT.x, z:L.BILLOT.z }); p.sale(); }
+  else if (o.e === 'main' && !G.o.some(q => q.e === 'billot') && (S[4] === 'pose' && S[5] >= POSE || (p.att = pres(S, [L.BILLOT.x, L.BILLOT.z], 2.4) ? (p.att || 0) + dt : 0) > 9 /* un joueur planté à sa place */)) { p.att = 0; Object.assign(o, { e:'billot', p:null, x:L.BILLOT.x, z:L.BILLOT.z, n:0 }); r.pl = null; p.ev('bois', { x:L.BILLOT.x, z:L.BILLOT.z }); p.sale(); }
 }
 /** Seul, deux coupes suffisent pour apprendre : si l'on quitte la scie, Gaspard prend la place et finit avec Paulo. */
 export const passe = (G, n) => !!G.r && n === 1 && G.r.a.e === 'chevalet' && G.coupes >= 2 && G.coupes < L.COUPES;
@@ -88,7 +88,7 @@ function releve(p, dt) {
   if (G.g || G.d) { p.seulT = 0; return; } if ((p.seulT = (p.seulT || 0) + dt) > .7) { G.g = SECOND; G.d = 'Paulo'; p.sale(); }
 }
 /** Tout est fendu : Paulo rentre les bûches avec toi, par brassées de quatre. r.br : la bûche qu'il va prendre, ou 'pile' quand il a les bras pleins. */
-function rentre(p) {
+function rentre(p, dt) {
   const G = p.G, r = G.r, S = p.positions('Paulo'), D = G.o.filter(o => o.k === 'd'); if (r.a.e !== 'chevalet' || D.length < L.N_BILLETS * 2 || !S || G.av || G.h && !G.avFait) return;
   const mains = D.filter(o => o.p === 'Paulo'), sol = D.filter(o => o.e === 'sol'), loin = o => Math.hypot(o.x - S[0], o.z - S[1]), n = typeof r.br === 'number' ? D.find(o => o.id === r.br) : null, [, , , , g, f] = S;
   if (p.brf && !(g === p.brf && f > .3)) p.brf = null; // un geste ne compte qu'une fois
@@ -96,7 +96,7 @@ function rentre(p) {
   if (p.silence() > 2 && p.joueurs().some(j => pres(p.positions(j.id), S, 6))) p.une('pr', 'Paulo', 'Je prends l’autre moitié des bûches. À deux, c’est vite rentré.', .2);
   if (p.brf) return;
   if (n && g === 'prend' && f >= PRIS && pres(S, [n.x, n.z], .9)) { p.brf = g; for (const o of [n, ...sol.filter(o => o !== n && Math.hypot(o.x - n.x, o.z - n.z) < .9).sort((a, b) => loin(a) - loin(b))].slice(0, Math.min(2, 4 - mains.length))) { o.e = 'main'; o.p = 'Paulo'; } p.ev('bois', { x:n.x, z:n.z }); r.br = null; p.sale(); }
-  else if (r.br === 'pile' && g === 'range' && f >= .5 && pres(S, L.PILE.porte, 1.2)) { p.brf = g; for (const o of mains) { const k = pile(G); Object.assign(o, { e:'pile', p:null, n:k, ...L.casePile(k) }); } p.ev('bois', { x:S[0], z:S[1], n:mains.length }); r.br = null; p.sale(); }
+  else if (r.br === 'pile' && (g === 'range' && f >= .5 && pres(S, L.PILE.porte, 1.2) || (p.brt = pres(S, L.PILE.porte, 1.7) ? (p.brt || 0) + dt : 0) > 9 /* quoi qu'il arrive, elles finissent sous le toit */)) { p.brt = 0; p.brf = g; for (const o of mains) { const k = pile(G); Object.assign(o, { e:'pile', p:null, n:k, ...L.casePile(k) }); } p.ev('bois', { x:S[0], z:S[1], n:mains.length }); r.br = null; p.sale(); }
 }
 /** La nuit est tombée avant la fin : on s'arrête là, ce qui manque se paiera cette nuit. */
 export const nuit = G => !!G.r && G.r.t > NUIT.fin;

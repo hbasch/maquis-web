@@ -13,7 +13,7 @@ export const POSTE = [BILLOT.x + .74, BILLOT.z + .10]; // où l'on se tient pour
 // le tas de bûches : contre le mur de côté, sous l'avancée du toit, face au feu et à la table ; trois puis deux, entre deux piquets, sur deux perches qui les gardent de la terre
 export const AIDE = { p:[1.36, 2.00], loin:[1.02, 2.62] }; // où Paulo pose les rondins sur le billot, et où il attend que la hache ait fini
 export const SKIS = { u:3.05, v:.10 }; // en novembre, deux paires debout contre le mur, au coin de l'abri, entre le poteau et le bois de l'hiver (reel/skis.js)
-export const PILE = { p:abri(3.24, 1.25), porte:abri(4.06, 1.20), attend:abri(4.85, .30), r:A, x:3.24, y:1.25, pas:.235 };
+export const PILE = { p:abri(3.24, 1.25), porte:abri(4.06, 1.20), attend:abri(4.85, .30), cote:[[-2.43, -3.85], [-3.23, -2.72]] /* à côté de celui qui reste devant */, r:A, x:3.24, y:1.25, pas:.235 };
 export const casePile = n => { let l = 0, k = 3; while (n >= k) { n -= k; k = ++l % 2 ? 2 : 3; } const [x, z] = abri(PILE.x + ((n * 7 + l * 3) % 5 - 2) * .012, PILE.y + (n - (k - 1) / 2) * PILE.pas); return { x, z, y:.10 + l * .15 }; };
 export const ROULEAU = abri(1.95, -.72), DEROULE = [abri(1.95, -1.14), abri(1.95, -.70)], TOILE = { x0:1.0, x1:2.9, haut:2.12, bas:.42, y:-.10 };
 // quatre clous : deux par poteau ; on se tient à côté du poteau, pas dans les pierres
